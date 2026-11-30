@@ -368,7 +368,7 @@ class LocalBodyReferenceService:
             "positive": ["4", 0], "negative": ["4", 1], "latent_image": ["5", 0],
         }}
         workflow["7"] = {"class_type": "VAEDecode", "inputs": {"samples": ["6", 0], "vae": ["3", 0]}}
-        workflow["8"] = {"class_type": "SaveImage", "inputs": {"filename_prefix": "Zet_BodyReference", "images": ["7", 0]}}
+        workflow["8"] = {"class_type": "PreviewImage", "inputs": {"images": ["7", 0]}}
         return workflow
 
     def create_run(self, payload: dict[str, Any]) -> dict[str, Any]:

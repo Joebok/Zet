@@ -187,7 +187,7 @@ def build_app(config: Path, index_root: Path, resume_fixtures: bool = False):
         write_json_atomic(config.parent / "Queue/File_Proxy/Control/model_catalog.json", {
             "version": 1, "models": models, "refreshed_at": "2026-10-16T00:00:00Z", "errors": {},
             "comfyui_node_types": ["UNETLoader", "CLIPLoader", "VAELoader", "LoadImage", "TextEncodeQwenImage21",
-                                    "EmptyLatentImage", "KSampler", "VAEDecode", "SaveImage", "QwenImage21Cache"]})
+                                    "EmptyLatentImage", "KSampler", "VAEDecode", "PreviewImage", "QwenImage21Cache"]})
 
     context_path = config.parent / "test-context.json"
     if resume_fixtures:

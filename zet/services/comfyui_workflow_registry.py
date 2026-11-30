@@ -192,8 +192,8 @@ def _workflow(
         "inputs": {"samples": [sampler_id, 0], "vae": ["1", 2]},
     }
     workflow[save_id] = {
-        "class_type": "SaveImage",
-        "inputs": {"filename_prefix": output_prefix, "images": [decode_id, 0]},
+        "class_type": "PreviewImage",
+        "inputs": {"images": [decode_id, 0]},
     }
     return workflow
 
@@ -506,7 +506,7 @@ def _controlled_prompt_compiler(
         },
     }
     workflow[decode_id] = {"class_type": "VAEDecode", "inputs": {"samples": [sampler_id, 0], "vae": ["1", 2]}}
-    workflow[save_id] = {"class_type": "SaveImage", "inputs": {"filename_prefix": output_prefix, "images": [decode_id, 0]}}
+    workflow[save_id] = {"class_type": "PreviewImage", "inputs": {"images": [decode_id, 0]}}
     prompts = {"global": positive, "negative": negative, "regions": [], "region_records": []}
     return ComfyUICompilation(
         workflow=workflow,
@@ -559,7 +559,7 @@ def _modern_reference_prompt_compiler(
     **_kwargs: Any,
 ) -> ComfyUICompilation:
     qwen = workflow_kind == QWEN_IMAGE_EDIT_PROMPT_WORKFLOW
-    required = {"UNETLoader", "CLIPLoader", "VAELoader", "LoadImage", "KSampler", "VAEDecode", "SaveImage"}
+    required = {"UNETLoader", "CLIPLoader", "VAELoader", "LoadImage", "KSampler", "VAEDecode", "PreviewImage"}
     required.add("TextEncodeQwenImageEditPlus" if qwen else "ReferenceLatent")
     required.add("EmptySD3LatentImage" if qwen else "EmptyFlux2LatentImage")
     if not qwen:
@@ -612,7 +612,7 @@ def _modern_reference_prompt_compiler(
         "model": ["1", 0], "positive": positive, "negative": negative, "latent_image": latent,
     }}
     workflow[decode_id] = {"class_type": "VAEDecode", "inputs": {"samples": [sampler_id, 0], "vae": ["3", 0]}}
-    workflow[save_id] = {"class_type": "SaveImage", "inputs": {"filename_prefix": output_prefix, "images": [decode_id, 0]}}
+    workflow[save_id] = {"class_type": "PreviewImage", "inputs": {"images": [decode_id, 0]}}
     return ComfyUICompilation(
         workflow=workflow, prompts={"global": positive_prompt, "negative": negative_prompt}, seed=seed,
         width=width, height=height, workflow_kind=workflow_kind,
@@ -655,7 +655,7 @@ def _qwen_image_21_local_edit_compiler(
         if not path.is_file():
             raise LocalRenderError(f"Local character edit reference {index} is missing: {path}")
     required = {"UNETLoader", "CLIPLoader", "VAELoader", "TextEncodeQwenImage21", "LoadImage",
-                "EmptyLatentImage", "KSampler", "VAEDecode", "SaveImage"}
+                "EmptyLatentImage", "KSampler", "VAEDecode", "PreviewImage"}
     missing = sorted(required - (available_node_types or set()))
     if missing:
         raise LocalRenderError("Local character edit workflow requires unavailable ComfyUI nodes: " + ", ".join(missing))
@@ -689,7 +689,7 @@ def _qwen_image_21_local_edit_compiler(
         "negative": ["4", 1], "latent_image": ["5", 0],
     }}
     workflow["7"] = {"class_type": "VAEDecode", "inputs": {"samples": ["6", 0], "vae": ["3", 0]}}
-    workflow["8"] = {"class_type": "SaveImage", "inputs": {"filename_prefix": output_prefix, "images": ["7", 0]}}
+    workflow["8"] = {"class_type": "PreviewImage", "inputs": {"images": ["7", 0]}}
     cache = _apply_qwen_reference_cache(workflow, profile, len(bindings), available_node_types)
     return ComfyUICompilation(workflow=workflow, prompts={"global": positive_prompt, "negative": negative_prompt},
                               seed=seed, width=width, height=height, workflow_kind=QWEN_IMAGE_21_LOCAL_EDIT_WORKFLOW,
@@ -719,7 +719,7 @@ def _qwen_body_reference_prompt_compiler(
             raise LocalRenderError(f"Character reference {index} is missing its image path.")
         if not Path(str(reference["path"])).expanduser().is_file():
             raise LocalRenderError(f"Character reference {index} is missing: {reference['path']}")
-    required = {"UNETLoader", "CLIPLoader", "VAELoader", "TextEncodeQwenImage21", "EmptyLatentImage", "KSampler", "VAEDecode", "SaveImage"}
+    required = {"UNETLoader", "CLIPLoader", "VAELoader", "TextEncodeQwenImage21", "EmptyLatentImage", "KSampler", "VAEDecode", "PreviewImage"}
     if refs:
         required.add("LoadImage")
     missing = sorted(required - (available_node_types or set()))
@@ -753,7 +753,7 @@ def _qwen_body_reference_prompt_compiler(
         "negative": ["4", 1], "latent_image": ["5", 0],
     }}
     workflow["7"] = {"class_type": "VAEDecode", "inputs": {"samples": ["6", 0], "vae": ["3", 0]}}
-    workflow["8"] = {"class_type": "SaveImage", "inputs": {"filename_prefix": output_prefix, "images": ["7", 0]}}
+    workflow["8"] = {"class_type": "PreviewImage", "inputs": {"images": ["7", 0]}}
     cache = _apply_qwen_reference_cache(workflow, profile, len(bindings), available_node_types)
     return ComfyUICompilation(workflow=workflow, prompts={"global": positive_prompt, "negative": negative_prompt},
                               seed=seed, width=width, height=height, workflow_kind=workflow_kind,

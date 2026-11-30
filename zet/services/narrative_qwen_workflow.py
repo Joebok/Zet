@@ -15,7 +15,7 @@ def compile_narrative_qwen(positive_prompt, negative_prompt, profile, *, checkpo
     if len(refs) > 10:
         raise LocalRenderError("Narrative Qwen rendering accepts up to ten reference images.")
     required = {"UNETLoader", "CLIPLoader", "VAELoader", "TextEncodeQwenImage21", "EmptyLatentImage",
-                "KSampler", "VAEDecode", "SaveImage"}
+                "KSampler", "VAEDecode", "PreviewImage"}
     if refs:
         required.add("LoadImage")
     missing = required - (available_node_types or set())
@@ -50,7 +50,7 @@ def compile_narrative_qwen(positive_prompt, negative_prompt, profile, *, checkpo
         "denoise": float(profile.get("denoise", 1.0)),
     }}
     graph["7"] = {"class_type": "VAEDecode", "inputs": {"samples": ["6", 0], "vae": ["3", 0]}}
-    graph["8"] = {"class_type": "SaveImage", "inputs": {"filename_prefix": output_prefix, "images": ["7", 0]}}
+    graph["8"] = {"class_type": "PreviewImage", "inputs": {"images": ["7", 0]}}
     cache = _apply_qwen_reference_cache(graph, profile, len(refs), available_node_types)
     return ComfyUICompilation(graph, {"global": positive_prompt, "negative": negative_prompt}, seed, width, height,
                               WORKFLOW_KIND, {"references_used": bindings, "qwen_reference_cache": cache})

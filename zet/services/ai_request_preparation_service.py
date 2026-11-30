@@ -82,7 +82,7 @@ def prepare_render(staging, ask, config):
     # graph contract offline; the proxy validates actual nodes after starting it.
     if not nodes:
         nodes = {"UNETLoader", "CLIPLoader", "VAELoader", "LoadImage", "TextEncodeQwenImage21",
-                 "EmptyLatentImage", "KSampler", "VAEDecode", "SaveImage"}
+                 "EmptyLatentImage", "KSampler", "VAEDecode", "PreviewImage"}
     compilation = compile_prompt_to_comfyui_workflow(
         positive, negative, profile, checkpoint=ask.get("checkpoint") or profile.get("diffusion_model", ""),
         seed=ask.get("seed"), reference_files=refs, available_node_types=nodes,

@@ -305,6 +305,7 @@ def _run_comfyui_workflow(workflow, *, server_url, output_dir, reference_files, 
 
     output_dir.mkdir(parents=True, exist_ok=True)
     image_paths: list[Path] = []
+    captured_images: list[tuple[dict, Path]] = []
     outputs = record.get("outputs") if isinstance(record.get("outputs"), dict) else {}
     for node_output in outputs.values():
         if not isinstance(node_output, dict):
@@ -316,6 +317,7 @@ def _run_comfyui_workflow(workflow, *, server_url, output_dir, reference_files, 
                 "filename": image["filename"],
                 "subfolder": image.get("subfolder", ""),
                 "type": image.get("type", "output"),
+                "prompt_id": prompt_id,
             })
             safe_name = Path(str(image["filename"])).name
             job_key = hashlib.sha256(prompt_id.encode("utf-8")).hexdigest()[:12]
@@ -324,7 +326,10 @@ def _run_comfyui_workflow(workflow, *, server_url, output_dir, reference_files, 
             validate_image(contents)
             write_bytes_atomic(destination, contents)
             image_paths.append(destination)
+            captured_images.append((image, destination))
     if not image_paths:
         raise LocalRenderError("ComfyUI completed without returning an image.")
     write_json_atomic(journal_path, {**journal, "status": "COMPLETE", "image_paths": [str(path) for path in image_paths]})
+    from zet.services.comfyui_output_service import cleanup_captured_temp_images
+    cleanup_captured_temp_images(base_url, captured_images)
     return ComfyUIRunResult(prompt_id=prompt_id, image_paths=image_paths, outputs=outputs, history=record)
