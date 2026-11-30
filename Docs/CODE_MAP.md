@@ -1,5 +1,12 @@
 # Capability code map
 
+ComfyUI output policy: all active graph compilers use `PreviewImage`.
+AI_Proxy owns native file and HTTP cache cleanup; the retained Zet file worker's
+HTTP capture uses [comfyui_output_service.py](../zet/services/comfyui_output_service.py)
+with a proxy-supplied managed temp root. See
+[AI jobs](COMPONENTS/AI_JOBS.md#comfyui-temporary-output) for capture ordering,
+output-node cache requirements and rollout boundaries.
+
 Character Asset Containers expose Head Image Edit as the sole head pipeline. Assembly resolves the matching published Edit view, and cross-phase Edit sources resolve the other phase’s published FRONT. See [ADR 0054](DECISIONS/0054-edit-only-head-images.md).
 
 Character Asset Container template improvement is owned by

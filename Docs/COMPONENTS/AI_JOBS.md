@@ -53,6 +53,30 @@ fields. New envelopes use trusted `ai_codex`, `ai_ollama` and `ai_comfyui` worke
 AI_Proxy owns invocation, upstream configuration, settlement and terminal output.
 Zet retains prompt composition, reference preparation, provenance and application.
 
+### ComfyUI temporary output
+
+All active Zet image compilers emit `PreviewImage`, producing lossless full-size
+temporary PNGs rather than a permanent ComfyUI output collection. This applies
+to native file requests and the retained HTTP adapters. Previously published
+envelopes and saved workflow graphs remain frozen.
+
+Native AI_Proxy workers save the image atomically and publish their successful
+result before removing the matching managed temporary file. HTTP proxy jobs
+archive artifacts and history before cleanup, so `/history` and `/view` continue
+working from the proxy cache. The retained Zet file worker's HTTP capture uses
+[comfyui_output_service.py](../../zet/services/comfyui_output_service.py) only
+when AI_Proxy supplies a trusted managed temp root and matching upstream.
+Cleanup checks containment, link paths and captured bytes; failures retain the
+original and do not invalidate a saved result. It never sweeps an output folder.
+
+Managed ComfyUI must start with `--force-output-rerun`: otherwise an identical
+later graph could return a cached filename whose temporary file was removed.
+AI_Proxy's runtime example and Joe's local runtime configuration include this
+flag. Restart Zet and AI_Proxy to load the changed code and configuration after
+active work settles. Unowned/external backend files are not deleted by these
+managed cleanup paths. External runtimes still require the output rerun flag.
+See [ADR 0056](../DECISIONS/0056-comfyui-temporary-output.md).
+
 New text requests without a schema use `answer.txt`; structured requests use
 `answer.json`. Zet advertises the same filename in the ask and request envelopes
 and collects the filename advertised for that attempt. AI_Proxy validates `.json`

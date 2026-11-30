@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0056 - Temporary ComfyUI output](0056-comfyui-temporary-output.md) records
+temporary output nodes, durable capture before cleanup and output-cache reruns.
+
 [0054 - Narrative prompt freshness](0054-narrative-prompt-freshness.md) records the current-input digest, explicit prompt adoption, and render readiness rule.
 
 [0053 - Universe Species catalog](0053-universe-species-catalog.md) records shared species resolution and universe-owned edits.
