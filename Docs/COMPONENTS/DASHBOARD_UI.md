@@ -435,6 +435,10 @@ type/size validation remains authoritative.
 Image Generation's `image_generation.js:renderReferences` restores thumbnail
 sources and labels from the asset's ordered reference inputs on entry and tab
 return. Reference previews do not require another paste after reloading.
+Inventory selections may be entity assets with an `asset_id` or catalog entries
+with only an `image_path` and tag. Image Generation reads entity details when an
+asset ID exists and otherwise captures the catalog image through `/api/file`.
+Reconstruction retains entity bindings or captures catalog-only source bytes.
 
 Reads require a secure context and can show native Paste approval UI. Actual
 behavior depends on the browser and copied representation; see

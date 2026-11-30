@@ -559,6 +559,16 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
     if (live(token)) await refreshAdvisory(token);
   }
 
+  async function inventoryImage(item) {
+    const asset = item.asset_id
+      ? (await fetchJson("/api/entity-library/assets/" + encodeURIComponent(item.asset_id))).asset
+      : item;
+    if (!asset.image_path) throw new Error("This inventory entry has no available image file.");
+    const response = await fetch(fileUrl(asset.image_path, asset.checksum));
+    if (!response.ok) throw new Error("Unable to read the Inventory reference.");
+    return {image:await readImage(await response.blob()), label:asset.label || asset.tag || "Inventory image"};
+  }
+
   function renderReferences() {
     const list = el("reference-list");
     list.replaceChildren();
@@ -618,12 +628,9 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
       list.append(card);
       const token = scope;
       window.ZetImageInput?.attach(zone, upload, {onInventory:async item => {
-          const {asset} = await fetchJson("/api/entity-library/assets/" + encodeURIComponent(item.asset_id));
-          const response = await fetch(fileUrl(asset.image_path, asset.checksum));
-          if (!response.ok) throw new Error("Unable to read the Inventory reference.");
-          const image = await readImage(await response.blob());
+          const {image, label:inventoryLabel} = await inventoryImage(item);
           if (!live(token)) return;
-          edit({image, label:label.value || asset.label || "image " + (index + 1), metadata:{}});
+          edit({image, label:label.value || inventoryLabel, metadata:{}});
         }});
     }
   }
@@ -678,9 +685,11 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
   click("delete", async () => { if (await flush()) await deleteItems("delete-asset"); });
   click("pick", async () => {
     const token = scope;
-    await window.ZetImageInventoryPicker.open({onSelect:item => {
+    await window.ZetImageInventoryPicker.open({onSelect:async item => {
+      const source = item.asset_id ? {asset_id:item.asset_id, label:item.label || "Inventory image"}
+        : await inventoryImage(item);
       if (!live(token)) throw new Error("The workspace changed. Choose a source again.");
-      author().source = {asset_id:item.asset_id, label:item.label || "Inventory image"};
+      author().source = source;
       markDirty();
       render();
     }});
