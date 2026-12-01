@@ -58,7 +58,7 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
   const root = document.querySelector("#image-generation-page");
   const el = key => root.querySelector("[data-ig-" + key + "]");
   let data, model, component, workspace, scope = 0, owner, timer, saveTimer, saving, dirty = false;
-  let reviewed, analysis, report, busy = false, options;
+  let reviewed, analysis, report, busy = false, options, rewrite, rewriteChecking = false;
   const status = message => {
     el("status").textContent = message;
     if (el("operation-status")) {
@@ -129,11 +129,21 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
       scope:{key:owner + ":" + data.asset_id, title:data.name}, revision:data.revision,
       selectedId:candidateId(selection()),
       renderControls:{
-        promptFields:[field("prompt", "Prompt", "textarea"), {...field("negative_prompt", "Negative prompt", "textarea"), collapsed:true, rows:2}],
+        promptFields:[field("prompt", "Prompt", "textarea"),
+          ...(view() === "generate" ? [{key:"rewrite_instructions", label:"Rewrite instructions", type:"textarea", rows:2, value:author().rewrite_instructions || ""}] : []), {...field("negative_prompt", "Negative prompt", "textarea"), collapsed:true, rows:2}],
+        promptStatus:rewrite?.error || (rewrite?.status === "RUNNING" ? "Rewriting prompt..." : rewrite?.status === "READY" && rewrite?.receipt?.request_id !== rewrite.id ? "Rewrite ready. Review the result." : ""),
         fields:[], aspectRatio:{value:input.aspect_ratio || "1:1"},
         readiness:{draft:readiness, final:readiness}, renderStatus:data.busy ? "Renders in progress" : "",
       },
       actions:[
+        ...(view() === "generate" ? [
+          {key:"rewrite", label:"Rewrite prompt", group:"prompt", disabledReason:rewrite?.status === "RUNNING" ? "Rewrite in progress." : ""},
+          ...(rewrite?.status === "READY" && rewrite?.receipt?.request_id !== rewrite.id ? [
+            {key:"rewrite-review", label:"Review rewrite", group:"prompt"},
+            {key:"rewrite-discard", label:"Discard rewrite", group:"prompt"}] : []),
+          ...(rewrite?.receipt && !rewrite.receipt.undone && input.prompt === rewrite.receipt.after ? [
+            {key:"rewrite-undo", label:"Undo rewrite", group:"prompt"}] : []),
+        ] : []),
         ...(view() === "reconstruction" ? [
           {key:"compare", label:"Compare selected reconstruction", group:"prompt",
             disabledReason:selected?.job?.reconstruction?.target_hash ? "" : "Select a reconstructed image."},
@@ -177,7 +187,8 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
     if (component) component.update(model);
     else component = mountCandidateBoard({boardHost:el("board"), dialogHost:el("dialog")}, model, {
       onAction, onEdit:({field, value}) => {
-        data.inputs[field] = value;
+        if (field === "rewrite_instructions") author().rewrite_instructions = value;
+        else data.inputs[field] = value;
         if (field === "mode") delete data.inputs.render_config;
         if (field === "universe_style_variant") delete data.inputs.universe_style;
         markDirty();
@@ -279,7 +290,7 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
     clearTimeout(saveTimer);
     component?.dispose();
     component = data = analysis = report = reviewed = null;
-    options = null;
+    options = rewrite = null;
     busy = dirty = false;
   }
 
@@ -385,6 +396,19 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
     busy = true;
     try {
       if (!await flush() || !live(token)) return {status:"cancelled"};
+      if (intent.key.startsWith("rewrite")) {
+        if (intent.key === "rewrite") {
+          await update("rewrite", {instructions:author().rewrite_instructions || "", client_request_id:crypto.randomUUID()});
+        } else if (intent.key === "rewrite-review") {
+          const basis = rewrite.basis;
+          const {choice} = await showForm({title:"Review rewritten prompt", description:"Current prompt:\n" + data.inputs.prompt + "\n\nRewritten prompt:\n" + rewrite.prompt,
+            options:[{value:"apply", label:"Replace current prompt", primary:true}, {value:"discard", label:"Discard"}]});
+          if (!live(token)) return {status:"cancelled"};
+          if (choice) await update(choice === "apply" ? "rewrite-apply" : "rewrite-discard", {request_id:rewrite.id, basis, explicit:true});
+        } else await update(intent.key, {request_id:intent.key === "rewrite-undo" ? rewrite.receipt.request_id : rewrite.id});
+        await refreshRewrite(token);
+        return {status:"success", message:"Rewrite updated."};
+      }
       if (intent.key === "reconstruct") {
         author().source = {selected_result:selection(), label:"Selected candidate"};
         markDirty();
@@ -450,7 +474,7 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
 
   function schedulePoll() {
     clearTimeout(timer);
-    if (!data || document.hidden || !(data.busy || active(analysis?.status) || active(report?.status))) return;
+    if (!data || document.hidden || !(rewrite?.status === "RUNNING" || data.busy || active(analysis?.status) || active(report?.status))) return;
     timer = setTimeout(async () => {
       const token = scope;
       try {
@@ -480,7 +504,36 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
     }, 2500);
   }
 
+  async function refreshRewrite(token) {
+    if (!data || rewriteChecking || document.hidden) return;
+    rewriteChecking = true;
+    try {
+      const next = await fetchJson(endpoint("rewrite"));
+      if (!live(token)) return;
+      rewrite = next;
+      if (next.status === "READY" && next.receipt?.request_id !== next.id && !dirty && !saving && !busy && next.basis === next.captured_basis) {
+        data.revision = next.revision;
+        try {
+          await update("rewrite-apply", {request_id:next.id});
+        } catch (error) {
+          if (!live(token) || dirty || saving) throw error;
+          const fresh = await fetchJson(endpoint("rewrite"));
+          if (!live(token) || dirty || saving || fresh.basis !== next.captured_basis) throw error;
+          data.revision = fresh.revision;
+          await update("rewrite-apply", {request_id:next.id});
+        }
+        if (live(token) && !dirty) {
+          const input = root.querySelector('[name="prompt"]');
+          if (input) input.value = data.inputs.prompt;
+        }
+        if (live(token)) rewrite = await fetchJson(endpoint("rewrite"));
+      }
+      if (live(token)) render();
+    } finally { rewriteChecking = false; }
+  }
+
   async function refreshAdvisory(token) {
+    if (!rewrite || rewrite.status === "RUNNING") await refreshRewrite(token);
     if (!data) return;
     const id = author().job_id;
     const reportId = refinement().report_id;

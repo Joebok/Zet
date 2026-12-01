@@ -18,6 +18,7 @@ class LLMRole:
 
 
 ROLES = (
+    LLMRole("prompt_rewrite", "Prompt rewriting", "Rewrites an existing image prompt from operator instructions and active references.", "ai_image_prompt_generation_model", "authoring", ("vision",), prompt_fields=("prompt",)),
     LLMRole("character_wizard", "Character Wizard", "Drafts Body, Head, and Hair facts for review.", "ai_character_wizard_model", capabilities=("vision",)),
     LLMRole("narrative_interview", "Narrative interview", "Proposes editable scene fields and resolves intent; not a render prompt.", "ai_narrative_scene_model"),
     LLMRole("narrative_prompt", "Narrative prompt writing", "Writes scene, backdrop adaptation and assembly prompts.", "ai_narrative_scene_model", "authoring", prompt_fields=("scene", "rendering")),

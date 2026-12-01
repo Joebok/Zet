@@ -591,3 +591,9 @@ and SourceEditorService fences existing-master writes.
 Directed text-only Head Image Edit reviews use `CharacterContainerTemplateService` line IDs. Ollama version 1 reviews retain unique-line mapping, while Codex version 2 reviews resolve exact source occurrences, including repeated bullets across sections. Both derive affected views from compiled prompts and review criteria before the existing selection and preview flow.
 
 Local batch status, run-all discovery, and preparation operation admission derive active pipelines from `LOCAL_IMAGE_PIPELINES` in `local_image_pipeline_policy.py`. Retired pipeline entries in saved campaigns are skipped during recovery.
+
+## Image Generation prompt rewriting (2026-12-01)
+
+`prompt_rewrite_service.py:PromptRewriteService` owns frozen inference requests and validated output; `image_generation_prompt_rewrite_service.py:ImageGenerationPromptRewriteService` owns Image Generation admission, basis checks, application/discard and Undo. The ad hoc image router exposes rewrite status/actions. `image_generation.js` supplies prompt fields/actions through the existing Candidate Board contract. `AIWorkflowService` resumes `prompt_rewrite._run`.
+
+Maintained `workflow-image-generation.spec.mjs` and `workflow-image-reconstruction.spec.mjs` cover surrounding Image Generation regressions, superseding older entries claiming no ad hoc scenario. Rewrite behavior uses disposable prepared-response checks rather than a new maintained scenario. See [prompts](COMPONENTS/PROMPTS.md#image-generation-prompt-rewriting-2026-12-01).

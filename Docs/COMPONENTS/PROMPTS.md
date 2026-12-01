@@ -340,3 +340,11 @@ improvement remains optional. The per-batch revision record remains readable as
 review history, not a render source. Current-master previews have no activation
 step. Existing queued asks and retries retain their frozen prompts. See
 [ADR 0045](../DECISIONS/0045-finished-image-source-policy.md).
+
+## Image Generation prompt rewriting (2026-12-01)
+
+Image Generation offers Rewrite instructions, Rewrite prompt and one-step Undo in Prompt authoring. `PromptRewriteService` uses the `prompt_rewrite` authoring role and the repository-owned Qwen guidance through shared AI jobs. Text to image uses generation guidance and excludes inactive references; image to image snapshots active references in order and uses edit guidance. The latest direction overrides conflicting reference appearance. Only the positive prompt changes; rendering remains a separate action.
+
+`ImageGenerationPromptRewriteService` owns admission, input-basis checks and atomic application receipts. Editing remains available while requests run. The visible UI applies a ready result only when saved inputs and local dirty state permit it; otherwise Review rewrite shows current and proposed text for explicit replacement or discard. Undo restores exact prior text only while the applied prompt is unchanged. Completed image records retain their original production prompts.
+
+Jobs survive reload/restart through `AIWorkflowService`; the shared service collects results without publishing editable prompt text. Future workflow adapters can reuse the service and supply their own context and publication checks.

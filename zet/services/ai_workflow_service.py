@@ -33,6 +33,7 @@ def work_id(label="item"):
 
 class AIWorkflowService:
     METHODS = {
+        "prompt_rewrite": {"_run"},
         "minor_collection": {"run_authoring_job"},
         "minor": {"_draft_job", "_render_job", "_review_job", "_dispatch_candidate", "_analyze_then_render"},
         "character_wizard": {"run_turn"},
@@ -148,6 +149,9 @@ class AIWorkflowService:
                 _ACTIVE.discard(identity)
 
     def _service(self, name):
+        if name == "prompt_rewrite":
+            from zet.services.prompt_rewrite_service import PromptRewriteService
+            return PromptRewriteService(self.app)
         if name == "post_render_costume":
             from pathlib import Path
             from zet.services.local_costume_post_render_service import LocalCostumePostRenderService

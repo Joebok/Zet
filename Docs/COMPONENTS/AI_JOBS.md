@@ -328,3 +328,7 @@ attribution cannot be individually identified; their continuation is fenced.
 
 For file-queue work already executing, superseding fences late results but does
 not physically interrupt the provider; the file queue has no per-job stop.
+
+## Prompt rewrite continuation (2026-12-01)
+
+`AIWorkflowService` registers `prompt_rewrite._run` on `PromptRewriteService`. Frozen universe-owned request records retain model, context, ordered reference snapshots and collected output. Shared jobs retain effective Qwen guidance provenance. Collection does not apply the editable prompt; the workflow adapter checks current ownership and input basis before publishing. See [prompt rewriting](PROMPTS.md#image-generation-prompt-rewriting-2026-12-01).

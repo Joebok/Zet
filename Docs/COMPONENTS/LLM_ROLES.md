@@ -64,3 +64,7 @@ section. Each request receives ordered, captioned source images. Section
 refinement may append the private FRONT result for comparison. Zet assembles
 the saved bullets; the whole-template drafting role remains available to
 earlier sessions.
+
+## Prompt rewriting (2026-12-01)
+
+`prompt_rewrite` is an authoring role inheriting `ai_image_prompt_generation_model`, with the existing Config role override. Attached active references require vision capability; text-only requests require text capability. Its strict response field is `prompt`. Downstream mode selects generation or edit guidance, independently of the fact that text is being rewritten. See [prompt rewriting](PROMPTS.md#image-generation-prompt-rewriting-2026-12-01).

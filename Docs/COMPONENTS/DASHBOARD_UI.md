@@ -559,3 +559,7 @@ unavailable. The latest image on a board sets its position. The saved snapshot k
 others under 24 hours old when the latest harvest was recorded. The server
 sends the saved snapshot on connection and pushes updates after successful
 harvests, including those collected while the dashboard is on another page.
+
+## Image Generation rewrite controls (2026-12-01)
+
+`image_generation.js` supplies Rewrite instructions and prompt actions through the existing Candidate Board adapter, for both generation modes. Inputs stay editable while rewriting; changed inputs hold results for review. Pending state polls only while visible, and refreshes on entry/return. The controller fences navigation and preserves local dirty inputs during result application. See [prompt rewriting](PROMPTS.md#image-generation-prompt-rewriting-2026-12-01).

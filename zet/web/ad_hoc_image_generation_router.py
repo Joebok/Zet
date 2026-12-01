@@ -37,6 +37,15 @@ def create_ad_hoc_image_generation_router(
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @router.get("/assets/{asset_id}/rewrite")
+    def rewrite_status(asset_id: str):
+        try:
+            from zet.services.image_generation_prompt_rewrite_service import ImageGenerationPromptRewriteService
+            service = service_provider()
+            return ImageGenerationPromptRewriteService(service).status(service.slot_workspace.asset(asset_id))
+        except (KeyError, FileNotFoundError) as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     @router.get("/assets/{asset_id}/progress")
     def asset_progress(asset_id: str):
         try:
@@ -49,6 +58,9 @@ def create_ad_hoc_image_generation_router(
         service = service_provider()
         try:
             workspace = service.slot_workspace.asset(asset_id)
+            if operation in {"rewrite", "rewrite-apply", "rewrite-discard", "rewrite-undo"}:
+                from zet.services.image_generation_prompt_rewrite_service import ImageGenerationPromptRewriteService
+                return ImageGenerationPromptRewriteService(service).action(workspace, operation, payload)
             if operation == "save":
                 return workspace.update_asset(payload)
             bulk = operation.removesuffix("-preview")
