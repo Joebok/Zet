@@ -245,7 +245,7 @@ source choices, per-finding selection, diffs and compiled prompt previews.
 Candidate cards link to this panel with their evidence selected. Dressing also
 shows an Edit governing Costume template action beside Character.md.
 
-Character and costume template edit actions, including the pipelines' **Edit master template**, character setup's **Edit character template**, Costumes table's **Open**, and asset template buttons, open the current canonical master in the Template Editor. Pipeline edits do not open proposal popups; saved batch versions retain their frozen sources. Use **Restart from current masters** to review edited masters for a batch. [template_editor.js](../../zet/web/static/template_editor.js) keeps one native textarea draft with an inert, escaped decoration layer. **View: Off** shows raw text normally; the eight orientation choices dim inapplicable prose without disabling editing. One selector sets matching head/body orientations. Applicability follows compiler view rules, independently of pipeline section selection; costume mode annotations retain their union without another selector.
+Character and costume template edit actions, including the pipelines' **Edit master template**, character setup's **Edit character template**, Costumes table's **Edit Template**, and asset template buttons, open the current canonical master in the Template Editor. Each Costumes row also has a **Costume Dressing** button opening that costume's Asset Container. Costume templates show the same button immediately after Save template and its save status, using the loaded template's character, phase and costume in the selected universe. Navigation retains the existing unsaved-change guard. Pipeline edits do not open proposal popups; saved batch versions retain their frozen sources. Use **Restart from current masters** to review edited masters for a batch. [template_editor.js](../../zet/web/static/template_editor.js) keeps one native textarea draft with an inert, escaped decoration layer. **View: Off** shows raw text normally; the eight orientation choices dim inapplicable prose without disabling editing. One selector sets matching head/body orientations. Applicability follows compiler view rules, independently of pipeline section selection; costume mode annotations retain their union without another selector.
 
 The Template Editor also lists the current character's `Character.md` and
 costume templates in place, with an explicit empty/loading/error state. It uses
@@ -253,6 +253,12 @@ the selected header character and phase. The editor remains disabled until a
 source is loaded; a failed switch keeps the previous draft visible. Template
 manual selection updates the local page status, and copy/download feedback stays
 beside the manual controls.
+
+Costume navigation validation (2026-12-01): the existing authoring and
+character-to-costume E2E scenarios passed. A disposable browser check verified
+both Dressing links, the costume-scoped overview route, editor template
+switching, and Cancel/Discard handling for unsaved edits. No permanent scenario
+was added.
 
 Literal case-insensitive Search highlights all occurrences, including dimmed text. **Full file** is editable; **Diff** is a read-only contextual master-on-disk/current-edits comparison with line numbers. Its search count covers displayed diff rows. Switching controls preserves the draft, selection and undo history. Refresh diff checks the latest disk master; Reload master uses existing unsaved-change protection. Save rejects validation errors or changed masters, retaining edits. New typing while a save is pending remains dirty after the submitted version succeeds. Invalid syntax temporarily leaves affected sections neutral until analysis succeeds. Config's existing plain-source editor remains available without template-specific controls. See [prompt contracts](PROMPTS.md#character-and-costume-source-editing-2026-10-26) for backend validation and batch-overlay limits.
 

@@ -404,6 +404,7 @@ const sourceEditorMessage = document.querySelector("#source-editor-message");
 const sourceEditorWarning = document.querySelector("#source-editor-warning");
 const sourceEditorTitle = document.querySelector("#source-editor-title");
 const sourceEditorSave = document.querySelector("#source-editor-save");
+const sourceEditorCostumeDressing = document.querySelector("#source-editor-costume-dressing");
 const sourceEditorSaveState = document.querySelector("#source-editor-save-state");
 const sourceEditorMeta = document.querySelector("#source-editor-meta");
 const sourceEditorText = document.querySelector("#source-editor-text");
@@ -4304,6 +4305,15 @@ async function loadCostumes() {
   costumeStatus.textContent = `${state.costumes.length} costume(s)`;
 }
 
+async function openCostumeDressing(costume, scope = currentQuery()) {
+  const params = new URLSearchParams(scope);
+  params.set("page", "character-asset-container");
+  params.set("pipeline", "costume-dressing");
+  params.set("costume", costume);
+  params.set("universe_id", state.universeId);
+  if (await guardCurrentEditor()) window.location.assign(`/?${params}`);
+}
+
 function renderCostumeTable() {
   costumeTableBody.replaceChildren();
   if (!state.costumes.length) {
@@ -4323,7 +4333,7 @@ function renderCostumeTable() {
     const openButton = document.createElement("button");
     openButton.type = "button";
     openButton.className = "navigation-action";
-    openButton.textContent = "Open";
+    openButton.textContent = "Edit Template";
     openButton.addEventListener("click", (event) => {
       event.stopPropagation();
       if (costume.source?.source_path) {
@@ -4332,7 +4342,15 @@ function renderCostumeTable() {
         showCostumeMessage("No costume template source is available for this row.", "error");
       }
     });
-    actionCell.append(openButton);
+    const dressingButton = document.createElement("button");
+    dressingButton.type = "button";
+    dressingButton.className = "navigation-action";
+    dressingButton.textContent = "Costume Dressing";
+    dressingButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      void openCostumeDressing(costume.slug);
+    });
+    actionCell.append(openButton, dressingButton);
     row.append(nameCell, pathCell, actionCell);
     makeSelectableRow(row, costume.name || costume.slug, costume.slug === state.selectedCostumeSlug, () => selectCostume(costume.slug));
     costumeTableBody.append(row);
@@ -9090,6 +9108,14 @@ function renderSourceEditor(detail) {
   }));
   sourceEditorSave.textContent = detail.template_kind ? "Save template" : "Save Source";
   sourceEditorSave.disabled = false;
+  sourceEditorCostumeDressing.hidden = detail.template_kind !== "costume";
+  sourceEditorCostumeDressing.onclick = null;
+  if (detail.template_kind === "costume") {
+    const parts = detail.path.split(/[\\/]/);
+    const scope = new URLSearchParams({character: parts.at(-3), phase: parts.at(-2)});
+    const costume = parts.at(-1).replace(/^Costume_/i, "").replace(/\.md$/i, "");
+    sourceEditorCostumeDressing.onclick = () => void openCostumeDressing(costume, scope);
+  }
   sourceEditorWarning.textContent = detail.warning || "";
   sourceEditorWarning.hidden = !detail.warning;
   state.savedBaselines.sourceEditor = sourceEditorSnapshot();
