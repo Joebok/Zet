@@ -614,3 +614,5 @@ one track and coordinates audio-driven time with the existing visual evaluator.
 The Narrative router exposes scoped soundtrack POST/GET/DELETE; narrative.js
 owns file controls, volume and duration comparison. The existing animation E2E
 remains the silent-image/text regression; audio uses disposable checks.
+
+Narrative preparation editors: `narrative.js` owns `openImageEditor` draft lifecycle, viewport dialogs, and saved previews. `NarrativeAssemblyService.initial_layers`, `selected_source`, and `skipped_layers` own initial membership and current source eligibility. `NarrativeSceneService.target` projects skipped layer IDs into prompt freshness and presentation; assembly snapshots omit these layers without editing authored membership.

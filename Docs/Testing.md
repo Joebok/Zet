@@ -1645,3 +1645,9 @@ that same stale reference. JavaScript syntax, Python AST parsing and
 `git diff --check` passed. The existing scenarios do not directly exercise
 overview rename, archive, or fullscreen-card actions; no permanent scenario or
 live model/render call was added.
+
+## Narrative full-screen preparation editors (2026-12-01)
+
+Focused S1 authoring, S3 Narrative generation/retry/assembly, and Narrative finishing passed (3 scenarios). A disposable browser extension of the finishing fixture passed assembly and crop Save/Cancel, viewport width, saved composite visibility, active-layer depth/opacity/visibility, and reselecting a hidden active layer. It was removed after verification. Placement edits correctly require prompt adoption/update before another render. Disposable service checks passed initial inclusion, locked fallback, skip/reselect, frozen prompt-basis agreement, and snapshot omission across all three assembly modes without reading skipped files. JavaScript syntax, Python compilation and git diff whitespace checks passed. No permanent scenarios were added and the live pipeline was not run.
+
+A final disposable control check also passed opening group mask corrections and invoking crop Fit inside the viewport editor. Moved controls remain in the dashboard action root so action cleanup restores their enabled state.

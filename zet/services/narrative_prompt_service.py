@@ -20,7 +20,7 @@ def prompt_input_basis(detail: dict) -> str:
     if "layers" in detail:
         layer_keys = ("id", "target_id", "candidate_id", "element_id", "label", "narrative", "role",
                       "fit", "cutout", "visible", "strokes", "x", "y", "scale", "z", "opacity")
-        inputs["layers"] = [{key: layer[key] for key in layer_keys if key in layer} for layer in detail["layers"]]
+        inputs["layers"] = [{key: layer[key] for key in layer_keys if key in layer} for layer in detail["layers"] if layer["id"] not in detail.get("skipped_layer_ids", [])]
     encoded = json.dumps(inputs, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 

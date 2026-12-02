@@ -140,3 +140,5 @@ explicitly authored body landmark, with frozen requests preserved.
 - [0054 - Head Image Edit is the sole head pipeline](0054-edit-only-head-images.md)
 
 [0058 - Pinned animation soundtrack](0058-animation-soundtrack.md) records audio storage, compatibility and playback.
+
+[0060 - Narrative assembly source eligibility](0060-narrative-assembly-source-eligibility.md) records initial membership and current-source skipping for new work, preserving frozen jobs and completed images.

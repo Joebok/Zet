@@ -234,6 +234,7 @@ function mountBoard() {
 }
 
 function scheduleSave() {
+  if(imageEditor)return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     if (busy) scheduleSave();
@@ -396,6 +397,8 @@ function updateSceneOrderControls() {
 }
 
 async function navigate(next, push = true) {
+  if(imageEditor?.saving)return;
+  imageEditor?.cancel();
   await save();
   const url = typeof next === 'string' ? next : href(next);
   if (push) history.pushState({}, '', url);
@@ -674,12 +677,40 @@ function elementsHtml(elements, target) {
   }).join('') || '<p class="narrative-muted">No elements assigned.</p>';
 }
 
+let imageEditor=null;
+let compositePreviewSequence=0;
+async function refreshSavedComposite(){
+ const image=host.querySelector('#assembly-raw');if(!image||imageEditor)return;
+ const sequence=++compositePreviewSequence;
+ const response=await fetch(artifactUrl('composite')+'&render_mode=draft&revision='+Date.now());
+ if(sequence!==compositePreviewSequence||!image.isConnected||imageEditor)return;
+ if(!response.ok){image.title='Composite unavailable. Choose a visible base backdrop.';host.querySelector('#assembly-preview-status').textContent=image.title;return;}
+ const blob=await response.blob();if(sequence!==compositePreviewSequence||!image.isConnected||imageEditor)return;
+ if(image.dataset.blob)URL.revokeObjectURL(image.dataset.blob);
+ image.src=URL.createObjectURL(blob);image.dataset.blob=image.src;image.hidden=false;image.title='';host.querySelector('#assembly-preview-status').textContent='Saved composite';
+}
+async function openImageEditor(kind){
+ await save();const original=structuredClone(kind==='assembly'?detail.layers:detail.backdrop_adaptation);
+ const dialog=document.createElement('dialog');dialog.className='narrative-image-editor';
+ dialog.innerHTML=`<header><strong>${kind==='assembly'?'Final assembly':'Backdrop crop'}</strong><button data-editor-cancel>Cancel</button><button data-editor-save>Save</button><span role="status"></span></header><div class="image-editor-tools"></div><div class="image-editor-stage"></div>`;
+ root.append(dialog);const moved=[];
+ const move=(selector,parent)=>{const node=host.querySelector(selector);if(!node)return;const marker=document.createComment('editor');node.before(marker);moved.push([node,marker]);parent.append(node);};
+ const tools=dialog.querySelector('.image-editor-tools'),stage=dialog.querySelector('.image-editor-stage');
+ if(kind==='assembly'){move('#assembly-active-layer',tools);host.querySelector('#assembly-active-layer').setAttribute('aria-label','Active Layer');move('#assembly-layers',tools);move('#assembly-canvas',stage);move('#assembly-size',tools);}else {move('#backdrop-crop-controls',stage);const grid=stage.querySelector('.narrative-grid');if(grid&&!grid.parentElement.matches('details')){const exact=document.createElement('details');exact.innerHTML='<summary>Exact crop coordinates</summary>';grid.before(exact);exact.append(grid);}}
+ imageEditor={kind,original,dialog};
+ const close=()=>{for(const [node,marker]of moved)marker.replaceWith(node);imageEditor=null;layerDrag=null;cropDrag=null;brush=null;clearTimeout(saveTimer);dialog.close();dialog.remove();if(kind==='assembly')renderLayers();else{host.querySelector('#backdrop-crop-enabled').value=detail.backdrop_adaptation.crop_enabled?'yes':'no';sourceVisibility();for(const key of ['x','y','width','height'])host.querySelector('#backdrop-crop-'+key).value=detail.backdrop_adaptation.crop[key];drawCropBox();}host.querySelector(`[data-action="edit-${kind}"]`)?.focus();};
+ const cancel=()=>{if(imageEditor?.saving)return;if(kind==='assembly')detail.layers=original;else detail.backdrop_adaptation=original;dirty.delete(kind==='assembly'?'layers':'backdrop_adaptation');close();};
+ imageEditor.cancel=cancel;
+ dialog.addEventListener('cancel',event=>{event.preventDefault();cancel();});dialog.querySelector('[data-editor-cancel]').onclick=cancel;
+ dialog.querySelector('[data-editor-save]').onclick=async()=>{const button=dialog.querySelector('[data-editor-save]');button.disabled=true;imageEditor.saving=true;try{dirty.add(kind==='assembly'?'layers':'backdrop_adaptation');await save(true);close();if(kind==='assembly')await refreshSavedComposite().catch(error=>status('Saved. Preview unavailable: '+error.message,true));else host.querySelector('#saved-backdrop-crop').src=artifactUrl('crop-preview')+'&revision='+Date.now();}catch(error){imageEditor={kind,original,dialog,cancel};dialog.querySelector('[role=status]').textContent=error.message;}finally{button.disabled=false;}};
+ dialog.showModal();if(kind==='assembly')renderPlacement();else {detail.backdrop_adaptation.crop_enabled=true;host.querySelector('#backdrop-crop-enabled').value='yes';sourceVisibility();drawCropBox();}
+}
 function assemblyHtml() {
   return `<section class="narrative-card"><h2>Sources and placement</h2><label class="narrative-field">Add source<select id="assembly-source">${detail.assembly_sources.map((source,index)=>`<option value="${source.id}">${esc(source.title)} · ${source.kind} ${index+1}</option>`).join('')}</select></label>
     <button data-action="add-layer">Add selected image</button><label class="narrative-field">Scene element<select id="assembly-element"><option value="">Choose an element</option>${detail.assembly_element_sources.map(item=>`<option value="${esc(item.id)}" ${item.available?'':'disabled'}>${esc(item.name)}${item.reason ? ` · ${esc(item.reason)}` : ''}</option>`).join('')}</select></label><button data-action="add-element-layer">Add element</button><p class="narrative-muted">Choose a completed image below if the source has no selection. Select a layer, then drag it or use the corner handle to resize.</p>
-    <div id="assembly-layers"></div><label class="narrative-field">Active layer<select id="assembly-active-layer"></select></label><p id="assembly-size"></p><div id="assembly-canvas" style="aspect-ratio:${esc(detail.scene_canvas.replace(':','/'))}"></div>
-    <div class="narrative-actions"><button data-action="preview-composite">Refresh raw composite</button><button id="assembly-download" data-action="download-composite">Download raw composite</button></div>
-    <img id="assembly-raw" alt="Raw composite preview" hidden></section>`;
+    <button data-action="edit-assembly">Edit</button><div id="assembly-layers"></div><label class="assembly-placement-only narrative-field">Active layer<select id="assembly-active-layer"></select></label><p class="assembly-placement-only" id="assembly-size"></p><div class="assembly-placement-only" id="assembly-canvas" style="aspect-ratio:${esc(detail.scene_canvas.replace(':','/'))}"></div>
+    <div class="narrative-actions"><button data-action="preview-composite">Refresh raw composite</button></div>
+    <small id="assembly-preview-status" role="status"></small><img id="assembly-raw" alt="Raw composite preview" hidden></section>`;
 }
 
 function layerField(layer, key, labelText, step = '.01') {
@@ -693,7 +724,7 @@ function renderLayers() {
     const source = detail.assembly_sources.find(item=>item.id===layer.target_id);
     const options = source?.candidates || [];
     const layerIndex = detail.layers.indexOf(layer) + 1;
-    return `<article class="narrative-layer" aria-label="Layer ${esc(layer.label)} ${layerIndex}"><h3>${esc(layer.label)}</h3><img class="narrative-layer-thumb" src="${esc(layerUrl(layer))}" alt="${esc(layer.label)} cutout">
+    return `<article class="narrative-layer" aria-label="Layer ${esc(layer.label)} ${layerIndex}"><h3>${esc(layer.label)}</h3>${(detail.skipped_layer_ids||[]).includes(layer.id)?'<p>Skipped: source has no selected or locked image.</p>':''}<img class="narrative-layer-thumb" src="${esc(layerUrl(layer))}" alt="${esc(layer.label)} cutout">
       ${layer.source_kind==='element' ? '' : `<label>Candidate<select data-layer="${layer.id}" data-layer-field="candidate_id">${options.some(candidate=>candidate.id===layer.candidate_id) ? '' : `<option value="${layer.candidate_id}">Pinned image</option>`}${options.map(candidate=>`<option value="${candidate.id}" ${candidate.id===layer.candidate_id ? 'selected' : ''}>${candidate.render_mode === 'final' ? 'Final' : 'Draft'} · Slot ${candidate.slot}</option>`).join('')}</select></label>
       <button data-current-selection="${layer.id}">Use current selection</button>`}
       <div class="narrative-layer-controls"><label>Role<select data-layer="${layer.id}" data-layer-field="role"><option value="group" ${layer.role==='group'?'selected':''}>Group</option>${layer.source_kind==='backdrop'?`<option value="base" ${layer.role==='base'?'selected':''}>Base backdrop</option>`:''}</select></label>
@@ -703,10 +734,21 @@ function renderLayers() {
       <label>Cutout<select data-layer="${layer.id}" data-layer-field="cutout">${['auto','alpha','opaque'].map(value=>`<option ${value===layer.cutout?'selected':''}>${value}</option>`).join('')}</select></label>${layerField(layer,'tolerance','Background tolerance','1')}`}</div>
       <div class="narrative-actions">${layer.role==='group' ? `<button data-mask-layer="${layer.id}">Keep / remove corrections</button>` : ''}<button aria-label="Remove layer ${layerIndex}" data-remove-layer="${layer.id}">Remove layer</button></div></article>`;
   }).join('');
+  container.querySelectorAll('.narrative-layer-controls').forEach(controls=>{
+    const opacity=controls.querySelector('[data-layer-field="opacity"]');
+    if(opacity){const label=controls.querySelector(`label[for="${opacity.id}"]`);label.append(opacity);}
+    const advanced=document.createElement('details');advanced.className='layer-advanced';advanced.innerHTML='<summary>More controls</summary>';
+    for(const child of [...controls.children]){
+      if(child.matches(':first-child'))continue;
+      if(child.querySelector('[data-layer-field="visible"], [data-layer-field="z"], [data-layer-field="opacity"]'))continue;
+      advanced.append(child);
+    }
+    controls.append(advanced);
+  });
   renderPlacement();
 }
 
-function hideRaw() { const raw=host.querySelector('#assembly-raw'); if(raw) raw.hidden=true; }
+function hideRaw() { const raw=host.querySelector('#assembly-raw'); if(raw) {raw.title='Preview needs refresh';host.querySelector('#assembly-preview-status').textContent=raw.title;} }
 function manualBackdrop(layer, image) {
   if (!image?.naturalWidth || !image.naturalHeight) return false;
   const size=previewSizing?.aspect_ratio===detail.scene_canvas ? previewSizing : detail;
@@ -716,14 +758,15 @@ function manualBackdrop(layer, image) {
 }
 function renderPlacement() {
   const canvas=host.querySelector('#assembly-canvas'); if(!canvas || layerDrag) return;
-  const layers=detail.layers.filter(layer=>layer.visible).sort((a,b)=>a.role==='base'?-1:b.role==='base'?1:a.z-b.z);
-  if (!layers.some(layer=>layer.id===activeLayer)) {
-    activeLayer=layers.find(layer=>layer.source_kind!=='backdrop')?.id || null;
+  const layers=detail.layers.filter(layer=>layer.visible && !(detail.skipped_layer_ids||[]).includes(layer.id)).sort((a,b)=>a.role==='base'?-1:b.role==='base'?1:a.z-b.z);
+  if (!detail.layers.some(layer=>layer.id===activeLayer)) {
+    activeLayer=layers.find(layer=>layer.source_kind!=='backdrop')?.id || detail.layers[0]?.id || null;
   }
   const picker=host.querySelector('#assembly-active-layer');
-  const options=layers.map(layer=>`<option value="${esc(layer.id)}">${esc(layer.label)}</option>`).join('');
+  const options=detail.layers.map(layer=>`<option value="${esc(layer.id)}">${esc(layer.label)}</option>`).join('');
   picker.innerHTML=activeLayer ? options : `<option value="" disabled>Choose a layer</option>${options}`;
   picker.value=activeLayer || '';
+  if(imageEditor?.kind==='assembly')host.querySelectorAll('#assembly-layers > article').forEach((node,index)=>node.hidden=detail.layers[index].id!==activeLayer);
   const size=previewSizing?.aspect_ratio===detail.scene_canvas ? previewSizing : detail;
   canvas.style.aspectRatio=`${detail.scene_canvas.replace(':','/')}`; host.querySelector('#assembly-size').textContent=`Output: ${size.width} x ${size.height}`;
   canvas.innerHTML=layers.map(layer=>{ const selected=layer.id===activeLayer, preset=layer.role==='base' && layer.fit!=='manual';
@@ -733,7 +776,7 @@ function renderPlacement() {
 }
 
 function layersChanged() {
-  hideRaw(); dirty.add('layers'); status('Saving changes…'); scheduleSave();
+  if(imageEditor)return; hideRaw(); dirty.add('layers'); status('Saving changes…'); scheduleSave();
 }
 
 async function editMask(layerId) {
@@ -812,7 +855,7 @@ function sourcePanelHtml() {
     <div data-source-mode="regenerate">${source.current_inputs ? `<div class="narrative-actions"><button data-action="copy-source-current">Copy current source inputs</button>${source.generation_inputs ? '<button data-action="copy-source-generation">Copy generation inputs</button>' : ''}</div><p>Copying replaces destination inputs and creates local visual overrides. Then edit manually or use the interview.</p>` : ''}<p>The source image is not supplied to generation.</p></div>
     <div data-source-mode="reference"><button data-action="refresh-backdrop">${source.asset_id ? 'Refresh Inventory source' : 'Use current source selection'}</button>
     <label class="narrative-field">Crop<select id="backdrop-crop-enabled" data-adaptation="crop_enabled"><option value="no">No</option><option value="yes" ${settings.crop_enabled?'selected':''}>Yes</option></select></label>
-    <div id="backdrop-crop-controls"><p>${esc(settings.crop_notice || 'Select an exact source region. Output dimensions do not change this crop.')}</p>
+    <button data-action="edit-crop">Edit</button><img id="saved-backdrop-crop" class="narrative-source-preview" src="${esc(artifactUrl(settings.crop_enabled?'crop-preview':'source-image'))}" alt="Saved backdrop crop"><div id="backdrop-crop-controls"><p>${esc(settings.crop_notice || 'Select an exact source region. Output dimensions do not change this crop.')}</p>
     <button data-action="fit-backdrop-crop">Fit backdrop ratio (${esc(detail.scene_canvas)})</button>
     <label class="narrative-field">Zoom to backdrop ratio<input type="range" id="backdrop-crop-zoom" min="1" max="20" step="0.05" value="1"><output id="backdrop-crop-zoom-label">1x</output></label>
     <p>Drag the crop to position it or resize its corner. Use Unmodified Crop adds the exact crop to the board without generation.</p>
@@ -949,7 +992,7 @@ function adaptationChanged() {
     crop_enabled:host.querySelector('#backdrop-crop-enabled').value==='yes',
     crop:Object.fromEntries(['x','y','width','height'].map(key=>[key,Number(host.querySelector(`#backdrop-crop-${key}`).value)]))};
   delete detail.backdrop_adaptation.crop_notice;
-  dirty.add('backdrop_adaptation');
+  if(!imageEditor)dirty.add('backdrop_adaptation');
   scheduleSave();
   const preview=host.querySelector('#backdrop-crop-preview');if(preview)preview.hidden=true;
   sourceVisibility();drawCropBox();publishBoard();
@@ -1007,7 +1050,7 @@ function renderTarget(targets, scene) {
   updateLive();
   void updateRenderSize();
   loadModels();
-  if (assembly) renderLayers();
+  if (assembly){renderLayers();void refreshSavedComposite().catch(error=>status('Preview unavailable: '+error.message,true));}
   const sourceImage = host.querySelector('#backdrop-source-image');
   if (sourceImage) { listen(sourceImage,'load',drawCropBox); drawCropBox(); }
 }
@@ -1123,6 +1166,7 @@ function updateLive() {
 }
 
 function mergeTarget(updated) {
+  if(imageEditor)return;
   const previousRatio = boardRatio();
   revision++;
   if (dirty.has('layers') || layerDrag || brush) updated.layers = detail.layers;
@@ -1148,7 +1192,8 @@ function mergeTarget(updated) {
   updateLive();
 }
 
-async function save() {
+async function save(editorCommit=false) {
+  if(imageEditor && !editorCommit)return;
   clearTimeout(saveTimer);
   if (!detail || (!dirty.size && !sceneDirty.size)) { await saveChain; return; }
   const url = base();
@@ -1218,7 +1263,7 @@ async function save() {
 }
 
 async function poll(refreshIdle = false) {
-  if (disposed || !board || document.hidden || pollBusy || busy) return;
+  if (imageEditor || disposed || !board || document.hidden || pollBusy || busy) return;
   const working = llmSubmitting || detail.luna_review?.status === 'RUNNING' ||
     Object.values(detail.jobs).some(job => isNarrativeActive(job.status));
   if (!working && !refreshIdle) return;
@@ -1403,7 +1448,7 @@ listen(host,'change',event=>{
     layer[key]=key==='visible'?event.target.checked:['candidate_id','role','fit','cutout'].includes(key)?event.target.value:Number(event.target.value);
     if(key==='candidate_id') layer.strokes=[];
     if(key==='role') layer.cutout=layer.role==='base'?'opaque':'auto';
-    layersChanged();action(async()=>{await save();renderLayers();});return;
+    layersChanged();if(imageEditor){renderPlacement();return;}action(async()=>{await save();renderLayers();});return;
   }
   if (event.target.id !== 'narrative-target-select') return;
   const target = event.target.value;
@@ -1572,16 +1617,9 @@ listen(host,'click',event=>{
           detail.layers.push({target_id:source.id,candidate_id:preferredSource(source)||source.candidates[0].id,role:source.kind==='backdrop'&&!detail.layers.some(layer=>layer.role==='base')?'base':'group',x:.1,y:.2,scale:.4,z:detail.layers.length,opacity:1});
           layersChanged();await save();renderLayers();break;
         }
-        case 'download-composite': case 'preview-composite': {
-          await save();const response=await fetch(artifactUrl('composite')+'&render_mode=draft');if(!response.ok){const value=await response.json();throw new Error(value.detail);}
-          const blob=await response.blob();
-          if(button.dataset.action==='download-composite') {
-            const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='composite.png';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
-          } else {
-            const image=host.querySelector('#assembly-raw');if(image.dataset.blob) URL.revokeObjectURL(image.dataset.blob);image.src=URL.createObjectURL(blob);image.dataset.blob=image.src;image.hidden=false;
-          }
-          break;
-        }
+        case 'edit-assembly': await openImageEditor('assembly');break;
+        case 'edit-crop': await openImageEditor('crop');break;
+        case 'preview-composite': await save();await refreshSavedComposite();break;
         case 'save': await save(); status('Saved'); break;
         case 'delete': {
           await save(); const result = await api(base(),'DELETE',{});

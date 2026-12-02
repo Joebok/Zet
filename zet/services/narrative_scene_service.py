@@ -285,6 +285,7 @@ class NarrativeSceneService:
             self._set_subscene_ratio(record, data)
             self._validate_target(record, parent)
             if kind == "assembly":
+                record["layers"] = self.app.narrative_assembly_service.initial_layers(story, scene, record["layers"])
                 record["layers"] = self.app.narrative_assembly_service.bind_layers(story, scene, record, [])
                 if record["prompt"]:
                     record["prompt_provenance"] = {"assembly_mode": record["assembly_mode"], "edited": True}
@@ -426,10 +427,11 @@ class NarrativeSceneService:
                 if candidate.get("image") and (record.get("scene_text") or candidate.get("scene_text_final")):
                     state = self.app.narrative_scene_text_service.state(story, scene, target, candidate_id)
                     candidate["scene_text_pending"] = candidate.get("scene_text_final", {}).get("token") != state["token"]
+            detail["skipped_layer_ids"] = self.app.narrative_assembly_service.skipped_layers(story, scene, record)
             detail["assembly_sources"] = self.app.narrative_assembly_service.sources(story, scene)
             detail["assembly_element_sources"] = self.app.narrative_assembly_service.element_sources(story, scene)
             detail["source_groups"] = [{"title": layer["label"], "narrative": layer.get("narrative", ""),
-                                        "role": layer["role"]} for layer in record["layers"] if layer["visible"]]
+                                        "role": layer["role"]} for layer in record["layers"] if layer["visible"] and layer["id"] not in detail["skipped_layer_ids"]]
         from zet.services.narrative_prompt_service import prompt_input_basis
         current_basis = prompt_input_basis(detail)
         saved_basis = record.get("prompt_provenance", {}).get("input_basis")

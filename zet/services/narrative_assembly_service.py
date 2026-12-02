@@ -38,6 +38,33 @@ class NarrativeAssemblyService:
                                if item["status"] == "COMPLETE" and item["image"]]})
         return result
 
+    def selected_source(self, record):
+        selected = record.get("selected_id")
+        candidates = record.get("candidates", {})
+        ids = [selected] + [key for key, value in candidates.items() if value.get("locked")]
+        return next((key for key in ids if key in candidates and candidates[key].get("status") == "COMPLETE" and candidates[key].get("image")), None)
+
+    def initial_layers(self, story, scene, supplied):
+        layers = deepcopy(supplied)
+        included = {item.get("target_id") for item in layers}
+        for target_id in self.repository.read(story, scene)["target_ids"]:
+            source = self.repository.read(story, scene, target_id)
+            candidate = self.selected_source(source)
+            if source["kind"] == "subscene" and candidate and target_id not in included:
+                layers.append({"target_id": target_id, "candidate_id": candidate, "role": "group"})
+        return layers
+
+    def skipped_layers(self, story, scene, record):
+        available = set(self.repository.read(story, scene)["target_ids"])
+        skipped = []
+        for layer in record["layers"]:
+            if layer.get("source_kind") != "subscene":
+                continue
+            target = layer.get("target_id")
+            if target not in available or not self.selected_source(self.repository.read(story, scene, target)):
+                skipped.append(layer["id"])
+        return skipped
+
     def element_sources(self, story, scene):
         result = []
         for element in self.repository.read(story, scene)["elements"]:
@@ -264,10 +291,15 @@ class NarrativeAssemblyService:
             record = self.repository.read(story, scene, target)
             ratio = self.repository.read(story, scene)["canvas"]
             sizing = resolve_image_sizing(self.author.app.config, render_mode, ratio)
+            skipped = set(self.skipped_layers(story, scene, record))
+            record = {**record, "layers": [layer for layer in record["layers"] if layer["id"] not in skipped]}
             canvas, _, _ = self.compose(story, scene, {**record, "width": sizing["width"], "height": sizing["height"]})
             return png_bytes(canvas)
 
     def snapshot(self, story, scene, detail, job_id, *, include_composite=True):
+        detail = deepcopy(detail)
+        skipped = set(detail.get("skipped_layer_ids", []))
+        detail["layers"] = [layer for layer in detail["layers"] if layer["id"] not in skipped]
         folder = self.repository.folder(story, scene, detail["id"])
         mode = detail.get("assembly_mode", "finish_composite")
         manifest = self.reference_manifest(story, scene, detail, required=include_composite) if mode == "assemble_references" else []
@@ -297,7 +329,7 @@ class NarrativeAssemblyService:
 
     def reference_manifest(self, story, scene, detail, *, required=False):
         """Bind original sources and their full-image placement without extracting cutouts."""
-        visible = [layer for layer in detail["layers"] if layer["visible"]]
+        visible = [layer for layer in detail["layers"] if layer["visible"] and layer["id"] not in detail.get("skipped_layer_ids", [])]
         bases = [layer for layer in visible if layer["role"] == "base"]
         if required and len(bases) != 1:
             raise ValueError("Choose one visible base backdrop before assembling.")
