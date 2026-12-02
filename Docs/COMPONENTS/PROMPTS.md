@@ -20,7 +20,7 @@ SHA256, matching root, compatible runtime, quiesced writers and runtime/queue fe
 It preflights every master before journaled atomic per-file writes. Replay is a no-op;
 restore refuses later human edits. Only current masters are discovered. See
 [ADR 0062](../DECISIONS/0062-character-template-role-headings.md) and the
-[implementation/rollout record](../../plans/active/character-costume-template-organization.md).
+[implementation/rollout record](../../plans/completed/character-costume-template-organization.md).
 
 Character masters use HEAD_EDIT_FRONT_DESCRIPTION, HEAD_EDIT_PRESERVE and HEAD_EDIT_REVIEW_CRITERIA for required head authoring. View and reference guidance are optional. Phase Change requires HEAD_EDIT_PHASE_CHANGES. See [ADR 0054](../DECISIONS/0054-edit-only-head-images.md).
 

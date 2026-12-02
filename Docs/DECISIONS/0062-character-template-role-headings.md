@@ -30,6 +30,6 @@ syntax lives in shared manuals; brief template guides are outside emitted sectio
 Section editing uses physical role spans, and malformed role structure fails validation.
 The library path-format version and image/queue formats remain unchanged.
 
-See [the active implementation plan](../../plans/active/character-costume-template-organization.md)
-for validation and rollout evidence. Local implementation does not imply that either
-persistent library has been migrated.
+See [the completed implementation plan](../../plans/completed/character-costume-template-organization.md)
+for validation and the completed Test and production migrations. Verified backups
+and per-file journals are retained in the respective runtime state directories.

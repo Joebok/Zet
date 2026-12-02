@@ -68,7 +68,7 @@ Apply to Test first, verify it, then apply the separately reviewed production ma
 
 ## Constraints
 
-- The plan itself did not authorize execution. Joe subsequently approved implementation, code publication, Test deployment and the Test migration. Production remains separately gated.
+- The plan itself did not authorize execution. Joe subsequently approved implementation, code publication, Test deployment and the Test migration. Joe subsequently approved production rollout; both migrations are complete.
 - Follow [the project plan convention](../README.md), [prompt ownership](../../Docs/COMPONENTS/PROMPTS.md), and the [existing validation policy](../../Docs/Testing.md).
 - Preserve custom content, universe isolation, ordered image bindings, frozen requests and retries, and completed-image production records.
 - Use existing approved E2E scenarios and disposable checks. Permanent tests or new scenarios require Joe's explicit approval.
@@ -78,7 +78,7 @@ Apply to Test first, verify it, then apply the separately reviewed production ma
 
 Joe approved short role subheadings. Local implementation and isolated validation are complete. The shared reader preserves logical compiler roles and source locations; wizards and section editing use physical role spans. Shared templates, manuals and the existing E2E seed use the grouped layout. No generic view wording was moved or changed.
 
-The [rollout record](character-costume-template-organization/rollout.md) contains concrete manifests, verified backup/diff locations and validation. All 20 existing E2E scenarios passed, along with 88 final-prompt comparisons and disposable migration checks. The compatible release is deployed to Test and its approved 23-master migration passed live editor, fresh-prompt and completed-image checks. Production retains its old release and 27 unchanged masters. WP9 remains open for separately approved production rollout.
+The [rollout record](character-costume-template-organization/rollout.md) contains concrete manifests, verified backup/diff locations and validation. All 20 existing E2E scenarios passed, along with 88 final-prompt comparisons and disposable migration checks. Compatible code is deployed to both runtimes. The approved migrations completed for all 23 Test and 27 production masters. Live editor, fresh-prompt, completed-image and browser checks passed on both. All work packets are complete.
 
 ## Target template layout
 
@@ -157,6 +157,10 @@ Update [Prompts](../../Docs/COMPONENTS/PROMPTS.md) for syntax and ownership, [Lo
 
 Planning used read-only code/configuration inspection and a current-master inventory. Implementation and Test verification are recorded in the rollout document. Existing E2E, disposable prompt/applicability, migration recovery, transport and live Test checks passed to the extent recorded there. The final plan remains active for the outstanding production rollout, rather than treating Test completion as completion of both libraries.
 
-## Next action
+## Final results
 
-Joe authorized code publication, Test deployment, testing/review and the 23-master Test migration. Test rollout and migration completed successfully; the rollout record captures the final deployed release, completed-image checks, editor checks and durable backup location. After compatible Test rollout and verification, review production's 27-master manifest separately. Keep the plan active until both migrations complete. See the rollout record for the exact runtime revisions and remaining gates.
+Completed on 2026-12-02. Shared character/costume templates use consolidated physical groups and brief editing guides while compilers retain logical roles and instructions. Generic view instructions remain centrally owned. Source editing, section links and wizard assembly preserve the grouped layout.
+
+All 50 current masters are migrated: 23 Test and 27 production. Both libraries' postimages match their reviewed manifests. The production release suite passed all 20 approved E2E scenarios, and earlier disposable checks passed 88 final-prompt/reference comparisons plus migration recovery and transport checks. Live API/browser checks passed; representative finished records and image bytes were preserved. No permanent scenario or live model check was added.
+
+Production is running `35204f2`; Test is running `aa175c8`. Verified backups, diffs and completed journals are retained in each runtime's `state/template-migrations/character-costume-layout-20261202` directory. The rollout record owns exact hashes, boot IDs and evidence locations. No outstanding work or blockers remain.
