@@ -85,7 +85,7 @@ This supports the [canonical plan](../character-costume-template-organization.md
 - Work: refresh target discovery and hashes, produce final diffs, verify backups and coordinate a brief pause of template authors/writers. Use separate manifests and approvals. Apply Test, verify current-master counts and representative editor/preview/finished-record behavior, then prepare production for review. Keep model services idle for these checks.
 - Acceptance: every target master is migrated or already compliant; excluded historical and production records are untouched; post-apply checks pass and rollback data is verified. A Test failure prevents production apply. If a target lacks compatible code, stop its apply and report the required runtime action.
 - Validation: the implemented CLI's final report/verification commands and representative read/preview checks on the approved target. Keep write effects confined to approved masters and migration bookkeeping. Record actual outcomes for both libraries.
-- Status: pending - compatible release and target-manifest approval required.
+- Status: Test complete; production pending separate rollout approval.
 
 ## WP10 - Synchronize knowledge and close implementation
 
