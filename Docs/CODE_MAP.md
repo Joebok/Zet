@@ -1,5 +1,15 @@
 # Capability code map
 
+Grouped character/costume templates (2026-12-02):
+[`character_template_layout_service.py`](../zet/services/character_template_layout_service.py)
+owns physical groups, stable logical roles, conversion and role edits. The section
+parser delegates role expansion to it. Source Editor, Character/Costume Wizard and
+section editing use that boundary; existing compilers retain their logical inputs.
+[`character_template_migration_service.py`](../zet/services/character_template_migration_service.py)
+and [`migrate_character_templates.py`](../zet/scripts/migrate_character_templates.py)
+own reviewed current-master report/apply/resume/restore. See
+[Prompts](COMPONENTS/PROMPTS.md#grouped-character-and-costume-authoring-2026-12-02).
+
 ## Current maintenance routes
 
 Start here for active changes. Follow the owning component and named source, then

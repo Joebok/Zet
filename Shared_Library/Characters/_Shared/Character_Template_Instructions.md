@@ -4,6 +4,20 @@ Use this manual when an existing character design and one or more approved image
 
 ## Rules for the whole file
 
+Character templates group Body Description and Character Assembly under one
+boundary pair per subject. Preserve the `### General`, `### View notes`, and
+`### Avoid` role headings inside Body Description. Assembly uses `### Requirements`,
+`### General`, and `### View notes`. Each role has independent view/domain defaults.
+Keep controls within the role they govern. The compiler exposes the original
+logical section names documented below, so generation, analysis and review retain
+their existing inputs. Role headings and the brief editing guide are not emitted.
+Use level-four headings for any additional headings within a role.
+
+Head Edit sections remain separate because text generation, source edits, phase
+changes and review use different combinations of their content. Older templates
+remain readable; convert current masters with the reviewed migration tool rather
+than editing saved job inputs or old proposal evidence.
+
 - Preserve every `ZET:BEGIN` and `ZET:END` marker exactly. Do not add, remove, rename, or reorder markers.
 - Preserve the metadata field names. Fill Character Name, Character Phase, Species, and Gender Presentation. Leave the style fallback blank unless the universe has no canonical style and the operator supplies a fallback.
 - Use short, direct visual facts and imperatives. Prefer one observable fact per bullet.

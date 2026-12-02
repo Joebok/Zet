@@ -1,5 +1,12 @@
 # Data, configuration, and ownership
 
+Character/costume Markdown supports grouped physical sections with reserved role
+headings while retaining existing logical compiler sections. This does not change
+library path-format, image or queue versions. Current masters migrate separately
+from code rollout using reviewed manifests and verified byte backups. Historical
+inputs, saved evidence and completed prompts remain unchanged. See
+[ADR 0062](DECISIONS/0062-character-template-role-headings.md).
+
 New Character Assembly requests always use the Edit container for their published head input. Cross-phase head source settings store a phase without a pipeline choice. Historical Construct candidates and publications remain stored under their original identities. See [ADR 0054](DECISIONS/0054-edit-only-head-images.md).
 
 ## Character Asset Containers (2026-11-06)

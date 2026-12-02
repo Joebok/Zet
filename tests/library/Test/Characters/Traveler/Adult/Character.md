@@ -12,29 +12,75 @@ Body Depth: `[optional; e.g. 10 in]`
 
 ---
 
+
+## Editing this template
+
+Keep section boundary comments and role subheadings unchanged. Inside a grouped
+section, General contains stable facts, View notes contains visibility or overlap
+details, and Avoid contains prohibitions. Each role has independent view defaults.
+Write one visual fact or instruction per bullet. Untagged bullets use that role's
+default; a leading tag such as [f], [rearish], or [all] limits or restores views.
+Use head/body domains for the intended orientation, and anatomical-left/right for
+side-dependent facts. Preserve spatial annotations, image references, and costume
+render-mode annotations. Leave unsupported details empty. Camera, alignment, pose,
+and reference-binding rules come from shared configuration and compiler services.
+See the full Character Template Instructions and Costume Template Instructions in
+Shared_Library/Characters/_Shared for tag groups, domains, spatial syntax and modes.
+
+
 # Body Description
 
-## Body Description — Just the Facts
+<!-- ZET:BEGIN BODY_DESCRIPTION -->
 
-<!-- ZET:BEGIN BODY_DESCRIPTION_FACTS -->
+### General
 
 Build: average. Proportions: balanced adult proportions. Posture: upright and relaxed. Feet: stable parallel stance.
 
-<!-- ZET:END BODY_DESCRIPTION_FACTS -->
-
-## Body Description — View-Specific
-
-<!-- ZET:BEGIN BODY_DESCRIPTION_VIEW_OVERRIDES -->
+### View notes
 
 Front view: shoulders level and stance symmetrical. Keep full body visible in every view.
 
-<!-- ZET:END BODY_DESCRIPTION_VIEW_OVERRIDES -->
-
-<!-- ZET:BEGIN BODY_DESCRIPTION_VIEW_SUPPRESSION -->
+### Avoid
 
 Keep facial details hidden in direct rear views.
 
-<!-- ZET:END BODY_DESCRIPTION_VIEW_SUPPRESSION -->
+<!-- ZET:END BODY_DESCRIPTION -->
+
+---
+
+# Head-Image Edit
+
+<!-- ZET:BEGIN HEAD_EDIT_FRONT_DESCRIPTION -->
+Face shape: oval. Eyes: brown. Hair: short dark hair. Expression: calm and neutral.
+Hair color: dark brown. Hair length: short. Keep a simple consistent silhouette.
+<!-- ZET:END HEAD_EDIT_FRONT_DESCRIPTION -->
+
+<!-- ZET:BEGIN HEAD_EDIT_PRESERVE -->
+Face shape: oval. Eyes: brown. Hair: short dark hair. Expression: calm and neutral.
+Hair color: dark brown. Hair length: short. Keep a simple consistent silhouette.
+<!-- ZET:END HEAD_EDIT_PRESERVE -->
+
+<!-- ZET:BEGIN HEAD_EDIT_REVIEW_CRITERIA -->
+* Preserve visible likeness and hairstyle.
+<!-- ZET:END HEAD_EDIT_REVIEW_CRITERIA -->
+
+# Character Assembly
+
+<!-- ZET:BEGIN CHARACTER_ASSEMBLY_INSTRUCTIONS -->
+
+### Requirements
+
+
+
+### General
+
+
+
+### View notes
+
+
+
+<!-- ZET:END CHARACTER_ASSEMBLY_INSTRUCTIONS -->
 
 ---
 
@@ -118,18 +164,6 @@ Render a full-body adult human in a neutral, balanced stance on a simple backgro
 
 ---
 
-# Character Assembly
-
-## Character Requirements
-
-<!-- ZET:BEGIN CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS -->
-
-
-
-<!-- ZET:END CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS -->
-
----
-
 # Expression Negative Guidance
 
 ## Negative Guidance
@@ -139,19 +173,3 @@ Render a full-body adult human in a neutral, balanced stance on a simple backgro
 Avoid dramatic expressions, pose changes, added props, and costume redesign.
 
 <!-- ZET:END NEGATIVE_GUIDANCE_EXPRESSION -->
-
-# Head-Image Edit
-
-<!-- ZET:BEGIN HEAD_EDIT_FRONT_DESCRIPTION -->
-Face shape: oval. Eyes: brown. Hair: short dark hair. Expression: calm and neutral.
-Hair color: dark brown. Hair length: short. Keep a simple consistent silhouette.
-<!-- ZET:END HEAD_EDIT_FRONT_DESCRIPTION -->
-
-<!-- ZET:BEGIN HEAD_EDIT_PRESERVE -->
-Face shape: oval. Eyes: brown. Hair: short dark hair. Expression: calm and neutral.
-Hair color: dark brown. Hair length: short. Keep a simple consistent silhouette.
-<!-- ZET:END HEAD_EDIT_PRESERVE -->
-
-<!-- ZET:BEGIN HEAD_EDIT_REVIEW_CRITERIA -->
-* Preserve visible likeness and hairstyle.
-<!-- ZET:END HEAD_EDIT_REVIEW_CRITERIA -->

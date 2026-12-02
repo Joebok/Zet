@@ -428,6 +428,9 @@ class CostumeWizardService:
     def _assemble_template(self, name: str, character: str, phase: str, design: dict, *, preserve_directives=False) -> str:
         template_path = self.app.path_service.shared_costume_template_path()
         text = template_path.read_text(encoding="utf-8")
+        from .character_template_layout_service import replace_roles, consolidate
+        from Scripts.Compile_Character_Template import parse_template_sections_with_sources
+        logical, _ = parse_template_sections_with_sources(text, template_path)
         fields = {"COSTUME_DESCRIPTION_FACTS": design.get("facts"),
                   "COSTUME_DESCRIPTION_VIEW_OVERRIDES": design.get("view_overrides"),
                   "COSTUME_DESCRIPTION_VIEW_SUPPRESSION": design.get("view_suppression"),
@@ -437,21 +440,19 @@ class CostumeWizardService:
                   "SCENE_COSTUME_IDENTITY": [design.get("scene_identity", "")],
                   "SCENE_COSTUME_ANCHORS": design.get("scene_anchors")}
         for section, values in fields.items():
-            pattern = re.compile(rf"(<!-- ZET:BEGIN {section} -->)(.*?)(<!-- ZET:END {section} -->)", re.DOTALL)
-            match = pattern.search(text)
-            if not match:
+            if section not in logical:
                 raise CostumeWizardError(f"Shared costume template is missing {section} markers.")
-            directives = [line for line in match.group(2).splitlines()
+            directives = [line for line in logical[section].splitlines()
                           if line.strip().startswith("<!-- ZET:")] if preserve_directives else []
             content = "\n\n" + self._bullets([*directives, *(values or [])]) + "\n\n"
-            text = text[:match.start()] + match.group(1) + content + match.group(3) + text[match.end():]
+            text = replace_roles(text, {section: content})
         for label, value in {"Costume Name": name, "Character Name": character, "Character Phase": phase,
                              "Costume Role": design.get("costume_role", ""), "Footwear": design.get("footwear", ""),
                              "Footwear Contact": design.get("footwear_contact", "")}.items():
             clean_value = " ".join(str(value or "").splitlines()).strip()
             text = re.sub(rf"(?im)^{re.escape(label)}\s*:\s*.*$",
                           lambda _: f"{label}: `[{clean_value}]`", text, count=1)
-        return text.rstrip() + "\n"
+        return consolidate(text).rstrip() + "\n"
 
     def _validate(self, markdown: str) -> list[str]:
         try:

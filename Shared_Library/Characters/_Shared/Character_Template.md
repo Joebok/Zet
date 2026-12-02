@@ -12,11 +12,27 @@ Body Depth: `[optional; e.g. 10 in]`
 
 ---
 
+
+## Editing this template
+
+Keep section boundary comments and role subheadings unchanged. Inside a grouped
+section, General contains stable facts, View notes contains visibility or overlap
+details, and Avoid contains prohibitions. Each role has independent view defaults.
+Write one visual fact or instruction per bullet. Untagged bullets use that role's
+default; a leading tag such as [f], [rearish], or [all] limits or restores views.
+Use head/body domains for the intended orientation, and anatomical-left/right for
+side-dependent facts. Preserve spatial annotations, image references, and costume
+render-mode annotations. Leave unsupported details empty. Camera, alignment, pose,
+and reference-binding rules come from shared configuration and compiler services.
+See the full Character Template Instructions and Costume Template Instructions in
+Shared_Library/Characters/_Shared for tag groups, domains, spatial syntax and modes.
+
+
 # Body Description
 
-## Body Description — Just the Facts
+<!-- ZET:BEGIN BODY_DESCRIPTION -->
 
-<!-- ZET:BEGIN BODY_DESCRIPTION_FACTS -->
+### General
 
 [Technical body description. Use stable, measurable, non-sensational language.]
 
@@ -34,11 +50,8 @@ Suggested fields:
 * Foot stance:
 * Movement baseline:
 
-<!-- ZET:END BODY_DESCRIPTION_FACTS -->
+### View notes
 
-## Body Description — View-Specific
-
-<!-- ZET:BEGIN BODY_DESCRIPTION_VIEW_OVERRIDES -->
 <!-- ZET:VIEW_DOMAIN body -->
 
 * [f] Front view body notes:
@@ -58,15 +71,103 @@ Suggested fields:
 * [fr] Front-right 3/4 body notes:
 * [fr] [Rotation, visible side, silhouette, overlap rules, etc.]
 
-<!-- ZET:END BODY_DESCRIPTION_VIEW_OVERRIDES -->
+### Avoid
 
-<!-- ZET:BEGIN BODY_DESCRIPTION_VIEW_SUPPRESSION -->
 <!-- ZET:VIEW_DOMAIN body -->
 
 * [b] `[State body-facing details that must remain hidden in a direct rear view.]`
 * [bl,br] `[Keep rear three-quarter views from rotating toward the front.]`
 
-<!-- ZET:END BODY_DESCRIPTION_VIEW_SUPPRESSION -->
+<!-- ZET:END BODY_DESCRIPTION -->
+
+---
+
+# Head-Image Edit
+
+These sections are optional for existing pipelines. Author them before using Head-Image Edit.
+
+## Front Description
+
+<!-- ZET:BEGIN HEAD_EDIT_FRONT_DESCRIPTION -->
+<!-- ZET:VIEW_DOMAIN head -->
+
+[Describe front description for this character; use head-domain view tags where appropriate.]
+
+<!-- ZET:END HEAD_EDIT_FRONT_DESCRIPTION -->
+
+## Preserve
+
+<!-- ZET:BEGIN HEAD_EDIT_PRESERVE -->
+<!-- ZET:VIEW_DOMAIN head -->
+
+[Describe preserve for this character; use head-domain view tags where appropriate.]
+
+<!-- ZET:END HEAD_EDIT_PRESERVE -->
+
+## View Overrides
+
+<!-- ZET:BEGIN HEAD_EDIT_VIEW_OVERRIDES -->
+<!-- ZET:VIEW_DOMAIN head -->
+
+[Describe view overrides for this character; use head-domain view tags where appropriate.]
+
+<!-- ZET:END HEAD_EDIT_VIEW_OVERRIDES -->
+
+## Reference Guidance
+
+<!-- ZET:BEGIN HEAD_EDIT_REFERENCE_GUIDANCE -->
+<!-- ZET:VIEW_DOMAIN head -->
+
+
+
+<!-- ZET:END HEAD_EDIT_REFERENCE_GUIDANCE -->
+
+## Expression Guidance
+
+<!-- ZET:BEGIN HEAD_EDIT_EXPRESSION_GUIDANCE -->
+<!-- ZET:VIEW_DOMAIN head -->
+
+
+
+<!-- ZET:END HEAD_EDIT_EXPRESSION_GUIDANCE -->
+
+## Phase Changes
+
+<!-- ZET:BEGIN HEAD_EDIT_PHASE_CHANGES -->
+<!-- ZET:VIEW_DOMAIN head -->
+
+
+
+<!-- ZET:END HEAD_EDIT_PHASE_CHANGES -->
+
+## Review Criteria
+
+<!-- ZET:BEGIN HEAD_EDIT_REVIEW_CRITERIA -->
+<!-- ZET:VIEW_DOMAIN head -->
+
+[Describe review criteria for this character; use head-domain view tags where appropriate.]
+
+<!-- ZET:END HEAD_EDIT_REVIEW_CRITERIA -->
+
+# Character Assembly
+
+<!-- ZET:BEGIN CHARACTER_ASSEMBLY_INSTRUCTIONS -->
+
+### Requirements
+
+<!-- Optional legacy assembly requirements. Keep authored changes limited to the
+head/body join. Use the dedicated sections below for lower-hair completion and
+view-specific silhouette. -->
+
+### General
+
+
+
+### View notes
+
+
+
+<!-- ZET:END CHARACTER_ASSEMBLY_INSTRUCTIONS -->
 
 ---
 
@@ -190,32 +291,6 @@ Rendering priorities:
 
 ---
 
-# Character Assembly
-
-## Character Requirements
-
-<!-- ZET:BEGIN CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS -->
-
-<!-- Optional legacy assembly requirements. Keep authored changes limited to the
-head/body join. Use the dedicated sections below for lower-hair completion and
-view-specific silhouette. -->
-
-<!-- ZET:END CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS -->
-
-## General Instructions
-
-<!-- ZET:BEGIN CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS -->
-
-<!-- ZET:END CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS -->
-
-## View Instructions
-
-<!-- ZET:BEGIN CHARACTER_ASSEMBLY_VIEW_INSTRUCTIONS -->
-
-<!-- ZET:END CHARACTER_ASSEMBLY_VIEW_INSTRUCTIONS -->
-
----
-
 # Expression Negative Guidance
 
 ## Negative Guidance
@@ -251,71 +326,3 @@ Examples:
 * For expression sheets: avoid changing identity to exaggerate expression.
 
 <!-- ZET:END NEGATIVE_GUIDANCE_EXPRESSION -->
-
-
-# Head-Image Edit
-
-These sections are optional for existing pipelines. Author them before using Head-Image Edit.
-
-## Front Description
-
-<!-- ZET:BEGIN HEAD_EDIT_FRONT_DESCRIPTION -->
-<!-- ZET:VIEW_DOMAIN head -->
-
-[Describe front description for this character; use head-domain view tags where appropriate.]
-
-<!-- ZET:END HEAD_EDIT_FRONT_DESCRIPTION -->
-
-## Preserve
-
-<!-- ZET:BEGIN HEAD_EDIT_PRESERVE -->
-<!-- ZET:VIEW_DOMAIN head -->
-
-[Describe preserve for this character; use head-domain view tags where appropriate.]
-
-<!-- ZET:END HEAD_EDIT_PRESERVE -->
-
-## View Overrides
-
-<!-- ZET:BEGIN HEAD_EDIT_VIEW_OVERRIDES -->
-<!-- ZET:VIEW_DOMAIN head -->
-
-[Describe view overrides for this character; use head-domain view tags where appropriate.]
-
-<!-- ZET:END HEAD_EDIT_VIEW_OVERRIDES -->
-
-## Reference Guidance
-
-<!-- ZET:BEGIN HEAD_EDIT_REFERENCE_GUIDANCE -->
-<!-- ZET:VIEW_DOMAIN head -->
-
-
-
-<!-- ZET:END HEAD_EDIT_REFERENCE_GUIDANCE -->
-
-## Expression Guidance
-
-<!-- ZET:BEGIN HEAD_EDIT_EXPRESSION_GUIDANCE -->
-<!-- ZET:VIEW_DOMAIN head -->
-
-
-
-<!-- ZET:END HEAD_EDIT_EXPRESSION_GUIDANCE -->
-
-## Phase Changes
-
-<!-- ZET:BEGIN HEAD_EDIT_PHASE_CHANGES -->
-<!-- ZET:VIEW_DOMAIN head -->
-
-
-
-<!-- ZET:END HEAD_EDIT_PHASE_CHANGES -->
-
-## Review Criteria
-
-<!-- ZET:BEGIN HEAD_EDIT_REVIEW_CRITERIA -->
-<!-- ZET:VIEW_DOMAIN head -->
-
-[Describe review criteria for this character; use head-domain view tags where appropriate.]
-
-<!-- ZET:END HEAD_EDIT_REVIEW_CRITERIA -->

@@ -287,22 +287,24 @@ class CharacterWizardSections:
                         if entry["selected"] and (creating or entry.get("edited"))}
         if creating:
             replacements.update({name: entry["text"] for name, entry in self._head_sections(session).items()})
+        from Scripts.Compile_Character_Template import parse_template_sections_with_sources
+        from .character_template_layout_service import replace_roles, consolidate
         baseline = session["baseline"]
-        text = baseline
-        markers = list(MARKER_RE.finditer(baseline))
-        for start, end in reversed(list(zip(markers[::2], markers[1::2]))):
-            name = start.group(2)
+        sections, _ = parse_template_sections_with_sources(baseline, "Character.md")
+        changes = {}
+        for name, content in sections.items():
             if name not in replacements and not creating:
                 continue
-            directives = [line.strip() for line in baseline[start.end():end.start()].splitlines()
+            directives = [line.strip() for line in content.splitlines()
                           if DIRECTIVE.fullmatch(line)]
             body = "\n".join([*directives, replacements.get(name, "")]).strip()
-            text = text[:start.end()] + "\n\n" + body + "\n\n" + text[end.start():]
+            changes[name] = body
+        text = replace_roles(baseline, changes)
         if session["species_value"]:
             text = set_species(text, session["species_value"])
         if creating or session.get("gender_edited"):
             text = set_metadata(text, "Gender Presentation", session["gender"])
-        return text
+        return consolidate(text)
 
     def _act_sections(self, session, action, data):
         from .character_wizard_service import metadata_line, set_metadata

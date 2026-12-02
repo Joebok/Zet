@@ -1,0 +1,130 @@
+"""Physical template groups with stable logical roles for existing consumers."""
+from __future__ import annotations
+
+import re
+
+
+GROUPS = {
+    "BODY_DESCRIPTION": (("General", "BODY_DESCRIPTION_FACTS"), ("View notes", "BODY_DESCRIPTION_VIEW_OVERRIDES"), ("Avoid", "BODY_DESCRIPTION_VIEW_SUPPRESSION")),
+    "COSTUME_DESCRIPTION": (("General", "COSTUME_DESCRIPTION_FACTS"), ("View notes", "COSTUME_DESCRIPTION_VIEW_OVERRIDES"), ("Avoid", "COSTUME_DESCRIPTION_VIEW_SUPPRESSION")),
+    "EQUIPMENT_JEWELRY_PROPS": (("General", "EQUIPMENT_JEWELRY_PROPS_FACTS"), ("View notes", "EQUIPMENT_JEWELRY_PROPS_VIEW_OVERRIDES")),
+    "CHARACTER_ASSEMBLY_INSTRUCTIONS": (("Requirements", "CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS"), ("General", "CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS"), ("View notes", "CHARACTER_ASSEMBLY_VIEW_INSTRUCTIONS")),
+}
+GUIDE = """## Editing this template
+
+Keep section boundary comments and role subheadings unchanged. Inside a grouped
+section, General contains stable facts, View notes contains visibility or overlap
+details, and Avoid contains prohibitions. Each role has independent view defaults.
+Write one visual fact or instruction per bullet. Untagged bullets use that role's
+default; a leading tag such as [f], [rearish], or [all] limits or restores views.
+Use head/body domains for the intended orientation, and anatomical-left/right for
+side-dependent facts. Preserve spatial annotations, image references, and costume
+render-mode annotations. Leave unsupported details empty. Camera, alignment, pose,
+and reference-binding rules come from shared configuration and compiler services.
+See the full Character Template Instructions and Costume Template Instructions in
+Shared_Library/Characters/_Shared for tag groups, domains, spatial syntax and modes.
+
+"""
+
+
+def logical_sections(sections, sources):
+    """Expose roles with physical line provenance, without emitting role headings."""
+    from Scripts.Compile_Character_Template import TemplateCompileError
+    result, mapped = {}, {}
+    for name, body in sections.items():
+        source = sources[name]
+        if name not in GROUPS:
+            if name in result:
+                raise TemplateCompileError("DUPLICATE_SECTION", f"Duplicate logical section: {name}")
+            result[name], mapped[name] = body, source
+            continue
+        roles = dict(GROUPS[name])
+        headings = list(re.finditer(r"(?m)^### ([^\n]+?)\s*$", body))
+        if [m[1].strip() for m in headings] != list(roles) or body[:headings[0].start()].strip():
+            raise TemplateCompileError("INVALID_TEMPLATE_ROLES", f"{name} requires role subheadings in order: {', '.join(roles)}", section=name, line=source["start_line"])
+        for i, heading in enumerate(headings):
+            key = roles[heading[1].strip()]
+            if key in sections or key in result:
+                raise TemplateCompileError("DUPLICATE_SECTION", f"Duplicate logical section: {key}", section=key)
+            end = headings[i + 1].start() if i + 1 < len(headings) else len(body)
+            raw = body[heading.end():end]
+            leading = len(raw) - len(raw.lstrip("\n"))
+            value = raw.strip("\n")
+            start = source["start_line"] + body.count("\n", 0, heading.end()) + leading
+            result[key] = value
+            mapped[key] = dict(source, section_name=key, physical_section=name,
+                               role=heading[1].strip(), start_line=start,
+                               end_line=start + len(value.splitlines()))
+    return result, mapped
+
+
+def replace_roles(text, updates):
+    """Replace logical role bodies using actual physical spans."""
+    from Scripts.Compile_Character_Template import parse_template_sections_with_sources
+    sections, sources = parse_template_sections_with_sources(text, "template.md")
+    lines = text.splitlines(keepends=True)
+    replacements = []
+    for name, value in updates.items():
+        if name not in sections:
+            raise ValueError(f"Missing template role: {name}")
+        if re.search(r"<!--\s*ZET:(?:BEGIN|END)\b", value):
+            raise ValueError("Role text cannot contain section boundary markers.")
+        source = sources[name]
+        if source.get("physical_section"):
+            if re.search(r"(?m)^### ", value):
+                raise ValueError("Role text cannot contain level-three headings; use level four for content headings.")
+        start = sum(map(len, lines[:source["start_line"] - 1]))
+        end = start + sum(map(len, lines[source["start_line"] - 1:source["start_line"] - 1 + len(sections[name].splitlines())]))
+        replacements.append((start, end, value.strip("\n") + "\n"))
+    for start, end, value in sorted(replacements, reverse=True):
+        text = text[:start] + value + text[end:]
+    return text
+
+
+def consolidate(text, *, guide=True):
+    """Losslessly group existing marked roles; unknown interstitial prose blocks conversion."""
+    from Scripts.Compile_Character_Template import MARKER_RE, parse_template_sections_with_sources
+    parse_template_sections_with_sources(text, "template.md")
+    for group, roles in GROUPS.items():
+        markers = list(MARKER_RE.finditer(text))
+        spans = {a[2]: (a, b) for a, b in zip(markers[::2], markers[1::2])}
+        if group in spans:
+            continue
+        present = [(label, key, spans[key]) for label, key in roles if key in spans]
+        if not present:
+            continue
+        ordered = sorted(present, key=lambda item: item[2][0].start())
+        first, last = ordered[0][2][0], ordered[-1][2][1]
+        for (_, _, (_, before)), (_, _, (after, _)) in zip(ordered, ordered[1:]):
+            between = text[before.end():after.start()]
+            if any(line.strip() and not line.lstrip().startswith("#") and line.strip() != "---" for line in between.splitlines()):
+                raise ValueError(f"Unmarked notes between {group} roles need review.")
+        if any(a.start() > first.start() and a.start() < last.start() and a[2] not in {key for _, key in roles} for a in markers if a[1] == "BEGIN"):
+            raise ValueError(f"Interleaved sections in {group} need review.")
+        parts = []
+        for label, key in roles:
+            body = text[spans[key][0].end():spans[key][1].start()].strip("\n") if key in spans else ""
+            parts.append(f"### {label}\n\n{body}\n")
+        block = f"<!-- ZET:BEGIN {group} -->\n\n" + "\n".join(parts) + f"\n<!-- ZET:END {group} -->"
+        prefix = text[:first.start()]
+        prefix = re.sub(r"(?m)^## [^\n]*\n\s*\Z", "", prefix)
+        text = prefix + block + text[last.end():]
+    # Present active Head and Assembly authoring before supporting identity material.
+    moved = []
+    for title in (r"Head-Image Edit[^\n]*", r"Character Assembly"):
+        match = re.search(rf"(?ms)^# {title}\n.*?(?=^# |\Z)", text)
+        if match:
+            moved.append(match[0].rstrip() + "\n\n")
+            text = text[:match.start()] + text[match.end():]
+    if moved:
+        anchor = re.search(r"(?m)^# (?:Expression|Identity Preservation)\b", text)
+        position = anchor.start() if anchor else len(text)
+        text = text[:position] + "".join(moved) + text[position:]
+    if guide and "## Editing this template\n" not in text:
+        # The guide lives outside all executable sections and contains no reserved marker literals.
+        position = text.find("\n# ", text.find("\n") + 1)
+        if position < 0:
+            position = len(text)
+        text = text[:position] + "\n\n" + GUIDE + text[position:]
+    parse_template_sections_with_sources(text, "template.md")
+    return text.rstrip() + "\n"

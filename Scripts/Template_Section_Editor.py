@@ -99,12 +99,19 @@ def validate_section_text(text: str) -> None:
 
 
 def _replace_existing_sections(original: str, updates: dict[str, str]) -> tuple[str, set[str]]:
+    from Scripts.Compile_Character_Template import parse_template_sections_with_sources
+    from zet.services.character_template_layout_service import replace_roles
+    _, sources = parse_template_sections_with_sources(original, "template.md")
+    grouped = {name: value for name, value in updates.items()
+               if sources.get(name, {}).get("physical_section")}
+    if grouped:
+        original = replace_roles(original, grouped)
     pieces: list[str] = []
     cursor = 0
     open_name: str | None = None
     begin_start = 0
     content_start = 0
-    replaced: set[str] = set()
+    replaced: set[str] = set(grouped)
 
     for marker in MARKER_RE.finditer(original):
         kind, name = marker.group(1), marker.group(2)
