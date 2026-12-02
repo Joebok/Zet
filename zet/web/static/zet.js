@@ -3787,8 +3787,6 @@ async function activatePage(page, options = {}) {
     "active",
     !document.querySelector(".page.active:not(#placeholder-page)"),
   );
-  if (LOCAL_ASSET_PAGES.has(page)) window.ZetLocalAssetPipeline?.activate(page);
-  else window.ZetLocalAssetPipeline?.deactivate();
   if (page === "character-asset-container") {
     const pipeline = options.containerPipeline || retiredRoute.get("pipeline");
     const entry = options.containerPipeline ? {view: "", costume: ""} : {};
@@ -13184,11 +13182,6 @@ window.ZetTaskCapture.registerProvider(() => {
     if (state.character) source.searchParams.set("character", state.character);
     if (state.phase) source.searchParams.set("phase", state.phase);
   }
-  const local = LOCAL_ASSET_PAGES.has(page) ? window.ZetLocalAssetPipeline?.taskContext(page) : null;
-  if (local) {
-    Object.assign(selections, local.selections);
-    for (const [key, value] of Object.entries(local.parameters)) source.searchParams.set(key, value);
-  }
   if (STORY_PAGES.has(page) || PRODUCTION_PAGES.has(page)) {
     const storyId = page === "scene-candidates" ? state.selectedSceneCandidateStorySlug || state.selectedStorySlug
       : page === "zine" ? state.zineStorySlug : state.selectedStorySlug;
@@ -13243,7 +13236,7 @@ window.ZetTaskCapture.registerProvider(() => {
   return { page_id: page,
     page_name: LOCAL_ASSET_PAGES.has(page) ? document.querySelector("#local-pipeline-title").textContent.trim()
       : document.querySelector(`#${page}-page h1`)?.textContent?.trim() || page,
-    source_url: source.href, universe_id: state.universeId || null, selections, workflow_status: local?.workflow_status || null };
+    source_url: source.href, universe_id: state.universeId || null, selections, workflow_status: null };
 });
 window.zetQuickCharacterWizard = {
   activatePage,

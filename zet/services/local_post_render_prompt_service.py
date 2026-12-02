@@ -455,7 +455,7 @@ class LocalPostRenderPromptService:
         if not attempt or record["status"] != "TRIAL_RUNNING" or attempt["status"] != "QUEUED":
             return
         try:
-            from zet.services.ai_job_coordinator import image_services
+            from zet.services.image_service_runtime import image_services
             from zet.services.ai_workflow_service import AIPending
             from zet.services.local_render_backend_service import LocalRenderBackendService
             generation = image_services(self.app)[0]

@@ -27,8 +27,7 @@ from zet.services.config_service import ConfigService
 from zet.services.auxiliary_resource_service import AUXILIARY_RESOURCE_CATEGORIES
 from zet.services.character_phase_discovery_service import CharacterPhaseDiscoveryService
 from zet.services.local_render_backend_service import LocalRenderBackendService
-from zet.services.ad_hoc_image_generation_service import AdHocImageGenerationService
-from zet.services.image_prompt_generation_service import ImagePromptGenerationService
+from zet.services.image_service_runtime import image_services
 from zet.services.local_image_review_service import LocalImageReviewService
 from zet.services.image_catalog_service import ImageCatalogReferenceConflict
 from zet.services.manual_render_metrics_service import ManualRenderMetricsService
@@ -968,11 +967,7 @@ def _create_available_app(
     app.state.worker_bridge_service = app.state.zet_app.worker_bridge_service
     app.state.startup_universe_id = app.state.zet_app.universe_id
     app.state.universe_apps = {app.state.zet_app.universe_id: app.state.zet_app}
-    app.state.image_generation_service = AdHocImageGenerationService(app.state.zet_app, PROJECT_ROOT)
-    app.state.zet_app._image_generation_service = app.state.image_generation_service
-    app.state.zet_app.quick_character_wizard_service.generation_service = app.state.image_generation_service
-    app.state.image_prompt_generation_service = ImagePromptGenerationService(app.state.zet_app, PROJECT_ROOT)
-    app.state.zet_app._image_prompt_generation_service = app.state.image_prompt_generation_service
+    app.state.image_generation_service, app.state.image_prompt_generation_service = image_services(app.state.zet_app)
     app.state.universe_lock = threading.RLock()
     app.state.recovery_lock = threading.Lock()
     app.state.recovery_statuses = {}
@@ -1052,7 +1047,7 @@ def _create_available_app(
         finally:
             current_universe.reset(token)
 
-    from zet.services.ai_job_coordinator import AIJobCoordinator, image_services
+    from zet.services.ai_job_coordinator import AIJobCoordinator
     app.state.ai_job_coordinator = AIJobCoordinator(app.state.zet_app, resolve_job_app)
     @app.get("/api/recent-renders/events")
     async def recent_render_events():
@@ -1191,12 +1186,10 @@ def _create_available_app(
     def _image_generation_service():
         selected = _app(app.state.config_path)
         with app.state.universe_lock:
-            if not hasattr(selected, "_image_generation_service"):
-                selected._image_generation_service = AdHocImageGenerationService(selected, PROJECT_ROOT)
-                selected.quick_character_wizard_service.generation_service = selected._image_generation_service
+            generation = image_services(selected)[0]
             if selected is app.state.zet_app:
-                app.state.image_generation_service = selected._image_generation_service
-            return selected._image_generation_service
+                app.state.image_generation_service = generation
+            return generation
 
     def _image_prompt_generation_service():
         selected = _app(app.state.config_path)

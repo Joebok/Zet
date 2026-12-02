@@ -1,5 +1,47 @@
 # Local testing
 
+Current baseline: twenty isolated fast scenarios in `fast.spec.mjs` and
+`workflow-*.spec.mjs`; see the [maintained inventory](#maintained-e2e-baseline-2026-11-23)
+and [commands](#commands-and-prerequisites). Older dated results below retain the
+scenario count and coverage that existed then. They do not override the current
+inventory. The live Narrative check remains separately requested.
+Deployment entries describe observations at their recorded revision and date;
+they are not a fresh runtime health check.
+
+## AI ownership final integration (2026-12-02)
+
+After Phases A-D, `npm.cmd run test:e2e` passed all 20 existing scenarios in
+2.3 minutes. Final disposable orientation/construction/reload checks, changed
+Python compilation, shell JavaScript syntax and `git diff --check` passed.
+The [completed plan](../plans/completed/ai-ownership-maintenance.md) records
+retained compatibility, individual phase results and coverage limits. Current
+maintenance navigation and test-count guidance were reconciled without changing
+the scenarios or their approval policy. No live suite or deployment was performed.
+
+## AI ownership Phase C (2026-12-02)
+
+Centralized per-app image-service construction passed the focused S4, Character
+recovery and Image Generation scenarios (3 tests, 28.0 seconds), then all 20
+existing fast scenarios (2.3 minutes). Disposable checks with stubbed constructors
+and the actual extracted web closures verified cache reuse, partial initialization,
+universe isolation, same-root reload/rebind, retained pending state, fresh prompt
+ownership and changed-root recreation. Helper function AST is unchanged; reload
+and lifespan ASTs are unchanged. Changed Python compilation, new documentation
+links and diff whitespace passed. No permanent tests, dependencies, live AI calls
+or production deployment were added.
+
+## AI ownership Phase B (2026-12-02)
+
+The existing fast suite passed before the retirement (20 scenarios, 2.4 minutes)
+and after removal of the three unmounted routers and retired character batch
+controller (20 scenarios, 2.3 minutes). Minor Character orientation text matches
+the original implementation for all eight views through both the new helper and
+retained workflow method. Disposable browser checks compare saved character links,
+task context and mounted route/method inventory, and check navigation disposal.
+Changed Python compilation, JavaScript syntax, documentation links and diff
+whitespace passed. No permanent scenarios, templates, dependencies, live AI calls
+or production deployment were added or changed.
+
 ## Current Test release and recent UI evidence (2026-11-26)
 
 Test serves revision `75711fba5483d670e78684379ecfc25d125b3fa5`, boot
@@ -1281,7 +1323,7 @@ Image Generation/Assembly/Minor Character work. An intentionally failing legacy
 collector did not block a registered handler. No live inference or production
 deployment was performed, and no permanent scenario was added.
 
-Zet maintains exactly **four fast Playwright task scenarios** and **one separately invoked live Narrative check**. This is the validation owner for the agent knowledge base. The recovered commits `b3d695a`, `3f6acbe`, and `257fdeb` retired the former Python/browser suites and GitHub Actions gates in favor of representative local tasks. See [AGENTS.md](../AGENTS.md) and the [delivery workflow](../.github/CODEX_WORKFLOW.md). Old test paths in tickets refer agents to this baseline; they are not instructions to recreate deleted tests.
+Zet maintains **twenty fast Playwright task scenarios** and **one separately invoked live Narrative check**. This is the validation owner for the agent knowledge base. The recovered commits `b3d695a`, `3f6acbe`, and `257fdeb` retired the former Python/browser suites and GitHub Actions gates in favor of representative local tasks. See [AGENTS.md](../AGENTS.md) and the [delivery workflow](../.github/CODEX_WORKFLOW.md). Old test paths in tickets refer agents to this baseline; they are not instructions to recreate deleted tests.
 
 Fast fixtures keep operational storage in a process-unique temporary root outside
 the Git checkout, as the production TaskWorkflow guard requires. The E2E server
@@ -1293,6 +1335,8 @@ Minor Characters (2026-10-15) were verified with disposable prepared-response se
 Scene and story coverage uses `/narrative`, `/api/narrative`, and `NarrativeStories`. Scene Builder and local scene-batch execution are retired; their offline archive has no maintained scenario. Passing the baseline is not evidence of every subsystem contract or live rendering quality.
 
 ## Minor Character alignment validation (2026-10-15)
+
+Historical alignment-workflow evidence follows; current collection ownership is in [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md).
 
 The current style alignment -> selected style -> independent view alignment -> selected view -> true-up workflow passed disposable prepared-response service/API and Chromium journeys. Checks cover one-reference short prompts, selection/lock gates, same-slot repeated carry, recipe-only undo and alternate corrections, regeneration after undo, reload, review failure, immutable publication, stale revisions/late results, excluded retired records, comparison looping, main navigation and feedback edits during an in-flight autosave. Desktop and 800px screenshots were inspected. These scripts/artifacts remain ignored under `test-results`; no maintained scenarios were added.
 
@@ -1398,7 +1442,7 @@ Joe explicitly approves each new test, scenario, or material coverage expansion.
 
 Shared reconstruction/true-up (2026-10-15) has no maintained scenario. Ignored disposable prepared-response checks exercise intent-aware reports, original-source render exclusion, corrections/retry, three-view wizard publication, front replacement, selected-result ancestry and stale selection. A disposable browser check exercises both new controls and resume/dirty-field behavior. These checks use isolated storage/prepared models and images; Freydis's actual identity/style quality requires separate visual acceptance. Maintained S1–S3 remain unchanged.
 
-For a change, locate the relevant S1–S4 assertions, run the approved baseline, and inspect uncovered contracts in authoritative code. Do not add tests for retiring Scene Builder/local scene-batch workflows. Plan/test references must distinguish scenario coverage from source-only verification. [DEVELOPMENT.md](DEVELOPMENT.md) records actual command outcomes; [ADR 0004](DECISIONS/0004-local-task-testing-baseline.md) records the policy change.
+For a change, locate the relevant existing assertions in S1-S4 and the workflow scenarios, run the focused selection and required integration checks, and inspect uncovered contracts in authoritative code. Do not add tests for retiring Scene Builder/local scene-batch workflows. Plan/test references must distinguish scenario coverage from source-only verification. [DEVELOPMENT.md](DEVELOPMENT.md) records actual command outcomes; [ADR 0004](DECISIONS/0004-local-task-testing-baseline.md) records the policy change.
 
 The existing `/narrative` test links redirect into the mounted dashboard editor. The approved S1–S3 scenarios retain their purpose. The 2026-10-12 retirement used separate disposable/manual migration and Candidates checks; these are not additional maintained tests. No live rendering was performed.
 

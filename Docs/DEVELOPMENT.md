@@ -1,5 +1,14 @@
 # Development and verification
 
+## AI ownership maintenance verification (2026-12-02)
+
+The completed checkout maintenance pass and final twenty-scenario integration
+result are recorded in [Testing](Testing.md#ai-ownership-final-integration-2026-12-02).
+Use the [current maintenance routes](CODE_MAP.md#current-maintenance-routes) for
+active owners and the [completed plan](../plans/completed/ai-ownership-maintenance.md)
+for retained compatibility and validation limits. This is checkout verification,
+not a production deployment or fresh deployed-health report.
+
 ## Isolated Test release
 
 `Update_Test.ps1` manages Zet Test separately from the production updater. Run
@@ -60,7 +69,7 @@ existing Image Generation backend `self.app` AttributeError blocked its prepared
 render-submission check; the UI viewer was inspected using prepared browser data.
 No production process was started, restarted, or deployed for this work.
 
-Run commands from the repository root. [Testing](Testing.md) owns the approved four-scenario fast baseline, isolated Test library, and separately invoked live Narrative check. Use [CODE_MAP](CODE_MAP.md) for implementation navigation and [AGENTS](../AGENTS.md) for authority boundaries.
+Run commands from the repository root. [Testing](Testing.md) owns the approved twenty-scenario fast baseline, isolated Test library, and separately invoked live Narrative check. Use [CODE_MAP](CODE_MAP.md) for implementation navigation and [AGENTS](../AGENTS.md) for authority boundaries.
 
 ## Verification note (2026-10-17)
 
@@ -93,7 +102,6 @@ Only commands explicitly reported under Observed verification were executed succ
 | Approved fast tests | `npm run test:e2e` | Twenty serial Playwright task scenarios against disposable fixtures. The pretest setup restores locked npm packages and the matching Chromium browser when missing. |
 | Inspect test library | `npm run test:library` | Separate inspection copy on 127.0.0.1:8766; see [Testing](Testing.md). |
 | Optional live Narrative check | `npm run test:e2e:live` | Run only when Joe requests it, with the environment and prerequisites in [Testing](Testing.md). |
-| Three.js vendor update | `npm run build:three` | Copies runtime assets via [copy-three-runtime.mjs](../Scripts/copy-three-runtime.mjs); run only for relevant asset changes. |
 | UI capture | `npm run capture:ui` | Inspect [capture-dashboard-ui.mjs](../Scripts/capture-dashboard-ui.mjs) arguments and target before running. |
 
 Configure platform base paths in [config.toml](../config.toml), then universe binding applies; see [DATA_MODEL](DATA_MODEL.md). Zet and AI Proxy must share the queue root. The launchers' 0.0.0.0 host exposes the service on network interfaces; the explicit local command above uses loopback.
@@ -194,7 +202,7 @@ Useful artifacts include `Prompt_Source_Map.json`, `Prompt_Compile_Diagnostics.j
 ## Known knowledge gaps and future investigation
 
 - Live AI Proxy cross-machine synchronization, ComfyUI node/model compatibility, Ollama, Codex availability, and visual output quality were not tested. macOS launch was not exercised here.
-- The three fast scenarios passed after recovery and again during this documentation refresh. They do not establish exhaustive subsystem coverage or live rendering quality; the previous Python/browser suites are retired.
+- Historical recovery-era validation ran three fast scenarios; the current twenty-scenario baseline is recorded in [Testing](Testing.md#maintained-e2e-baseline-2026-11-23). They do not establish exhaustive subsystem coverage or live rendering quality; the previous Python/browser suites are retired.
 - Traditional/local generation, record/entity catalogs, and Scene Builder/Narrative coexist. Some README/design notes predate active policy. Investigate the relevant boundary before proposing retirement/migration; this task does not approve it.
 - Large facade/routes and callback-driven catalog/index integration warrant impact tracing for cross-component edits. No general refactor or architectural cleanup assessment was performed.
 - No repository-wide lint/type-check command is declared in package scripts or pyproject. Do not invent a required check or infer quality from existing cache directories.

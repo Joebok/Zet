@@ -22,7 +22,7 @@ Zet is a local creative-production dashboard for character references, illustrat
 - Reuse the approved end-to-end scenarios. Do not automatically add a test for every change or defect.
 - Get Joe's explicit approval before adding permanent tests, introducing scenarios, or materially expanding coverage. State which user task the proposed test covers and why existing scenarios are insufficient.
 - Disposable tests are allowed.
-- Approval applies only to the named tests or scenarios. The current approved baseline is four fast end-to-end scenarios and one separately invoked live narrative pipeline check.
+- Approval applies only to the named tests or scenarios. The current approved baseline is twenty fast end-to-end scenarios and one separately invoked live narrative pipeline check; [Docs/Testing.md](Docs/Testing.md#maintained-e2e-baseline-2026-11-23) owns the scenario inventory and recorded expansion.
 - Repair existing tests when needed to preserve their approved purpose.
 - Do not add coverage targets, exhaustive permutations, snapshot suites, test frameworks, or dependencies without approval.
 - Exercise story and scene workflows through the Narrative Scenes dashboard, `/api/narrative`, and `NarrativeStories` storage. Do not add tests for the retiring Scene Builder or local scene-batch workflows.

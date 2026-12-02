@@ -1109,8 +1109,8 @@ class MinorCharacterService(QuickCharacterWizardService):
                       "on a plain background with no required angle. Zet adds the canonical style separately. "
                       "Do not repeat it or refer to an attached image in the prompt.")
         else:
-            from zet.services.minor_character_workflow_service import MinorCharacterWorkflow
-            context["orientation"] = MinorCharacterWorkflow.alignment_prompt(view)
+            from zet.services.minor_character_orientation import alignment_prompt
+            context["orientation"] = alignment_prompt(view)
             system = ("Write one image-editing prompt for the supplied locked style reference. Follow the given "
                       "anatomical orientation and filtered instructions. Preserve the reference's art style, "
                       "identity and unaffected design. Use only the supplied instructions for view details.")

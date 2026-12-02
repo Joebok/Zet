@@ -1,5 +1,12 @@
 # Dashboard presentation and image input
 
+Character batch navigation compatibility (2026-12-02): the shell translates
+`local-body-reference`, `local-head-image-edit`, `local-character-assembly` and
+`local-costume-dressing` links into the current Character Asset Container,
+preserving pipeline, view and costume scope. The old batch controller and its
+script load were removed; remaining legacy markup is retained pending a separate
+consumer inventory. Current container lifecycle owns polling and disposal.
+
 Compare presents independent universe, character, phase and pipeline/costume
 selectors. Paired locked images share local view navigation; image bytes remain
 cached in memory only while the page is open.

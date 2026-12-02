@@ -4,6 +4,14 @@ Head Image Edit is the only head workflow. Character Assembly uses matching publ
 
 ## Character Asset Container current outputs (2026-11-06)
 
+AI ownership Phase B (2026-12-02) removed the unmounted legacy batch, operation
+and Quick Character Wizard routers and the retired batch browser controller.
+The older backend services remain where active consumers need them: Costume
+Wizard private FRONT trials still use the existing preparation/collection adapter;
+template/refinement, migration and saved-continuation consumers are preserved.
+Current Minor Character authoring uses `minor_character_orientation.alignment_prompt`
+directly; the old workflow method delegates to the same unchanged wording.
+
 Directed text-only Body Reference and Head Image Edit template reviews split
 local model requests by editable source section. Body Reference requests allow
 1,536 output tokens per section. Reviews preserve valid sibling edits when a

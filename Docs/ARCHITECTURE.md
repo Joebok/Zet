@@ -1,22 +1,18 @@
 # System architecture
 
-Character **Run available**, slot generation/retry, view regeneration, Re-evaluate,
-batch Start/Resume and candidate-review retry are admitted to a fixed-local Zet operation record and
-prepared by a lifespan-managed worker. Prepared candidates hand off to
-the existing slot collector and AI_Proxy queue; the operation record describes
-preparation, not render completion. Activity shows active preparation and
-undismissed failures; terminal operation records remain available for request ID
-recovery but do not themselves block a new admission. Domain checkpoints and guards
-still govern execution. Validation limits are recorded in the
-[completed plan](../plans/completed/character-pipeline-operations.md).
+Character production uses `CharacterAssetContainerService` and the mounted
+`/api/character-containers` router. Per-view Candidate Boards own manual
+preparation, generation, review, selection and publication. Head Image Edit is
+the sole head workflow; Assembly consumes matching published Body and Edit views.
+See [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md) and
+[ADR 0054](DECISIONS/0054-edit-only-head-images.md).
 
-Head-Image Edit shares the head lifecycle through explicit identity/compiler
-hooks, with separate storage, queue identity and publications. Its service policy
-uses FRONT for every base view; scoped guide finishing belongs to the refinement
-service. Assembly freezes its chosen head family. Web controls delegate these
-decisions to services. Legacy Head-Image remains the default and existing chains
-are not migrated. See [ADR 0028](DECISIONS/0028-independent-head-image-edit.md)
-and [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md#independent-head-image-edit-2026-10-22).
+Legacy character batch/operation routers and their browser controller are removed;
+startup does not resume those batches. Retained preparation/render helpers still
+support private Costume Wizard trials and template/refinement consumers. Legacy
+Minor Character services also support collection, saved continuations and migration
+readers. These compatibility obligations are recorded in the
+[AI ownership maintenance results](../plans/completed/ai-ownership-maintenance.md).
 
 Zet combines reusable character references, scene authoring/rendering, image review, and zine assembly in a local dashboard. It is a Python application with a FastAPI UI, universe-scoped durable stores, and filesystem-based AI jobs. [README](../README.md) describes product purpose; the flows below are confirmed by code, not inferred from that overview.
 
@@ -51,7 +47,14 @@ flowchart TD
 
 The required web/backend boundary is defined in [AGENTS](../AGENTS.md); it is a constraint on new changes, not a claim that every existing route is already minimal. [CODE_MAP](CODE_MAP.md) locates capabilities and tests.
 
-Minor Characters use named workspaces independent of major character/phase pipelines. MinorCharacterService owns naming/input analysis over the wizard engine; MinorCharacterWorkflow owns stage prompts, current boards, selection/undo and rendering/review. Style selection precedes independent view alignment, then view selection precedes true-ups. Publication accepts only generated view true-ups. Web code presents service actions and comparison navigation. Fresh records replace iteration/adoption semantics without migration; private sources support reproducibility. See [ADR 0015](DECISIONS/0015-minor-character-alignment.md).
+Minor Characters use named collections independent of major character/phase
+pipelines. `MinorCharacterService` owns current authoring, boards and publication;
+`MinorCharacterTemplates` owns authored sections and view conditioning.
+`minor_character_orientation.alignment_prompt` supplies shared orientation wording;
+the retained `MinorCharacterWorkflow` delegates to it for compatibility. Shared
+image production handles transport while domain services retain record ownership.
+See [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md) for the current workflow;
+[ADR 0015](DECISIONS/0015-minor-character-alignment.md) records its earlier alignment design.
 
 ## Initialization and lifetime
 
@@ -61,6 +64,13 @@ Minor Characters use named workspaces independent of major character/phase pipel
 4. Lifespan requests a background refresh of AI_Proxy's capability catalog, starts the shared AI collection coordinator and index reconciliation, and schedules local-character/review recovery. Proxy discovery failure retains the last-known-good shared cache. Shutdown stops generation/polling/reconciliation services. Recovery status is separately tracked; an HTTP-ready server does not prove that every recovered job or external backend is ready.
 
 CLI modules under [zet/scripts/](../zet/scripts/) are separate operations; some use raw container config rather than `ZetApp` universe binding. Inspect the CLI before operating on a specific universe.
+
+Image Generation and prompt-analysis construction is centralized in
+[image_service_runtime.image_services](../zet/services/image_service_runtime.py).
+Web startup/providers and background consumers share each bound app's cached
+instances. Existing caller locks, lifespan start/stop and settings-reload rebind
+remain their owners' responsibility. Construction details are owned by
+[AI Jobs](COMPONENTS/AI_JOBS.md#ownership-and-entry-points).
 
 ## Major data flows
 
@@ -88,7 +98,7 @@ Important complexity: a large composition facade/web module, callbacks between s
 
 ## Current test execution boundary
 
-[Testing](Testing.md) documents the recovered local E2E harness: a disposable Test universe/private queue, temporary derived index, prepared fast responses and selected-state resets. Four maintained scenarios exercise representative authoring, character-to-costume, Narrative assembly and shared AI queue tasks. The separate live Narrative check is opt-in. Python/browser unit suites and Actions gates have been retired; these scenarios do not establish every subsystem contract. Task capture, zines, geometry and many lifecycle/error branches have no dedicated maintained scenario.
+[Testing](Testing.md) documents the recovered local E2E harness: a disposable Test universe/private queue, temporary derived index, prepared fast responses and selected-state resets. Twenty maintained scenarios exercise the original authoring, character-to-costume, Narrative assembly and shared queue tasks plus the workflow assertions listed in Testing. The separate live Narrative check is opt-in. Python/browser unit suites and Actions gates have been retired; these scenarios do not establish every subsystem contract. Task capture, archived geometry and many lifecycle/error branches have no dedicated maintained scenario; Narrative zines have their existing workflow scenario.
 
 [ADR 0005](DECISIONS/0005-narrative-dashboard-and-legacy-scene-retirement.md) owns the active Narrative/legacy migration boundary. Migration CLI deliberately avoids app construction, workers and live services.
 

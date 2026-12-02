@@ -387,7 +387,7 @@ this document.
 | --- | --- |
 | [zet.css](../zet/web/static/zet.css): root tokens, button classes, `.action-message`, shared image-workspace rules | Remove inconsistent page overrides as affected components are updated; apply press/busy/local-message behavior consistently |
 | [image_card_ui.js](../zet/web/static/image_card_ui.js): shared SVGs, action names, labels, scoped decoration | Reuse existing keys; add target glyphs centrally when needed. The helper's label inference does not establish workflow meaning or colors |
-| [local_asset_pipeline.js](../zet/web/static/local_asset_pipeline.js): candidate selection, human decisions, review preservation | Retain service eligibility, separate advice/decision/selection/lock, and keep each action's outcome visible |
+| [candidate_board_component.js](../zet/web/static/candidate_board_component.js): shared candidate selection and review presentation | Retain service eligibility, separate advice/decision/selection/lock, and keep each action's outcome visible |
 | [index.html](../zet/web/templates/index.html): shared shell, local review, multiple status regions | A status region's existence alone does not ensure it is near the initiating action or visible inside a dialog |
 | [template_editor.js](../zet/web/static/template_editor.js): draft-aware validation, local diff progress/errors | Carry draft retention and stale-response protection into other editing workflows |
 | [ai_queue.js](../zet/web/static/ai_queue.js): pending deletion, retained action error, durable activity | Queue-level status does not replace feedback on the originating workflow/card or per-row action |

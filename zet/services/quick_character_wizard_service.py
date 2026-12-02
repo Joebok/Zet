@@ -412,7 +412,7 @@ class QuickCharacterWizardService:
 
     def _generation(self):
         if self.generation_service is None:
-            from zet.services.ai_job_coordinator import image_services
+            from zet.services.image_service_runtime import image_services
             self.generation_service = image_services(self.app)[0]
         return self.generation_service
 

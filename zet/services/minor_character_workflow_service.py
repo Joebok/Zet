@@ -12,6 +12,7 @@ from pathlib import Path
 from uuid import uuid4, uuid5, NAMESPACE_URL
 
 from zet.services.image_reconstruction_contract import correction_items, text
+from zet.services.minor_character_orientation import alignment_prompt
 from zet.services.quick_character_wizard_service import QuickCharacterWizardError, QuickCharacterWizardConflict
 
 
@@ -70,19 +71,7 @@ class MinorCharacterWorkflow:
 
     @staticmethod
     def alignment_prompt(view):
-        preserve = ("Preserve the character's identity, facial features, costume, equipment, "
-                    "anatomical asymmetry, colors, and art style from the image.")
-        if view == "FRONT":
-            return ("Turn the character in the image to a straight-on front view. Head, torso, and hips face the camera; "
-                    "both shoulders are equally visible. " + preserve)
-        side = "left" if "LEFT" in view else "right"
-        if "3_4" in view:
-            orientation = (f"Turn the character in the image to a front three-quarter view showing the character's anatomical {side} side. "
-                           "Keep part of the far side of the face and front of the torso visible.")
-        else:
-            orientation = (f"Turn the character in the image to a strict profile showing the character's anatomical {side} side. "
-                           "The near side of the face is visible; the far eye is hidden.")
-        return (orientation + " Head, torso, and hips share the same rotation; gaze follows the face. " + preserve)
+        return alignment_prompt(view)
 
     @staticmethod
     def _style_reference_prompt(references):

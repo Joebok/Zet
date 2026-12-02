@@ -14,6 +14,14 @@ Persisted `prompt_generator` continuations and Costume-Dressing's historical `po
 
 ## Ownership and entry points
 
+- [image_service_runtime.image_services](../../zet/services/image_service_runtime.py)
+  owns per-app lazy construction of Image Generation and prompt-analysis services.
+  Web startup and providers, the coordinator and workflow consumers use this same
+  cache. The coordinator retains a compatibility export. Callers keep existing
+  universe locks; the helper does not start workers or manage shutdown. Settings
+  reload still rebinds a retained generation service only for the same library
+  root and creates a fresh prompt service for the replacement app.
+  Reconstruction's generator-owned analyzer remains separate from this app cache.
 - [AIJobService](../../zet/services/ai_job_service.py) submits text and structured requests,
   verifies identities/inventories, drains answers into the local Inbox, exposes
   results, copies validated artifacts and records completion. Compatibility

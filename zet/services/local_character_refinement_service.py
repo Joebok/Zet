@@ -345,7 +345,7 @@ class LocalCharacterRefinementService:
         if attempt["status"] != "QUEUED":
             return
         try:
-            from zet.services.ai_job_coordinator import image_services
+            from zet.services.image_service_runtime import image_services
             from zet.services.ai_workflow_service import AIPending
             generation = image_services(self.app)[0]
             try:

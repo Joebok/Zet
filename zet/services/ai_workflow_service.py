@@ -181,7 +181,7 @@ class AIWorkflowService:
         if name == "costume":
             return self.app.costume_wizard_service
         if name in {"reconstruction", "image_prompt"}:
-            from zet.services.ai_job_coordinator import image_services
+            from zet.services.image_service_runtime import image_services
             generation, prompt = image_services(self.app)
             return generation.reconstruction if name == "reconstruction" else prompt
         raise ValueError("Unknown AI workflow owner")

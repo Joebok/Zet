@@ -4,7 +4,7 @@ Current character source and completed-image policy is in
 [ADR 0045](DECISIONS/0045-finished-image-source-policy.md). It supersedes
 conflicting batch-overlay and historical-lineage descriptions in older notes.
 
-Read [AGENTS.md](../AGENTS.md) first. Select only the documents relevant to the task, then verify their source and tests. This knowledge base describes implementation inspected on **2026-10-11**; newer code and observed tests may expose drift.
+Read [AGENTS.md](../AGENTS.md) first. Select only the documents relevant to the task, then verify their source and tests. Current ownership and maintenance navigation were reconciled on **2026-12-02**. Dated component notes preserve earlier implementation/validation evidence and may describe retired behavior; use the current entry points in [CODE_MAP.md](CODE_MAP.md#current-maintenance-routes) first.
 
 The V5 history recovery on 2026-10-11 restored the approved fast E2E suite and retired the former Python/browser suites and CI gates; S4 was added to the baseline on 2026-10-16. [Testing](Testing.md) owns the twenty approved scenarios, isolated fixture/reset behavior, optional live check, and coverage policy. Component/code-map verification now refers to that baseline and names uncovered contracts. Earlier results in completed plans and Git snapshots remain historical evidence, not current commands or outstanding failures.
 
@@ -14,6 +14,7 @@ The V5 history recovery on 2026-10-11 restored the approved fast E2E suite and r
 | --- | --- | --- |
 | Understand the system or add a subsystem | [Architecture](ARCHITECTURE.md) | [Code map](CODE_MAP.md), relevant component |
 | Find a feature, its callers, and regression tests | [Code map](CODE_MAP.md) | Matching component and source |
+| Maintain the active Character, Narrative or queue/recovery path | [Current maintenance routes](CODE_MAP.md#current-maintenance-routes) | Owning component, source and mapped existing scenario |
 | Change identifiers, storage, or configuration | [Data model](DATA_MODEL.md) | [Invariants](INVARIANTS.md), [library](COMPONENTS/LIBRARY.md) |
 | Change character or scene prompts | [Prompts](COMPONENTS/PROMPTS.md) | [Narrative](COMPONENTS/NARRATIVE.md); [Scene Builder](COMPONENTS/SCENE_BUILDER.md) for historical structured-workflow context |
 | Create a character and run its first Body and Head jobs | [Character Wizard operator guide](CHARACTER_WIZARD_GUIDE.md) | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) |
@@ -55,7 +56,8 @@ The V5 history recovery on 2026-10-11 restored the approved fast E2E suite and r
 ## Other documentation
 
 - [Dashboard UI](COMPONENTS/DASHBOARD_UI.md): responsive shell, image review, card semantics, touch image input, and isolated screenshot inspection.
-- [Character pipeline validation and polling inventory](CHARACTER_PIPELINE_VALIDATION_POLLING_INVENTORY.md): review draft of current checks, guards, refresh loops, and preliminary keep/move/manual recommendations for the five batch-based pipelines.
+- [Character pipeline validation and polling inventory](CHARACTER_PIPELINE_VALIDATION_POLLING_INVENTORY.md): historical batch-workflow review; its removed browser/router sources are not active implementation entry points.
+- [AI ownership maintenance results](../plans/completed/ai-ownership-maintenance.md): inspected retirement boundary, preserved compatibility consumers, completed refactors and validation limits.
 
 - [README.md](../README.md) and [Tutorial.md](../Tutorial.md): installation/product usage. Some descriptions predate the current production renderer; verify against [local characters](COMPONENTS/LOCAL_CHARACTERS.md) and code.
 - [.github/CODEX_WORKFLOW.md](../.github/CODEX_WORKFLOW.md): issue selection and delivery when that workflow is explicitly requested.
