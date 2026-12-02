@@ -54,12 +54,22 @@ def _finite(value, name):
 
 
 def validate_spec(spec: dict) -> dict:
-    if not isinstance(spec, dict) or spec.get("version") != 2:
-        raise ValueError("Animation specification version 2 is required.")
-    if set(spec) - {"version", "name", "aspect_ratio", "shots", "transitions"}:
+    if not isinstance(spec, dict) or spec.get("version") not in (2, 3):
+        raise ValueError("Animation specification version 2 or 3 is required.")
+    if set(spec) - ({"version", "name", "aspect_ratio", "shots", "transitions"} | ({"audio"} if spec["version"] == 3 else set())):
         raise ValueError("Animation instructions contain unsupported fields.")
     if not isinstance(spec.get("name"), str) or not spec["name"].strip():
         raise ValueError("Animation name is required.")
+    audio = spec.get("audio")
+    if "audio" in spec:
+        if not isinstance(audio, dict) or set(audio) != {"asset_id", "offset_ms", "volume"}:
+            raise ValueError("Invalid soundtrack instructions.")
+        if not isinstance(audio["asset_id"], str) or not re.fullmatch(r"[0-9a-f]{64}", audio["asset_id"]):
+            raise ValueError("Invalid soundtrack asset ID.")
+        if type(audio["offset_ms"]) is not int or audio["offset_ms"] != 0:
+            raise ValueError("Soundtrack offset must be zero.")
+        _finite(audio["volume"], "Soundtrack volume")
+        if not 0 <= audio["volume"] <= 1: raise ValueError("Volume must be between zero and one.")
     ratio = spec.get("aspect_ratio", "16:9")
     if not isinstance(ratio, str) or not re.fullmatch(r"\d+(?:\.\d+)?:\d+(?:\.\d+)?", ratio):
         raise ValueError("Aspect ratio must use width:height form.")
@@ -202,8 +212,17 @@ class StoryAnimationService:
             if data.get("revision")!=current["revision"]: raise ValueError("Animation changed; reload before saving.")
             spec=normalize_durations(data.get("spec")); validate_spec(spec)
             if any(shot["source_id"] not in current["assets"] for shot in spec["shots"]): raise ValueError("A shot references a source not pinned to this animation.")
+            if spec.get("audio", {}).get("asset_id") and spec["audio"]["asset_id"] not in current.get("audio_assets", {}):
+                raise ValueError("Soundtrack is not pinned to this animation.")
             current.update(spec=spec,revision=current["revision"]+1)
             write_json_atomic(folder/"spec.json",current); return self.read(story,animation)
+    def html(self, story, animation):
+        from zet.services.story_animation_audio_service import StoryAnimationAudioService
+        from zet.services.story_animation_html_compiler import compile_html
+        doc = self.read(story, animation)
+        resolved = resolve_animation(doc["spec"], doc["assets"])
+        return compile_html(resolved, StoryAnimationAudioService(self).data_url(story, animation, doc), doc["spec"].get("audio", {}).get("volume", 1))
+
     def sources(self, story):
         result=[]
         for scene_id in self.repository.read(story)["scene_ids"]:
@@ -255,6 +274,8 @@ class StoryAnimationService:
             if any(s["source_id"] not in current["assets"] for s in spec["shots"]): raise ValueError("A shot references a source not pinned to this animation.")
             shot=next((s for s in spec["shots"] if s["id"]==shot_id),None)
             if shot is None: raise ValueError("Scene not found in animation.")
+            if spec.get("audio", {}).get("asset_id") and spec["audio"]["asset_id"] not in current.get("audio_assets", {}):
+                raise ValueError("Soundtrack is not pinned to this animation.")
             old=current["assets"][shot["source_id"]]
             scene_id,target_id,_=old["source_id"].split(":")
             target=self.repository.read(story,scene_id,target_id)

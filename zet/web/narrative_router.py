@@ -1,5 +1,5 @@
 """HTTP presentation for the independent narrative workflow."""
-from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 
 from zet.services.image_production_service import RenderAlreadyStarted
@@ -247,14 +247,32 @@ def create_narrative_router(app_provider):
     def refresh_animation_source(story: str, animation_id: str, shot_id: str, data: dict = Body(...)):
         return call(animation().refresh, story, animation_id, shot_id, data)
 
+    @router.get("/stories/{story}/animations/{animation_id}/soundtrack")
+    def soundtrack_file(story: str, animation_id: str):
+        from zet.services.story_animation_audio_service import StoryAnimationAudioService
+        result = call(StoryAnimationAudioService(animation()).file, story, animation_id, call(animation().read, story, animation_id, False))
+        if result is None: raise HTTPException(404, "No soundtrack attached.")
+        path, mime = result
+        return FileResponse(path, media_type=mime)
+
+    @router.post("/stories/{story}/animations/{animation_id}/soundtrack")
+    async def upload_soundtrack(story: str, animation_id: str, request: Request, revision: int, filename: str = "soundtrack"):
+        from starlette.concurrency import run_in_threadpool
+        from zet.services.story_animation_audio_service import StoryAnimationAudioService, MAX_AUDIO_BYTES
+        raw = bytearray()
+        async for chunk in request.stream():
+            raw.extend(chunk)
+            if len(raw) > MAX_AUDIO_BYTES: raise HTTPException(413, "Soundtrack exceeds 50 MiB.")
+        return await run_in_threadpool(call, StoryAnimationAudioService(animation()).update, story, animation_id, revision, bytes(raw), filename)
+
+    @router.delete("/stories/{story}/animations/{animation_id}/soundtrack")
+    def detach_soundtrack(story: str, animation_id: str, revision: int):
+        from zet.services.story_animation_audio_service import StoryAnimationAudioService
+        return call(StoryAnimationAudioService(animation()).update, story, animation_id, revision)
+
     @router.get("/stories/{story}/animations/{animation_id}/html")
     def animation_html(story: str, animation_id: str, preview: bool = Query(False)):
-        from zet.services.story_animation_service import resolve_animation
-        from zet.services.story_animation_html_compiler import compile_html
-        doc = call(animation().read, story, animation_id)
-        data = doc["assets"]
-        resolved = call(resolve_animation, doc["spec"], data)
-        return Response(compile_html(resolved), media_type="text/html; charset=utf-8",
+        return Response(call(animation().html, story, animation_id), media_type="text/html; charset=utf-8",
                         headers={} if preview else {"Content-Disposition": 'attachment; filename="story-animation.html"'})
 
     @router.get(target_path + "/composite")

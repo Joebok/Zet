@@ -467,7 +467,7 @@ async function loadPageContent() {
     contextLabels.story = detail.title;
     root.innerHTML = `<h1>${esc(detail.title)}</h1><section class="narrative-card">${label('title',detail.title,false)}${label('brief',detail.brief)}<button type="button" id="scene-text-story-style">Scene text style</button>
       <div class="narrative-actions"><button data-action="save">Save story</button><button class="danger" data-action="delete">Delete story</button></div></section>
-      <section class="narrative-card"><h2>Story animation</h2><p>Create a silent animation from locked final assemblies. Camera motion and confirmed text visibility can be edited per shot.</p><button type="button" id="open-story-animation">Open Animation workspace</button><div id="story-animation-workspace" hidden></div></section>
+      <section class="narrative-card"><h2>Story animation</h2><p>Create an animation from locked final assemblies, with an optional soundtrack. Camera motion and confirmed text visibility can be edited per shot.</p><button type="button" id="open-story-animation">Open Animation workspace</button><div id="story-animation-workspace" hidden></div></section>
       <section class="narrative-card"><h2>New scene</h2><form id="new-narrative-scene" class="narrative-inline"><input aria-label="Scene title" name="title" required placeholder="Scene title"><button class="primary">Create scene</button></form></section>
       <div class="narrative-grid" id="narrative-story-scenes" data-fullscreen-set></div>`;
     renderStoryScenes(detail.scenes);
@@ -496,6 +496,8 @@ async function loadPageContent() {
         return keys.length===2 && keys[0].time_ms===0 && keys[1].time_ms===shot.duration_ms && keys[0].x===keys[1].x && keys[0].y===keys[1].y && keys.every(k=>(!k.easing || k.easing==='linear') && Object.keys(k).every(n=>['time_ms','x','y','zoom','easing'].includes(n)));
       };
       const collect=()=>{
+        if(doc.spec.audio)doc.spec.audio.volume=Number(panel.querySelector('#animation-volume').value);
+
         shots.forEach((shot,i)=>{
           shot.text ||= {};
           const cameraIsSimple=simpleCamera(shot);
@@ -544,7 +546,7 @@ async function loadPageContent() {
       };
       window.addEventListener('message',event=>{const frame=panel.querySelector('iframe');if(frame && event.source===frame.contentWindow && event.data?.type==='zet-animation-preview-height' && Number.isFinite(event.data.height)) frame.style.height=Math.max(1,event.data.height)+'px';},{signal:events.signal});
       const transitionRow=(tr,i)=>`<li class="animation-transition"><strong>${i===0?'Opening':i===shots.length?'Closing':'Between scenes'}</strong><fieldset class="animation-transition-options"><legend>Transition</legend>${[['cut','Cut'],...(i>0&&i<shots.length?[['dissolve','Dissolve']]:[]),['fade-through-black','Fade through black'],['fade-through-white','Fade through white']].map(([v,label])=>`<label><input type="radio" name="animation-transition-${i}" data-transition="${i}" value="${v}" ${tr.type===v?'checked':''}>${label}</label>`).join('')}</fieldset><label>Time (ms)<input type="number" min="0" step="50" data-transition-duration="${i}" value="${tr.duration_ms}"></label></li>`;
-      const render=()=>{panel.innerHTML=`<h3>${esc(doc.spec.name)}</h3><p>Locked sources only. Scene text moves and scales with the artwork.</p><div>${sources.map(s=>`<button type="button" data-bind-source="${esc(s.id)}">Add ${esc(s.title)} · ${s.render_mode === 'final' ? 'Final' : 'Draft'}${s.lettered?" (lettered)":""}</button>`).join(" ")}</div><ol class="animation-shots">${shots.length?transitionRow(transitions[0],0)+shots.map((s,i)=>card(s,i)+transitionRow(transitions[i+1],i+1)).join(''):''}</ol><div class="narrative-actions"><button id="save-animation">Save</button><button id="preview-animation">Preview</button><a id="export-animation" href="${exportUrl}">Download HTML</a></div><iframe title="Animation preview" sandbox="allow-scripts" style="width:100%;height:600px;border:0" scrolling="no"></iframe>`;
+      const render=()=>{panel.innerHTML=`<h3>${esc(doc.spec.name)}</h3><fieldset><legend>Soundtrack</legend><p>${esc(doc.audio_assets?.[doc.spec.audio?.asset_id]?.name||'No soundtrack')}</p><input id="animation-audio" type="file" accept="audio/mpeg,audio/wav,.mp3,.wav" aria-label="Soundtrack file"><button id="attach-audio" type="button">Upload / replace soundtrack</button>${doc.spec.audio?'<button id="detach-audio" type="button">Remove soundtrack</button><label>Volume<input id="animation-volume" type="range" min="0" max="1" step="0.01" value="'+doc.spec.audio.volume+'"></label>':''}<p id="audio-duration">Audio starts at zero. MP3 or PCM WAV, up to 50 MiB.</p></fieldset><p>Locked sources only. Scene text moves and scales with the artwork.</p><div>${sources.map(s=>`<button type="button" data-bind-source="${esc(s.id)}">Add ${esc(s.title)} · ${s.render_mode === 'final' ? 'Final' : 'Draft'}${s.lettered?" (lettered)":""}</button>`).join(" ")}</div><ol class="animation-shots">${shots.length?transitionRow(transitions[0],0)+shots.map((s,i)=>card(s,i)+transitionRow(transitions[i+1],i+1)).join(''):''}</ol><div class="narrative-actions"><button id="save-animation">Save</button><button id="preview-animation">Preview</button><a id="export-animation" href="${exportUrl}">Download HTML</a></div><iframe title="Animation preview" sandbox="allow-scripts" style="width:100%;height:600px;border:0" scrolling="no"></iframe>`;
         panel.querySelectorAll('[data-transition]').forEach(input=>input.addEventListener('change',()=>{const duration=panel.querySelector(`[data-transition-duration="${input.dataset.transition}"]`);if(input.value!=='cut' && Number(duration.value)===0) duration.value=1000;}));
         panel.querySelectorAll('[data-zoom-start],[data-zoom-end]').forEach(input=>input.addEventListener('input',()=>{input.dataset.dirty='true';}));
         panel.querySelectorAll('[data-text-row] input[type=range]').forEach(input=>input.addEventListener('input',()=>{const row=input.closest('[data-text-row]'),a=row.querySelector('[data-text-start]'),b=row.querySelector('[data-text-end]');if(Number(a.value)>Number(b.value)){if(input===a)b.value=a.value;else a.value=b.value;}row.dataset.dirty='true';row.querySelector('[data-in-value]').textContent=Math.round(Number(a.value))+'%';row.querySelector('[data-out-value]').textContent=Math.round(Number(b.value))+'%';const duration=Math.max(1,Number(panel.querySelector(`[data-shot-duration="${row.dataset.textRow}"]`).value)||1),start=Number(a.value),end=Number(b.value),fade=30000/duration;row.querySelector('[data-envelope]').setAttribute('points',`0,28 ${start},28 ${Math.min(end,start+fade)},2 ${end},2 ${end < 100 ? `${Math.min(100,end+fade)},28 100,28` : '100,2'}`);}));
@@ -573,6 +575,20 @@ async function loadPageContent() {
           };
           update(); dialog.showModal(); image.focus();
         }));
+        const visualDuration=()=>shots.reduce((sum,s)=>sum+s.duration_ms,0)+transitions.reduce((sum,tr,i)=>sum+(i===0||i===transitions.length-1||tr.type==='cut'?tr.duration_ms:-tr.duration_ms),0);
+        const showDuration=(seconds)=>{const output=panel.querySelector('#audio-duration');if(!output||disposed)return;output.textContent=`Audio: ${Math.round(seconds*1000)} ms; animation: ${visualDuration()} ms; difference: ${Math.round(seconds*1000)-visualDuration()} ms. Longer audio stops at the animation endpoint; shorter audio leaves a silent tail.`;};
+        const probeAudio=url=>{const probe=new Audio(url);probe.onloadedmetadata=()=>{showDuration(probe.duration);if(url.startsWith('blob:'))URL.revokeObjectURL(url)};probe.onerror=()=>{const output=panel.querySelector('#audio-duration');if(output&&!disposed)output.textContent='This file could not be decoded.';if(url.startsWith('blob:'))URL.revokeObjectURL(url)};};
+        panel.querySelector('#animation-audio').onchange=event=>{const file=event.target.files[0];if(file)probeAudio(URL.createObjectURL(file));};
+        if(doc.spec.audio)probeAudio(`${base()}/animations/${animation.id}/soundtrack?universe_id=${encodeURIComponent(universe)}`);
+        panel.querySelector('#attach-audio').onclick=()=>action(async()=>{
+          const file=panel.querySelector('#animation-audio').files[0];if(!file)throw Error('Choose an MP3 or WAV file.');
+          if(file.size>50*1024*1024)throw Error('Soundtrack exceeds 50 MiB.');
+          await save();
+          const response=await fetch(`${base()}/animations/${animation.id}/soundtrack?universe_id=${encodeURIComponent(universe)}&revision=${doc.revision}&filename=${encodeURIComponent(file.name)}`,{method:'POST',body:file,signal:events.signal});
+          if(!response.ok)throw Error((await response.json()).detail||'Soundtrack upload failed.');
+          doc=await response.json();shots=doc.spec.shots;transitions=doc.spec.transitions;render();
+        });
+        panel.querySelector('#detach-audio')?.addEventListener('click',()=>action(async()=>{await save();doc=await api(`${base()}/animations/${animation.id}/soundtrack?revision=${doc.revision}`,'DELETE');shots=doc.spec.shots;transitions=doc.spec.transitions;render();}));
         panel.querySelectorAll('[data-bind-source]').forEach(b=>b.onclick=()=>action(async()=>{
           collect();
           const sourceId=b.dataset.bindSource;

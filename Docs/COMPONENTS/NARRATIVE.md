@@ -490,3 +490,26 @@ either quality.
 A target's **Delete all Draft images** action confirms once, fences matching
 active render jobs, and removes its Draft candidates, selection or lock, and
 lettering artifacts. Final candidates and independent Inventory copies remain.
+
+## Animation soundtrack (2026-12-01)
+
+The Animation workspace accepts one MP3 or PCM WAV soundtrack up to 50 MiB.
+Upload/replace saves pending shot edits first; Remove detaches the track. Volume
+is saved with animation settings. Audio and visual durations and their difference
+are displayed after media metadata loads. Audio starts at zero.
+
+`StoryAnimationAudioService` pins bytes inside the animation, fences changes by
+revision and retains replaced/detached blobs. Ordinary reads return metadata;
+the scoped soundtrack GET serves media for duration inspection. The animation
+service owns export resolution. Preview and Download HTML embed the same pinned
+track and use the same player. Playback follows audio time, including buffering;
+a short track continues into a silent visual tail, while a long track stops at
+the visual endpoint. Pause, seek, restart, speed, loop and hidden-tab pause apply
+to both. Decode/play failures appear in the player. Version-2 silent files remain
+supported without migration on read. See [ADR 0058](../DECISIONS/0058-animation-soundtrack.md).
+
+Validation: the existing animation E2E and disposable isolated soundtrack
+transport/workspace checks passed. Generated-WAV standalone Chromium checks
+covered clock agreement and playback controls. Real soundtrack alignment, actual
+MP3 decoding and physical-device playback remain unverified. See the
+[completed plan](../../plans/completed/animation-audio.md).

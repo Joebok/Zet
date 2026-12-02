@@ -598,3 +598,13 @@ Local batch status, run-all discovery, and preparation operation admission deriv
 `prompt_rewrite_service.py:PromptRewriteService` owns frozen inference requests and validated output; `image_generation_prompt_rewrite_service.py:ImageGenerationPromptRewriteService` owns Image Generation admission, basis checks, application/discard and Undo. The ad hoc image router exposes rewrite status/actions. `image_generation.js` supplies prompt fields/actions through the existing Candidate Board contract. `AIWorkflowService` resumes `prompt_rewrite._run`.
 
 Maintained `workflow-image-generation.spec.mjs` and `workflow-image-reconstruction.spec.mjs` cover surrounding Image Generation regressions, superseding older entries claiming no ad hoc scenario. Rewrite behavior uses disposable prepared-response checks rather than a new maintained scenario. See [prompts](COMPONENTS/PROMPTS.md#image-generation-prompt-rewriting-2026-12-01).
+
+## Animation soundtrack
+
+`story_animation_audio_service.py` owns bounded MP3/PCM WAV acceptance, immutable
+byte copies, audio metadata and revision-fenced attachment/detachment.
+`StoryAnimationService.html` resolves export inputs; the HTML compiler embeds
+one track and coordinates audio-driven time with the existing visual evaluator.
+The Narrative router exposes scoped soundtrack POST/GET/DELETE; narrative.js
+owns file controls, volume and duration comparison. The existing animation E2E
+remains the silent-image/text regression; audio uses disposable checks.
