@@ -78,7 +78,7 @@ Apply to Test first, verify it, then apply the separately reviewed production ma
 
 Joe approved short role subheadings. Local implementation and isolated validation are complete. The shared reader preserves logical compiler roles and source locations; wizards and section editing use physical role spans. Shared templates, manuals and the existing E2E seed use the grouped layout. No generic view wording was moved or changed.
 
-The [rollout record](character-costume-template-organization/rollout.md) contains concrete manifests, verified backup/diff locations and validation. All 20 existing E2E scenarios passed, along with 88 final-prompt comparisons and disposable migration checks. Persistent apply is pending: both installed releases lack the new reader. No persistent masters have been changed. WP9 requires compatible deployment and concrete manifest approval before apply.
+The [rollout record](character-costume-template-organization/rollout.md) contains concrete manifests, verified backup/diff locations and validation. All 20 existing E2E scenarios passed, along with 88 final-prompt comparisons and disposable migration checks. The compatible release is deployed to Test and its approved 23-master migration passed live editor, fresh-prompt and completed-image checks. Production retains its old release and 27 unchanged masters. WP9 remains open for separately approved production rollout.
 
 ## Target template layout
 
@@ -159,4 +159,4 @@ Read-only code/configuration inspection and the current-master inventory are com
 
 ## Next action
 
-Joe authorized code publication, Test deployment, testing/review and the 23-master Test migration. Execute that rollout and record results. After compatible Test rollout and verification, review production's 27-master manifest separately. Keep the plan active until both migrations complete. See the rollout record for the exact runtime revisions and remaining gates.
+Joe authorized code publication, Test deployment, testing/review and the 23-master Test migration. Test rollout and migration completed successfully; the rollout record captures results and the final shared-section editor follow-up. After compatible Test rollout and verification, review production's 27-master manifest separately. Keep the plan active until both migrations complete. See the rollout record for the exact runtime revisions and remaining gates.

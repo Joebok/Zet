@@ -101,6 +101,11 @@ class SourceEditorService:
     def _extract_section(self, path: Path, section_name: str) -> tuple[str, int | None, int | None]:
         marker_re, _ = self._editor_tools()
         text = path.read_text(encoding="utf-8")
+        from Scripts.Compile_Character_Template import parse_template_sections_with_sources
+        sections, sources = parse_template_sections_with_sources(text, path)
+        if sources.get(section_name, {}).get("physical_section"):
+            source = sources[section_name]
+            return sections[section_name], source["start_line"], source["end_line"]
         open_name = None
         content_start = 0
         start_line = None
@@ -131,6 +136,10 @@ class SourceEditorService:
                                **TemplateValidationService(self.zet_app).analyze(path, text, template_kind)}
             start_line = next((i for i, line in enumerate(text.splitlines(), 1)
                                if section and f"ZET:BEGIN {section}" in line), None)
+            if section and not template_detail["diagnostics"]:
+                from Scripts.Compile_Character_Template import parse_template_sections_with_sources
+                _, sources = parse_template_sections_with_sources(text, path)
+                start_line = sources.get(section, {}).get("start_line", start_line)
             end_line = None
             section = pointer = ""
             editor_type = "markdown_file"

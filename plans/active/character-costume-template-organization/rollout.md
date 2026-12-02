@@ -1,7 +1,6 @@
-# Persistent rollout remains pending
+# Test rollout complete; production pending
 
-Local implementation and isolated validation are complete. Neither persistent library
-has been modified. All 50 current source hashes match their earlier dry-run manifests.
+Local implementation and isolated validation are complete. All 23 Test current masters have been migrated. Production's 27 current masters still match their original hashes.
 
 ## Runtime prerequisite
 
@@ -66,3 +65,13 @@ The plan stays active until compatible rollout and both approved migrations comp
 Review repaired optional empty-role compatibility for older wizard drafts and converted layout failures into editor diagnostics. The existing Character Wizard/editor pair passed again (2 tests, 13.4 seconds). Publication and Test rollout results will be recorded after execution.
 
 Review also fixed an overbroad heading-removal expression. Refreshed previews preserve identity/expression/scene headings outside merged groups. Original source hashes are unchanged.
+
+## Test deployment and migration (2026-12-02)
+
+PR #85 merged as `19aef4814d7f2dd83c2f81cb8590d768c0f749c6`. The normal Test updater ran all 20 approved E2E scenarios successfully (2.3 minutes), then deployed that exact release. Test dashboard and harvester were stopped for the approved migration and restarted afterward. The journal records 23 completed atomic replacements for manifest `cd135d8ce7c64722bf6334840a85600f499f491411c28b4da0863ce78f1f0e04`.
+
+Post-migration editor loads for all 23 masters have zero diagnostics. A fresh Dressing FRONT prompt compiles without guide/role-heading leakage. A representative completed selected/locked candidate retained its exact container bytes, captured prompt, ordered render inputs, Inventory ID and both image hashes. The existing image endpoint still serves it. Browser smoke opened character and costume templates without page errors or saves; screenshots were inspected. A subsequent dry-run reports all 23 masters unchanged/compliant. Production's 27 preimages remain unchanged.
+
+Final review also repaired shared-template section loading and canonical logical-role source positions in SourceEditorService. Disposable shared-section load checks and the existing editor E2E scenario passed. That small follow-up is being published for Test through the same release validation path.
+
+Machine-local evidence: `live-test-verification.json`, `live-ui-verification.json`, `live-character-editor.png`, `live-costume-editor.png`, and `test-post-apply-report/` under `test-results/template-layout-baseline/`. Backup and journal files remain in the Test evidence directory listed above. Production migration and deployment have not run.

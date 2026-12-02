@@ -2,6 +2,13 @@
 
 ## Grouped character/costume templates (2026-12-02)
 
+Test release 19aef48 passed its fresh 20-scenario release suite and the approved
+23-master migration. All migrated masters load without diagnostics. Live editor,
+fresh-prompt and completed selected/locked record/image checks passed; browser
+smoke opened both template kinds without page errors. Production remains unchanged.
+The final shared-section editor follow-up passed disposable section-load checks
+and the existing editor E2E scenario. Details are in the rollout record below.
+
 `npm.cmd run test:e2e` passed all 20 existing scenarios in 2.2 minutes. Five focused
 Character/costume/editor/wizard/source-consumption scenarios passed first, and the
 Character Wizard/editor pair passed again after final integration. Disposable checks
