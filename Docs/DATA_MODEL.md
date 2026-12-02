@@ -522,3 +522,18 @@ name and byte size. Version-3 specs optionally include `audio` with `asset_id`,
 detachment removes `audio`, retaining version 3 and pinned files. Version 2 is
 still accepted, without audio or read-time migration. No source-path dependency
 or automatic soundtrack refresh is retained. See Narrative for playback policy.
+
+## Animation lyrics version 4
+
+Version 4 accepts optional `lyrics` alongside version-3 audio. The track contains
+`enabled`, `audio_asset_id` (the soundtrack used for timing) and `verses`. Each
+verse has `lines` and `end_ms`; a line has stable `id`, plain `text` and
+`start_ms`. Draft times may be null. Complete playback requires strictly ordered
+nonnegative integer marks and an End verse mark after each final phrase.
+`story_animation_lyrics.validate_lyrics` owns limits and validation.
+
+Versions 2/3 remain readable without migration on read. Soundtrack attachment
+preserves version 4 and lyric data; detachment retains the track. Scene changes
+do not retime marks. A changed soundtrack ID is a persistent dialog FYI until
+saving adopts the current track. ResolvedAnimation carries an optional global
+track with a default of None for older callers.

@@ -42,7 +42,7 @@ class StoryAnimationAudioService:
                 write_bytes_atomic(folder / stored, raw)
                 doc.setdefault("audio_assets", {})[asset_id] = {"file": stored, "mime": mime,
                     "name": Path(filename.replace("\\", "/")).name[:200], "size": len(raw)}
-                doc["spec"].update(version=3, audio={"asset_id": asset_id, "offset_ms": 0, "volume": 1.0})
+                doc["spec"].update(version=max(3, doc["spec"]["version"]), audio={"asset_id": asset_id, "offset_ms": 0, "volume": 1.0})
             doc["revision"] += 1
             write_json_atomic(folder / "spec.json", doc)
         return self.animation.read(story, animation_id)

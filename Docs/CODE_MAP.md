@@ -616,3 +616,11 @@ owns file controls, volume and duration comparison. The existing animation E2E
 remains the silent-image/text regression; audio uses disposable checks.
 
 Narrative preparation editors: `narrative.js` owns `openImageEditor` draft lifecycle, viewport dialogs, and saved previews. `NarrativeAssemblyService.initial_layers`, `selected_source`, and `skipped_layers` own initial membership and current source eligibility. `NarrativeSceneService.target` projects skipped layer IDs into prompt freshness and presentation; assembly snapshots omit these layers without editing authored membership.
+
+## Animation lyrics
+
+`story_animation_lyrics.py` owns bounded draft/complete track validation;
+`StoryAnimationService` owns version-4 persistence/resolution and enabled-export
+completion checks. `story_animation_html_compiler.py` evaluates the global strip
+after scene composition. `animation_lyrics.js` owns paste, marking, corrections
+and dialog audio lifetime; `narrative.js` mounts it using existing endpoints.

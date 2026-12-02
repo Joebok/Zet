@@ -1651,3 +1651,17 @@ live model/render call was added.
 Focused S1 authoring, S3 Narrative generation/retry/assembly, and Narrative finishing passed (3 scenarios). A disposable browser extension of the finishing fixture passed assembly and crop Save/Cancel, viewport width, saved composite visibility, active-layer depth/opacity/visibility, and reselecting a hidden active layer. It was removed after verification. Placement edits correctly require prompt adoption/update before another render. Disposable service checks passed initial inclusion, locked fallback, skip/reselect, frozen prompt-basis agreement, and snapshot omission across all three assembly modes without reading skipped files. JavaScript syntax, Python compilation and git diff whitespace checks passed. No permanent scenarios were added and the live pipeline was not run.
 
 A final disposable control check also passed opening group mask corrections and invoking crop Fit inside the viewport editor. Moved controls remain in the dashboard action root so action cleanup restores their enabled state.
+
+## Animation lyrics (2026-12-02)
+
+The focused existing regression passed: `npm.cmd run test:e2e -- --grep
+"Narrative animation pins a lettered assembly and persists timed edits"`
+(1 passed, final 8.4s). Disposable checks under ignored
+`test-results/animation-lyrics/` validated draft/complete contracts, legacy spec
+versions, real save/reload and stale revisions, and audio upload/detach preserving
+version 4 and lyrics. Chromium checked continuous positions across cut, dissolve,
+black/white fade boundaries, an empty verse gap, seek repeatability and dialog
+paste/mark/End verse/save using a generated WAV. A player screenshot was visually
+inspected. Python compilation, JavaScript syntax and diff whitespace checks
+passed. No permanent scenario, dependency, live inference or production data was
+added. Real-song pacing and physical-device audio remain unverified.

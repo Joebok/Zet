@@ -534,3 +534,25 @@ MP3 decoding and physical-device playback remain unverified. See the
 Backdrop crops and final assembly placement open through Edit in a viewport dialog. Preparation retains saved previews and assembly source membership, candidate selection, and roles. The active layer controls show depth, opacity, and visibility together; More controls exposes geometry and extraction settings. Hidden layers stay selectable. Save commits edits and refreshes the sidebar preview; Cancel and Escape discard the session, including mask edits. Editor changes do not autosave. Raw composite download is removed; inline and historical candidate previews remain available.
 
 New final assemblies include existing subscenes with selected or locked completed images once. Later subscenes require manual addition. For new work, a subscene layer is skipped while its source has neither a selected nor locked image. Its pinned bytes and placement remain saved, and become eligible again if the source regains a selection. New previews, prompt source groups, and snapshots use the same eligibility. Retrying submitted jobs and selecting or locking completed images retain frozen production inputs. See the source-eligibility ADR.
+
+## Animation lyrics (2026-12-02)
+
+The Animation workspace's Lyrics dialog accepts one phrase per line and blank
+lines between verses. Apply text, play the attached soundtrack, then Mark line
+(or Space on the focused button) at each phrase start. End verse after the last
+sung word. Undo, Mark from here, timestamp fields and Shift times allow repairs.
+Show lyrics enables playback; incomplete enabled timing blocks preview/export
+with a verse/line message, while drafts can still save. Apply edited text before
+saving. Saving after a soundtrack replacement adopts that track for timing.
+
+The version-4 global track is independent of scene order and camera motion.
+The compiler draws a bottom strip after scene composition, using the existing
+player clock. Text positions interpolate between phrase marks; speed can change
+at those marks. Short entrances/exits leave longer instrumental breaks empty.
+Existing lettering is retained and may share the bottom area. Visual duration
+still clips the output; the dialog flags marks beyond that endpoint.
+
+`story_animation_lyrics.py` validates drafts and complete tracks;
+`animation_lyrics.js` owns the timing dialog and media lifecycle. The existing
+animation PUT and HTML routes remain the persistence/export boundary. See
+[ADR 0061](../DECISIONS/0061-animation-lyrics.md).

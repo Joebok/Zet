@@ -16,6 +16,7 @@ from zet.services.scene_text_render_service import render
 from zet.services.narrative_scene_text_service import finished_path
 from zet.services.scene_text_style_service import effective_style
 from zet.models.story_animation import ResolvedAnimation
+from zet.services.story_animation_lyrics import validate_lyrics
 
 
 EASINGS = {"linear", "ease-in-out", "step"}
@@ -54,12 +55,13 @@ def _finite(value, name):
 
 
 def validate_spec(spec: dict) -> dict:
-    if not isinstance(spec, dict) or spec.get("version") not in (2, 3):
-        raise ValueError("Animation specification version 2 or 3 is required.")
-    if set(spec) - ({"version", "name", "aspect_ratio", "shots", "transitions"} | ({"audio"} if spec["version"] == 3 else set())):
+    if not isinstance(spec, dict) or spec.get("version") not in (2, 3, 4):
+        raise ValueError("Animation specification version 2, 3 or 4 is required.")
+    if set(spec) - ({"version", "name", "aspect_ratio", "shots", "transitions"} | ({"audio"} if spec["version"] >= 3 else set()) | ({"lyrics"} if spec["version"] >= 4 else set())):
         raise ValueError("Animation instructions contain unsupported fields.")
     if not isinstance(spec.get("name"), str) or not spec["name"].strip():
         raise ValueError("Animation name is required.")
+    if "lyrics" in spec: validate_lyrics(spec["lyrics"])
     audio = spec.get("audio")
     if "audio" in spec:
         if not isinstance(audio, dict) or set(audio) != {"asset_id", "offset_ms", "volume"}:
@@ -163,7 +165,7 @@ def resolve_animation(spec: dict, pinned_assets: dict[str, dict]) -> ResolvedAni
         cursor += shot["duration_ms"]-overlap
         if index < len(spec["shots"])-1 and transition["type"] == "cut": cursor += transition["duration_ms"]
     if transitions: cursor += transitions[-1]["duration_ms"]
-    return ResolvedAnimation(spec["name"], *(float(x) for x in spec.get("aspect_ratio","16:9").split(":")), cursor, tuple(resolved), pinned_assets, tuple(transitions))
+    return ResolvedAnimation(spec["name"], *(float(x) for x in spec.get("aspect_ratio","16:9").split(":")), cursor, tuple(resolved), pinned_assets, tuple(transitions), spec.get("lyrics"))
 
 
 class StoryAnimationService:
@@ -220,6 +222,8 @@ class StoryAnimationService:
         from zet.services.story_animation_audio_service import StoryAnimationAudioService
         from zet.services.story_animation_html_compiler import compile_html
         doc = self.read(story, animation)
+        if doc["spec"].get("lyrics", {}).get("enabled"):
+            validate_lyrics(doc["spec"]["lyrics"], complete=True)
         resolved = resolve_animation(doc["spec"], doc["assets"])
         return compile_html(resolved, StoryAnimationAudioService(self).data_url(story, animation, doc), doc["spec"].get("audio", {}).get("volume", 1))
 

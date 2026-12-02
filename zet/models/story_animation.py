@@ -11,6 +11,7 @@ class ResolvedAnimation:
     shots: tuple[dict, ...]
     assets: dict[str, dict]
     transitions: tuple[dict, ...]
+    lyrics: dict | None = None
 
 
 def default_spec(name: str) -> dict:
