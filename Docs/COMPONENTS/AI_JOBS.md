@@ -209,6 +209,11 @@ only known job-scoped transport/local-state files. Missing ownership metadata do
 not prevent cleanup of an eligible failed/recovery-required row. Missing files are
 harmless.
 
+A superseded operation can leave an Answer or Inbox payload displayed as requiring
+recovery. Its supersession fence stops application, but does not block deletion
+of that retained payload. Completed receipts and active Ask/Running work retain
+their existing protections.
+
 Cleanup includes Answer, Inbox, Debug, manual queue payloads, matching archived
 payloads, staging/partial transfers, Jobs, Routes, Receipts, StructuredResults and
 parent Followup reservations/queue markers. It never follows output destinations

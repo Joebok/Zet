@@ -94,6 +94,13 @@ class AIJobCleanupService:
         if not previous:
             from zet.services.ai_job_service import AIJobService
             info = AIJobService(self.paths).inspect(job_id)
+            # Supersession fences result application before inspect reaches the
+            # retained answer. The queue still exposes that payload for recovery;
+            # its cleanup must not be blocked by the owning operation's fence.
+            if (info["status"] == "SUPERSEDED" and not info.get("location")
+                    and any((root / job_id).is_dir() for root in (
+                        self.client.answer_root, self.lifecycle.inbox_root))):
+                info = {**info, "status": "RECOVERY_REQUIRED"}
             row = {**info, "universe_id": self.paths.config.universe_id}
         if not previous and (not row or row["status"] not in self.ELIGIBLE):
             raise ValueError("Only HARVEST_FAILED or RECOVERY_REQUIRED jobs can be deleted. Refresh the queue.")
