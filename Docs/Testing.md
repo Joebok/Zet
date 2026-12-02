@@ -1,5 +1,15 @@
 # Local testing
 
+## Production template rollout complete (2026-12-02)
+
+Production release 35204f2 passed all 20 approved E2E scenarios (2.5 minutes),
+then its approved 27-master migration completed. All production masters match
+reviewed postimages and load without editor diagnostics. Fresh prompt compilation,
+character/costume browser smoke and exact completed-container/image preservation
+checks passed. Test remains healthy with 23 migrated masters, for 50 total.
+Verified backups and journals are retained in both runtimes. See the
+[completed rollout record](../plans/completed/character-costume-template-organization/rollout.md).
+
 ## Grouped character/costume templates (2026-12-02)
 
 Final Test release aa175c8 passed all 20 release scenarios (2.3 minutes) and live
@@ -24,7 +34,7 @@ Head FRONT source/phase-change equivalence, independent domain defaults, physica
 role edits/source maps, and migration replay/restore/conflict/frozen-record checks.
 The initial isolated checks added no permanent scenario or live model call. The
 subsequent Test rollout migrated 23 masters; production remains unchanged. See the
-[rollout record](../plans/active/character-costume-template-organization/rollout.md).
+[rollout record](../plans/completed/character-costume-template-organization/rollout.md).
 
 
 Current baseline: twenty isolated fast scenarios in `fast.spec.mjs` and
