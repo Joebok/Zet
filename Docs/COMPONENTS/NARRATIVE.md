@@ -134,8 +134,11 @@ text fades. Full keyframe editing, animation management controls and the optiona
 LLM interview are not implemented. No maintained E2E scenario covers animation.
 
 Target camera mode stores normalized image coordinates with start/end zoom in
-version-2 keyframes. The player clamps framing to the fitted image and keeps
-lettering attached to the artwork using the same camera transform. Older camera-center tracks retain their camera interpretation.
+version-2 keyframes. The player clamps each target keyframe to the fitted image,
+then interpolates rendered translation and zoom together. Linear segments follow
+straight paths without per-frame axis clamping; explicit easing is preserved.
+Lettering stays attached to the artwork using the same camera transform. Older
+camera-center tracks retain their camera interpretation.
 Text timing is edited using percentage fade-in and fade-out start controls; fades use up to 300 ms. Existing custom tracks remain unchanged until edited.
 The target picker saves the current animation through the revision-checked path.
 
