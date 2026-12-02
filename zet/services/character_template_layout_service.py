@@ -107,7 +107,7 @@ def consolidate(text, *, guide=True):
             parts.append(f"### {label}\n\n{body}\n")
         block = f"<!-- ZET:BEGIN {group} -->\n\n" + "\n".join(parts) + f"\n<!-- ZET:END {group} -->"
         prefix = text[:first.start()]
-        prefix = re.sub(r"(?m)^## [^\n]*\n\s*$", "", prefix)
+        prefix = re.sub(r"(?m)^## [^\n]*\n\s*\Z", "", prefix)
         text = prefix + block + text[last.end():]
     # Present active Head and Assembly authoring before supporting identity material.
     moved = []

@@ -21,8 +21,8 @@ Refresh the report if any current master changes.
 
 | Target | Masters | Evidence directory | Manifest SHA256 |
 | --- | --- | --- | --- |
-| Test | 23 | `test-review-ff73ef2e` | `077e38554882b4211aaa83d5bc844fa6fe5cf8129361cf9ebdb889037eeb9b60` |
-| Production | 27 | `production-review-7a835fd7` | `b315b18ab862dd7360f248e8e3ab2e8b4e1f5b5906f716d7d7470e8f8589f56d` |
+| Test | 23 | `test-heading-preserved-review` | `cd135d8ce7c64722bf6334840a85600f499f491411c28b4da0863ce78f1f0e04` |
+| Production | 27 | `production-heading-preserved-review` | `b570d365588302f46b2d661f70b10fd191e195b485b74b619a339e2343c1d22e` |
 
 ## Tool use
 
@@ -64,3 +64,5 @@ The plan stays active until compatible rollout and both approved migrations comp
 ## Pre-publication review
 
 Review repaired optional empty-role compatibility for older wizard drafts and converted layout failures into editor diagnostics. The existing Character Wizard/editor pair passed again (2 tests, 13.4 seconds). Publication and Test rollout results will be recorded after execution.
+
+Review also fixed an overbroad heading-removal expression. Refreshed previews preserve identity/expression/scene headings outside merged groups. Original source hashes are unchanged.

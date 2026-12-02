@@ -173,6 +173,7 @@ view-specific silhouette. -->
 
 # Expression
 
+## Expression Guidance
 
 <!-- ZET:BEGIN EXPRESSION_DESCRIPTION_FACTS -->
 
@@ -192,6 +193,7 @@ Suggested fields:
 
 # Identity Preservation
 
+## Core
 
 <!-- ZET:BEGIN IDENTITY_PRESERVATION_CORE -->
 
@@ -209,6 +211,7 @@ The rendered character must be recognizably the same person across views, expres
 
 <!-- ZET:END IDENTITY_PRESERVATION_CORE -->
 
+## Face
 
 <!-- ZET:BEGIN IDENTITY_PRESERVATION_FACE -->
 
@@ -222,6 +225,7 @@ Face preservation rules:
 
 <!-- ZET:END IDENTITY_PRESERVATION_FACE -->
 
+## Eyes
 
 <!-- ZET:BEGIN IDENTITY_PRESERVATION_EYES -->
 
@@ -233,6 +237,7 @@ Eye preservation rules:
 
 <!-- ZET:END IDENTITY_PRESERVATION_EYES -->
 
+## Hair
 
 <!-- ZET:BEGIN IDENTITY_PRESERVATION_HAIR -->
 
@@ -245,6 +250,7 @@ Hair preservation rules:
 
 <!-- ZET:END IDENTITY_PRESERVATION_HAIR -->
 
+## Ears
 
 <!-- ZET:BEGIN IDENTITY_PRESERVATION_EARS -->
 
@@ -261,6 +267,7 @@ Ear preservation rules:
 
 # Scene Rendering
 
+## Scene Character Identity
 
 <!-- ZET:BEGIN SCENE_CHARACTER_IDENTITY -->
 
@@ -272,6 +279,7 @@ Ear preservation rules:
 
 # Body Reference
 
+## Character Requirements
 
 <!-- ZET:BEGIN BODY_REFERENCE_CHARACTER_REQUIREMENTS -->
 

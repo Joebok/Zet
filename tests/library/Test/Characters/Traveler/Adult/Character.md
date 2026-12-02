@@ -86,6 +86,7 @@ Hair color: dark brown. Hair length: short. Keep a simple consistent silhouette.
 
 # Expression
 
+## Expression Guidance
 
 <!-- ZET:BEGIN EXPRESSION_DESCRIPTION_FACTS -->
 
@@ -97,6 +98,7 @@ Neutral expression with relaxed brows and closed mouth.
 
 # Identity Preservation
 
+## Core
 
 <!-- ZET:BEGIN IDENTITY_PRESERVATION_CORE -->
 
@@ -104,6 +106,7 @@ Preserve the oval face, brown eyes, short dark hair, average build, and blue tra
 
 <!-- ZET:END IDENTITY_PRESERVATION_CORE -->
 
+## Face
 
 <!-- ZET:BEGIN IDENTITY_PRESERVATION_FACE -->
 
@@ -111,6 +114,7 @@ Preserve the oval face, brown eyes, and calm neutral expression.
 
 <!-- ZET:END IDENTITY_PRESERVATION_FACE -->
 
+## Eyes
 
 <!-- ZET:BEGIN IDENTITY_PRESERVATION_EYES -->
 
@@ -118,6 +122,7 @@ Preserve brown eye color and natural eye spacing.
 
 <!-- ZET:END IDENTITY_PRESERVATION_EYES -->
 
+## Hair
 
 <!-- ZET:BEGIN IDENTITY_PRESERVATION_HAIR -->
 
@@ -125,6 +130,7 @@ Preserve short dark hair and its simple silhouette.
 
 <!-- ZET:END IDENTITY_PRESERVATION_HAIR -->
 
+## Ears
 
 <!-- ZET:BEGIN IDENTITY_PRESERVATION_EARS -->
 
@@ -136,6 +142,7 @@ Use natural human ears with no distinctive accessories.
 
 # Scene Rendering
 
+## Scene Character Identity
 
 <!-- ZET:BEGIN SCENE_CHARACTER_IDENTITY -->
 
@@ -147,6 +154,7 @@ Traveler is an adult human with an average build, short dark hair, brown eyes, a
 
 # Body Reference
 
+## Character Requirements
 
 <!-- ZET:BEGIN BODY_REFERENCE_CHARACTER_REQUIREMENTS -->
 
