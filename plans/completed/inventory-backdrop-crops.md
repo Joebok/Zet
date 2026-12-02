@@ -88,3 +88,19 @@ No production writes, new dependencies, permanent tests or live AI calls.
   added. Browser crop screenshot inspected at 1280x720; physical touch unverified.
 - No live AI calls, production writes or deployment performed. The live link was
   read only to verify the reported configuration.
+
+## Follow-up: existing Chrome tab loads the previous module
+- The user's Chrome tab displayed production revision `dd83f3d0`, but its
+  Sources panel showed the previous `sourcePanelHtml` without the Inventory
+  button. A direct server read of the same module URL included the new button.
+  The unchanged import URL was
+  `/static/narrative.js?v=20261127-shared-image-controls`; page query changes do
+  not change that imported resource's URL.
+- Changed the Narrative import in `zet.js` and the `zet.js` script URL in
+  `index.html` to `v=20261201-inventory-backdrop-crops`. This gives both the
+  module and its loader a new resource identity.
+- `node --check zet/web/static/zet.js`, `git diff --check`, and
+  `npm.cmd run test:e2e -- --grep "library and narrative"` passed (one approved
+  scenario, 12.3 seconds including setup). Reviewed the two-line code diff.
+- This follow-up is local and awaits release delivery. Its effect in the user's
+  existing production tab remains unverified until deployed.
