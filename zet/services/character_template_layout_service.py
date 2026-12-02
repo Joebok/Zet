@@ -27,6 +27,63 @@ Shared_Library/Characters/_Shared for tag groups, domains, spatial syntax and mo
 """
 
 
+def authoring_contract(kind: str, provider: str) -> str:
+    """AI source-authoring rules, shared by providers and derived from the parser layout."""
+    if kind not in {"facts", "sections", "structured", "edits", "lines", "review"}:
+        raise ValueError(f"Unknown template response contract: {kind}")
+    if provider not in {"codex", "ollama"}:
+        raise ValueError(f"Unknown template authoring provider: {provider}")
+    common = (
+        "Zet template authoring contract (application rules):\n"
+        "Follow the task's requested response schema or plain-text format exactly. "
+        "Return only that payload, without a preamble or Markdown fences. "
+        "Use supplied evidence and operator direction; do not invent hidden design facts. "
+    )
+    if kind == "facts":
+        common += (
+            "This call supplies observations/facts only. Zet places them into the template. "
+            "Do not embed a complete template, template metadata lines, section markers, role headings, "
+            "inline view tags, resource declarations or compiler instructions in observation prose. "
+            "Separate visibility/evidence metadata fields requested by the schema remain valid. "
+            "Keep one supported fact per requested item/line and respect the named subject boundary.\n"
+        )
+    else:
+        mapping = "\n".join(
+            f"{group}: " + "; ".join(f"{label} = {logical}" for label, logical in roles)
+            for group, roles in GROUPS.items()
+        )
+        common += (
+            "For supplied Character.md and Costume_*.md sources, preserve the existing physical "
+            "boundary comments and exact level-three role headings, including their order. "
+            "The logical section IDs below identify role bodies, not additional physical markers "
+            "to insert into grouped files. Keep older supplied layouts intact; Zet owns conversion.\n"
+            + mapping + "\n"
+            "General holds stable facts, View notes holds visibility/overlap refinements, and Avoid "
+            "holds prohibitions; Assembly Requirements keeps its separate join requirements. "
+            "Defaults and body/head domains are independent in each role. Preserve effective view, "
+            "mode, spatial and canonical-only scopes; do not move text between roles to broaden it. "
+            "Use level-four headings for additional content headings. Preserve Head Edit's separate "
+            "front, preserve, phase-change, reference, expression and review responsibilities. "
+            "Preserve metadata, placeholders, resource tokens, ordered image meanings and unrelated "
+            "source text. Camera, pose, alignment and reference binding remain compiler-owned. "
+            "The editing guide and role headings are authoring controls, not render instructions. "
+            "Other supplied task/configuration sources keep their own structure.\n"
+        )
+        if kind == "sections":
+            common += "Return only requested metadata values or logical section bodies in the interview fields; omit outer markers and role headings from section bodies.\n"
+        elif kind == "lines":
+            common += "Edit only listed line IDs in their listed logical sections; never return a whole role or file. For complete-line fields retain bullet prefixes and view annotations. For prose-only fields omit prefixes/control annotations and use the task's view/mode fields; Zet rebuilds those controls.\n"
+        elif kind == "review":
+            common += "Return the requested findings/observations only. Do not rewrite a template or treat a recommendation as an accepted edit. No findings is valid.\n"
+        else:
+            common += "Honor each response field: before spans must match supplied source literally; after fields contain only replacement spans; fact/section fields contain bodies only; a field explicitly requesting complete Markdown must contain the complete source with its structure preserved. When no change is justified, return unchanged text or empty findings as the schema permits.\n"
+    if provider == "codex":
+        common += "Codex: propose changes only in the response payload. Do not edit workspace files, execute commands, migrate sources or publish changes. Use the provided source/evidence; Zet validates and applies accepted proposals."
+    else:
+        common += "Ollama: copy structural tokens and exact before spans literally. Keep output within the requested fields/items; do not add a separate explanation, tool calls or an invented file path."
+    return common
+
+
 def logical_sections(sections, sources):
     """Expose roles with physical line provenance, without emitting role headings."""
     from Scripts.Compile_Character_Template import TemplateCompileError

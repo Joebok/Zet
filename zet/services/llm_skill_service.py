@@ -7,6 +7,7 @@ from pathlib import Path
 
 from zet.services.atomic_file_service import write_json_atomic
 from zet.services.llm_role_service import get_role, skill_modules, validate_provider
+from zet.services.character_template_layout_service import authoring_contract
 
 
 SKILL_ROOT = Path(__file__).resolve().parents[2] / "Config" / "LLM_Skills" / "qwen-image-2.1"
@@ -50,7 +51,17 @@ def compose_request(staging: Path, config=None, *, skill_root: Path | None = Non
                      + "\nReturn the task's original response schema, not the source skill's example JSON. "
                        "Zet adapters override source presentation and routing rules only; the skill controls prompt writing.")
         request["system"] = request.get("system", "") + "\n\n" + guidance
-        # Keep the actual effective instructions inventoried with the request.
+    template_kind = role.template_contract
+    if template_kind and role.status != "retired":
+        requested = context.get("template_contract", template_kind)
+        if requested != template_kind and not (role.key == "character_wizard" and requested == "sections"):
+            raise ValueError(f"Invalid template response contract for {role.key}: {requested}")
+        contract = authoring_contract(requested, request["provider"])
+        request["system"] = request.get("system", "") + "\n\n" + contract
+        provenance["template_authoring"] = {"version": 1, "response": requested,
+            "provider": request["provider"], "sha256": hashlib.sha256(contract.encode("utf-8")).hexdigest()}
+    if provenance["modules"] or "template_authoring" in provenance:
+        # Inventory effective instructions for skill-free authoring calls too.
         (staging / "llm_instructions.md").write_text(request["system"], encoding="utf-8")
     provenance["system_sha256"] = hashlib.sha256(request.get("system", "").encode()).hexdigest()
     provenance["prompt_sha256"] = hashlib.sha256(request["prompt"].encode()).hexdigest()

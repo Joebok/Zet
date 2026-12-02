@@ -51,8 +51,6 @@ def compiler_guidance() -> str:
     from zet.services.view_conditioning_service import VIEW_ORDER, _sets
     from zet.services.local_character_progression_service import STAGES
     return ("# Current character compiler contract\n\n"
-            "Use complete existing templates; change only the requested facts/rules. Preserve section names and paired "
-            "<!-- ZET:BEGIN NAME --> / <!-- ZET:END NAME --> markers and all {{PLACEHOLDER}} tokens. "
             "Generation/analysis use IMAGE_PROMPT_ONLY / ANALYSIS_PROMPT_ONLY; pipeline modes use "
             "LOCAL_PIPELINE_ONLY / TRADITIONAL_PIPELINE_ONLY. Do not nest variant/mode blocks.\n\n"
             "Inside marked source sections: <!-- ZET:VIEW_DOMAIN body --> or head chooses orientation; "

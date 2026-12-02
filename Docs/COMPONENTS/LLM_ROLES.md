@@ -16,6 +16,31 @@ Active roles cover Narrative interview/prompt writing; Inventory identity/metada
 
 Only prompt authors, reusable prompt fragments, and prompt reviewers receive the Qwen guidance. Identity/catalog facts, observations, pure ranking, Body compliance and rubric QA do not. Review guidance scopes existing correction suggestions; deterministic correction assembly does not acquire an LLM pass. Local character compilation remains deterministic. The Minor Character prompt-writing role receives Qwen edit guidance. Its interview role proposes field replacements. `minor_intake` makes source observations for blank shared template fields and inherits the Quick Character Wizard vision model unless overridden in Config. Character descriptions retain fragment guidance when they use shared reconstruction analysis.
 
+## Shared template-authoring contract (2026-12-02)
+
+[character_template_layout_service.authoring_contract](../../zet/services/character_template_layout_service.py)
+owns the AI-facing layout rules and derives its physical/logical role mapping from
+the parser's `GROUPS`. The role registry's `template_contract` selects facts,
+section bodies, structured source edits, line edits or review findings. Current
+Character/Costume wizard observations stay facts-only; the backend owns assembly.
+Legacy Character interviews explicitly select section bodies without replacing
+their saved manuals or baselines. Costume drafting, evidence/render reviews,
+governing-template revisions and post-render template helpers share the same rules.
+Minor/Quick Character schemas, image-only assessments and Narrative are independent.
+
+The contract preserves role headings, independent view/domain defaults, scope,
+metadata and reference meanings. Generic view/camera/binding instructions remain
+compiler-owned. Complete-line and prose-only response fields keep their distinct
+contracts; Zet reconstructs controls for prose-only costume corrections. Producers
+retain task-specific evidence, ownership, schemas and validation.
+
+Codex receives response-only proposal instructions, with no workspace writes,
+commands or publication. Ollama receives literal structural-token/exact-span and
+payload-only guidance. Both receive identical layout semantics through AI_Proxy;
+model choices, capabilities, schemas and output budgets stay with existing callers.
+These application rules also apply to skill-free observation/line-review roles
+without enabling Qwen prompt-writing guidance.
+
 ## Repo-owned skill and update workflow
 
 [Config/LLM_Skills/qwen-image-2.1](../../Config/LLM_Skills/qwen-image-2.1/README.md) contains unchanged imported skill/reference files, their import manifest, and independent Zet adapters. Runtime never reads the personal Codex skill installation. Source rules govern prompt wording, structure and length; generic concise/shortest prose restrictions and forced openings have been removed from affected authoring calls. Source templates remain protected by Zet markers, schemas, canvas choices, explicit intent and binding contracts.
@@ -29,6 +54,13 @@ The contract adapter keeps application JSON fields and source-document structure
 The producer supplies `llm_role` and `llm_context`, including the intended operation. Module selection follows `generate`, `edit`, `composite` or `mixed` downstream intent, never analysis attachment count. Reconstruction originals remain analysis-only. Narrative supplies planned ordered render references, effective style, canvas and transparency; deterministic bindings retain their existing ownership and single-image convention. Character template review uses mixed guidance for compiled future tasks.
 
 The native request and ask manifest retain `llm_guidance` with role, application, context, module hashes, integration/manifest identity and effective system/prompt hashes. Applicable jobs also inventory `llm_instructions.md`. Local job records retain that prepared request through the normal repository. Frozen requests, replayed attempts and collection retain their original instructions; an installed skill update affects newly prepared requests only. Existing continuation identity calculation remains unchanged. Missing required modules, invalid operations and unknown roles fail preparation visibly. Old already-published envelopes are not rewritten.
+
+Template calls additionally retain `llm_guidance.template_authoring` with contract
+version, response kind, provider and contract hash. Their effective instruction
+artifact is inventoried even when Qwen guidance is off. The existing frozen-request
+guard also preserves older requests that lack this new contract. Unsupported
+response-kind overrides fail preparation; only the legacy Character interview may
+override its role's facts default with section bodies.
 
 ## Model inheritance and Config
 

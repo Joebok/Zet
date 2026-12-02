@@ -2,8 +2,9 @@
 
 Grouped character/costume templates (2026-12-02):
 [`character_template_layout_service.py`](../zet/services/character_template_layout_service.py)
-owns physical groups, stable logical roles, conversion and role edits. The section
-parser delegates role expansion to it. Source Editor, Character/Costume Wizard and
+owns physical groups, stable logical roles, conversion, role edits and shared AI
+template-authoring instructions. The section parser delegates role expansion to it.
+Source Editor, Character/Costume Wizard and
 section editing use that boundary; existing compilers retain their logical inputs.
 [`character_template_migration_service.py`](../zet/services/character_template_migration_service.py)
 and [`migrate_character_templates.py`](../zet/scripts/migrate_character_templates.py)

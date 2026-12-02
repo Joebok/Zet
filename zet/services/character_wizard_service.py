@@ -375,7 +375,8 @@ class CharacterWizardService(CharacterWizardSections):
         return self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
             session["model"], "You are Zet's Character Wizard. Return the requested structured interview result.",
             prompt, turn_schema([*context["editable_metadata"], *session["section_metadata"]], catalog),
-            paths, task_type=ROLE, role=ROLE)[0]
+            paths, task_type=ROLE, role=ROLE,
+            render_context={"template_contract": "sections"})[0]
 
     def _apply_changes(self, session, changes):
         text = session["markdown"] or session["baseline"]

@@ -13,6 +13,13 @@ Old marked sections remain readable. Brief editing guides are outside emitted se
 The full shared authoring manuals own detailed tag syntax. Generic view JSON, shared
 helpers, Head operation Markdown and the final Body wrapper keep their shared ownership.
 
+The same layout owner provides the shared AI authoring contract. The role registry
+selects an output contract; common AI_Proxy publication composes it once for Codex
+and Ollama, including skill-free wizard observations and line reviews. Helpers
+preserve grouped roles and their independent scopes, while facts-only calls leave
+template assembly to Zet. See [LLM roles](LLM_ROLES.md#shared-template-authoring-contract-2026-12-02)
+for provider accommodations, legacy interviews and frozen-request provenance.
+
 The [migration CLI](../../zet/scripts/migrate_character_templates.py) supports report,
 apply/resume and restore. Report stages exact backups, proposed bytes, diffs and source
 applicability checks outside the target library. Apply requires the reviewed manifest

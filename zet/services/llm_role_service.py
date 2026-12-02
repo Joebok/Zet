@@ -15,11 +15,12 @@ class LLMRole:
     providers: tuple[str, ...] = ("codex", "ollama")
     status: str = "active"
     prompt_fields: tuple[str, ...] = ()
+    template_contract: str = ""
 
 
 ROLES = (
     LLMRole("prompt_rewrite", "Prompt rewriting", "Rewrites an existing image prompt from operator instructions and active references.", "ai_image_prompt_generation_model", "authoring", ("vision",), prompt_fields=("prompt",)),
-    LLMRole("character_wizard", "Character Wizard", "Drafts Body, Head, and Hair facts for review.", "ai_character_wizard_model", capabilities=("vision",)),
+    LLMRole("character_wizard", "Character Wizard", "Drafts Body, Head, and Hair facts for review.", "ai_character_wizard_model", capabilities=("vision",), template_contract="facts"),
     LLMRole("narrative_interview", "Narrative interview", "Proposes editable scene fields and resolves intent; not a render prompt.", "ai_narrative_scene_model"),
     LLMRole("narrative_prompt", "Narrative prompt writing", "Writes scene, backdrop adaptation and assembly prompts.", "ai_narrative_scene_model", "authoring", prompt_fields=("scene", "rendering")),
     LLMRole("image_prompt", "Image-to-prompt drafting", "Writes a complete generation prompt from an image.", "ai_image_prompt_generation_model", "authoring", ("vision",), prompt_fields=("prompt", "negative_prompt")),
@@ -32,16 +33,16 @@ ROLES = (
     LLMRole("minor_prompt", "Minor Character prompt writing", "Writes a reference-based character prompt.", "ai_quick_character_wizard_model", "authoring", ("vision",), prompt_fields=("prompt",)),
     LLMRole("character_description", "Minor / Quick Character description", "Drafts reusable appearance prose; keeps observations and identity separate.", "ai_quick_character_wizard_model", "fragments", ("vision",), prompt_fields=("description",)),
     LLMRole("character_review", "Minor / Quick Character review", "Reviews visible deviations and suggests scoped edits.", "ai_quick_character_wizard_model", "review", ("vision",), prompt_fields=("items[].correction", "refinements")),
-    LLMRole("costume_observation", "Costume reference observation", "Extracts visible source facts without rewriting prompts.", "ai_costume_wizard_model", capabilities=("vision",)),
-    LLMRole("costume_template", "Costume template drafting / revision", "Writes image-generation wording inside protected template structure.", "ai_costume_wizard_model", "fragments", prompt_fields=("costume_role", "footwear", "footwear_contact", "facts", "view_overrides", "view_suppression", "equipment_facts", "equipment_view_overrides", "identity_rules", "scene_identity", "scene_anchors", "markdown")),
-    LLMRole("costume_evidence_review", "Costume draft evidence review", "Checks unsupported facts and template structure; does not rewrite.", "ai_costume_wizard_model", capabilities=("vision",)),
-    LLMRole("costume_render_review", "Costume render review", "Suggests targeted corrections to a test render.", "ai_costume_wizard_model", "review", ("vision",), prompt_fields=("refinements",)),
-    LLMRole("character_prompt_review", "Character governing-template review", "Proposes selectable corrections to source wording and compiled previews.", "codex_default_model", "review", prompt_fields=("findings[].after",)),
-    LLMRole("character_template_line_review", "Character template line review", "Selects one editable template line for a focused correction.", "codex_default_model", "off", prompt_fields=("edits[].replacement",)),
-    LLMRole("template_revision", "Historical template revision", "Continues historical image-evidence template proposals.", "codex_default_model", "review", ("vision",), status="compatibility", prompt_fields=("edits[].text",)),
-    LLMRole("local_prompt_improvement", "Local prompt improvement", "Diagnoses prompt wording from rendered evidence.", "codex_default_model", "review", ("vision",), ("codex",), prompt_fields=("observations",)),
-    LLMRole("post_render_character_prompt", "Post-render Character.md improvement", "Proposes scoped Character.md edits from observations and rendered evidence.", "codex_default_model", "review", ("vision",), ("codex",), prompt_fields=("findings[].after",)),
-    LLMRole("post_render_costume_template", "Post-render costume template improvement", "Proposes scoped costume source-line edits against unfinished visual criteria.", "codex_default_model", "review", ("vision",), ("codex",), prompt_fields=("findings[].after",)),
+    LLMRole("costume_observation", "Costume reference observation", "Extracts visible source facts without rewriting prompts.", "ai_costume_wizard_model", capabilities=("vision",), template_contract="facts"),
+    LLMRole("costume_template", "Costume template drafting / revision", "Writes image-generation wording inside protected template structure.", "ai_costume_wizard_model", "fragments", prompt_fields=("costume_role", "footwear", "footwear_contact", "facts", "view_overrides", "view_suppression", "equipment_facts", "equipment_view_overrides", "identity_rules", "scene_identity", "scene_anchors", "markdown"), template_contract="structured"),
+    LLMRole("costume_evidence_review", "Costume draft evidence review", "Checks unsupported facts and template structure; does not rewrite.", "ai_costume_wizard_model", capabilities=("vision",), template_contract="review"),
+    LLMRole("costume_render_review", "Costume render review", "Suggests targeted corrections to a test render.", "ai_costume_wizard_model", "review", ("vision",), prompt_fields=("refinements",), template_contract="review"),
+    LLMRole("character_prompt_review", "Character governing-template review", "Proposes selectable corrections to source wording and compiled previews.", "codex_default_model", "review", prompt_fields=("findings[].after",), template_contract="edits"),
+    LLMRole("character_template_line_review", "Character template line review", "Selects one editable template line for a focused correction.", "codex_default_model", "off", prompt_fields=("edits[].replacement",), template_contract="lines"),
+    LLMRole("template_revision", "Historical template revision", "Continues historical image-evidence template proposals.", "codex_default_model", "review", ("vision",), status="compatibility", prompt_fields=("edits[].text",), template_contract="edits"),
+    LLMRole("local_prompt_improvement", "Local prompt improvement", "Diagnoses prompt wording from rendered evidence.", "codex_default_model", "review", ("vision",), ("codex",), prompt_fields=("observations",), template_contract="review"),
+    LLMRole("post_render_character_prompt", "Post-render Character.md improvement", "Proposes scoped Character.md edits from observations and rendered evidence.", "codex_default_model", "review", ("vision",), ("codex",), prompt_fields=("findings[].after",), template_contract="edits"),
+    LLMRole("post_render_costume_template", "Post-render costume template improvement", "Proposes scoped costume source-line edits against unfinished visual criteria.", "codex_default_model", "review", ("vision",), ("codex",), prompt_fields=("findings[].after",), template_contract="lines"),
     LLMRole("post_render_costume_evaluation", "Costume trial acceptance review", "Assesses four private images against unfinished costume criteria; accomplishment remains a human decision.", "codex_default_model", capabilities=("vision",)),
     LLMRole("prompt_generator", "Local prompt generator pilot", "Drafts a render prompt from a frozen, compiler-owned packet and explicit image bindings.", "codex_default_model", "authoring", ("vision",), status="retired", prompt_fields=("prompt", "reference_ids", "proposals")),
     LLMRole("prompt_generator_evaluation", "Pilot image evaluation", "Scores each frozen pilot image against versioned acceptance criteria; human corrections remain separate.", "codex_default_model", capabilities=("vision",), status="retired"),

@@ -1,5 +1,21 @@
 # Local testing
 
+## Shared AI template-authoring instructions (2026-12-02)
+
+`npm.cmd run test:e2e` passed all 20 approved scenarios in 2.5 minutes after
+four focused wizard/editor/character-to-costume scenarios passed in 48.1 seconds.
+Disposable checks passed 214 assertions across 11 template roles, both supported
+providers, legacy interview section bodies, excluded roles, invalid overrides,
+byte-exact frozen replay and four actual isolated queue publications covering native
+and manifest requests. Instruction artifacts/hashes, response schemas, model options
+and ordered image bindings were checked. Changed Python syntax, added documentation
+links and `git diff --check` passed. An initial full-suite invocation hit the focused
+run's occupied server port; the subsequent sequential full run passed.
+
+No permanent scenarios, live inference, master migrations or deployment were added.
+These checks establish delivery and workflow compatibility, not live model adherence.
+See the [completed plan](../plans/completed/ai-template-authoring-contract.md).
+
 ## Production template rollout complete (2026-12-02)
 
 Production release 35204f2 passed all 20 approved E2E scenarios (2.5 minutes),
