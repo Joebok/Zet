@@ -11,6 +11,15 @@
       <div class="narrative-actions"><button class="primary">Create story</button><button type="button" data-close="story-dialog">Cancel</button></div>
     </form>
   </dialog>
+  <dialog id="storyboard-dialog" aria-label="Import storyboard">
+    <h2>Import storyboard</h2>
+    <form id="storyboard-form">
+      <label class="narrative-field">Storyboard JSON<input type="file" name="file" accept="application/json,.json" required></label>
+      <p id="storyboard-status" role="status" aria-live="polite"></p>
+      <pre id="storyboard-preview" hidden></pre>
+      <div class="narrative-actions"><button type="button" id="storyboard-review">Review file</button><button class="primary" id="storyboard-import" disabled>Import story</button><button type="button" data-close="storyboard-dialog">Cancel</button></div>
+    </form>
+  </dialog>
   <dialog id="element-dialog" aria-label="Element editor"></dialog>
   <dialog id="library-dialog" aria-label="Choose reference image"></dialog>
   <dialog id="membership-dialog" aria-label="Assign scene elements"></dialog>

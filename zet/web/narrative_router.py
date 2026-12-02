@@ -34,6 +34,17 @@ def create_narrative_router(app_provider):
     def candidates():
         return app_provider().narrative_candidate_import_service
 
+    def storyboards():
+        return app_provider().narrative_storyboard_import_service
+
+    @router.post("/storyboards/preview")
+    def storyboard_preview(data: dict = Body(...)):
+        return call(storyboards().preview, data.get("content", ""))
+
+    @router.post("/storyboards/import")
+    def storyboard_import(data: dict = Body(...)):
+        return call(storyboards().import_storyboard, data.get("content", ""), data.get("digest", ""))
+
     @router.get("/candidate-sources")
     def candidate_sources():
         return call(candidates().list_sources)

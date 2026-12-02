@@ -137,6 +137,7 @@ Paths below are relative to the **bound universe root** unless stated otherwise.
 | `Stories/<story>/` | Preserved legacy source files; [retirement archive](../Archive/scene-builder/README.md) | Original V4 JSON, Markdown, images and optional 3D layouts remain unchanged; no active authoring or normalization. |
 | Legacy story pipeline artifacts | Preserved files and [offline source archive](../Archive/scene-builder/README.md) | Historical compiler/review/queue records; retired execution paths do not stage or publish new work. |
 | `NarrativeStories/<story-id>/<scene-id>/<target-id>/` | [NarrativeRepository](../zet/repositories/narrative_repository.py), [Narrative models](../zet/models/narrative.py) | `story.json`, `scene.json`, `target.json` plus images/snapshots. Independent of Scene Builder. Target reads fill absent model defaults; no global schema version is declared in these models. |
+| `_state/NarrativeStoryboards/<sha256>/` | [NarrativeStoryboardImportService](../zet/services/narrative_storyboard_import_service.py) | Exact source JSON and receipt for universe-local file identity, destination story, and import status. Identical bytes map to one story; edited bytes create a distinct import. |
 
 Scene JSON may store optional `interview_model` and `prompt_model` overrides.
 Targets retain their own optional overrides. Empty values inherit by role, and

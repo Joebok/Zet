@@ -377,6 +377,21 @@ Repeated imports open existing destinations; all three celestial-rift associatio
 remain distinct. Source review compares recorded/incoming briefs; acknowledgement
 changes only provenance, preserving authored fields and target images.
 
+### Portable storyboard import
+
+`NarrativeStoryboardImportService` previews and imports version 1 JSON storyboard
+files through `/api/narrative/storyboards/{preview,import}`. The Narrative Scenes
+overview provides the file review and import action. Ordered scenes become
+universe-local Narrative records with a backdrop, one target for each interaction
+group, and final assembly staging instructions. Element reference images remain
+unassigned and are called out for review. Import does not create prompts, jobs,
+images, locks, or assembly layers. Identical source bytes reopen their story;
+changed bytes create a separate story. Receipts and source copies live under
+`_state/NarrativeStoryboards/`. An interrupted import resumes deterministic
+scene, element, and target records; edits to an incomplete destination stop the
+retry for review. The reusable authoring skill and format reference are in
+`Config/LLM_Skills/scene-storyboard/`.
+
 Selected final assemblies feed discovery, story summaries and zines through
 `finished_sources`; `NARRATIVE` image tags bind an explicit candidate. Legacy images
 are separately labeled and never count as newly completed assemblies.

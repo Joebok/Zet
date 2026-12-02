@@ -452,7 +452,7 @@ async function loadPageContent() {
   if (!route.story) {
     detail = null;
     const stories = await api('/api/narrative/stories');
-    root.innerHTML = `<div class="narrative-stories-heading"><h1>Narrative Scenes</h1><button id="new-story-button" class="primary">New Story</button></div>
+    root.innerHTML = `<div class="narrative-stories-heading"><h1>Narrative Scenes</h1><div class="narrative-actions"><button id="storyboard-button">Import storyboard</button><button id="new-story-button" class="primary">New Story</button></div></div>
       <div class="narrative-grid">${stories.map(story => `<article class="narrative-card"><h2>${link(story.title, {story:story.id})}</h2><p>${esc(story.brief)}</p>
       <div class="narrative-story-scenes" data-fullscreen-set>${story.scenes.map(scene => {
           const assembly = scene.final_assembly;
@@ -618,7 +618,7 @@ async function loadPageContent() {
       <p class="narrative-muted">When checked, the universe style replaces the saved scene style above. Local target style overrides still apply. Update each affected target prompt before rendering.</p>
       <p class="narrative-muted">Universe style: ${esc(detail.universe_style?.text || 'No universe style set.')}</p>
       <div class="narrative-actions"><button data-action="save">Save scene</button><button class="danger" data-action="delete">Delete scene</button></div>
-      ${detail.migration?.kind ? `<div class="narrative-migration-note"><p>Migrated starting point — review inputs before generating.</p>${(detail.migration.review_issues || []).map(issue=>`<p>${esc(issue)}</p>`).join('')}</div>` : ''}
+      ${detail.migration?.kind ? `<div class="narrative-migration-note"><p>${detail.migration.kind === 'storyboard_import' ? 'Imported storyboard — review references and inputs before generating.' : 'Migrated starting point — review inputs before generating.'}</p>${(detail.migration.review_issues || []).map(issue=>`<p>${esc(issue)}</p>`).join('')}</div>` : ''}
       ${detail.legacy_image?.asset_id ? `<figure class="narrative-legacy-image"><figcaption>Legacy image</figcaption><a href="${esc(artifactUrl('legacy-image'))}" target="_blank" rel="noopener"><img src="${esc(artifactUrl('legacy-image'))}" alt="Legacy image for ${esc(detail.title)}" loading="lazy"></a></figure>` : ''}</section><div>
       <section class="narrative-card"><h2>Subscenes and backdrops</h2><form id="new-target" class="narrative-inline">
         <input aria-label="Target title" name="title" required placeholder="Title"><select name="kind" aria-label="Target kind"><option value="subscene">Subscene</option><option value="backdrop">Backdrop</option></select><button class="primary">Create and edit</button></form>
@@ -1324,6 +1324,14 @@ listen(host,'input',event=>{
 });
 
 listen(host,'change',event=>{
+  if (event.target.matches('#storyboard-form input[type=file]')) {
+    delete host.dataset.storyboardContent;
+    delete host.dataset.storyboardDigest;
+    host.querySelector('#storyboard-import').disabled = true;
+    host.querySelector('#storyboard-preview').hidden = true;
+    host.querySelector('#storyboard-status').textContent = 'Review the selected file before importing.';
+    return;
+  }
   if (event.target.dataset.sceneField) {
     sceneDirty.add(event.target.dataset.sceneField);
     status('Saving shared scene direction…'); scheduleSave(); return;
@@ -1408,6 +1416,27 @@ listen(host,'click',event=>{
   if (button.id === 'new-story-button') {
     host.querySelector('#new-narrative-story').reset();
     host.querySelector('#story-dialog').showModal(); return;
+  }
+  if (button.id === 'storyboard-button') {
+    host.querySelector('#storyboard-form').reset();
+    host.querySelector('#storyboard-status').textContent = '';
+    host.querySelector('#storyboard-preview').hidden = true;
+    host.querySelector('#storyboard-import').disabled = true;
+    host.querySelector('#storyboard-dialog').showModal(); return;
+  }
+  if (button.id === 'storyboard-review') {
+    action(async()=>{
+      const file=host.querySelector('#storyboard-form input[type=file]').files[0];
+      if(!file) throw new Error('Choose a storyboard JSON file.');
+      if(file.size>2_000_000) throw new Error('Storyboard file must be smaller than 2 MB.');
+      const content=await file.text();
+      const preview=await api('/api/narrative/storyboards/preview','POST',{content});
+      host.dataset.storyboardContent=content; host.dataset.storyboardDigest=preview.digest;
+      const box=host.querySelector('#storyboard-preview'); box.hidden=false;
+      box.textContent=JSON.stringify({title:preview.title,scene_count:preview.scene_count,scenes:preview.scenes,warnings:preview.warnings,existing_story_title:preview.existing_story_title},null,2);
+      host.querySelector('#storyboard-status').textContent=preview.existing_story_id?`This file already has a story: ${preview.existing_story_title}. Import will reopen it.`:`Ready to create ${preview.scene_count} scenes.`;
+      host.querySelector('#storyboard-import').disabled=false;
+    }); return;
   }
   if (button.matches('[data-navigate]') || button.id === 'narrative-home') {
     event.preventDefault(); action(()=>navigate(button.href)); return;
@@ -1528,6 +1557,7 @@ listen(host,'submit',event=>{
         await navigate({...route,target:result.id});break;
       }
       case 'new-narrative-story': { const story=await api('/api/narrative/stories','POST',fields); host.querySelector('#story-dialog').close(); await navigate({story:story.id}); break; }
+      case 'storyboard-form': { const result=await api('/api/narrative/storyboards/import','POST',{content:host.dataset.storyboardContent,digest:host.dataset.storyboardDigest}); host.querySelector('#storyboard-dialog').close(); await navigate({story:result.story_id}); break; }
       case 'new-narrative-scene': { await save(); const scene=await api(base()+'/scenes','POST',fields); await navigate({...route,scene:scene.id}); break; }
       case 'new-target': { await save(); const target=await api(base()+'/targets','POST',fields); await navigate({...route,target:target.id}); break; }
       case 'element-form': {

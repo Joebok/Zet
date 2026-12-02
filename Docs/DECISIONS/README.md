@@ -1,5 +1,7 @@
 # Architectural decision records
 
+[0057 - Portable Narrative storyboard imports](0057-portable-narrative-storyboards.md) records the JSON contract, exact-byte identity, create-only revision policy, and recovery boundary.
+
 [0056 - Temporary ComfyUI output](0056-comfyui-temporary-output.md) records
 temporary output nodes, durable capture before cleanup and output-cache reruns.
 

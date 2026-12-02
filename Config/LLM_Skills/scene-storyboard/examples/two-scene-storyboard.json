@@ -1,0 +1,46 @@
+{
+  "format": "zet-scene-storyboard",
+  "version": 1,
+  "title": "Lantern Street",
+  "brief": "A singer draws a quiet crowd into a shared moment.",
+  "scenes": [
+    {
+      "key": "street",
+      "title": "The first song",
+      "intent": "A singer begins alone as neighbors notice.",
+      "setting": "An old stone street with warm shop windows.",
+      "camera": "Wide eye-level view",
+      "perspective": "Natural perspective",
+      "lighting": "Warm lantern light with cool evening fill",
+      "canvas": "16:9",
+      "elements": [
+        {"key": "singer", "name": "Singer", "kind": "subject", "appearance": "A young singer in a long red coat, carrying a silver microphone."},
+        {"key": "lantern", "name": "Paper lantern", "kind": "prop", "appearance": "A round amber paper lantern on a wooden pole."}
+      ],
+      "backdrop": {"narrative": "The street recedes between stone buildings.", "staging": "Keep the street open around the singer.", "physical_context": "The singer stands on level cobblestones.", "framing": "Wide establishing view."},
+      "groups": [
+        {"key": "solo", "title": "Singer performs", "members": ["singer", "lantern"], "narrative": "The singer raises the microphone and begins to sing.", "staging": "Singer stands center-left, holding the lantern pole upright in the left hand and the microphone near the mouth in the right.", "physical_context": "Both feet rest on the cobblestones; hands visibly grip their props.", "framing": "Full figure and both props visible."}
+      ],
+      "assembly": {"narrative": "The street introduces the performer.", "staging": "Place the singer slightly left of center in front of the receding street; preserve open space on the right for the view to travel into.", "framing": "Wide landscape composition."}
+    },
+    {
+      "key": "chorus-crowd",
+      "title": "Neighbors join in",
+      "intent": "The neighbors answer the singer and turn the street into a chorus.",
+      "setting": "The same lantern-lit stone street.",
+      "camera": "Medium-wide eye-level view",
+      "perspective": "Natural perspective",
+      "lighting": "Warm lantern light across the gathered crowd",
+      "canvas": "16:9",
+      "elements": [
+        {"key": "singer", "name": "Singer", "kind": "subject", "appearance": "A young singer in a long red coat, carrying a silver microphone."},
+        {"key": "neighbors", "name": "Neighbors", "kind": "subject", "appearance": "A varied group of local adults in simple evening clothes."}
+      ],
+      "backdrop": {"narrative": "The stone street and lit windows frame a gathered neighborhood.", "staging": "Keep building lines visible behind the people.", "physical_context": "Everyone stands on the same level cobbled street.", "framing": "Crowd and street context visible."},
+      "groups": [
+        {"key": "call-response", "title": "Singer and neighbors answer each other", "members": ["singer", "neighbors"], "narrative": "The singer turns toward the neighbors as they sing back and clap together.", "staging": "Place the singer in the foreground at left, turned toward the neighbors. Neighbors form a close half-circle behind and to the right, facing inward and clapping at chest height.", "physical_context": "Leave clear ground contact and enough space for the half-circle to read as one group.", "framing": "Show the singer full figure and the neighbors from the waist up."}
+      ],
+      "assembly": {"narrative": "A shared chorus fills the street.", "staging": "Keep the singer forward-left and the neighbors in a broad arc behind on the right; overlap shoulders slightly to suggest a close crowd while keeping faces readable.", "framing": "Balanced wide group composition."}
+    }
+  ]
+}

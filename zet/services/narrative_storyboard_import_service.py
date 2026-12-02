@@ -1,0 +1,150 @@
+"""Preview and import portable visual storyboards into Narrative Scenes."""
+from dataclasses import asdict
+import hashlib
+import json
+from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
+
+from zet.models.narrative import NarrativeElement, NarrativeScene, NarrativeStory, NarrativeTarget
+from zet.services.atomic_file_service import write_bytes_atomic, write_json_atomic
+from zet.services.narrative_canvas_service import canvas_dimensions
+from zet.services.narrative_storyboard_format import parse_storyboard
+
+
+class NarrativeStoryboardImportService:
+    def __init__(self, app):
+        self.app = app
+        self.repository = app.narrative_scene_service.repository
+        self.root = Path(app.config.base_library_path) / "_state" / "NarrativeStoryboards"
+
+    def preview(self, raw):
+        data = parse_storyboard(raw)
+        digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        receipt = self._receipt(digest)
+        story_id = receipt.get("story_id", "") if receipt else ""
+        try:
+            story = self.repository.read(story_id) if story_id else None
+        except KeyError:
+            story = None
+        warnings = []
+        for i, scene in enumerate(data["scenes"]):
+            for element in scene["elements"]:
+                warnings.append({"scene": i, "element": element["key"], "message": f"Choose an Inventory reference for {element['name']} in Zet."})
+        return {"digest": digest, "title": data["title"], "scene_count": len(data["scenes"]), "scenes": data["scenes"], "warnings": warnings,
+                "existing_story_id": story_id if story else "", "existing_story_title": story["title"] if story else ""}
+
+    def import_storyboard(self, raw, expected_digest):
+        preview = self.preview(raw)
+        if expected_digest != preview["digest"]: raise ValueError("Storyboard changed after preview. Review it again before importing.")
+        with self.repository.lock():
+            receipt = self._receipt(preview["digest"])
+            if receipt:
+                try:
+                    story = self.repository.read(receipt["story_id"])
+                    if receipt.get("status") == "complete": return {"story_id": story["id"], "created": False}
+                except KeyError:
+                    pass
+            data = parse_storyboard(raw)
+            source_path = self.root / preview["digest"] / "source.json"
+            if not source_path.exists():
+                write_bytes_atomic(source_path, raw.encode("utf-8"))
+            story_id = receipt.get("story_id") if receipt else self._id(preview["digest"], "story")
+            receipt = receipt or {"digest": preview["digest"], "story_id": story_id, "status": "building", "scene_ids": []}
+            receipt["status"] = "building"
+            self._write_receipt(receipt)
+            repo = self.repository
+            was_building = bool(receipt and receipt.get("status") != "complete")
+            if not repo.path(story_id).exists():
+                story = asdict(NarrativeStory(data["title"], id=story_id, brief=data.get("brief", "")))
+                repo.write(story, story_id)
+            else:
+                story = repo.read(story_id)
+                if was_building and (story.get("title") != data["title"] or story.get("brief", "") != data.get("brief", "")):
+                    raise ValueError("Incomplete imported story was edited. Review it in Zet before retrying.")
+            for si, spec in enumerate(data["scenes"]):
+                scene_id = self._id(preview["digest"], f"scene:{spec['key']}")
+                scene_path = repo.path(story_id, scene_id)
+                if not scene_path.exists():
+                    scene = asdict(NarrativeScene(spec["title"], id=scene_id))
+                    for field in ("intent", "setting", "camera", "perspective", "lighting", "style", "canvas", "use_universe_style", "universe_style_variant"):
+                        if field in spec: scene[field] = spec[field]
+                    repo.write(scene, story_id, scene_id)
+                else:
+                    scene = repo.read(story_id, scene_id)
+                    expected = {"title": spec["title"], **{f: spec[f] for f in ("intent", "setting", "camera", "perspective", "lighting", "style", "canvas", "use_universe_style", "universe_style_variant") if f in spec}}
+                    if any(scene.get(field) != value for field, value in expected.items()):
+                        raise ValueError(f"Incomplete import scene '{spec['title']}' was edited. Review it in Zet before retrying.")
+                element_ids = {}
+                for element in spec["elements"]:
+                    element_id = self._id(preview["digest"], f"scene:{spec['key']}:element:{element['key']}")
+                    found = next((item for item in scene["elements"] if item["id"] == element_id), None)
+                    expected = {"name": element["name"], "kind": element.get("kind", "subject"), "appearance": element.get("appearance", "")}
+                    if found and any(found.get(field) != value for field, value in expected.items()):
+                        raise ValueError(f"Incomplete import element '{element['name']}' was edited. Review it in Zet before retrying.")
+                    if not found:
+                        scene["elements"].append(asdict(NarrativeElement(element["name"], id=element_id, **{k: expected[k] for k in ("kind", "appearance")})))
+                    element_ids[element["key"]] = element_id
+                repo.write(scene, story_id, scene_id)
+                targets = [("backdrop", spec["backdrop"], []), *[("subscene", g, [element_ids[m] for m in g["members"]]) for g in spec["groups"]], ("assembly", spec["assembly"], [])]
+                target_ids=[]
+                for kind, target_spec, members in targets:
+                    key = target_spec.get("key", kind)
+                    target_id = self._id(preview["digest"], f"scene:{spec['key']}:target:{kind}:{key}")
+                    path = repo.path(story_id, scene_id, target_id)
+                    if path.exists():
+                        target = repo.read(story_id, scene_id, target_id)
+                        if target.get("kind") != kind:
+                            raise ValueError(f"Incomplete import target '{key}' changed kind. Review it in Zet before retrying.")
+                        expected = {"title": target_spec.get("title", "Backdrop" if kind == "backdrop" else "Final assembly" if kind == "assembly" else key), "element_ids": members, **{field: target_spec[field] for field in ("narrative", "staging", "physical_context", "framing", "use_transparent_background", "universe_style_variant", "visual_overrides", "aspect_ratio") if field in target_spec}}
+                        if any(target.get(field) != value for field, value in expected.items()):
+                            raise ValueError(f"Incomplete import target '{key}' was edited. Review it in Zet before retrying.")
+                        if target.get("selected_id") or target.get("locked_id") or target.get("candidates") or target.get("layers"):
+                            raise ValueError(f"Incomplete import target '{key}' has image work. Review it in Zet before retrying.")
+                    else:
+                        target = asdict(NarrativeTarget(target_spec.get("title", "Backdrop" if kind == "backdrop" else "Final assembly" if kind == "assembly" else key), kind, id=target_id))
+                        target["width"], target["height"] = canvas_dimensions(scene["canvas"])
+                        if kind == "backdrop":
+                            target["framing"] = "Wide environment"
+                            target["universe_style_variant"] = "environmental"
+                        elif kind == "subscene":
+                            target["aspect_ratio"] = scene["canvas"]
+                        elif kind == "assembly":
+                            target["framing"] = "Final scene"
+                            target["narrative"] = scene["intent"]
+                            target["assembly_mode"] = "harmonize_composite"
+                        for field in ("narrative", "staging", "physical_context", "framing", "use_transparent_background", "universe_style_variant", "visual_overrides", "aspect_ratio"):
+                            if field in target_spec: target[field] = target_spec[field]
+                        target["element_ids"] = members
+                        repo.write(target, story_id, scene_id, target_id)
+                    target_ids.append(target_id)
+                scene = repo.read(story_id, scene_id)
+                scene["target_ids"] = list(dict.fromkeys([*scene["target_ids"], *target_ids]))
+                unassigned = [f"Choose an Inventory reference for {e['name']}." for e in spec["elements"]]
+                scene["migration"] = {**scene.get("migration", {}), "kind": "storyboard_import", "review_issues": unassigned}
+                repo.write(scene, story_id, scene_id)
+                if scene_id not in story["scene_ids"]:
+                    story["scene_ids"].append(scene_id)
+                    repo.write(story, story_id)
+                if scene_id not in receipt["scene_ids"]:
+                    receipt["scene_ids"].append(scene_id)
+                    self._write_receipt(receipt)
+            receipt["status"] = "complete"
+            self._write_receipt(receipt)
+            return {"story_id": story_id, "created": True}
+
+    def _id(self, digest, key): return uuid5(NAMESPACE_URL, f"zet:storyboard:{self.app.universe_id}:{digest}:{key}").hex
+    def _path(self, digest): return self.root / digest / "receipt.json"
+    def _receipt(self, digest):
+        path = self._path(digest)
+        if not path.is_file(): return None
+        try:
+            receipt = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError("The saved storyboard import receipt cannot be read. Preserve it and resolve the import record before retrying.") from exc
+        if (not isinstance(receipt, dict) or receipt.get("digest") != digest
+                or not isinstance(receipt.get("story_id"), str)
+                or receipt.get("status") not in {"building", "complete"}
+                or not isinstance(receipt.get("scene_ids"), list)):
+            raise ValueError("The saved storyboard import receipt is invalid. Preserve it and resolve the import record before retrying.")
+        return receipt
+    def _write_receipt(self, receipt): write_json_atomic(self._path(receipt["digest"]), receipt)
