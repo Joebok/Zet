@@ -9,11 +9,27 @@ Footwear Contact: `Both boots rest flat on the ground.`
 
 ---
 
+
+## Editing this template
+
+Keep section boundary comments and role subheadings unchanged. Inside a grouped
+section, General contains stable facts, View notes contains visibility or overlap
+details, and Avoid contains prohibitions. Each role has independent view defaults.
+Write one visual fact or instruction per bullet. Untagged bullets use that role's
+default; a leading tag such as [f], [rearish], or [all] limits or restores views.
+Use head/body domains for the intended orientation, and anatomical-left/right for
+side-dependent facts. Preserve spatial annotations, image references, and costume
+render-mode annotations. Leave unsupported details empty. Camera, alignment, pose,
+and reference-binding rules come from shared configuration and compiler services.
+See the full Character Template Instructions and Costume Template Instructions in
+Shared_Library/Characters/_Shared for tag groups, domains, spatial syntax and modes.
+
+
 # Costume Description
 
-## Costume Description — Just the Facts
+<!-- ZET:BEGIN COSTUME_DESCRIPTION -->
 
-<!-- ZET:BEGIN COSTUME_DESCRIPTION_FACTS -->
+### General
 
 * Overall silhouette: practical travel outfit.
 * Upper garment: plain blue coat.
@@ -22,33 +38,31 @@ Footwear Contact: `Both boots rest flat on the ground.`
 * Materials and colors: blue fabric, dark trousers, brown leather.
 * Fit: comfortable and consistent with the character anatomy.
 
-<!-- ZET:END COSTUME_DESCRIPTION_FACTS -->
+### View notes
 
-## Costume Description — View-Specific
 
-<!-- ZET:BEGIN COSTUME_DESCRIPTION_VIEW_OVERRIDES -->
 
-<!-- ZET:END COSTUME_DESCRIPTION_VIEW_OVERRIDES -->
+### Avoid
 
-<!-- ZET:BEGIN COSTUME_DESCRIPTION_VIEW_SUPPRESSION -->
 
-<!-- ZET:END COSTUME_DESCRIPTION_VIEW_SUPPRESSION -->
+
+<!-- ZET:END COSTUME_DESCRIPTION -->
 
 ---
 
 # Equipment, Jewelry, and Props
 
-## Equipment, Jewelry, and Props — Just the Facts
+<!-- ZET:BEGIN EQUIPMENT_JEWELRY_PROPS -->
 
-<!-- ZET:BEGIN EQUIPMENT_JEWELRY_PROPS_FACTS -->
+### General
 
-<!-- ZET:END EQUIPMENT_JEWELRY_PROPS_FACTS -->
 
-## Equipment, Jewelry, and Props — View-Specific
 
-<!-- ZET:BEGIN EQUIPMENT_JEWELRY_PROPS_VIEW_OVERRIDES -->
+### View notes
 
-<!-- ZET:END EQUIPMENT_JEWELRY_PROPS_VIEW_OVERRIDES -->
+
+
+<!-- ZET:END EQUIPMENT_JEWELRY_PROPS -->
 
 ---
 

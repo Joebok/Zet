@@ -4,6 +4,16 @@ Use this manual to convert costume reference images and user notes into a Zet `C
 
 ## Rules for the whole file
 
+Costume templates use one `COSTUME_DESCRIPTION` boundary pair containing
+`### General`, `### View notes`, and `### Avoid`. Equipment uses one
+`EQUIPMENT_JEWELRY_PROPS` boundary pair with `### General` and `### View notes`.
+Preserve those role headings and their order. Each role keeps independent view,
+domain and mode controls. Use level-four headings for additional content headings.
+The original logical section names below still identify compiler roles; role
+headings and the brief editing guide do not reach model prompts. Keep image tags
+in their original role and order. Shared camera and reference-binding rules stay
+in configuration and services; put costume-specific visibility and exceptions here.
+
 - Preserve every `ZET:BEGIN` and `ZET:END` marker exactly. Do not add, remove, rename, or reorder markers.
 - Preserve and fill the costume metadata fields.
 - Use short visual facts and direct imperatives, normally one fact per bullet. Keep one independently taggable fact on each line.

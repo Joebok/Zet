@@ -12,11 +12,27 @@ Body Depth: `[optional; e.g. 10 in]`
 
 ---
 
+
+## Editing this template
+
+Keep section boundary comments and role subheadings unchanged. Inside a grouped
+section, General contains stable facts, View notes contains visibility or overlap
+details, and Avoid contains prohibitions. Each role has independent view defaults.
+Write one visual fact or instruction per bullet. Untagged bullets use that role's
+default; a leading tag such as [f], [rearish], or [all] limits or restores views.
+Use head/body domains for the intended orientation, and anatomical-left/right for
+side-dependent facts. Preserve spatial annotations, image references, and costume
+render-mode annotations. Leave unsupported details empty. Camera, alignment, pose,
+and reference-binding rules come from shared configuration and compiler services.
+See the full Character Template Instructions and Costume Template Instructions in
+Shared_Library/Characters/_Shared for tag groups, domains, spatial syntax and modes.
+
+
 # Body Description
 
-## Body Description — Just the Facts
+<!-- ZET:BEGIN BODY_DESCRIPTION -->
 
-<!-- ZET:BEGIN BODY_DESCRIPTION_FACTS -->
+### General
 
 [Technical body description. Use stable, measurable, non-sensational language.]
 
@@ -34,11 +50,8 @@ Suggested fields:
 * Foot stance:
 * Movement baseline:
 
-<!-- ZET:END BODY_DESCRIPTION_FACTS -->
+### View notes
 
-## Body Description — View-Specific
-
-<!-- ZET:BEGIN BODY_DESCRIPTION_VIEW_OVERRIDES -->
 <!-- ZET:VIEW_DOMAIN body -->
 
 * [f] Front view body notes:
@@ -58,200 +71,16 @@ Suggested fields:
 * [fr] Front-right 3/4 body notes:
 * [fr] [Rotation, visible side, silhouette, overlap rules, etc.]
 
-<!-- ZET:END BODY_DESCRIPTION_VIEW_OVERRIDES -->
+### Avoid
 
-<!-- ZET:BEGIN BODY_DESCRIPTION_VIEW_SUPPRESSION -->
 <!-- ZET:VIEW_DOMAIN body -->
 
 * [b] `[State body-facing details that must remain hidden in a direct rear view.]`
 * [bl,br] `[Keep rear three-quarter views from rotating toward the front.]`
 
-<!-- ZET:END BODY_DESCRIPTION_VIEW_SUPPRESSION -->
+<!-- ZET:END BODY_DESCRIPTION -->
 
 ---
-
-# Expression
-
-## Expression Guidance
-
-<!-- ZET:BEGIN EXPRESSION_DESCRIPTION_FACTS -->
-
-[Technical expression rules that apply across this character phase.]
-
-Suggested fields:
-
-* Neutral expression:
-* Eye and brow behavior:
-* Mouth behavior:
-* Expression intensity limits:
-* Forbidden expression drift:
-
-<!-- ZET:END EXPRESSION_DESCRIPTION_FACTS -->
-
----
-
-# Identity Preservation
-
-## Core
-
-<!-- ZET:BEGIN IDENTITY_PRESERVATION_CORE -->
-
-Core identity anchors:
-
-* `[Face shape anchor]`
-* `[Eye color and eye shape anchor]`
-* `[Hair silhouette anchor]`
-* `[Ear shape/visibility anchor]`
-* `[Body proportion anchor]`
-* `[Costume silhouette anchor]`
-* `[Signature item anchor]`
-
-The rendered character must be recognizably the same person across views, expressions, outfits, and rendering passes.
-
-<!-- ZET:END IDENTITY_PRESERVATION_CORE -->
-
-## Face
-
-<!-- ZET:BEGIN IDENTITY_PRESERVATION_FACE -->
-
-Face preservation rules:
-
-* Preserve `[specific face shape]`.
-* Preserve `[specific eye shape/color]`.
-* Preserve `[specific nose/mouth/chin relationships]`.
-* Do not age the character up or down unless the task explicitly requests that phase.
-* Do not replace the face with a generic fantasy/anime face.
-
-<!-- ZET:END IDENTITY_PRESERVATION_FACE -->
-
-## Eyes
-
-<!-- ZET:BEGIN IDENTITY_PRESERVATION_EYES -->
-
-Eye preservation rules:
-
-* Preserve `[specific eye shape and color]`.
-* Preserve `[iris, pupil, highlight, and eyelid characteristics]`.
-* Do not change eye size, spacing, color, or characteristic gaze unless the task explicitly requires it.
-
-<!-- ZET:END IDENTITY_PRESERVATION_EYES -->
-
-## Hair
-
-<!-- ZET:BEGIN IDENTITY_PRESERVATION_HAIR -->
-
-Hair preservation rules:
-
-* Preserve `[canonical haircut / silhouette / length / texture]`.
-* Preserve `[face-framing behavior]`.
-* Preserve `[asymmetry, if any]`.
-* Do not make the hair curly, overly long, overly short, or generically styled unless the task explicitly requests a variant.
-
-<!-- ZET:END IDENTITY_PRESERVATION_HAIR -->
-
-## Ears
-
-<!-- ZET:BEGIN IDENTITY_PRESERVATION_EARS -->
-
-Ear preservation rules:
-
-* Preserve `[ear shape]`.
-* Preserve `[ear tip visibility expectations]`.
-* Do not hide both ears when the requested view should show at least one ear or ear tip.
-* Do not make ears round/human unless the character phase explicitly requires it.
-
-<!-- ZET:END IDENTITY_PRESERVATION_EARS -->
-
----
-
-# Scene Rendering
-
-## Scene Character Identity
-
-<!-- ZET:BEGIN SCENE_CHARACTER_IDENTITY -->
-
-
-
-<!-- ZET:END SCENE_CHARACTER_IDENTITY -->
-
----
-
-# Body Reference
-
-## Character Requirements
-
-<!-- ZET:BEGIN BODY_REFERENCE_CHARACTER_REQUIREMENTS -->
-
-Rendering priorities:
-
-* `[Character-specific technical requirements for the body reference.]`
-
-<!-- ZET:END BODY_REFERENCE_CHARACTER_REQUIREMENTS -->
-
----
-
-# Character Assembly
-
-## Character Requirements
-
-<!-- ZET:BEGIN CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS -->
-
-<!-- Optional legacy assembly requirements. Keep authored changes limited to the
-head/body join. Use the dedicated sections below for lower-hair completion and
-view-specific silhouette. -->
-
-<!-- ZET:END CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS -->
-
-## General Instructions
-
-<!-- ZET:BEGIN CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS -->
-
-<!-- ZET:END CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS -->
-
-## View Instructions
-
-<!-- ZET:BEGIN CHARACTER_ASSEMBLY_VIEW_INSTRUCTIONS -->
-
-<!-- ZET:END CHARACTER_ASSEMBLY_VIEW_INSTRUCTIONS -->
-
----
-
-# Expression Negative Guidance
-
-## Negative Guidance
-
-<!-- ZET:BEGIN NEGATIVE_GUIDANCE_EXPRESSION -->
-
-### General
-
-Avoid:
-
-* Wrong age phase.
-* Wrong species markers.
-* Incorrect body type.
-* Incorrect hair length or texture.
-* Missing signature silhouette.
-* Incorrect eye color.
-* Incorrect left/right equipment placement.
-* Overly ornate redesign unless requested.
-* Unrequested costume changes.
-* Unrequested weapons or props.
-* Dramatic pose when a technical pose is requested.
-* Narrative acting when a neutral reference is requested.
-
-### Phase-specific
-
-[Add task-specific avoid rules here.]
-
-Examples:
-
-* For body-reference: avoid facial emotion, costume details, dramatic scene lighting.
-* For costume-fitment: avoid changing body proportions to fit the costume.
-* For turnaround: avoid pose variation between views.
-* For expression sheets: avoid changing identity to exaggerate expression.
-
-<!-- ZET:END NEGATIVE_GUIDANCE_EXPRESSION -->
-
 
 # Head-Image Edit
 
@@ -319,3 +148,173 @@ These sections are optional for existing pipelines. Author them before using Hea
 [Describe review criteria for this character; use head-domain view tags where appropriate.]
 
 <!-- ZET:END HEAD_EDIT_REVIEW_CRITERIA -->
+
+# Character Assembly
+
+<!-- ZET:BEGIN CHARACTER_ASSEMBLY_INSTRUCTIONS -->
+
+### Requirements
+
+<!-- Optional legacy assembly requirements. Keep authored changes limited to the
+head/body join. Use the dedicated sections below for lower-hair completion and
+view-specific silhouette. -->
+
+### General
+
+
+
+### View notes
+
+
+
+<!-- ZET:END CHARACTER_ASSEMBLY_INSTRUCTIONS -->
+
+---
+
+# Expression
+
+
+<!-- ZET:BEGIN EXPRESSION_DESCRIPTION_FACTS -->
+
+[Technical expression rules that apply across this character phase.]
+
+Suggested fields:
+
+* Neutral expression:
+* Eye and brow behavior:
+* Mouth behavior:
+* Expression intensity limits:
+* Forbidden expression drift:
+
+<!-- ZET:END EXPRESSION_DESCRIPTION_FACTS -->
+
+---
+
+# Identity Preservation
+
+
+<!-- ZET:BEGIN IDENTITY_PRESERVATION_CORE -->
+
+Core identity anchors:
+
+* `[Face shape anchor]`
+* `[Eye color and eye shape anchor]`
+* `[Hair silhouette anchor]`
+* `[Ear shape/visibility anchor]`
+* `[Body proportion anchor]`
+* `[Costume silhouette anchor]`
+* `[Signature item anchor]`
+
+The rendered character must be recognizably the same person across views, expressions, outfits, and rendering passes.
+
+<!-- ZET:END IDENTITY_PRESERVATION_CORE -->
+
+
+<!-- ZET:BEGIN IDENTITY_PRESERVATION_FACE -->
+
+Face preservation rules:
+
+* Preserve `[specific face shape]`.
+* Preserve `[specific eye shape/color]`.
+* Preserve `[specific nose/mouth/chin relationships]`.
+* Do not age the character up or down unless the task explicitly requests that phase.
+* Do not replace the face with a generic fantasy/anime face.
+
+<!-- ZET:END IDENTITY_PRESERVATION_FACE -->
+
+
+<!-- ZET:BEGIN IDENTITY_PRESERVATION_EYES -->
+
+Eye preservation rules:
+
+* Preserve `[specific eye shape and color]`.
+* Preserve `[iris, pupil, highlight, and eyelid characteristics]`.
+* Do not change eye size, spacing, color, or characteristic gaze unless the task explicitly requires it.
+
+<!-- ZET:END IDENTITY_PRESERVATION_EYES -->
+
+
+<!-- ZET:BEGIN IDENTITY_PRESERVATION_HAIR -->
+
+Hair preservation rules:
+
+* Preserve `[canonical haircut / silhouette / length / texture]`.
+* Preserve `[face-framing behavior]`.
+* Preserve `[asymmetry, if any]`.
+* Do not make the hair curly, overly long, overly short, or generically styled unless the task explicitly requests a variant.
+
+<!-- ZET:END IDENTITY_PRESERVATION_HAIR -->
+
+
+<!-- ZET:BEGIN IDENTITY_PRESERVATION_EARS -->
+
+Ear preservation rules:
+
+* Preserve `[ear shape]`.
+* Preserve `[ear tip visibility expectations]`.
+* Do not hide both ears when the requested view should show at least one ear or ear tip.
+* Do not make ears round/human unless the character phase explicitly requires it.
+
+<!-- ZET:END IDENTITY_PRESERVATION_EARS -->
+
+---
+
+# Scene Rendering
+
+
+<!-- ZET:BEGIN SCENE_CHARACTER_IDENTITY -->
+
+
+
+<!-- ZET:END SCENE_CHARACTER_IDENTITY -->
+
+---
+
+# Body Reference
+
+
+<!-- ZET:BEGIN BODY_REFERENCE_CHARACTER_REQUIREMENTS -->
+
+Rendering priorities:
+
+* `[Character-specific technical requirements for the body reference.]`
+
+<!-- ZET:END BODY_REFERENCE_CHARACTER_REQUIREMENTS -->
+
+---
+
+# Expression Negative Guidance
+
+## Negative Guidance
+
+<!-- ZET:BEGIN NEGATIVE_GUIDANCE_EXPRESSION -->
+
+### General
+
+Avoid:
+
+* Wrong age phase.
+* Wrong species markers.
+* Incorrect body type.
+* Incorrect hair length or texture.
+* Missing signature silhouette.
+* Incorrect eye color.
+* Incorrect left/right equipment placement.
+* Overly ornate redesign unless requested.
+* Unrequested costume changes.
+* Unrequested weapons or props.
+* Dramatic pose when a technical pose is requested.
+* Narrative acting when a neutral reference is requested.
+
+### Phase-specific
+
+[Add task-specific avoid rules here.]
+
+Examples:
+
+* For body-reference: avoid facial emotion, costume details, dramatic scene lighting.
+* For costume-fitment: avoid changing body proportions to fit the costume.
+* For turnaround: avoid pose variation between views.
+* For expression sheets: avoid changing identity to exaggerate expression.
+
+<!-- ZET:END NEGATIVE_GUIDANCE_EXPRESSION -->

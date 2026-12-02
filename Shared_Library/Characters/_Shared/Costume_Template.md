@@ -9,11 +9,27 @@ Footwear Contact: `[How the footwear or feet should contact the ground in a neut
 
 ---
 
+
+## Editing this template
+
+Keep section boundary comments and role subheadings unchanged. Inside a grouped
+section, General contains stable facts, View notes contains visibility or overlap
+details, and Avoid contains prohibitions. Each role has independent view defaults.
+Write one visual fact or instruction per bullet. Untagged bullets use that role's
+default; a leading tag such as [f], [rearish], or [all] limits or restores views.
+Use head/body domains for the intended orientation, and anatomical-left/right for
+side-dependent facts. Preserve spatial annotations, image references, and costume
+render-mode annotations. Leave unsupported details empty. Camera, alignment, pose,
+and reference-binding rules come from shared configuration and compiler services.
+See the full Character Template Instructions and Costume Template Instructions in
+Shared_Library/Characters/_Shared for tag groups, domains, spatial syntax and modes.
+
+
 # Costume Description
 
-## Costume Description — Just the Facts
+<!-- ZET:BEGIN COSTUME_DESCRIPTION -->
 
-<!-- ZET:BEGIN COSTUME_DESCRIPTION_FACTS -->
+### General
 
 * Overall silhouette: `[stable silhouette supported by the references]`.
 * Upper garment: `[supported cut, color, material, neckline, sleeves, and construction]`.
@@ -25,44 +41,37 @@ Footwear Contact: `[How the footwear or feet should contact the ground in a neut
 * Fit: `[supported fit; clothing follows the character's existing anatomy]`.
 * Forbidden drift: `[only likely, costume-specific unwanted changes supported by the design]`.
 
-<!-- ZET:END COSTUME_DESCRIPTION_FACTS -->
+### View notes
 
-## Costume Description — View-Specific
-
-<!-- ZET:BEGIN COSTUME_DESCRIPTION_VIEW_OVERRIDES -->
 <!-- ZET:VIEW_DOMAIN body -->
 
 * `[Add only supported view-specific visibility, overlap, or silhouette facts. Start each fact with the narrowest applicable tag, such as [f] or [rearish]. Leave this section empty when no view-specific facts are needed.]`
 
-<!-- ZET:END COSTUME_DESCRIPTION_VIEW_OVERRIDES -->
+### Avoid
 
-<!-- ZET:BEGIN COSTUME_DESCRIPTION_VIEW_SUPPRESSION -->
 <!-- ZET:VIEW_DOMAIN body -->
 
 * `[Add only likely view-drift prohibitions, each with a view tag. Leave empty when none are needed.]`
 
-<!-- ZET:END COSTUME_DESCRIPTION_VIEW_SUPPRESSION -->
+<!-- ZET:END COSTUME_DESCRIPTION -->
 
 ---
 
 # Equipment, Jewelry, and Props
 
-## Equipment, Jewelry, and Props — Just the Facts
+<!-- ZET:BEGIN EQUIPMENT_JEWELRY_PROPS -->
 
-<!-- ZET:BEGIN EQUIPMENT_JEWELRY_PROPS_FACTS -->
+### General
 
 * `[Inventory supported worn or carried items with attachment points, anatomical sides, scale, materials, and colors where known. Leave this section empty if there are no supported items.]`
 
-<!-- ZET:END EQUIPMENT_JEWELRY_PROPS_FACTS -->
+### View notes
 
-## Equipment, Jewelry, and Props — View-Specific
-
-<!-- ZET:BEGIN EQUIPMENT_JEWELRY_PROPS_VIEW_OVERRIDES -->
 <!-- ZET:VIEW_DOMAIN body -->
 
 * `[Add only supported view-specific item visibility or occlusion, using a narrow view tag. Leave empty when no view-specific facts are needed.]`
 
-<!-- ZET:END EQUIPMENT_JEWELRY_PROPS_VIEW_OVERRIDES -->
+<!-- ZET:END EQUIPMENT_JEWELRY_PROPS -->
 
 ---
 

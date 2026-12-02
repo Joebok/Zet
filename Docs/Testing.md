@@ -1,5 +1,19 @@
 # Local testing
 
+## Grouped character/costume templates (2026-12-02)
+
+`npm.cmd run test:e2e` passed all 20 existing scenarios in 2.2 minutes. Five focused
+Character/costume/editor/wizard/source-consumption scenarios passed first, and the
+Character Wizard/editor pair passed again after final integration. Disposable checks
+passed 88 final generation/analysis/review and ordered-reference comparisons, all 50
+current-master role/applicability comparisons, real copied-reference Body transport,
+Head FRONT source/phase-change equivalence, independent domain defaults, physical
+role edits/source maps, and migration replay/restore/conflict/frozen-record checks.
+No permanent scenario, live model call or persistent-library migration ran. Installed
+releases still lack the new reader. See the
+[rollout record](../plans/active/character-costume-template-organization/rollout.md).
+
+
 Current baseline: twenty isolated fast scenarios in `fast.spec.mjs` and
 `workflow-*.spec.mjs`; see the [maintained inventory](#maintained-e2e-baseline-2026-11-23)
 and [commands](#commands-and-prerequisites). Older dated results below retain the

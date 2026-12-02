@@ -106,7 +106,8 @@ def parse_template_sections_with_sources(
 
     if open_name is not None:
         raise TemplateCompileError("MALFORMED_TEMPLATE_MARKERS", f"ZET section missing end marker: {open_name}", line=_line_number_at(text, content_start), section=open_name)
-    return sections, sources
+    from zet.services.character_template_layout_service import logical_sections
+    return logical_sections(sections, sources)
 
 
 def select_sections(

@@ -1,5 +1,16 @@
 # Local character assets
 
+## Grouped template compatibility (2026-12-02)
+
+Character/costume masters may use short role headings while compiler, review and
+source-selection consumers retain their original logical section names. The shared
+layout owner preserves independent role controls and physical source lines.
+Wizard assembly and section edits write through that owner; whole-file Source Editor
+saves consolidate valid older layouts. Saved interviews retain their baseline; stale
+reviews still use the existing conflict/restart flow. Head Edit operation sections stay
+separate. Persistent migration excludes saved candidate inputs and completed records.
+See [Prompts](PROMPTS.md#grouped-character-and-costume-authoring-2026-12-02).
+
 Head Image Edit is the only head workflow. Character Assembly uses matching published Body Reference and Edit views automatically. For a cross-phase FRONT reference, select a source phase or choose an image by upload, paste, or Image Inventory. The saved phase resolves its published Edit FRONT. See [ADR 0054](../DECISIONS/0054-edit-only-head-images.md).
 
 ## Character Asset Container current outputs (2026-11-06)

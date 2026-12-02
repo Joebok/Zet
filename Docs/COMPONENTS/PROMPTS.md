@@ -1,5 +1,27 @@
 # Prompt compilation and reference contracts
 
+## Grouped character and costume authoring (2026-12-02)
+
+`character_template_layout_service.py` owns physical groups, logical role expansion,
+conversion and physical role edits. Body/Costume groups contain General, View notes
+and Avoid; Equipment contains General and View notes; Assembly contains Requirements,
+General and View notes. Preserve these level-three headings; use level four for
+additional content headings. Each role conditions independently. The strict section
+parser exposes the original logical names with actual physical line provenance, so
+compiler normalization and generation/analysis selection keep their existing inputs.
+Old marked sections remain readable. Brief editing guides are outside emitted sections.
+The full shared authoring manuals own detailed tag syntax. Generic view JSON, shared
+helpers, Head operation Markdown and the final Body wrapper keep their shared ownership.
+
+The [migration CLI](../../zet/scripts/migrate_character_templates.py) supports report,
+apply/resume and restore. Report stages exact backups, proposed bytes, diffs and source
+applicability checks outside the target library. Apply requires the reviewed manifest
+SHA256, matching root, compatible runtime, quiesced writers and runtime/queue fences.
+It preflights every master before journaled atomic per-file writes. Replay is a no-op;
+restore refuses later human edits. Only current masters are discovered. See
+[ADR 0062](../DECISIONS/0062-character-template-role-headings.md) and the
+[implementation/rollout record](../../plans/active/character-costume-template-organization.md).
+
 Character masters use HEAD_EDIT_FRONT_DESCRIPTION, HEAD_EDIT_PRESERVE and HEAD_EDIT_REVIEW_CRITERIA for required head authoring. View and reference guidance are optional. Phase Change requires HEAD_EDIT_PHASE_CHANGES. See [ADR 0054](../DECISIONS/0054-edit-only-head-images.md).
 
 Character Assembly accepts optional `CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS` and `CHARACTER_ASSEMBLY_VIEW_INSTRUCTIONS` in `Character.md`. The latter uses body-view tags. Both compile under Subject Details after legacy assembly requirements; blank sections add no prose. Youth Tsaeytte uses these for the lower-hair silhouette, leaving head and body images authoritative for the rest of assembly.

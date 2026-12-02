@@ -1,5 +1,10 @@
 # System contracts
 
+Grouped template roles retain independent view/domain/mode state and the original
+logical compiler inputs. Moving prose cannot change ordered image bindings or make
+saved prompts/retries depend on the new master layout. Current-master migration is
+separate from frozen production records. See [ADR 0062](DECISIONS/0062-character-template-role-headings.md).
+
 Character operation preparation must retain its original universe, input context,
 candidate identities and seeds; a Stop before handoff must fence later commits,
 including requests admitted after Stop was pressed.

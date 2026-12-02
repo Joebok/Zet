@@ -182,12 +182,21 @@ class SourceEditorService:
 
         runtime = self.zet_app.config.runtime_root
         fence = change_lock(Path(runtime) / "state") if runtime else nullcontext()
+        from zet.services.character_template_layout_service import consolidate
+        from Scripts.Compile_Character_Template import TemplateCompileError
         text = format_template(str(payload.get("text") or ""))
         with fence, file_lock(Path(self.zet_app.config.base_ai_queue_path) / "template_promotion.lock"):
             kind = self.template_kind(self.resolve_path(str(path)))
             raw, master, revision = self._master(path)
             if payload.get("master_revision") != revision:
                 return {"status": "CONFLICT", "message": "Master changed on disk. Your edits are retained. Review the diff or reload the master before saving."}
+            analysis = TemplateValidationService(self.zet_app).analyze(path, text, kind)
+            if analysis["diagnostics"]:
+                return {"status": "INVALID", **analysis}
+            try:
+                text = consolidate(text)
+            except (ValueError, TemplateCompileError) as exc:
+                return {"status": "INVALID", "diagnostics": [{"code": "INVALID_TEMPLATE_LAYOUT", "message": str(exc)}]}
             analysis = TemplateValidationService(self.zet_app).analyze(path, text, kind)
             if analysis["diagnostics"]:
                 return {"status": "INVALID", **analysis}

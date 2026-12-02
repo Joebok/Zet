@@ -69,6 +69,9 @@ def turn_schema(names, species_ids):
 
 def section_aliases(baseline, sections):
     candidates = {}
+    for name, spec in sections.items():
+        if spec.get("label"):
+            candidates.setdefault(spec["label"], set()).add(name)
     previous_end = 0
     for marker in MARKER_RE.finditer(baseline):
         kind, name = marker.groups()
@@ -292,8 +295,14 @@ class CharacterWizardService(CharacterWizardSections):
         errors = []
         if session.get("mode") == "create" and retired_construct_sections(markdown):
             errors.append(RETIRED_WIZARD_MESSAGE)
-        if [m[0] for m in MARKER_RE.finditer(markdown)] != [m[0] for m in MARKER_RE.finditer(baseline)]:
-            errors.append("Keep the original ZET section markers and their order.")
+        try:
+            current = parse_template_sections_with_sources(markdown, "Character.md")[0]
+            original = parse_template_sections_with_sources(baseline, "Character.md")[0]
+            if (not original.keys() <= current.keys()
+                    or any(value.strip() for name, value in current.items() if name not in original)):
+                errors.append("Keep the original logical template sections.")
+        except TemplateCompileError as exc:
+            errors.append(str(exc))
         for label in FIXED_METADATA:
             if metadata_line(label).findall(markdown) != metadata_line(label).findall(baseline):
                 errors.append(f"Keep the original {label} field.")
@@ -390,11 +399,8 @@ class CharacterWizardService(CharacterWizardSections):
             if name in METADATA and metadata_line(name).search(text):
                 text = set_metadata(text, name, value.strip())
             elif name in sections:
-                markers = [match for match in MARKER_RE.finditer(text) if match.group(2) == name]
-                if len(markers) != 2:
-                    raise ValueError(f"Restore the markers for {name} before requesting another draft.")
-                start, end = markers
-                text = text[:start.end()] + "\n\n" + value.strip() + "\n\n" + text[end.start():]
+                from .character_template_layout_service import replace_roles
+                text = replace_roles(text, {name: value.strip()})
             else:
                 raise ValueError(f"The model tried to change a protected or unknown field: {name}.")
         return text
