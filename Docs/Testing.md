@@ -2,6 +2,12 @@
 
 ## Grouped character/costume templates (2026-12-02)
 
+Final Test release aa175c8 passed all 20 release scenarios (2.3 minutes) and live
+post-migration API/browser checks. Its 23 masters validate and match reviewed
+postimages; a completed selected/locked container and both image hashes remain
+unchanged. Durable Test backups/journal live in runtime state. A nonfatal Windows
+fixture workflow PermissionError was logged during the passing suite.
+
 Test release 19aef48 passed its fresh 20-scenario release suite and the approved
 23-master migration. All migrated masters load without diagnostics. Live editor,
 fresh-prompt and completed selected/locked record/image checks passed; browser
@@ -16,8 +22,8 @@ passed 88 final generation/analysis/review and ordered-reference comparisons, al
 current-master role/applicability comparisons, real copied-reference Body transport,
 Head FRONT source/phase-change equivalence, independent domain defaults, physical
 role edits/source maps, and migration replay/restore/conflict/frozen-record checks.
-No permanent scenario, live model call or persistent-library migration ran. Installed
-releases still lack the new reader. See the
+The initial isolated checks added no permanent scenario or live model call. The
+subsequent Test rollout migrated 23 masters; production remains unchanged. See the
 [rollout record](../plans/active/character-costume-template-organization/rollout.md).
 
 
