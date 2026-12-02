@@ -68,7 +68,7 @@ Apply to Test first, verify it, then apply the separately reviewed production ma
 
 ## Constraints
 
-- This is planning only. No implementation, library migration, or template changes are authorized by this brief.
+- The plan itself did not authorize execution. Joe subsequently approved implementation, code publication, Test deployment and the Test migration. Production remains separately gated.
 - Follow [the project plan convention](../README.md), [prompt ownership](../../Docs/COMPONENTS/PROMPTS.md), and the [existing validation policy](../../Docs/Testing.md).
 - Preserve custom content, universe isolation, ordered image bindings, frozen requests and retries, and completed-image production records.
 - Use existing approved E2E scenarios and disposable checks. Permanent tests or new scenarios require Joe's explicit approval.
@@ -153,10 +153,10 @@ Update [Prompts](../../Docs/COMPONENTS/PROMPTS.md) for syntax and ownership, [Lo
 - Source hashes and line numbers will change. Existing revision conflicts remain real; finished-image source differences follow ADR 0045's persistent FYI policy.
 - No new production dependency, permanent test scenario, live model call, broad compiler refactor, independent Minor Character redesign, or automatic deployment is included.
 
-## Planning verification
+## Verification record
 
-Read-only code/configuration inspection and the current-master inventory are complete to the extent recorded above. Only this brief and its supporting work-packet document are edited. No template, library, runtime, queue, or test has been changed or executed as project implementation. Verified Python 3.14.6 through `python3`; a read-only document check passed for both planning files, all 30 local links, trailing whitespace and prohibited dash characters. `git diff --check` passed; direct inspection of both new untracked files and Git status confirmed the intended planning-only scope. Application tests have not run because implementation has not begun.
+Planning used read-only code/configuration inspection and a current-master inventory. Implementation and Test verification are recorded in the rollout document. Existing E2E, disposable prompt/applicability, migration recovery, transport and live Test checks passed to the extent recorded there. The final plan remains active for the outstanding production rollout, rather than treating Test completion as completion of both libraries.
 
 ## Next action
 
-Joe authorized code publication, Test deployment, testing/review and the 23-master Test migration. Test rollout and migration completed successfully; the rollout record captures results and the final shared-section editor follow-up. After compatible Test rollout and verification, review production's 27-master manifest separately. Keep the plan active until both migrations complete. See the rollout record for the exact runtime revisions and remaining gates.
+Joe authorized code publication, Test deployment, testing/review and the 23-master Test migration. Test rollout and migration completed successfully; the rollout record captures the final deployed release, completed-image checks, editor checks and durable backup location. After compatible Test rollout and verification, review production's 27-master manifest separately. Keep the plan active until both migrations complete. See the rollout record for the exact runtime revisions and remaining gates.
