@@ -805,13 +805,17 @@ function sourcePanelHtml() {
   const mode = detail.backdrop_link_mode || 'reference';
   return `<section class="narrative-card" id="narrative-source-panel"><h2>Backdrop source</h2>
     <button data-action="attach-backdrop">${source?.target_id ? 'Change source backdrop' : 'Attach source backdrop'}</button>
-    ${source?.target_id ? `<p>Pinned from ${esc(source.story_title)} / ${link(source.scene_title,{story:source.story_id,scene:source.scene_id,target:source.target_id})} · ${esc(source.title)}</p>
-    ${sourceTextHtml(source)}
+    <button data-action="inventory-backdrop">Choose from Image Inventory</button>
+    ${source?.image_file ? `${source.asset_id ? `<p>Pinned from Image Inventory: ${esc(source.title)}</p>` : `<p>Pinned from ${esc(source.story_title)} / ${link(source.scene_title,{story:source.story_id,scene:source.scene_id,target:source.target_id})} · ${esc(source.title)}</p>`}
+    ${source.target_id ? sourceTextHtml(source) : ''}
     <label class="narrative-field">How to use the source<select id="backdrop-link-mode">${[['unmodified','Use unmodified'],['reference','Reference'],['regenerate','Regenerate']].map(([v,n])=>`<option value="${v}" ${mode===v?'selected':''}>${n}</option>`).join('')}</select></label>
-    <div data-source-mode="regenerate"><div class="narrative-actions"><button data-action="copy-source-current">Copy current source inputs</button>${source.generation_inputs ? '<button data-action="copy-source-generation">Copy generation inputs</button>' : ''}</div><p>Copying replaces destination inputs and creates local visual overrides. Then edit manually or use the interview. The source image is not supplied to generation.</p></div>
-    <div data-source-mode="reference"><button data-action="refresh-backdrop">Use current source selection</button>
+    <div data-source-mode="regenerate">${source.current_inputs ? `<div class="narrative-actions"><button data-action="copy-source-current">Copy current source inputs</button>${source.generation_inputs ? '<button data-action="copy-source-generation">Copy generation inputs</button>' : ''}</div><p>Copying replaces destination inputs and creates local visual overrides. Then edit manually or use the interview.</p>` : ''}<p>The source image is not supplied to generation.</p></div>
+    <div data-source-mode="reference"><button data-action="refresh-backdrop">${source.asset_id ? 'Refresh Inventory source' : 'Use current source selection'}</button>
     <label class="narrative-field">Crop<select id="backdrop-crop-enabled" data-adaptation="crop_enabled"><option value="no">No</option><option value="yes" ${settings.crop_enabled?'selected':''}>Yes</option></select></label>
     <div id="backdrop-crop-controls"><p>${esc(settings.crop_notice || 'Select an exact source region. Output dimensions do not change this crop.')}</p>
+    <button data-action="fit-backdrop-crop">Fit backdrop ratio (${esc(detail.scene_canvas)})</button>
+    <label class="narrative-field">Zoom to backdrop ratio<input type="range" id="backdrop-crop-zoom" min="1" max="20" step="0.05" value="1"><output id="backdrop-crop-zoom-label">1x</output></label>
+    <p>Drag the crop to position it or resize its corner. Use Unmodified Crop adds the exact crop to the board without generation.</p>
     <div class="narrative-crop-stage" id="backdrop-crop-stage"><img id="backdrop-source-image" src="${esc(artifactUrl('source-image'))}&revision=${esc(source.snapshot_id)}" alt="Pinned source backdrop"><div id="backdrop-crop-box"><span data-crop-resize="true"></span></div></div>
     <div class="narrative-grid">${['x','y','width','height'].map(key=>`<label class="narrative-field">Crop ${key}<input type="number" step="1" min="${['x','y'].includes(key)?0:1}" id="backdrop-crop-${key}" data-crop="${key}" value="${crop[key]??(['width','height'].includes(key)?source['image_'+key]:0)}"></label>`).join('')}</div>
     <button data-action="preview-crop">Preview crop</button><img id="backdrop-crop-preview" class="narrative-source-preview" hidden alt="Crop output preview"></div>
@@ -837,6 +841,26 @@ function drawCropBox() {
   if (!image?.naturalWidth || !box) return;
   const c=detail.backdrop_adaptation.crop;
   Object.assign(box.style,{left:`${c.x/image.naturalWidth*100}%`,top:`${c.y/image.naturalHeight*100}%`,width:`${c.width/image.naturalWidth*100}%`,height:`${c.height/image.naturalHeight*100}%`});
+  const zoom=Math.max(1,Math.min(20,ratioCropSize().width/c.width));
+  host.querySelector('#backdrop-crop-zoom').value=zoom;
+  host.querySelector('#backdrop-crop-zoom-label').textContent=zoom.toFixed(2)+'x';
+}
+
+function ratioCropSize() {
+  const source=detail.source_snapshot;
+  const [width,height]=detail.scene_canvas.split(':').map(Number);
+  const ratio=width/height;
+  const cropWidth=Math.min(source.image_width,source.image_height*ratio);
+  return {width:cropWidth,height:cropWidth/ratio};
+}
+
+function setRatioCrop(zoom=1) {
+  const source=detail.source_snapshot, old=detail.backdrop_adaptation.crop, fit=ratioCropSize();
+  const width=Math.max(1,Math.round(fit.width/zoom)),height=Math.max(1,Math.round(fit.height/zoom));
+  const crop={width,height,x:Math.round(Math.max(0,Math.min(source.image_width-width,old.x+(old.width-width)/2))),
+    y:Math.round(Math.max(0,Math.min(source.image_height-height,old.y+(old.height-height)/2)))};
+  for(const key of ['x','y','width','height'])host.querySelector('#backdrop-crop-'+key).value=crop[key];
+  adaptationChanged();
 }
 let cropDrag=null;
 listen(host,'pointerdown',event=>{
@@ -849,7 +873,12 @@ listen(host,'pointermove',event=>{
   if(!cropDrag || cropDrag.pointer!==event.pointerId) return;
   const image=host.querySelector('#backdrop-source-image'), bounds=image.getBoundingClientRect(), sw=image.naturalWidth, sh=image.naturalHeight;
   const dx=Math.round((event.clientX-cropDrag.x)*sw/bounds.width),dy=Math.round((event.clientY-cropDrag.y)*sh/bounds.height),c={...cropDrag.crop};
-  if(cropDrag.resize){c.width=Math.max(1,Math.min(sw-c.x,c.width+dx));c.height=Math.max(1,Math.min(sh-c.y,c.height+dy));}
+  if(cropDrag.resize){
+    const ratio=c.width/c.height;
+    const delta=Math.abs(dx)>=Math.abs(dy*ratio)?dx:dy*ratio;
+    c.width=Math.max(1,Math.round(Math.min(sw-c.x,(sh-c.y)*ratio,Math.max(1,c.width+delta))));
+    c.height=Math.max(1,Math.min(sh-c.y,Math.round(c.width/ratio)));
+  }
   else {c.x=Math.max(0,Math.min(sw-c.width,c.x+dx));c.y=Math.max(0,Math.min(sh-c.height,c.y+dy));}
   for(const key of ['x','y','width','height'])host.querySelector('#backdrop-crop-'+key).value=c[key];
   adaptationChanged();
@@ -919,6 +948,7 @@ function adaptationChanged() {
     direction:host.querySelector('#backdrop-direction').value,expand_side:host.querySelector('#backdrop-expand-side').value,
     crop_enabled:host.querySelector('#backdrop-crop-enabled').value==='yes',
     crop:Object.fromEntries(['x','y','width','height'].map(key=>[key,Number(host.querySelector(`#backdrop-crop-${key}`).value)]))};
+  delete detail.backdrop_adaptation.crop_notice;
   dirty.add('backdrop_adaptation');
   scheduleSave();
   const preview=host.querySelector('#backdrop-crop-preview');if(preview)preview.hidden=true;
@@ -1322,6 +1352,10 @@ async function assignElements() {
 
 listen(host,'input',event=>{
   if (event.target.id==='backdrop-link-mode') return;
+  if (event.target.id==='backdrop-crop-zoom') {setRatioCrop(Number(event.target.value));updateLive();return;}
+  if (event.target.id==='backdrop-crop-enabled' && event.target.value==='yes' && !detail.backdrop_adaptation.crop_enabled
+      && detail.backdrop_adaptation.crop.width===detail.source_snapshot.image_width
+      && detail.backdrop_adaptation.crop.height===detail.source_snapshot.image_height) {setRatioCrop();updateLive();return;}
   if (event.target.dataset.sceneField) {
     sceneDirty.add(event.target.dataset.sceneField);
     status('Saving shared scene direction…'); scheduleSave(); return;
@@ -1506,6 +1540,17 @@ listen(host,'click',event=>{
     } else {
       switch (button.dataset.action) {
         case 'reference-backdrop': case 'attach-backdrop': await chooseNarrativeSource('backdrop',button.dataset.action==='attach-backdrop');break;
+        case 'inventory-backdrop': {
+          await save();
+          const scope=base(), sourceUniverse=universe;
+          await window.ZetImageInventoryPicker.open({onSelect:async item=>{
+            if(disposed || base()!==scope || universe!==sourceUniverse) throw new Error('The workspace changed. Choose a source again.');
+            if(!item.asset_id) throw new Error('Choose an image published to Image Inventory.');
+            await api(scope+'/backdrop-source','POST',{action:'attach',source:{asset_id:item.asset_id}});
+            if(!disposed && base()===scope && universe===sourceUniverse) await loadPage();
+          }});break;
+        }
+        case 'fit-backdrop-crop': setRatioCrop();updateLive();break;
         case 'import-subscene': await chooseNarrativeSource('subscene');break;
         case 'refresh-backdrop': case 'copy-source-current': case 'copy-source-generation': {
           await save();

@@ -474,6 +474,12 @@ Scene-text finish/settings follow-up: `scene_text.js` shares inline and dialog a
 
 Backdrop linking/cropping (2026-10-29): `narrative_backdrop_policy.backdrop_reference` owns effective image-use policy; `NarrativeReferenceService` owns pinned sources, legacy normalization and exact crops. Scene reference binding prepares cropped inputs; generation freezes them and fences mode changes. `narrative.js` owns conditional modes and crop interaction. Approved S1-S4 remain regressions; new behavior uses disposable checks.
 
+Inventory backdrop sources use the same `NarrativeReferenceService.backdrop_action`
+attach/refresh boundary with an `asset_id`. `narrative.js` uses the shared Inventory
+picker and exposes scene-ratio fit/zoom. `NarrativeSceneService.references` and
+`narrative_prompt_service.llm_request` omit a duplicate full-image element binding
+for that same Inventory source. See [Narrative](COMPONENTS/NARRATIVE.md#backdrop-linking-and-exact-crops-2026-10-29).
+
 
 ## Environmental universe style (2026-10-30)
 

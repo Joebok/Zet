@@ -146,6 +146,20 @@ class NarrativeReferenceService:
                     "current_inputs": {key: deepcopy(detail[key]) for key in (*INPUT_FIELDS, "context", "elements", "backdrop_adaptation", "prompt")}}
 
     def _pin(self, story, scene, target, source):
+        if not isinstance(source, dict):
+            raise ValueError("Choose a backdrop or Inventory image.")
+        if "asset_id" in source:
+            from zet.services.entity_library_service import EntityLibraryServiceError
+            asset_id = source["asset_id"]
+            if not isinstance(asset_id, str) or not asset_id.strip():
+                raise ValueError("Choose an Inventory image by its asset ID.")
+            try:
+                asset = self.author.app.entity_library_service.get_asset(asset_id)
+            except EntityLibraryServiceError as exc:
+                raise ValueError(str(exc)) from exc
+            snapshot = {"asset_id": asset_id, "title": asset["label"], "kind": "backdrop",
+                        "prompt": asset.get("prompt", "")}
+            return self._store_snapshot(story, scene, target, snapshot, Path(asset["image_path"]).read_bytes())
         snapshot = self.preview(source)
         if snapshot["kind"] != "backdrop" or not snapshot["candidate_id"]:
             raise ValueError("Choose a completed backdrop image explicitly when there is no selection.")
@@ -163,6 +177,9 @@ class NarrativeReferenceService:
             payload = published_path.read_bytes()
         else:
             payload = self._file(snapshot["story_id"], snapshot["scene_id"], snapshot["target_id"], candidate["image"]).read_bytes()
+        return self._store_snapshot(story, scene, target, snapshot, payload)
+
+    def _store_snapshot(self, story, scene, target, snapshot, payload):
         validate_image(payload)
         with Image.open(BytesIO(payload)) as image:
             image = ImageOps.exif_transpose(image)
@@ -236,14 +253,18 @@ class NarrativeReferenceService:
                 source = data.get("source")
                 if source is None and action == "refresh":
                     old = record["source_snapshot"]
-                    source = {key: old.get(key, "") for key in ("story_id", "scene_id", "target_id")}
-                    source["render_mode"] = data.get("render_mode", old.get("render_mode", "draft"))
+                    if old.get("asset_id"):
+                        source = {"asset_id": old["asset_id"]}
+                    else:
+                        source = {key: old.get(key, "") for key in ("story_id", "scene_id", "target_id")}
+                        source["render_mode"] = data.get("render_mode", old.get("render_mode", "draft"))
                 old = record.get("source_snapshot", {})
                 record["source_snapshot"] = self._pin(story, scene, target, source or {})
                 new = record["source_snapshot"]
                 if (old.get("image_width"), old.get("image_height")) != (new["image_width"], new["image_height"]):
                     record["backdrop_adaptation"]["crop"] = {"x": 0, "y": 0, "width": new["image_width"], "height": new["image_height"]}
-                    record["backdrop_adaptation"]["crop_notice"] = "Source dimensions changed; crop reset to the full image."
+                    if old.get("image_file"):
+                        record["backdrop_adaptation"]["crop_notice"] = "Source dimensions changed; crop reset to the full image."
                 normalize_backdrop(record)
             elif action == "copy_inputs":
                 basis = data.get("basis", "current")

@@ -448,6 +448,21 @@ The primary Scene text action edits the selected rendered candidate; raw-composi
 
 Backdrops pin source bytes separately from `backdrop_link_mode`: `unmodified` reuses bytes locally, `reference` supplies the pinned full image or crop, and `regenerate` excludes source images and adaptation instructions. Copy-current/generation actions explicitly replace inputs and install local visual overrides; subsequent authoring uses normal scene/interview behavior. New backdrop links do not automatically seed inputs. Imported subscenes retain their independent-copy behavior.
 
+Backdrop source also accepts an Image Inventory selection through the shared
+picker. `NarrativeReferenceService` resolves the asset in the current universe
+and pins an independent byte copy and its saved prompt. Inventory sources have
+no scene authoring inputs to copy; Refresh Inventory source explicitly replaces
+the pin. When the same Inventory asset is also a target element, reference-mode
+render and prompt bindings supply it once as the backdrop source, preserving
+the crop instead of also attaching the full original through that element.
+
+Enabling Crop fits the initial region to the scene ratio. Fit backdrop ratio
+resets that fit; Zoom to backdrop ratio changes its size around the current
+center, and dragging repositions it within the source. Corner resizing preserves
+the current crop ratio; numeric source-pixel fields remain available for exact
+regions. Preview crop and Use Unmodified Crop use the existing local crop path,
+without an AI request or rescaling the source pixels.
+
 Reference crops use integer source-pixel x/y/width/height after EXIF orientation. Preview, local reuse and generated attachments share the same lossless crop. Output dimensions never resize the rectangle. Changing source dimensions resets the crop to the full source; same-sized refreshes retain it. Apply operation writes a fresh prompt and generates one candidate. Generated edits can reinterpret pixels. Expand toward appears only for Expand.
 
 Jobs freeze prepared crop bytes in the existing ordered reference snapshots. Retries retain those bytes. Mode/crop changes fence current prompt/interview application; historical candidates remain unchanged.

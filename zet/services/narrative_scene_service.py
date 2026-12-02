@@ -530,6 +530,8 @@ class NarrativeSceneService:
         for element in detail["elements"]:
             asset = self.element_asset(element)
             if asset:
+                if backdrop_reference(detail) and asset["asset_id"] == snapshot.get("asset_id"):
+                    continue
                 refs.append({"path": asset["image_path"], "asset_id": asset["asset_id"],
                              "reference_key": element.get("reference_key", ""),
                              "label": element["name"], "role": element["reference_role"], "image_index": len(refs) + 1})

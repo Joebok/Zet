@@ -73,9 +73,11 @@ def llm_request(detail: dict, kind: str, message: str = "", *, interview_evidenc
     context["canvas"] = {"width": detail["width"], "height": detail["height"]}
     context["elements"] = [{key: item.get(key, "") for key in ("id", "name", "kind", "appearance", "reference_role", "reference")}
                            for item in detail["elements"]]
-    context["reference_images"] = [{"image_index": index, "name": item["name"], "role": item["reference_role"]}
-                                   for index, item in enumerate((el for el in detail["elements"] if el.get("reference")), 1)]
     backdrop_source = backdrop_reference(detail)
+    source_asset_id = detail["source_snapshot"].get("asset_id") if backdrop_source else None
+    context["reference_images"] = [{"image_index": index, "name": item["name"], "role": item["reference_role"]}
+                                   for index, item in enumerate((el for el in detail["elements"] if el.get("reference")
+                                       and (not source_asset_id or el["reference"].get("asset_id") != source_asset_id)), 1)]
     if backdrop_source:
         source = detail["source_snapshot"]
         cropped = detail.get("backdrop_adaptation", {}).get("crop_enabled", False)

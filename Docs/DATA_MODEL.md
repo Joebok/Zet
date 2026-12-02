@@ -317,6 +317,15 @@ default `finish_composite`. Harmonization snapshots set `has_composite=true`, fr
 one composition reference and source bytes, and omit edit-mask/protected artifacts.
 Candidates retain their mode/snapshot and complete dimension-validated output.
 
+Inventory-backed Narrative backdrop `source_snapshot` records carry `asset_id`,
+`title`, and the saved Inventory `prompt`, plus the existing target-owned
+`image_file`, oriented dimensions, hash, snapshot ID and destination IDs.
+They omit source story/scene/target IDs and source authoring inputs. Existing
+Narrative-backed snapshots retain those fields. Both use the existing integer
+source-pixel crop settings; fit and zoom are editor controls, not new stored
+fields or a schema migration. Explicit refresh replaces the pin; saved candidates
+retain their prior source snapshot and crop.
+
 ## Render slot ownership (2026-10-12)
 Character `spec.json` retains initial candidate definitions and initial `slots_by_view`. `state.json` can override slot maps and owns `slot_version=1`, `added_candidates` definitions, mutable `candidates` updates, `detached_candidates`, and persisted supplemental target IDs. New independent slot submissions use `slot_render_ids`, `slot_review_views`, and per-candidate `slot_managed`; older `target_candidate_ids` remain supported for interrupted batch-runner work. Shared merging excludes detached identities from execution/review and active counts. Slots refer to stable candidate IDs, independently of ranking. Existing >8-candidate views remain legacy galleries; compatibility never truncates them. Per-candidate `render_input` freezes prompt text, ordered copied reference paths/hashes and preset for new render attempts.
 
