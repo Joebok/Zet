@@ -40,7 +40,7 @@ Judge the candidate image against the visible requirements below and the supplie
 
 {{LOCAL_CANONICAL_ART_STYLE}}
 
-Replace only the generic fitment clothing, jewelry, equipment, and footwear controlled by the costume. Preserve the assembled character's identity, anatomy, body proportions, pose, body and head orientation, camera, and crop. The costume conforms to the existing body.
+Replace only the generic fitment clothing, jewelry, equipment, and footwear controlled by the costume. Preserve the assembled character's identity, anatomy, body proportions, pose, body and head orientation, camera, and crop. Fit the costume to the existing body without altering the underlying anatomy or proportions. The garment's external silhouette is determined by its specified cut, construction, fit, and fabric drape rather than by the contours of the underlying body. Preserve the specified garment ease and the separation between fabric and body wherever the garment is loose-fitting.
 
 Preserve the assembled character's dimensional facial planes, skin variation and hair detail at the output scale. Render the new costume in the same visual treatment, distinguishing woven cloth and seams, weighted folds, leather grain and creases, metal highlights and gemstone reflections. Do not simplify the face or exposed body while adding the costume. Supporting design images control their assigned visible details.
 
