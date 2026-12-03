@@ -201,6 +201,14 @@ checkboxes and Save Draft. Private test images use the shared zoom viewer and
 show current or earlier draft revision. Earlier sessions keep their original
 draft editor. See the [Costume Wizard guide](../COSTUME_WIZARD_GUIDE.md).
 
+Costume Wizard sessions persist one vision model for all wizard AI operations,
+including section refinement and private test review. The intake and shared
+revision pickers reuse the capability catalog; changes save immediately through
+`CostumeWizardService.set_model` and the wizard model route. Server guards retain
+revision/model concurrency and active-work fencing without changing the costume
+text revision. Costume-Dressing model governance remains separate. See the
+[model selection guide](../COSTUME_WIZARD_GUIDE.md#choose-the-wizard-model).
+
 Private section-based reviews now return validated `section_refinements` keyed
 to enabled interviews, alongside the existing readable string refinements.
 `costume_wizard_sections.py` owns interview mapping context and target normalization.

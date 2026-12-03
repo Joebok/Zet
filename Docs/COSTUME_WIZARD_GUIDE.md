@@ -4,6 +4,14 @@
 2. Leave **Include equipment, jewelry, and props** checked when those items are part of the costume. Clear it to skip that interview and omit removable items such as earrings, a satchel, or a hand-held prop. Integral closures and trim still belong in the costume.
 3. Add one to three references with **Choose image**, **Paste image**, or **Image Inventory**, then caption each with what it contributes, such as “coat cut and layering” or “boot and buckle detail.” Click **Create Costume Draft**.
 
+## Choose the wizard model
+
+The **Wizard vision model** picker sits above **Create Costume Draft**. Each new costume starts with the configured Costume Wizard default. Choose a vision-capable Codex or Ollama model through the shared picker.
+
+The revision workspace has one picker above all interview sections. Applying a choice saves it immediately with this wizard draft and uses it for subsequent drafting, retries, refinements, and private test reviews. It survives reloads and resumption, including in another tab. The picker is disabled while work runs. Changing models preserves existing text, unsaved edits, proposed replacements, and test images. If the saved model is unavailable, choose a compatible replacement explicitly.
+
+Older drafts display the current wizard default until their model is captured on the next explicit save or action. Acceptance retains the choice in wizard history. Image generation settings and prompt refinement in Costume-Dressing keep their existing governance.
+
 ## Review the interviews
 
 | Section | Check the bullets for |

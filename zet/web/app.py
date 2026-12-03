@@ -2408,7 +2408,8 @@ def _create_available_app(
     def costume_wizard_sessions(character: str = Query(...), phase: str = Query(...)) -> dict[str, Any]:
         """List resumable costume wizard drafts for a character phase."""
         zet_app = _app(app.state.config_path)
-        return {"sessions": zet_app.costume_wizard_service.list_sessions(character, phase)}
+        return {"sessions": zet_app.costume_wizard_service.list_sessions(character, phase),
+                "model": zet_app.costume_wizard_service.default_model()}
 
     @app.post("/api/costume-wizard")
     async def costume_wizard_create(request: Request, character: str = Query(...), phase: str = Query(...)) -> dict[str, Any]:
@@ -2427,7 +2428,8 @@ def _create_available_app(
                 images.append({"filename": upload["filename"], "caption": caption, "contents": upload["contents"]})
             result = await run_in_threadpool(zet_app.costume_wizard_service.create_session,
                 character, phase, str(form.get("name") or ""), str(form.get("extra_info") or ""), images,
-                str(form.get("include_equipment", "true")).lower() not in {"false", "no", "0"})
+                str(form.get("include_equipment", "true")).lower() not in {"false", "no", "0"},
+                str(form.get("model") or ""))
             return {"session": result}
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -2438,6 +2440,15 @@ def _create_available_app(
             return {"session": _app(app.state.config_path).costume_wizard_service.get_session(session_id)}
         except Exception as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.put("/api/costume-wizard/{session_id}/model")
+    def costume_wizard_model(session_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        try:
+            service = _app(app.state.config_path).costume_wizard_service
+            return {"session": service.set_model(session_id, str(payload.get("revision_id") or ""),
+                str(payload.get("expected_model") or ""), str(payload.get("model") or ""))}
+        except Exception as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @app.get("/api/costume-wizard/{session_id}/images/{index}")
     def costume_wizard_image(session_id: str, index: int) -> FileResponse:

@@ -4680,10 +4680,45 @@ function costumeSectionStatus(status) {
   return { WAITING: "Waiting", RUNNING: "Drafting", READY: "Ready", SKIPPED: "Skipped", ATTENTION: "Needs attention" }[status] || status;
 }
 
+const costumeWizardModel = document.querySelector("#costume-wizard-model");
+const costumeWizardWorkspaceModel = document.querySelector("#costume-wizard-workspace-model");
+let costumeWizardIntakeModel = "";
+let costumeWizardModelSaving = false;
+
+costumeWizardModel.addEventListener("click", async () => {
+  const model = await window.ZetModelPicker.open({ value: costumeWizardIntakeModel, required: ["vision"] });
+  if (model) costumeWizardModel.textContent = costumeWizardIntakeModel = model;
+});
+costumeWizardWorkspaceModel.addEventListener("click", async () => {
+  const session = state.costumeWizard;
+  if (!session || costumeWizardModelSaving) return;
+  const model = await window.ZetModelPicker.open({ value: session.model, required: ["vision"] });
+  if (!model || model === session.model || state.costumeWizard?.session_id !== session.session_id) return;
+  costumeWizardModelSaving = true;
+  costumeWizardWorkspaceModel.disabled = true;
+  try {
+    const payload = await fetchJson(`/api/costume-wizard/${encodeURIComponent(session.session_id)}/model`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ revision_id: session.revision_id, expected_model: session.model, model }),
+    });
+    // Updating a preference must not rebuild section cards with unsaved edits.
+    if (state.costumeWizard?.session_id === session.session_id) {
+      state.costumeWizard.model = payload.session.model;
+      costumeWizardWorkspaceModel.textContent = payload.session.model;
+    }
+  } catch (error) { showCostumeWizardMessage(error.message, "error"); }
+  finally {
+    costumeWizardModelSaving = false;
+    costumeWizardWorkspaceModel.disabled = state.costumeWizard?.job?.status === "RUNNING"
+      || ["ACCEPTED", "ABANDONED"].includes(state.costumeWizard?.status);
+  }
+});
+
 function setCostumeWizardSession(session) {
   captureCostumeDirections(state.costumeWizard);
   if (state.costumeWizard?.session_id !== session.session_id) costumeProposalAcceptance.clear();
   state.costumeWizard = session;
+  costumeWizardWorkspaceModel.textContent = session.model;
   if (session.sections) stageCostumeDirections(session);
   costumeWizardContext.textContent = `${session.character} / ${session.phase} · ${session.status || "Draft"}`;
   costumeWizardIntake.hidden = Boolean(session.markdown || session.session_id);
@@ -4710,6 +4745,7 @@ function setCostumeWizardSession(session) {
   costumeWizardAnswer.hidden = !questions.length;
   costumeWizardGenerate.hidden = !(session.status === "FAILED" && !session.markdown);
   const running = session.job?.status === "RUNNING";
+  costumeWizardWorkspaceModel.disabled = running || costumeWizardModelSaving || ["ACCEPTED", "ABANDONED"].includes(session.status);
   costumeSectionPanel.hidden = !session.sections;
   document.querySelector("#costume-wizard-legacy-refinement").hidden = Boolean(session.sections);
   const preview = document.querySelector("#costume-wizard-preview-details");
@@ -4795,6 +4831,8 @@ function scheduleCostumeWizardPoll(sessionId) {
 async function loadCostumeWizardSessions() {
   const params = currentQuery();
   const payload = await fetchJson(`/api/costume-wizard?${params.toString()}`);
+  costumeWizardModel.textContent = costumeWizardIntakeModel = payload.model;
+  costumeWizardModel.disabled = false;
   costumeWizardResume.replaceChildren(option("", "New costume draft"));
   for (const session of payload.sessions || []) {
     costumeWizardResume.append(option(session.session_id, `${session.name} · ${session.status}`));
@@ -4803,6 +4841,7 @@ async function loadCostumeWizardSessions() {
 
 function clearCostumeWizardIntake() {
   captureCostumeDirections(state.costumeWizard);
+  costumeWizardModel.disabled = true;
   costumeWizardName.value = "";
   costumeWizardExtra.value = "";
   costumeEquipmentToggle.checked = true;
@@ -4852,6 +4891,7 @@ async function createCostumeWizardDraft() {
   const form = new FormData();
   form.set("name", name);
   form.set("extra_info", costumeWizardExtra.value);
+  form.set("model", costumeWizardIntakeModel);
   form.set("include_equipment", String(costumeEquipmentToggle.checked));
   let count = 0;
   for (const slot of document.querySelectorAll(".costume-wizard-image-slot")) {

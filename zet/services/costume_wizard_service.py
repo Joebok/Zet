@@ -88,10 +88,33 @@ class CostumeWizardService:
             raise CostumeWizardError("Costume wizard session was not found or could not be read.") from exc
         if not isinstance(value, dict):
             raise CostumeWizardError("Costume wizard session is invalid.")
+        value.setdefault("model", self.default_model())
         return value
 
     def _write(self, session_id: str, value: dict) -> None:
+        value.setdefault("model", self.default_model())
         write_json_atomic(self._session_root(session_id) / "session.json", value)
+
+    def default_model(self):
+        return resolve_role_model(self.app.config, "costume_observation")
+
+    def _validated_model(self, model):
+        from zet.services.ai_model_catalog_service import AIModelCatalogService
+        selected = resolve_role_model(self.app.config, "costume_observation", str(model or ""))
+        return AIModelCatalogService(self.app.config.base_ai_queue_path, config=self.app.config).validate(
+            selected, required=("vision",))["id"]
+
+    def set_model(self, session_id, revision, expected_model, model):
+        with self._lock(session_id):
+            session = self._read(session_id)
+            if session["status"] in {"ACCEPTED", "ABANDONED"}:
+                raise CostumeWizardError("This wizard session is finished.")
+            if (session["revision_id"] != revision or session["model"] != expected_model
+                    or session["job"]["status"] == "RUNNING" or self._pending_workflow(session_id)):
+                raise CostumeWizardError("Wait for the current task or reload the draft before changing models.")
+            session.update(model=self._validated_model(model), updated_at=self._now())
+            self._write(session_id, session)
+        return self.get_session(session_id)
 
     @staticmethod
     def _public(session: dict) -> dict:
@@ -123,7 +146,7 @@ class CostumeWizardService:
             return self._public(self._read(session_id))
 
     def create_session(self, character: str, phase: str, name: str, extra_info: str,
-                       images: list[dict], include_equipment: bool = True) -> dict:
+                       images: list[dict], include_equipment: bool = True, model: str = "") -> dict:
         character, phase, name = str(character or "").strip(), str(phase or "").strip(), str(name or "").strip()
         if not character or not phase:
             raise CostumeWizardError("Character and phase are required.")
@@ -135,6 +158,7 @@ class CostumeWizardService:
             raise CostumeWizardError("Add between one and three reference images.")
         if any(not str(item.get("caption") or "").strip() for item in images):
             raise CostumeWizardError("Add a description for each supplied image.")
+        selected_model = self._validated_model(model)
         session_id = uuid4().hex
         root = self._session_root(session_id)
         (root / "images").mkdir(parents=True, exist_ok=False)
@@ -162,7 +186,7 @@ class CostumeWizardService:
                                   "caption": str(item["caption"]).strip(), "sha256": hashlib.sha256(data).hexdigest(),
                                   "path": f"/api/costume-wizard/{session_id}/images/{index}"})
         now = self._now()
-        session = {"session_id": session_id, "character": character, "phase": phase, "name": name,
+        session = {"model": selected_model, "session_id": session_id, "character": character, "phase": phase, "name": name,
                    "extra_info": str(extra_info or "").strip(), "images": image_records, "image_paths": image_paths,
                    "answers": [], "observations": [], "markdown": "", "revision_id": uuid4().hex,
                    "questions": [], "validation_errors": [], "draft_review": "", "review": "", "refinements": [],
@@ -265,7 +289,7 @@ class CostumeWizardService:
                 "Describe only visually supported costume facts from this one image. The caption tells you the intended region/view: "
                 + item["caption"] + ". Return concise facts. For each fact, report applicable visibility groups from "
                 "f, fl, pl, bl, b, br, pr, fr; use anatomical-left or anatomical-right when clear, otherwise empty. "
-                "Mark confidence as high, medium, or low. Do not infer occluded construction.", _FACT_SCHEMA, [path], role="costume_observation"))
+                "Mark confidence as high, medium, or low. Do not infer occluded construction.", _FACT_SCHEMA, [path], role="costume_observation", model=session["model"]))
         session = self._read(session_id)
         extra = session.get("extra_info") or "(none)"
         answers = json.dumps(session.get("answers") or [], ensure_ascii=False)
@@ -278,7 +302,7 @@ class CostumeWizardService:
             "Ask only about important unresolved design choices. Do not ask about optional unseen details: omit them. "
             "Put stable facts in facts; view-specific facts must begin with a valid tag, e.g. '* [f] ...'. "
             "Use '<!-- ZET:SPATIAL asymmetry -->' or fixed annotations only when correctly applicable, with anatomical side explicitly stated. "
-            "Return direct image-generation language, no narrative. Evidence: " + evidence, _DESIGN_SCHEMA, role="costume_template")
+            "Return direct image-generation language, no narrative. Evidence: " + evidence, _DESIGN_SCHEMA, role="costume_template", model=session["model"])
         if design.get("questions"):
             with self._lock(session_id):
                 current = self._read(session_id)
@@ -294,7 +318,7 @@ class CostumeWizardService:
         errors = self._validate(markdown)
         review = self._ask("Review the draft against this source evidence and instructions. Identify only unsupported claims, contradictions, "
                            "missing essential details, incorrect line tags, or duplicated item inventory. Do not rewrite. Evidence: " + evidence
-                           + "\nDraft:\n" + markdown, _REVIEW_SCHEMA, images, role="costume_evidence_review")
+                           + "\nDraft:\n" + markdown, _REVIEW_SCHEMA, images, role="costume_evidence_review", model=session["model"])
         # Keep the model-authored draft for direct user editing; structural validity is reported separately.
         with self._lock(session_id):
             current = self._read(session_id)
@@ -351,7 +375,7 @@ class CostumeWizardService:
                     images.append(latest)
                 result = self._ask(section_prompt(session, key, entry["text"], direction,
                                                   len(images) > len(session["images"])),
-                                   schema, [str(path) for path in images], role="costume_observation")
+                                   schema, [str(path) for path in images], role="costume_observation", model=session["model"])
                 facts = result.get("facts")
                 if not isinstance(facts, list) or any(not isinstance(line, str) for line in facts):
                     raise CostumeWizardError("The interview did not return costume bullets.")
@@ -615,7 +639,7 @@ class CostumeWizardService:
         review = self._ask("Review this single FRONT Costume Dressing test. Compare it with the costume template and supplied costume references. "
                            "Report visible mismatches and preserve character identity. Do not invent details hidden by the FRONT view. "
                            + review_scope + "Return a review and actionable refinement suggestions.\nTemplate:\n" + session["markdown"],
-                           review_schema, [str(image_path), *source_images], role="costume_render_review")
+                           review_schema, [str(image_path), *source_images], role="costume_render_review", model=session["model"])
         with self._lock(session_id):
             current = self._read(session_id)
             if current.get("revision_id") != expected_revision or current.get("status") == "ABANDONED":
@@ -671,7 +695,7 @@ class CostumeWizardService:
                            "section markers, and unrelated text. Return the complete revised Markdown as JSON in a field named markdown.\n"
                            "User refinement: " + instructions + "\nCurrent markdown:\n" + current_markdown,
                            {"type": "object", "properties": {"markdown": {"type": "string"}},
-                            "required": ["markdown"], "additionalProperties": False}, review_images, role="costume_template")
+                            "required": ["markdown"], "additionalProperties": False}, review_images, role="costume_template", model=session["model"])
         markdown = str(result.get("markdown") or "")
         errors = self._validate(markdown)
         with self._lock(session_id):
