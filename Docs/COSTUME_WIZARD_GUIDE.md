@@ -17,6 +17,12 @@ Keep each bullet short. Use “brooch on the wearer’s left lapel” for stable
 
 Use **Save Draft** after manual edits. For a proposed revision, enter direction on the relevant section and click **Refine section**, then check **Accept suggested replacement** and save if it is right. If a section needs attention, retry it or supply the facts yourself. Use **Leave section empty** for an optional section with no usable evidence. To return later, choose the entry under **Resume a draft** and click **Resume**.
 
+Each proposed replacement also has **Apply and save section** beside it. This accepts and saves only that replacement so you can continue refining another section without scrolling to Save Draft. Save any manual bullet edits first. Other pending proposals and their acceptance selections remain available.
+
+New private test reviews automatically place relevant instructions in each affected **Revision direction** box. A finding may target both the overview and a detailed section: Costume at a glance supplies the generated scene identity and anchors, while Lower body and footwear supplies the separate Footwear field. Review and edit these instructions before refining each section. Older reviews remain readable; run a new test to receive targeted instructions.
+
+Manual and staged directions survive section refinement, proposal acceptance, and draft saves, including directions for sections you have not processed yet. They also survive reloads when you resume the draft in the same browser tab. Cleared directions stay cleared; refreshing the same review does not reinsert them. Closing the tab ends this recovery scope. Directions stay until you edit or clear them, or accept or abandon the costume session.
+
 ## Test FRONT and accept
 
 1. Open **Preview Costume.md** and check the saved text. The view-specific sections start empty. When accessories are skipped, check that the general and identity sections describe garments only.

@@ -201,6 +201,15 @@ checkboxes and Save Draft. Private test images use the shared zoom viewer and
 show current or earlier draft revision. Earlier sessions keep their original
 draft editor. See the [Costume Wizard guide](../COSTUME_WIZARD_GUIDE.md).
 
+Private section-based reviews now return validated `section_refinements` keyed
+to enabled interviews, alongside the existing readable string refinements.
+`costume_wizard_sections.py` owns interview mapping context and target normalization.
+`zet.js` stages each current review once and retains manual and staged direction
+in sessionStorage by universe/session through section operations, saved revisions,
+and same-tab reloads. Each proposal exposes **Apply and save section**, using the
+existing focused section apply endpoint; unrelated directions and proposal choices
+remain intact. Unsaved manual bullet edits must use Save Draft first.
+
 `CostumeWizardService._render_job` stages a single FRONT Dressing candidate in a
 private per-session library beneath `PipelineCandidates/Character-Pipeline`. A
 new test resolves the current published Character-Assembly FRONT through the

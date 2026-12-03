@@ -9,6 +9,38 @@ SECTIONS = {
     "lower": ("Lower body and footwear", "Describe lower garment shape, length, drape, legwear and footwear. Label the footwear bullet Footwear: and use Footwear Contact: only for unusual ground contact."),
     "equipment": ("Equipment, jewelry, and props", "Describe one item per bullet, with attachment point, scale, material and anatomical side when supported. Begin each bullet with Jewelry:, Equipment:, Containers:, Primary weapon/tool:, or Secondary weapon/tool:."),
 }
+
+
+def review_targets(session):
+    """Describe editable inputs and their generated fields to the reviewer."""
+    enabled = {key: entry for key, entry in session.get("sections", {}).items()
+               if key in SECTIONS and entry.get("status") != "SKIPPED"}
+    context = "\n".join(f"{key} ({SECTIONS[key][0]}): {entry['text']}" for key, entry in enabled.items())
+    return enabled, (
+        "\nReturn section_refinements with plain revision instructions for these enabled interview keys. "
+        "Address every affected input separately, with direction tailored to that input. "
+        "Do not prefix instructions with Suggested refinement. Use empty arrays when no change is needed. "
+        "Overview supplies Scene Costume Identity, Scene Costume Anchors and Costume Identity Rules. "
+        "Overview, upper and lower combine into general garment facts. The lower Footwear bullet also "
+        "supplies the separate Footwear field. Equipment supplies removable equipment facts. "
+        "Correct shared facts in every input where needed; do not request edits to generated sections.\n" + context
+    )
+
+
+def normalize_review_targets(value, enabled):
+    """Ignore malformed targets while preserving the usable review and image."""
+    if not isinstance(value, dict):
+        return {}
+    result = {}
+    for key, instructions in value.items():
+        if key not in enabled or not isinstance(instructions, list):
+            continue
+        lines = [re.sub(r"^Suggested refinements?:\s*", "", item.strip(), flags=re.I)
+                 for item in instructions if isinstance(item, str)]
+        result[key] = list(dict.fromkeys(line for line in lines if line))
+    return result
+
+
 CONTROL = re.compile(r"<!--|-->|ZET\s*:|\{\{|\}\}|^\s*\[|^\s*#|\x60", re.I)
 PREFIX = re.compile(r"^(?:[-*+•]|\d+[.)])\s+")
 EQUIPMENT_LABEL = re.compile(r"^(?:Jewelry|Equipment|Containers|Primary weapon/tool|Secondary weapon/tool):\s*\S", re.I)

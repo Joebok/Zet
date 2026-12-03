@@ -4493,6 +4493,62 @@ function showCostumeWizardMessage(message, kind = "info") {
 const costumeSectionPanel = document.querySelector("#costume-wizard-sections");
 const costumeEquipmentToggle = document.querySelector("#costume-wizard-include-equipment");
 const costumeProposalAcceptance = new Set();
+const costumeDirectionDrafts = new Map();
+let costumeSectionSaving = false;
+let costumeStorageUnavailable = false;
+
+function costumeDirectionKey(session) {
+  return `zet.costume-directions:${state.universeId}:${session.session_id}`;
+}
+
+function costumeDirections(session) {
+  const key = costumeDirectionKey(session);
+  if (!costumeDirectionDrafts.has(key)) {
+    let saved;
+    try { saved = JSON.parse(sessionStorage.getItem(key) || "null"); }
+    catch { costumeStorageUnavailable = true; }
+    costumeDirectionDrafts.set(key, {
+      text: saved?.text && typeof saved.text === "object" ? saved.text : {},
+      reviews: Array.isArray(saved?.reviews) ? saved.reviews : [],
+    });
+  }
+  return costumeDirectionDrafts.get(key);
+}
+
+function persistCostumeDirections(session) {
+  try { sessionStorage.setItem(costumeDirectionKey(session), JSON.stringify(costumeDirections(session))); }
+  catch { costumeStorageUnavailable = true; }
+}
+
+function captureCostumeDirections(session) {
+  if (!session?.sections) return;
+  const draft = costumeDirections(session);
+  for (const input of costumeSectionPanel.querySelectorAll("[data-direction-section]")) {
+    draft.text[input.dataset.directionSection] = input.value;
+  }
+  persistCostumeDirections(session);
+}
+
+function stageCostumeDirections(session) {
+  const draft = costumeDirections(session);
+  const review = session.test_renders?.at(-1);
+  if (review?.revision_id !== session.revision_id || !review?.section_refinements || draft.reviews.includes(review.render_id)) return;
+  for (const [key, instructions] of Object.entries(review.section_refinements)) {
+    if (!session.sections[key] || session.sections[key].status === "SKIPPED" || !Array.isArray(instructions)) continue;
+    const existing = typeof draft.text[key] === "string" ? draft.text[key] : "";
+    const additions = [...new Set(instructions.filter(item => typeof item === "string")
+      .map(item => item.replace(/^Suggested refinements?:\s*/i, "").trim()).filter(Boolean))]
+      .filter(item => !existing.split("\n").includes(item));
+    draft.text[key] = [existing, ...additions].filter(Boolean).join("\n");
+  }
+  draft.reviews.push(review.render_id);
+  persistCostumeDirections(session);
+}
+
+function clearCostumeDirections(session) {
+  costumeDirectionDrafts.delete(costumeDirectionKey(session));
+  try { sessionStorage.removeItem(costumeDirectionKey(session)); } catch { /* Memory state is already cleared. */ }
+}
 
 function costumeSectionEdits(session) {
   const edits = Object.fromEntries(Array.from(costumeSectionPanel.querySelectorAll("[data-section]"))
@@ -4507,22 +4563,41 @@ function costumeSectionEdits(session) {
 
 function syncCostumeSectionActions(session) {
   const dirty = Object.keys(costumeSectionEdits(session)).length > 0;
-  const running = session.job?.status === "RUNNING";
+  const running = session.job?.status === "RUNNING" || costumeSectionSaving;
+  const manualEdits = Array.from(costumeSectionPanel.querySelectorAll("[data-section]"))
+    .some(input => input.value !== session.sections[input.dataset.section].text);
   const blocked = running || dirty || !session.markdown || session.validation_errors.length > 0;
   costumeWizardSave.disabled = running || !dirty;
   costumeWizardTest.disabled = blocked;
   costumeWizardAccept.disabled = blocked;
-  for (const button of costumeSectionPanel.querySelectorAll("button")) button.disabled = running || dirty;
+  for (const button of costumeSectionPanel.querySelectorAll("button")) {
+    button.disabled = running || (button.dataset.sectionApply ? manualEdits : dirty);
+    if (button.dataset.sectionApply) button.title = manualEdits ? "Save manual bullet edits with Save Draft first." : "";
+  }
 }
 
 async function costumeSectionAction(session, key, action, direction) {
+  if (costumeSectionSaving) return;
+  captureCostumeDirections(session);
+  costumeSectionSaving = true;
+  syncCostumeSectionActions(session);
   try {
     const payload = await fetchJson(`/api/costume-wizard/${encodeURIComponent(session.session_id)}/sections/${key}/${action}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ revision_id: session.revision_id, direction }),
     });
+    if (action === "apply") costumeProposalAcceptance.delete(key);
     setCostumeWizardSession(payload.session);
-  } catch (error) { showCostumeWizardMessage(error.message, "error"); }
+    if (action === "apply") {
+      costumeSectionPanel.querySelector(`[data-section-status="${key}"]`).textContent = "Section saved.";
+    }
+  } catch (error) {
+    showCostumeWizardMessage(error.message, "error");
+    costumeSectionPanel.querySelector(`[data-section-status="${key}"]`).textContent = error.message;
+  } finally {
+    costumeSectionSaving = false;
+    syncCostumeSectionActions(state.costumeWizard);
+  }
 }
 
 function renderCostumeSections(session, running) {
@@ -4556,7 +4631,11 @@ function renderCostumeSections(session, running) {
 
     const directionLabel = document.createElement("label");
     directionLabel.textContent = `Revision direction for ${entry.label}`;
-    const direction = document.createElement("input");
+    const direction = document.createElement("textarea");
+    direction.rows = 3;
+    direction.dataset.directionSection = key;
+    direction.value = costumeDirections(session).text[key] || "";
+    direction.addEventListener("input", () => captureCostumeDirections(session));
     directionLabel.append(direction);
     card.append(directionLabel);
     const actions = document.createElement("div");
@@ -4565,6 +4644,7 @@ function renderCostumeSections(session, running) {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = name;
+      if (action === "apply") button.dataset.sectionApply = key;
       button.setAttribute("aria-label", `${name}: ${entry.label}`);
       button.addEventListener("click", () => costumeSectionAction(session, key, action, direction.value));
       actions.append(button);
@@ -4590,6 +4670,7 @@ function renderCostumeSections(session, running) {
       const acceptLabel = document.createElement("label");
       acceptLabel.append(accept, document.createTextNode(" Accept suggested replacement"));
       card.append(acceptLabel);
+      addAction("Apply and save section", "apply");
     }
     card.append(actions);
   }
@@ -4600,7 +4681,10 @@ function costumeSectionStatus(status) {
 }
 
 function setCostumeWizardSession(session) {
+  captureCostumeDirections(state.costumeWizard);
+  if (state.costumeWizard?.session_id !== session.session_id) costumeProposalAcceptance.clear();
   state.costumeWizard = session;
+  if (session.sections) stageCostumeDirections(session);
   costumeWizardContext.textContent = `${session.character} / ${session.phase} · ${session.status || "Draft"}`;
   costumeWizardIntake.hidden = Boolean(session.markdown || session.session_id);
   costumeWizardWorkspace.hidden = !session.session_id;
@@ -4680,6 +4764,7 @@ function setCostumeWizardSession(session) {
   } else if (session.markdown && !errors.length) {
     showCostumeWizardMessage("Draft is ready. Save, test, or accept this revision.");
   }
+  if (costumeStorageUnavailable) showCostumeWizardMessage("Revision directions are retained on this page, but browser storage is unavailable for reload recovery.");
 }
 
 function scheduleCostumeWizardPoll(sessionId) {
@@ -4717,6 +4802,7 @@ async function loadCostumeWizardSessions() {
 }
 
 function clearCostumeWizardIntake() {
+  captureCostumeDirections(state.costumeWizard);
   costumeWizardName.value = "";
   costumeWizardExtra.value = "";
   costumeEquipmentToggle.checked = true;
@@ -4819,6 +4905,7 @@ async function retryCostumeWizardDraft() {
 async function saveCostumeWizardDraft() {
   const session = state.costumeWizard;
   if (!session) return;
+  captureCostumeDirections(session);
   try {
     const endpoint = session.sections ? "sections" : "draft";
     const edits = session.sections ? { edits: costumeSectionEdits(session) } : { markdown: costumeWizardMarkdown.value };
@@ -4871,6 +4958,8 @@ async function acceptCostumeWizardDraft() {
     });
     state.costumes = payload.costumes || state.costumes;
     state.selectedCostumeSlug = payload.costume?.slug || null;
+    clearCostumeDirections(current);
+    state.costumeWizard = null;
     renderCostumeTable();
     renderCostumeEditor();
     costumeWizardDialog.close();
@@ -4883,6 +4972,8 @@ async function abandonCostumeWizard() {
   if (!session) { costumeWizardDialog.close(); return; }
   try {
     await fetchJson(`/api/costume-wizard/${encodeURIComponent(session.session_id)}/abandon`, { method: "POST" });
+    clearCostumeDirections(session);
+    state.costumeWizard = null;
     clearTimeout(costumeWizardPollTimer);
     costumeWizardDialog.close();
     showCostumeMessage("Costume Wizard draft abandoned.");

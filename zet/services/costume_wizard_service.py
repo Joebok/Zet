@@ -20,7 +20,8 @@ from Scripts.Compile_Character_Template import load_template_sections_with_sourc
 from zet.services.atomic_file_service import write_json_atomic
 from zet.services.local_character_asset_pipeline_service import LocalCharacterAssetPipelineService
 from zet.services.view_conditioning_service import ViewContext, condition_sections
-from zet.services.costume_wizard_sections import SECTIONS, normalize_lines, section_prompt, template_design
+from zet.services.costume_wizard_sections import (SECTIONS, normalize_lines, section_prompt, template_design,
+                                                review_targets, normalize_review_targets)
 
 
 class CostumeWizardError(ValueError):
@@ -600,15 +601,27 @@ class CostumeWizardService:
         )
         if session.get("include_equipment") is False:
             review_scope += "Treat omitted jewelry, removable equipment, and props as intentional. "
+        review_schema = copy.deepcopy(_REVIEW_SCHEMA)
+        enabled = {}
+        if "sections" in session:
+            enabled, target_context = review_targets(session)
+            review_scope += target_context
+            review_schema["properties"]["section_refinements"] = {
+                "type": "object", "properties": {
+                    key: {"type": "array", "items": {"type": "string"}} for key in enabled
+                }, "required": list(enabled), "additionalProperties": False,
+            }
+            review_schema["required"].append("section_refinements")
         review = self._ask("Review this single FRONT Costume Dressing test. Compare it with the costume template and supplied costume references. "
                            "Report visible mismatches and preserve character identity. Do not invent details hidden by the FRONT view. "
                            + review_scope + "Return a review and actionable refinement suggestions.\nTemplate:\n" + session["markdown"],
-                           _REVIEW_SCHEMA, [str(image_path), *source_images], role="costume_render_review")
+                           review_schema, [str(image_path), *source_images], role="costume_render_review")
         with self._lock(session_id):
             current = self._read(session_id)
             if current.get("revision_id") != expected_revision or current.get("status") == "ABANDONED":
                 return
             render_record = {"render_id": render_id, "revision_id": expected_revision, "test_image_path": str(image_path),
+                             "section_refinements": normalize_review_targets(review.get("section_refinements"), enabled),
                              "review": review.get("review", ""), "refinements": review.get("refinements") or [],
                              "created_at": self._now()}
             renders = list(current.get("test_renders") or [])

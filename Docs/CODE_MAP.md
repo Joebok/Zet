@@ -657,8 +657,12 @@ See the [storage contract](DATA_MODEL.md#species-catalog).
 
 ## Costume Wizard
 
-`CostumeWizardService` owns saved interviews, revision checks and private
-FRONT renders. `costume_wizard_sections.py` owns section instructions,
+`CostumeWizardService` owns saved interviews, revision checks, private FRONT
+renders and review targets; `costume_wizard_sections.py` supplies enabled-input review
+context and validates targeted instructions. `zet.js` owns once-per-review staging,
+same-tab direction recovery across saved revisions, and proposal-local apply/save.
+The existing section `apply` action saves a single proposed replacement.
+`costume_wizard_sections.py` also owns section instructions,
 bullet validation and the mapping to the shared template. The dashboard
 uses `/api/costume-wizard` for intake, progress, editing and acceptance.
 See the [Costume Wizard guide](COSTUME_WIZARD_GUIDE.md).
