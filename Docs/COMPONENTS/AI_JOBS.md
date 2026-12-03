@@ -12,6 +12,22 @@ transfer and retention; workflow components own interpretation of their outputs.
 
 Persisted `prompt_generator` continuations and Costume-Dressing's historical `post_render_prompt` Character.md continuations are marked terminal before handler dispatch. Their deleted services cannot resume new AI work. Session/image files and adopted-image provenance are preserved. Other pipelines retain the existing character post-render continuations. See [Local Characters](LOCAL_CHARACTERS.md#costume-dressing-modes-and-adjustments-2026-10-26).
 
+## NSFW activity visibility (2026-12-02)
+
+Dashboard activity/history requests pass `show_nsfw` from the browser preference.
+The routes obtain hidden universe IDs from `UniverseService` and pass them to
+`AIQueueQueryService.query`. It filters the cached snapshot before calculating
+rows, pagination, totals, counts, filter options, recent harvests, and stale
+status. Snapshot refresh errors use a generic message when universes are hidden
+so an error cannot expose a hidden path. The shared snapshot and collector remain
+unfiltered; different browsers can choose different visibility. Records without
+known universe ownership retain existing handling. Raw callers that omit the
+display preference retain their previous unfiltered API behavior.
+
+`ai_queue.js` clears cached display data and invalidates in-flight responses on
+visibility changes. [ADR 0064](../DECISIONS/0064-nsfw-universe-defaults.md) owns
+the display/default policy.
+
 ## Ownership and entry points
 
 - [image_service_runtime.image_services](../../zet/services/image_service_runtime.py)

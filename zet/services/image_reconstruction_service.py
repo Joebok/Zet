@@ -116,7 +116,7 @@ class ImageReconstructionService:
     def prepare(self, payload, references=None, *, style=None, role="reconstruction_prompt"):
         """Create a board-independent target; callers own their render allocation."""
         model = resolve_role_model(self.app.config, role, str(payload.get("model") or ""))
-        if model not in self.options()["models"]:
+        if model.removeprefix("ollama:") not in self.options()["models"]:
             raise ValueError("Choose an available Codex or vision-capable Ollama analysis model.")
         variant = str(payload.get("universe_style_variant") or "canonical")
         style = style or universe_style(self.app.config.base_library_path, variant)

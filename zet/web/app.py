@@ -1099,8 +1099,8 @@ def _create_available_app(
         finally:
             current_universe.reset(token)
 
-    def _reload_app() -> ZetApp:
-        selected = current_universe.get() or app.state.zet_app.universe_id
+    def _reload_app(universe_id: str | None = None) -> ZetApp:
+        selected = universe_id or current_universe.get() or app.state.zet_app.universe_id
         with app.state.universe_lock:
             previous_apps = dict(app.state.universe_apps)
             previous_apps.setdefault(app.state.zet_app.universe_id, app.state.zet_app)
@@ -1125,11 +1125,16 @@ def _create_available_app(
             return replacements[selected]
 
     @app.get("/api/universes")
-    def universes() -> dict[str, Any]:
+    def universes(show_nsfw: bool = True, requested_universe_id: str = "") -> dict[str, Any]:
         service = app.state.zet_app.universe_service
-        return {"universes": [{key: value for key, value in item.items() if key not in {"root", "legacy"}}
-                              for item in service.list_universes(refresh=True)],
-                "selected_universe_id": current_universe.get() or service.selection()}
+        items = [{key: value for key, value in item.items() if key not in {"root", "legacy"}}
+                 for item in service.list_universes(refresh=True)]
+        selected = current_universe.get() or service.selection()
+        hidden = service.hidden_universe_ids(show_nsfw)
+        return {"universes": items,
+                "visible_universes": [item for item in items if item["universe_id"] not in hidden],
+                "selected_universe_id": selected,
+                "available_universe_id": service.visible_selection(requested_universe_id or selected, show_nsfw)}
 
     def public_universe(universe: dict[str, Any]) -> dict[str, Any]:
         return {**{key: value for key, value in universe.items() if key not in {"root", "legacy"}}, "storage_path": str(universe["root"])}
@@ -1140,7 +1145,7 @@ def _create_available_app(
             service = app.state.zet_app.universe_service
             return {"universe": public_universe(service.initialize(
                 str(data.get("name") or ""), str(data.get("canonical_art_style") or ""),
-                str(data.get("environmental_art_style") or "")
+                str(data.get("environmental_art_style") or ""), nsfw=data.get("nsfw", False)
             ))}
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -1155,12 +1160,19 @@ def _create_available_app(
     @app.patch("/api/universes/{universe_id}")
     def update_universe(universe_id: str, data: dict = Body(...)) -> dict[str, Any]:
         try:
-            if not any(key in data for key in ("canonical_art_style", "environmental_art_style", "scene_text_style")):
-                raise ValueError("canonical_art_style is required.")
+            if not any(key in data for key in ("canonical_art_style", "environmental_art_style", "scene_text_style", "nsfw")):
+                raise ValueError("A universe setting is required.")
+            service = app.state.zet_app.universe_service
+            before = service.get_universe(universe_id)["nsfw"]
+            if "nsfw" in data:
+                service.validate_nsfw(data["nsfw"])
             updated = app.state.zet_app.universe_service.update_settings(
                 universe_id, canonical_art_style=data.get("canonical_art_style"),
-                environmental_art_style=data.get("environmental_art_style"), scene_text_style=data.get("scene_text_style")
+                environmental_art_style=data.get("environmental_art_style"), scene_text_style=data.get("scene_text_style"),
+                nsfw=data.get("nsfw")
             )
+            if before != updated["nsfw"]:
+                _reload_app(universe_id)
             return {"universe": public_universe(updated)}
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -3325,18 +3337,22 @@ def _create_available_app(
 
     @app.get("/api/ai-controls/recent-harvests")
     def ai_controls_recent_harvests(
-        limit: int = Query(50, ge=1, le=200), cursor: str = Query("")
+        limit: int = Query(50, ge=1, le=200), cursor: str = Query(""), show_nsfw: bool = True
     ) -> dict[str, Any]:
         zet_app = _app(app.state.config_path)
         from zet.services.ai_queue_query_service import AIQueueQueryService
-        return AIQueueQueryService(zet_app.ai_proxy_service.ai_proxy_path_service).query(history=True, cursor=cursor, limit=limit)
+        return AIQueueQueryService(zet_app.ai_proxy_service.ai_proxy_path_service).query(
+            history=True, cursor=cursor, limit=limit,
+            hidden_universe_ids=zet_app.universe_service.hidden_universe_ids(show_nsfw))
 
     @app.get("/api/ai/jobs")
     def ai_jobs(universe_filter: str = "", provider: str = "", workflow: str = "", status: str = "",
-                cursor: str = "", limit: int = Query(50, ge=1, le=200)):
+                cursor: str = "", limit: int = Query(50, ge=1, le=200), show_nsfw: bool = True):
         from zet.services.ai_queue_query_service import AIQueueQueryService
-        return AIQueueQueryService(_app(app.state.config_path).ai_proxy_service.ai_proxy_path_service).query(
-            universe=universe_filter, provider=provider, workflow=workflow, status=status, cursor=cursor, limit=limit)
+        zet_app = _app(app.state.config_path)
+        return AIQueueQueryService(zet_app.ai_proxy_service.ai_proxy_path_service).query(
+            universe=universe_filter, provider=provider, workflow=workflow, status=status, cursor=cursor, limit=limit,
+            hidden_universe_ids=zet_app.universe_service.hidden_universe_ids(show_nsfw))
 
     @app.delete("/api/ai/jobs/{job_id}")
     def delete_failed_ai_job(job_id: str):

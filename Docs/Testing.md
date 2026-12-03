@@ -1,5 +1,19 @@
 # Local testing
 
+## NSFW universe visibility and defaults (2026-12-02)
+
+The approved `npm.cmd run test:e2e` suite passed all 20 scenarios in 2.3 minutes.
+A focused reconstruction rerun passed after normalizing the optional Ollama
+provider prefix (one scenario, 13.5 seconds). Disposable service and browser/API
+checks passed persistence, fallback/all-NSFW behavior, separate browser
+preferences, cancellation and failed-switch recovery, queue pagination and
+summaries, model precedence, native AI_Proxy publication, frozen Narrative replay,
+reconstruction, and Config saves that retain global settings. Desktop and 900px
+Tools inspections passed, including the final 44px toggle and alias model picker.
+Python/JavaScript syntax and `git diff --check` passed. No permanent scenario,
+live model/render call, or normal-library change was added. See the
+[completed plan](../plans/completed/nsfw-universe-visibility.md) for limits.
+
 ## Shared AI template-authoring instructions (2026-12-02)
 
 `npm.cmd run test:e2e` passed all 20 approved scenarios in 2.5 minutes after

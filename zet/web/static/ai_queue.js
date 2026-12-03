@@ -136,6 +136,7 @@
     const status = document.querySelector("#ai-jobs-status");
     if (!rows.length) status.textContent = "Loading AI activity…";
     const params = new URLSearchParams();
+    params.set("show_nsfw", String(window.ZetUniverseVisibility.enabled));
     for (const [key, id] of Object.entries(filters)) { const value = document.getElementById(id)?.value; if (value) params.set(key, value); }
     if (more && cursor) params.set("cursor", cursor);
     try {
@@ -152,7 +153,7 @@
         if (JSON.stringify(choices) !== JSON.stringify(current)) {
           select.replaceChildren(new Option(name === "universes" ? "All universes" : "All workflows", ""),
             ...choices.map(([value, label]) => new Option(label, value)));
-          select.value = previous;
+          select.value = choices.some(([value]) => value === previous) ? previous : "";
         }
       }
       render(quiet);
@@ -175,6 +176,20 @@
   }
   function stop() { generation++; clearInterval(timer); timer = null; request?.abort(); request = null; }
   function start() { stop(); void load(); timer = setInterval(() => { if (!document.hidden) void load(false, true); }, 2000); }
+  window.addEventListener("zet-universe-visibility", () => {
+    stop(); cursor = null; rows = []; actionError = "";
+    for (const id of Object.values(filters)) document.getElementById(id).value = "";
+    for (const id of ["ai-filter-universe", "ai-filter-workflow"]) {
+      const select = document.getElementById(id);
+      select.replaceChildren(select.options[0]);
+    }
+    document.querySelector("#ai-jobs-status").textContent = "Loading AI activity...";
+    document.querySelector("#recent-harvest-table tbody").replaceChildren();
+    document.querySelector("#recent-harvest-count").textContent = "";
+    document.querySelector("#queue-counts").textContent = "";
+    render();
+    if (active()) start();
+  });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && active()) void load(false, true); });
   for (const id of Object.values(filters)) document.getElementById(id)?.addEventListener("change", () => { generation++; request?.abort(); request = null; cursor = null; void load(); });
   document.querySelector("#ai-jobs-more")?.addEventListener("click", () => void load(true));

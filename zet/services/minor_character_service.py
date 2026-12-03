@@ -840,7 +840,7 @@ class MinorCharacterService(QuickCharacterWizardService):
             from zet.services.llm_role_service import resolve_role_model
             role = {"intake": "minor_intake", "interview": "minor_interview", "write-prompt": "minor_prompt"}[job["action"]]
             job["effective_model"] = resolve_role_model(
-                self.app.config, role, job["model"] or self.app.config.ai_quick_character_wizard_model)
+                self.app.config, role, job["model"])
             job["authoring_version"] = 2
         sid = value["session_id"]
         record[field] = job

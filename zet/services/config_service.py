@@ -80,6 +80,7 @@ class Config:
     scene_candidate_sources: tuple[SceneCandidateSourceConfig, ...] = ()
     universe_id: str = "Moonsea"
     universe_is_legacy: bool = True
+    universe_nsfw: bool = False
     library_container_path: str = ""
     github_repository: str = ""
     github_timeout_seconds: float = 20.0

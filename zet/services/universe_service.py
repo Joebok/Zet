@@ -27,6 +27,12 @@ class UniverseService:
         self._universe_cache_at = 0.0
 
     @staticmethod
+    def validate_nsfw(value: bool) -> bool:
+        if not isinstance(value, bool):
+            raise UniverseServiceError("NSFW must be a boolean.")
+        return value
+
+    @staticmethod
     def _safe_id(value: str) -> str:
         value = str(value or "").strip()
         reserved = {"CON", "PRN", "AUX", "NUL", *(f"COM{n}" for n in range(1, 10)), *(f"LPT{n}" for n in range(1, 10))}
@@ -46,13 +52,14 @@ class UniverseService:
                 if not name:
                     raise UniverseServiceError(f"Universe name is empty in {marker}")
                 return {"universe_id": universe_id, "name": name,
+                        "nsfw": self.validate_nsfw(data.get("nsfw", False)),
                         "canonical_art_style": str(data.get("canonical_art_style") or "").strip(),
                         "environmental_art_style": str(data.get("environmental_art_style") or "").strip(),
                         "scene_text_style": data.get("scene_text_style", {}),
                         "layout_version": int(data.get("layout_version", 1)), "root": path, "legacy": False}
             except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
                 raise UniverseServiceError(f"Cannot read universe descriptor {marker}: {exc}") from exc
-        return {"universe_id": path.name, "name": path.name, "canonical_art_style": "",
+        return {"universe_id": path.name, "name": path.name, "nsfw": False, "canonical_art_style": "",
                 "environmental_art_style": "",
                 "layout_version": 0, "root": path, "legacy": True}
 
@@ -83,10 +90,24 @@ class UniverseService:
                           for name in ("Characters", "Assets", "Pipelines", "images", "Stories"))
         if (legacy_root and not any(item["universe_id"].casefold() == "moonsea" for item in result)
                 and not moonsea_folder.is_file()):
-            result.append({"universe_id": "Moonsea", "name": "Moonsea", "canonical_art_style": "",
+            result.append({"universe_id": "Moonsea", "name": "Moonsea", "nsfw": False, "canonical_art_style": "",
                            "environmental_art_style": "",
                            "layout_version": 0, "root": self.container, "legacy": True})
         return result
+
+    def hidden_universe_ids(self, show_nsfw: bool) -> set[str]:
+        return {item["universe_id"] for item in self.list_universes()
+                if item["nsfw"] and not show_nsfw}
+
+    def visible_selection(self, universe_id: str, show_nsfw: bool) -> str:
+        universes = self.list_universes()
+        if not any(item["universe_id"] == universe_id for item in universes):
+            universe_id = self.selection()
+        hidden = self.hidden_universe_ids(show_nsfw)
+        if universe_id in hidden:
+            return next((item["universe_id"] for item in universes
+                         if item["universe_id"] not in hidden), universe_id)
+        return universe_id
 
     def get_universe(self, universe_id: str, *, refresh: bool = False) -> dict[str, Any]:
         wanted = self._safe_id(universe_id)
@@ -142,9 +163,11 @@ class UniverseService:
                        base_asset_path=(config.base_asset_path if descriptor["legacy"] else str(root / "Assets")),
                        base_pipeline_path=(config.base_pipeline_path if descriptor["legacy"] else str(root / "PipelineCandidates")),
                        universe_id=descriptor["universe_id"], universe_is_legacy=descriptor["legacy"],
+                       universe_nsfw=descriptor["nsfw"],
                        library_container_path=str(self.container))
 
-    def initialize(self, name: str, canonical_art_style: str = "", environmental_art_style: str = "") -> dict[str, Any]:
+    def initialize(self, name: str, canonical_art_style: str = "", environmental_art_style: str = "", *, nsfw: bool = False) -> dict[str, Any]:
+        self.validate_nsfw(nsfw)
         cleaned = str(name or "").strip()
         if not cleaned:
             raise UniverseServiceError("Universe name is required.")
@@ -161,6 +184,7 @@ class UniverseService:
             (root / folder).mkdir()
         write_json_atomic(root / "universe.json", {
             "universe_id": universe_id, "name": cleaned, "layout_version": 1,
+            "nsfw": nsfw,
             "canonical_art_style": str(canonical_art_style or "").strip(),
             "environmental_art_style": str(environmental_art_style or "").strip(),
         })
@@ -170,7 +194,8 @@ class UniverseService:
         return self.get_universe(universe_id, refresh=True)
 
     def update_settings(self, universe_id: str, *, canonical_art_style: str = None,
-                        environmental_art_style: str = None, scene_text_style: dict = None) -> dict[str, Any]:
+                        environmental_art_style: str = None, scene_text_style: dict = None,
+                        nsfw: bool | None = None) -> dict[str, Any]:
         universe = self.get_universe(universe_id)
         marker = Path(universe["root"]) / "universe.json"
         if not marker.is_file():
@@ -183,6 +208,8 @@ class UniverseService:
             data["canonical_art_style"] = str(canonical_art_style or "").strip()
         if environmental_art_style is not None:
             data["environmental_art_style"] = str(environmental_art_style or "").strip()
+        if nsfw is not None:
+            data["nsfw"] = self.validate_nsfw(nsfw)
         if scene_text_style is not None:
             from zet.services.scene_text_style_service import validate_style
             data["scene_text_style"] = validate_style(scene_text_style)

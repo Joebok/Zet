@@ -1,5 +1,9 @@
 # Architectural decision records
 
+[0064 - NSFW universe visibility and AI defaults](0064-nsfw-universe-defaults.md)
+records browser display filtering, the all-NSFW selection exception, and compatible
+role defaults with explicit model precedence (accepted 2026-12-02).
+
 [0063 - Inventory image replacement keeps the item](0063-inventory-image-replacement.md) records same-ID replacement, reviewed-target receipts, retained production evidence, and Tags-only detail editing.
 
 [0062 - Grouped character templates](0062-character-template-role-headings.md) records physical role headings, stable logical compiler roles and reviewed current-master migration.

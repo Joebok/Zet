@@ -262,6 +262,16 @@ universe; no cross-request filesystem or containment result is retained.
 
 ## Configuration and templates
 
+Universe descriptors have an optional boolean `nsfw`, defaulting to false for
+older descriptors and unchecked new universes. `UniverseService` validates and
+persists it without replacing unrelated fields, and binds it as
+`Config.universe_nsfw`. The browser stores Show NSFW separately in
+`zet:show-nsfw`, initially false. It does not alter the stored universe flag or
+background discovery. Selection still uses the existing selection record;
+visibility fallback uses discovery order and preserves the selected universe if
+every universe is hidden. See [ADR 0064](DECISIONS/0064-nsfw-universe-defaults.md)
+for the model-default and visibility boundaries.
+
 [config.toml](../config.toml) is loaded into frozen [Config](../zet/services/config_service.py). Platform-specific `BaseFoldersByPlatform` overlays base folders; environment/user expansion and relative subfolder resolution belong to `ConfigService`. `Storage.Root` resolves relative to the config file; child settings must remain relative and contained beneath it. Windows production selects `E:/Zet/AppData`. Other platforms and older configs keep their prior machine-local default. [StoragePathService](../zet/services/storage_path_service.py) rejects overlap with the creative library/shared queue and reports an unavailable configured drive instead of falling back. `UniverseService.bind_config` changes library/character/asset/pipeline roots while retaining the shared queue and repository templates.
 
 Key sections to locate are `BaseFolders`, `BaseFoldersByPlatform`, `AIModels`, `LocalRender`, `ComfyUI`, `Render`, `AIHarvest`, `AIPromptAnalysis`, `PromptCondense`, `Zine`, and `Turnaround`, plus `SceneCandidateSources` tables. Consult the loader for defaults/coercion. `render_backend` selects final dispatch; `local_render_backend`/preset/checkpoint selects local generation. They are not interchangeable. Old saved local profile choices normalize to supported defaults; already-staged job validation still enforces current renderer policy.

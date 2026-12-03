@@ -64,11 +64,25 @@ override its role's facts default with section bodies.
 
 ## Model inheritance and Config
 
-Optional `[LLMRoles.Models]` TOML entries map registry role keys to models. Precedence is explicit task/session choice, role override, then the original model setting. Empty overrides inherit. Existing saved sessions without `model_explicit` retain their saved model as an explicit selection; new character/reconstruction records distinguish operator selections from inherited defaults. Shared character reviews retain their domain role even when using reconstruction's comparison engine.
+NSFW universes use `ollama:Zet-Image-2:latest` for active roles that support
+Ollama. Precedence is explicit task/scene/session choice, NSFW universe default,
+Config role override, then the original setting. Non-NSFW universes retain their
+existing precedence. Codex-only roles, compatibility roles, retired workflows,
+and image rendering profiles retain their contracts. The catalog still validates
+availability and capabilities; there is no automatic model substitution.
+
+Config role cards show the inherited NSFW source and effective model while
+retaining the actual global override value for saves. Saving Config does not
+persist the derived universe default. Changing the universe flag reloads bound
+runtime apps through the existing cache/locking path. Captured requests and
+Narrative replay retain their recorded model; existing legacy explicit-choice
+compatibility remains. See [ADR 0064](../DECISIONS/0064-nsfw-universe-defaults.md).
+
+Optional `[LLMRoles.Models]` TOML entries map registry role keys to models. Outside the NSFW default described above, precedence is explicit task/session choice, role override, then the original model setting. Empty overrides inherit. Existing saved sessions without `model_explicit` retain their saved model as an explicit selection; new character/reconstruction records distinguish operator selections from inherited defaults. Shared character reviews retain their domain role even when using reconstruction's comparison engine.
 
 Narrative scene records may override `narrative_interview` and
 `narrative_prompt` independently. Resolution for a target is target override,
-scene override, Config role override, then the Narrative model setting. Submitted
+scene override, then shared role resolution as described above. Submitted
 jobs retain the resolved model in their request provenance.
 
 Config shows every registered role, purpose, effective and inherited model, provider/capability requirements, and a Qwen Yes—authoring/fragments/review or No indicator. Instruction-file disclosures open existing Template Editor sources. Selectors use the shared capability-aware popup. Provider restrictions are validated locally; changed overrides also validate against the existing proxy-owned model catalog. Unknown saved model choices remain visible. Model defaults and compatibility settings remain separately editable; no normal-library migration or model-setting rewrite happens on load.

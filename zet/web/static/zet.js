@@ -2,6 +2,8 @@ const state = {
   universeId: "",
   universeGeneration: 0,
   universes: [],
+  allUniverses: [],
+  savedUniverseNsfw: false,
   universeSettingsId: "",
   savedUniverseArtStyle: "",
   workspace: "character",
@@ -184,6 +186,9 @@ let zineTaskRestorePending = taskStoryRoute.get("task_context") === "1" && taskS
 let startupRecoveryTimer = null;
 const universeSelect = document.querySelector("#universe-select");
 const universeSettingsForm = document.querySelector("#universe-settings-form");
+const universeSettingsNsfw = document.querySelector("#universe-settings-nsfw");
+const showNsfw = document.querySelector("#show-nsfw");
+showNsfw.checked = window.ZetUniverseVisibility.enabled;
 const universeSettingsArtStyle = document.querySelector("#universe-settings-art-style");
 const universeSettingsEnvironmentStyle = document.querySelector("#universe-settings-environment-style");
 const universeCreateForm = document.querySelector("#universe-create-form");
@@ -2289,7 +2294,7 @@ function syncResponsiveChrome() {
       item.addEventListener("click", () => closeToolbarSettingsMenu());
     }
     if (compactShell.matches) {
-      if (item.parentElement !== toolbarSettingsMenu) toolbarSettingsMenu.append(item);
+      if (item.parentElement !== toolbarSettingsMenu) toolbarSettingsMenu.insertBefore(item, document.querySelector("#show-nsfw-control"));
     } else if (item.previousSibling !== compactUtilityHomes.get(item)) compactUtilityHomes.get(item).after(item);
   }
   for (const details of document.querySelectorAll("details[data-viewer-settings]")) {
@@ -3374,12 +3379,12 @@ function updateDirtyIndicators() {
 }
 
 function editorGuardForPage(page = activePageName()) {
-  if (page === "universe-settings" && (universeSettingsArtStyle.value !== state.savedUniverseArtStyle || universeSettingsEnvironmentStyle.value !== state.savedUniverseEnvironmentStyle)) {
+  if (page === "universe-settings" && (universeSettingsNsfw.checked !== state.savedUniverseNsfw || universeSettingsArtStyle.value !== state.savedUniverseArtStyle || universeSettingsEnvironmentStyle.value !== state.savedUniverseEnvironmentStyle)) {
     return {
       name: "Universe settings",
       autosave: false,
       save: saveUniverseSettings,
-      discard: () => { universeSettingsArtStyle.value = state.savedUniverseArtStyle; universeSettingsEnvironmentStyle.value = state.savedUniverseEnvironmentStyle; },
+      discard: () => { universeSettingsNsfw.checked = state.savedUniverseNsfw; universeSettingsArtStyle.value = state.savedUniverseArtStyle; universeSettingsEnvironmentStyle.value = state.savedUniverseEnvironmentStyle; },
     };
   }
   if (page === "stories" && state.storyDetail && storySnapshot() !== state.savedBaselines.story) {
@@ -3805,7 +3810,7 @@ if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, cha
     const controller = await import("/static/image_generation.js?v=20261202-inventory-detail");
     window.ZetImageGeneration ||= controller.setup({
       fetchJson, universe:() => state.universeId,
-      style:variant => state.universes.find(item => (item.id || item.universe_id) === state.universeId)?.[
+      style:variant => state.allUniverses.find(item => (item.id || item.universe_id) === state.universeId)?.[
         variant === "environmental" ? "environmental_art_style" : "canonical_art_style"],
       confirmProtectedEffects, openGeneratedInventory, fileUrl,
       pickImage:callback => window.zetQuickCharacterWizard.openLibraryPicker(callback),
@@ -3862,7 +3867,7 @@ if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, cha
         history.replaceState({}, '', '/?'+params);
       } catch (error) { window.ZetTaskCapture.notice(error.message); }
     }
-    const {mountNarrative} = await import('/static/narrative.js?v=20261201-inventory-backdrop-crops');
+    const {mountNarrative} = await import('/static/narrative.js?v=20261202-nsfw');
     if (!pageLoadIsCurrent(pageLoad)) return false;
     const pending = mountNarrative(document.querySelector('#narrative-page'), state.universeId, async next=>{
       const requested = location.search;
@@ -8571,6 +8576,9 @@ function initializeComparePage() {
     universe: state.universeId, character: state.character || state.characters[0] || "", phase: state.phase || "", target: "",
   });
   compareSides.forEach((controls, index) => {
+    if (!state.universes.some(item => item.universe_id === compareState.sides[index].universe)) {
+      compareState.sides[index].universe = state.universes[0]?.universe_id || "";
+    }
     controls.universe.replaceChildren(...(state.universes || []).map(item => option(item.universe_id, item.name)));
     controls.universe.value = compareState.sides[index].universe || state.universeId;
   });
@@ -8582,6 +8590,7 @@ async function loadCompareSide(index) {
   selected.views = {};
   selected.error = "";
   updateCompareViews();
+  if (!selected.universe) return;
   const params = new URLSearchParams({ character: selected.character || "", phase: selected.phase || "", target: selected.target || "" });
   try {
     const response = await fetch(`/api/compare/side?${params}`, { headers: { "X-Zet-Universe": selected.universe } });
@@ -10417,7 +10426,7 @@ function renderManagedLlmRoles(roles = []) {
     const support = document.createElement("p");
     support.textContent = `${role.providers.join(" / ")} · ${role.required.join(", ")} · ${role.status}`;
     const inherited = document.createElement("p");
-    inherited.textContent = `Default: ${role.inherited_model} (${role.model_setting}). Effective model: ${role.model}.`;
+    inherited.textContent = `Default: ${role.inherited_model} (${role.default_source || role.model_setting}). Effective model: ${role.model}.`;
     const label = document.createElement("label");
     label.textContent = "Role model override";
     const control = document.createElement("select");
@@ -10431,7 +10440,7 @@ function renderManagedLlmRoles(roles = []) {
     label.append(control);
     card.append(heading, description, skill, support, inherited, label);
     control.addEventListener("change", () => {
-      inherited.textContent = `Default: ${role.inherited_model} (${role.model_setting}). Effective model: ${control.value || role.inherited_model}.`;
+      inherited.textContent = `Default: ${role.inherited_model} (${role.default_source || role.model_setting}). Effective model: ${role.default_source === "NSFW universe" ? role.inherited_model : control.value || role.inherited_model}.`;
       updateDirtyIndicators();
     });
     const instructions = document.createElement("details");
@@ -12341,7 +12350,7 @@ async function main() {
   });
   sourceEditorText.placeholder = "Open a character or costume template to edit.";
   setupTabs();
-  await loadUniverses();
+  if (!await loadUniverses()) return;
   const startupLoad = beginPageLoad(null);
   loadStoredAssetFilters();
   try {
@@ -12435,20 +12444,22 @@ function setUniverseMessage(id, message, kind = "info") {
 }
 
 async function loadUniverses() {
-  const response = await fetch("/api/universes");
-  if (!response.ok) throw new Error(`Unable to load universes (${response.status}).`);
-  const payload = await response.json();
   const route = new URLSearchParams(window.location.search);
   const requested = route.get("task_universe")
     || (UNIVERSE_SCOPED_PAGES.has(route.get("page")) ? route.get("universe_id") : "");
-  if (requested && (payload.universes || []).some((item) => item.universe_id === requested)) {
-    payload.selected_universe_id = requested;
-  } else if (requested) {
+  const payload = await window.ZetUniverseVisibility.load(requested);
+  if (payload.fallback) {
+    const switched = await selectUniverse(payload.selected_universe_id, true);
+    if (!switched) throw new Error("Unable to select an available universe.");
+    return false;
+  }
+  if (requested && !payload.all_universes.some(item => item.universe_id === requested)) {
     window.ZetTaskCapture.notice(`Universe "${requested}" is unavailable. Showing the current universe.`);
   }
   const previousUniverseId = state.universeId;
   state.universeId = payload.selected_universe_id || "";
   state.universes = payload.universes || [];
+  state.allUniverses = payload.all_universes || [];
   universeSelect.replaceChildren(...state.universes.map((universe) => {
     const option = document.createElement("option");
     option.value = universe.universe_id;
@@ -12463,10 +12474,11 @@ async function loadUniverses() {
     recentRendersStatus.textContent = "Loading recent renders...";
     subscribeRecentRenders();
   }
+  return true;
 }
 
 async function loadUniverseList() {
-  await loadUniverses();
+  if (!await loadUniverses()) return;
   const list = document.querySelector("#universe-list");
   list.replaceChildren();
   for (const universe of state.universes) {
@@ -12505,7 +12517,8 @@ async function loadUniverseList() {
     row.append(details, actions);
     list.append(row);
   }
-  if (!state.universes.length) list.textContent = "No universes yet.";
+  if (!state.universes.length) list.textContent = state.allUniverses.length
+    ? "No visible universes. Enable Show NSFW in Tools to show them." : "No universes yet.";
 }
 
 const loadSpeciesSettings = window.mountSpeciesSettings();
@@ -12526,6 +12539,8 @@ async function loadUniverseSettings(universeId) {
     if (token !== universeSettingsGeneration) return;
     const universe = payload.universe;
     state.universeSettingsId = universe.universe_id;
+    state.savedUniverseNsfw = Boolean(universe.nsfw);
+    universeSettingsNsfw.checked = state.savedUniverseNsfw;
     state.savedUniverseArtStyle = universe.canonical_art_style || "";
     state.savedUniverseEnvironmentStyle = universe.environmental_art_style || "";
     document.querySelector('#open-universe-scene-text-style').onclick = () => window.ZetSceneText.style({universe:universe.universe_id}).catch(error => setUniverseMessage('universe-settings-message', error.message, 'error'));
@@ -12554,16 +12569,20 @@ async function saveUniverseSettings() {
     const response = await fetch(`/api/universes/${encodeURIComponent(universeId)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ canonical_art_style: universeSettingsArtStyle.value, environmental_art_style: universeSettingsEnvironmentStyle.value }),
+      body: JSON.stringify({ nsfw: universeSettingsNsfw.checked, canonical_art_style: universeSettingsArtStyle.value, environmental_art_style: universeSettingsEnvironmentStyle.value }),
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.detail?.message || payload.detail || "Unable to save universe settings.");
     if (token !== universeSettingsGeneration || universeId !== state.universeSettingsId) return false;
     state.savedUniverseArtStyle = payload.universe.canonical_art_style || "";
     state.savedUniverseEnvironmentStyle = payload.universe.environmental_art_style || "";
-    const universe = state.universes.find((item) => item.universe_id === payload.universe.universe_id);
-    if (universe) universe.canonical_art_style = state.savedUniverseArtStyle;
-    if (universe) universe.environmental_art_style = state.savedUniverseEnvironmentStyle;
+    state.savedUniverseNsfw = Boolean(payload.universe.nsfw);
+    window.dispatchEvent(new Event("zet-universe-visibility"));
+    if (!await loadUniverses()) return true;
+    if (state.savedUniverseNsfw && !window.ZetUniverseVisibility.enabled && universeId !== state.universeId) {
+      await activatePage("universes", {skipAutosave: true});
+      return true;
+    }
     setUniverseMessage("universe-settings-message", "Settings saved.", "success");
     return true;
   } catch (error) {
@@ -12574,16 +12593,13 @@ async function saveUniverseSettings() {
   }
 }
 
-async function selectUniverse(universeId) {
+async function selectUniverse(universeId, clearContext = universeId !== state.universeId) {
   characterWizard.close();
   if (activePageName() === "image-generation" && window.ZetImageGeneration) {
     if (!await window.ZetImageGeneration.flush()) return false;
-    window.ZetImageGeneration.leave();
-    const route = new URL(location.href);
-    route.searchParams.delete("generation_asset");
-    history.replaceState({}, "", route);
   }
-  await window.zetMinorCharacters?.flush();
+  if (await window.zetMinorCharacters?.flush() === false) return false;
+  await window.zetNarrativeMount?.flush();
   const response = await fetch("/api/universes/select", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Zet-Universe": state.universeId },
@@ -12591,15 +12607,40 @@ async function selectUniverse(universeId) {
   });
   const payload = await response.json();
   if (!response.ok) {
-    setUniverseMessage("universes-message", payload.detail || "Unable to select universe.", "error");
-    return;
+    throw new Error(payload.detail || "Unable to select universe.");
   }
   const destination = new URL(location.href);
   destination.searchParams.delete("universe_id");
   destination.searchParams.delete("task_universe");
+  if (clearContext) {
+    for (const key of [...destination.searchParams.keys()]) {
+      if (!["page", "workspace"].includes(key)) destination.searchParams.delete(key);
+    }
+  }
   history.replaceState({}, "", destination);
   window.location.reload();
+  return true;
 }
+
+showNsfw.addEventListener("change", async () => {
+  const previous = window.ZetUniverseVisibility.enabled;
+  const next = showNsfw.checked;
+  showNsfw.disabled = true;
+  try {
+    const changed = await runGuardedTransition(async () => {
+      window.ZetUniverseVisibility.set(next);
+      const payload = await window.ZetUniverseVisibility.load(state.universeId);
+      return selectUniverse(payload.selected_universe_id);
+    });
+    if (!changed) window.ZetUniverseVisibility.set(previous);
+  } catch (error) {
+    window.ZetUniverseVisibility.set(previous);
+    showActionMessage(`Unable to change NSFW visibility: ${error.message}`, "error");
+  } finally {
+    showNsfw.checked = window.ZetUniverseVisibility.enabled;
+    showNsfw.disabled = false;
+  }
+});
 
 
 
@@ -13112,15 +13153,17 @@ universeCreateForm.addEventListener("submit", async (event) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: document.querySelector("#universe-create-name").value,
+        nsfw: document.querySelector("#universe-create-nsfw").checked,
         canonical_art_style: document.querySelector("#universe-create-art-style").value,
         environmental_art_style: document.querySelector("#universe-create-environment-style").value,
       }),
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.detail?.message || payload.detail || "Unable to create universe.");
-    await loadUniverses();
+    if (!await loadUniverses()) return;
     state.universeSettingsId = payload.universe.universe_id;
-    await activatePage("universe-settings", { skipAutosave: true, universeId: state.universeSettingsId });
+    await activatePage(payload.universe.nsfw && !window.ZetUniverseVisibility.enabled ? "universes" : "universe-settings",
+      { skipAutosave: true, universeId: state.universeSettingsId });
   } catch (error) {
     setUniverseMessage("universe-create-message", error.message, "error");
   } finally {

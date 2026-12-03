@@ -1688,11 +1688,18 @@ listen(host.querySelector('#narrative-universe'),'change',event=>action(async()=
 listen(window,'beforeunload',event=>{ if(dirty.size) {event.preventDefault(); event.returnValue='';} });
 
 async function initialize() {
-  const universes = await api('/api/universes');
   const recordedUniverse = params.get('task_universe');
-  if (recordedUniverse && universes.universes.some(item=>item.universe_id===recordedUniverse)) universe=recordedUniverse;
-  else if (recordedUniverse) window.ZetTaskCapture.notice(`Recorded universe "${recordedUniverse}" is unavailable. Showing the current universe.`);
-  universe ||= universes.selected_universe_id;
+  const universes = await window.ZetUniverseVisibility.load(recordedUniverse || universe);
+  universe = universes.selected_universe_id;
+  if (universes.fallback) {
+    route = {};
+    const destination = new URL(location.href);
+    for (const key of [...destination.searchParams.keys()]) {
+      if (!['page', 'workspace'].includes(key)) destination.searchParams.delete(key);
+    }
+    destination.searchParams.set('universe_id', universe);
+    history.replaceState({}, '', destination);
+  }
   host.querySelector('#narrative-universe').innerHTML = universes.universes.map(item=>`<option value="${esc(item.universe_id)}" ${item.universe_id===universe ? 'selected' : ''}>${esc(item.name)}</option>`).join('');
   const options = await api('/api/narrative/options');
   modelOptions = options;
@@ -1735,6 +1742,10 @@ try {
   throw error;
 }
 return {
+  async flush() {
+    if (imageEditor) throw new Error('Save or cancel the image edit before changing universes.');
+    await save();
+  },
   async unmount() {
     if (disposed) return;
     await save();

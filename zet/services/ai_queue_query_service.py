@@ -256,7 +256,8 @@ class AIQueueQueryService:
             return ""
         return "/?" + urlencode(params)
 
-    def query(self, *, universe="", provider="", workflow="", status="", cursor="", limit=50, history=False):
+    def query(self, *, universe="", provider="", workflow="", status="", cursor="", limit=50, history=False,
+              hidden_universe_ids=()):
         key = str(self.paths.lifecycle.queue_root).casefold()
         with self._snapshot_lock:
             snapshot = self._snapshots.get(key)
@@ -273,7 +274,7 @@ class AIQueueQueryService:
                     self._snapshots[key] = snapshot
                 except (OSError, ValueError):
                     snapshot = {"items": [], "updated_at": "", "error": ""}
-        all_rows = snapshot["items"]
+        all_rows = [row for row in snapshot["items"] if row.get("universe_id") not in hidden_universe_ids]
         rows = [row for row in all_rows if (not universe or row.get("universe_id") == universe)
                 and (not provider or row.get("provider") == provider)
                 and (not workflow or row.get("workflow") == workflow)
@@ -290,7 +291,8 @@ class AIQueueQueryService:
                 "facets": {"universes": sorted({row.get("universe_id", "") for row in all_rows} - {""}),
                            "workflows": sorted({row.get("workflow", "") for row in all_rows} - {""})},
                 "refreshing": not bool(snapshot.get("updated_at")), "updated_at": snapshot.get("updated_at", ""),
-                "refresh_error": snapshot.get("error", ""),
+                "refresh_error": ("Activity refresh failed. Refresh to retry." if hidden_universe_ids and snapshot.get("error")
+                                  else snapshot.get("error", "")),
                 "stale": any(row.get("status") == "PAUSED_STORAGE" for row in all_rows)}
 
     @classmethod

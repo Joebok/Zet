@@ -34,6 +34,29 @@ The [Candidate Board specification](CANDIDATE_BOARD.md) defines the shared UI
 standard for Render Controls, candidate cards, and review. This page records
 implementation details.
 
+## NSFW universe visibility (2026-12-02)
+
+New Universe and Universe Settings expose an NSFW checkbox. Show NSFW is the
+last Tools item, including when responsive utilities move into that menu. It
+starts unchecked and remembers its value in the browser. `universe_visibility.js`
+shares preference access and universe lookup across the shell, Narrative, and
+auxiliary context restoration; `UniverseService` owns eligibility and fallback.
+The header, Universes page, Narrative selector, and Compare selectors filter
+NSFW choices. Full descriptors remain available for the current universe's style.
+
+Disabling Show NSFW switches an NSFW current universe to the first non-NSFW
+universe in discovery order. Startup, linked context, and flag saves use the
+same rule. If all universes are NSFW, keep the current workspace and content,
+with empty universe choices. Existing editor guards and flushes protect pending
+changes; a failed visibility switch restores the prior preference. Fallback
+clears route context that belongs to the previous universe.
+
+AI Queue sends the browser preference with its requests. Rows, filters, counts,
+recent harvests, and summaries exclude hidden universes. The preference does not
+stop background collection or add authentication. See
+[AI jobs](AI_JOBS.md#nsfw-activity-visibility-2026-12-02) and
+[ADR 0064](../DECISIONS/0064-nsfw-universe-defaults.md).
+
 ## Expandable production workspace shell (2026-11-24)
 
 `production_workspace.js` supplies a context row, per-scope Preparation

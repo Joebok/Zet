@@ -80,7 +80,8 @@ def create_narrative_router(app_provider):
     def options():
         app = app_provider()
         from zet.services.ai_model_catalog_service import AIModelCatalogService
-        return {"model": app.config.ai_narrative_scene_model, "slot_count": 8, "renderer": "Qwen Image 2.1",
+        from zet.services.llm_role_service import resolve_role_model
+        return {"model": resolve_role_model(app.config, "narrative_prompt"), "slot_count": 8, "renderer": "Qwen Image 2.1",
                 "codex_models": [item["id"] for item in AIModelCatalogService(app.config.base_ai_queue_path, config=app.config).models(providers=["codex"])]}
 
     @router.get("/scene-text-style")

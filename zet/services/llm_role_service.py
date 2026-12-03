@@ -104,11 +104,18 @@ def validate_provider(role: LLMRole, model: str) -> None:
         raise ValueError(f"{role.label} supports {', '.join(role.providers)} models.")
 
 
+def nsfw_role_default(config, role: LLMRole) -> str:
+    if getattr(config, "universe_nsfw", False) and role.status == "active" and "ollama" in role.providers:
+        return "ollama:Zet-Image-2:latest"
+    return ""
+
+
 def resolve_role_model(config, key: str, explicit: str = "", *, fallback: str = "") -> str:
     role = get_role(key)
     default = str(getattr(config, role.model_setting, fallback) or fallback)
     if role.model_setting == "codex_default_model" and not default.startswith("codex:"):
         default = "codex:" + default
-    model = str(explicit or getattr(config, "llm_role_models", {}).get(key) or default).strip()
+    model = str(explicit or nsfw_role_default(config, role)
+                or getattr(config, "llm_role_models", {}).get(key) or default).strip()
     validate_provider(role, model)
     return model

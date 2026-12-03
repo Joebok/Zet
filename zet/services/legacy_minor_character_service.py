@@ -297,7 +297,7 @@ class MinorCharacterService(MinorCharacterWorkflow, QuickCharacterWizardService)
                 session.pop("target_hash", None)
             if "model" in payload:
                 model = text(payload["model"], "Model")
-                if model not in self.reconstruction_options()["models"]:
+                if model.removeprefix("ollama:") not in self.reconstruction_options()["models"]:
                     raise QuickCharacterWizardError("Choose an available analysis model.")
                 session["model"] = model
                 session["model_explicit"] = True

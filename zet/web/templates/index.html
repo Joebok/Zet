@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon_io/favicon-16x16.png">
   <link rel="manifest" href="/img/favicon_io/site.webmanifest">
   <link rel="shortcut icon" href="/img/favicon_io/favicon.ico">
-  <link rel="stylesheet" href="/static/zet.css?v=20261202-inventory-detail">
+  <link rel="stylesheet" href="/static/zet.css?v=20261202-nsfw">
   <link rel="stylesheet" href="/static/task_capture.css?v=20261020-template-publication">
   <link rel="stylesheet" href="/static/narrative.css?v=20261202-inline-preparation">
   <link rel="stylesheet" href="/static/candidate_board.css?v=20261122-image-generation-ui">
@@ -128,6 +128,7 @@
           <button class="tab workflow-tab" data-page="pipeline-inspection">Pipeline Inspection</button>
           <button class="tab workflow-tab" data-page="pipeline-controls">Pipeline Controls</button>
           <button id="toolbar-harvest-ai" type="button">AI Harvest</button>
+          <label id="show-nsfw-control" class="checkbox-field"><input id="show-nsfw" type="checkbox">Show NSFW</label>
         </div>
       </div>
       <div class="toolbar-menu">
@@ -184,6 +185,7 @@
       <div class="page-title-row"><h1>New Universe</h1></div>
       <form id="universe-create-form" class="control-panel">
         <label>Universe Name<input id="universe-create-name" name="name" required maxlength="80" autocomplete="off"></label>
+        <label class="checkbox-field"><input id="universe-create-nsfw" name="nsfw" type="checkbox">NSFW</label>
         <h2>Art style</h2>
         <label>Canonical art style<textarea id="universe-create-art-style" name="canonical_art_style" rows="4"></textarea></label>
         <label>Environmental style for environments and other non-character images<textarea id="universe-create-environment-style" name="environmental_art_style" rows="4"></textarea></label>
@@ -194,7 +196,8 @@
     <section id="universe-settings-page" class="page">
       <div class="page-title-row"><h1 id="universe-settings-title">Universe Settings</h1><button class="tab" type="button" data-page="universes">Back to Universes</button></div>
       <div id="universe-settings-message" class="action-message" role="status" aria-live="polite" hidden></div>
-      <form id="universe-settings-form" class="control-panel"><p id="universe-settings-identity"></p><h2>Art style</h2>
+      <form id="universe-settings-form" class="control-panel"><p id="universe-settings-identity"></p>
+        <label class="checkbox-field"><input id="universe-settings-nsfw" name="nsfw" type="checkbox">NSFW</label><h2>Art style</h2>
         <label>Canonical art style<textarea id="universe-settings-art-style" name="canonical_art_style" rows="5"></textarea></label>
         <p>Describe the shared finish: linework, shading, color, and material treatment. Set proportions and facial features in the character template and garment design in the costume template.</p>
         <label>Environmental style for environments and other non-character images<textarea id="universe-settings-environment-style" name="environmental_art_style" rows="5"></textarea></label>
@@ -2359,15 +2362,16 @@ Add prompt language here.
   <script src="/static/task_capture.js?v=20261125-screenshot-zoom"></script>
   <script src="/static/task_attention.js?v=20261020-template-publication"></script>
   <script src="/static/render_slots.js?v=20261020-image-cards"></script>
-  <script src="/static/ai_model_picker.js?v=20261016"></script>
+  <script src="/static/ai_model_picker.js?v=20261202-nsfw"></script>
   <script src="/static/storage_status.js?v=20261017"></script>
   <script src="/static/pipeline_labels.js"></script>
-  <script src="/static/ai_queue.js?v=20261125-queue-review"></script>
+  <script src="/static/universe_visibility.js?v=20261202-nsfw"></script>
+  <script src="/static/ai_queue.js?v=20261202-nsfw"></script>
   <script src="/static/template_editor.js?v=20261026"></script>
   <script src="/static/character_hub.js?v=20261123-fullscreen-views"></script>
   <script src="/static/species_settings.js?v=1"></script>
   <script src="/static/character_wizard.js?v=20261115-unique-review-controls"></script>
-  <script src="/static/zet.js?v=20261202-inventory-detail"></script>
+  <script src="/static/zet.js?v=20261202-nsfw"></script>
   <script type="module" src="/static/minor_characters.js?v=20261202-inventory-detail"></script>
   <script src="/static/local_template_improvement.js?v=20261115-unique-review-controls"></script>
   <script type="module" src="/static/character_asset_container.js?v=20261125-inventory-source"></script>

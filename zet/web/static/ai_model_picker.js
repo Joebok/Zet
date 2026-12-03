@@ -38,6 +38,7 @@
     return catalog;
   }
   function render(value) {
+    value = value?.replace(/^ollama:/, "");
     for (const control of dropdowns) {
       const provider = control.dataset.provider;
       control.replaceChildren(new Option("Choose a model", ""));

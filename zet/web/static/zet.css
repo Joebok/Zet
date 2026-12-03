@@ -503,6 +503,18 @@ button:not(:disabled):hover,
   width: 100%;
 }
 
+.toolbar-settings-menu #show-nsfw-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
 main {
   padding: 14px 18px;
 }

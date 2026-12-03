@@ -520,6 +520,16 @@ Assembly front-first workflow: `local_character_progression_service` owns the se
 
 ## LLM role and guidance ownership (2026-10-22)
 
+NSFW universe support (2026-12-02): `UniverseService` owns the boolean descriptor
+flag, hidden universe IDs, and selection fallback; `Config.universe_nsfw` carries
+it into `llm_role_service.nsfw_role_default`. `universe_visibility.js` shares the
+browser preference and lookup with `zet.js`, Narrative, and auxiliary restoration.
+`AIQueueQueryService.query(hidden_universe_ids=...)` filters display projections
+before pagination/aggregates without changing shared snapshots or collection.
+Universe flag changes use the existing web app reload path. See
+[ADR 0064](DECISIONS/0064-nsfw-universe-defaults.md) and
+[dashboard behavior](COMPONENTS/DASHBOARD_UI.md#nsfw-universe-visibility-2026-12-02).
+
 [llm_role_service.py](../zet/services/llm_role_service.py) owns the explicit role inventory, model resolution and instruction-module selection; [llm_skill_service.py](../zet/services/llm_skill_service.py) composes frozen guidance at FileProxyClient publication for both request formats/providers. PipelineControlService and Config render the registry. Domain producers supply purpose and downstream render intent. See [LLM roles](COMPONENTS/LLM_ROLES.md) for the inventory, affected interfaces and disposable verification; S1–S4 retain their existing purposes.
 
 ## Narrative candidate board

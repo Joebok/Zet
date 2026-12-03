@@ -142,13 +142,15 @@ class PipelineControlService:
 
     def managed_llm_roles(self) -> list[dict]:
         """Use the same inventory as request composition; no handwritten role list."""
-        from zet.services.llm_role_service import ROLES, resolve_role_model, skill_modules
+        from zet.services.llm_role_service import ROLES, resolve_role_model, skill_modules, nsfw_role_default
         from zet.services.llm_skill_service import SKILL_ROOT
         result = []
         for role in ROLES:
             inherited = str(getattr(self.config, role.model_setting))
             if role.model_setting == "codex_default_model":
                 inherited = "codex:" + inherited.removeprefix("codex:")
+            universe_default = nsfw_role_default(self.config, role)
+            inherited = universe_default or inherited
             application = role.skill if role.status != "retired" else "off"
             modules = skill_modules(role)
             templates = [self._llm_template(name, str(SKILL_ROOT / name)) for name in modules]
@@ -160,6 +162,7 @@ class PipelineControlService:
                 "status": role.status, "providers": list(role.providers), "required": list(role.capabilities),
                 "skill_application": application, "model_setting": role.model_setting,
                 "inherited_model": inherited, "model": resolve_role_model(self.config, role.key),
+                "default_source": "NSFW universe" if universe_default else role.model_setting,
                 "model_override": self.config.llm_role_models.get(role.key, ""), "templates": templates})
         return result
 

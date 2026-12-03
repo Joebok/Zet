@@ -1,16 +1,20 @@
 /* Explicit page providers share only navigation and universe handling. */
 (() => {
   const route = new URLSearchParams(location.search);
-  const recorded = route.get("task_context") === "1";
+  let recorded = route.get("task_context") === "1";
   let universe = null;
   const ready = (async () => {
     try {
-      const response = await fetch("/api/universes");
-      if (!response.ok) throw new Error("Universe lookup failed.");
-      const value = await response.json();
       const requested = recorded ? route.get("task_universe") : null;
-      universe = value.universes?.some((item) => item.universe_id === requested) ? requested : value.selected_universe_id;
+      if (!window.ZetUniverseVisibility) await import('/static/universe_visibility.js?v=20261202-nsfw');
+      const value = await window.ZetUniverseVisibility.load(requested);
+      universe = value.selected_universe_id;
       if (requested && requested !== universe) window.ZetTaskCapture.notice(`Recorded universe "${requested}" is unavailable. Showing the current universe.`);
+      if (value.fallback) {
+        recorded = false;
+        for (const key of [...route.keys()]) if (!["page", "workspace"].includes(key)) route.delete(key);
+        history.replaceState({}, "", location.pathname + (route.size ? `?${route}` : ""));
+      }
     } catch {
       window.ZetTaskCapture.notice("Universe context is unavailable. Reload to retry before creating a task.");
     }
@@ -18,7 +22,7 @@
   window.ZetAuxiliaryTasks = {
     ready,
     route,
-    recorded,
+    get recorded() { return recorded; },
     selection(id, label = id, available = true, loading = false, failed = false) {
       if (!id) return { state: loading ? "loading" : failed ? "unavailable" : "absent" };
       return { state: loading ? "loading" : available ? "selected" : "unavailable", id, label: label || id };
