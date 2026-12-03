@@ -14,8 +14,6 @@ from zet.services.workflow_storage import file_lock, task_state_path
 
 
 class AIJobCleanupService:
-    ELIGIBLE = {"HARVEST_FAILED", "RECOVERY_REQUIRED"}
-
     def __init__(self, paths):
         self.paths = paths
         self.lifecycle = paths.lifecycle
@@ -92,22 +90,12 @@ class AIJobCleanupService:
             return {"ask_id": job_id, "deleted": True}
         row = None
         if not previous:
-            from zet.services.ai_job_service import AIJobService
-            info = AIJobService(self.paths).inspect(job_id)
-            # Supersession fences result application before inspect reaches the
-            # retained answer. The queue still exposes that payload for recovery;
-            # its cleanup must not be blocked by the owning operation's fence.
-            if (info["status"] == "SUPERSEDED" and not info.get("location")
-                    and any((root / job_id).is_dir() for root in (
-                        self.client.answer_root, self.lifecycle.inbox_root))):
-                info = {**info, "status": "RECOVERY_REQUIRED"}
-            row = {**info, "universe_id": self.paths.config.universe_id}
-        if not previous and (not row or row["status"] not in self.ELIGIBLE):
-            raise ValueError("Only HARVEST_FAILED or RECOVERY_REQUIRED jobs can be deleted. Refresh the queue.")
-        # Never race the external dispatcher or delete an executing request, even
-        # if a stale local collection failure overrides its displayed status.
-        if any((root / job_id).exists() for root in (self.client.ask_root, self.client.running_root)):
-            raise ValueError("This job is queued or running and cannot be deleted.")
+            # Delete is an explicit user command. Do not repeat the queue's
+            # display eligibility check here: recovery and supersession can
+            # classify the same saved job differently, and it may become active
+            # after the action is offered.
+            record = self.repository.get(job_id)
+            row = {**record, "universe_id": record.get("universe_id", "")}
 
         local = self.lifecycle.root
         queue = self.lifecycle.queue_root
@@ -165,6 +153,11 @@ class AIJobCleanupService:
         write_json_atomic(marker, deletion)
         if not cleanup:
             return {"ask_id": job_id, "deleted": True}
+        if any((root / job_id).exists() for root in (self.client.ask_root, self.client.running_root)):
+            # Keep all payloads until dispatch has left the transport folders.
+            # The durable marker already hides and fences this job; coordinator
+            # sweeps will retry cleanup after the worker releases its files.
+            return {"ask_id": job_id, "deleted": True, "cleanup_pending": True}
         try:
             for path, root in targets:
                 self._safe(path, root)

@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0065 - AI job deletion follows the confirmed command](0065-ai-job-delete-command.md)
+records deletion without a second status gate and deferred cleanup while work is active.
+
 [0064 - NSFW universe visibility and AI defaults](0064-nsfw-universe-defaults.md)
 records browser display filtering, the all-NSFW selection exception, and compatible
 role defaults with explicit model precedence (accepted 2026-12-02).
@@ -121,7 +124,7 @@ Link new ADRs here and from the owning component. A proposed decision or plan do
 | [0016 — Unified AI execution and collection](0016-unified-ai-jobs.md) | Who owns provider execution, independent cloud admission, common collection and model selection? | Accepted 2026-10-16 |
 | [0018 — Ranking-only character review](0018-ranking-only-character-review.md) | How do rendered character candidates reach ranking and human review without a defect verdict stage? | Accepted locally 2026-10-16; existing library conversion pending |
 
-[0022 � Local recovery evidence and subscriber-owned fresh attempts](0022-removable-storage-recovery.md) records removable-volume recovery, continuation intent, and the authoritative-catalog/index distinction (accepted 2026-10-17).
+[0022 � Local recovery evidence and subscriber-owned fresh attempts](0022-removable-storage-recovery.md) records removable-volume recovery, continuation intent, and the authoritative-catalog/index distinction (accepted 2026-10-17).
 
 | [0023 - Available images and verified handoffs](0023-streamlined-image-integrity.md) | File availability, managed versions, incremental usages, confirmed deletion and async indexes | Accepted 2026-10-17 |
 

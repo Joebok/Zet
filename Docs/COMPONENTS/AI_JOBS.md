@@ -225,18 +225,17 @@ after a rejected delete.
 `DELETE /api/ai/jobs/{job_id}`, through `ZetApp.delete_failed_ai_job`, delegates
 to [AIJobCleanupService](../../zet/services/ai_job_cleanup_service.py). AI Queue
 offers a confirmed **Delete job** action beside the status on `HARVEST_FAILED` and
-`RECOVERY_REQUIRED` rows. The service freshly inspects only the selected job and
-commits a durable deletion marker without waiting for collection locks. It
-refuses Ask/Running work and explicit foreign-producer
-metadata, rejects conflicting job identities and linked/junction paths, and removes
-only known job-scoped transport/local-state files. Missing ownership metadata does
-not prevent cleanup of an eligible failed/recovery-required row. Missing files are
-harmless.
+`RECOVERY_REQUIRED` rows. Once confirmed, the service commits a durable deletion
+marker without rechecking workflow status or waiting for collection locks. Ask and
+Running work does not block deletion; disk cleanup stays pending until those
+transport folders disappear. Cleanup rejects explicit foreign-producer metadata,
+conflicting job identities and linked/junction paths, and removes only known
+job-scoped transport/local-state files. Missing ownership metadata does not prevent
+deletion. Missing files are harmless.
 
 A superseded operation can leave an Answer or Inbox payload displayed as requiring
-recovery. Its supersession fence stops application, but does not block deletion
-of that retained payload. Completed receipts and active Ask/Running work retain
-their existing protections.
+recovery. Its supersession fence stops application, and deletion can remove its
+retained payload. The deletion marker also fences late answers from active work.
 
 Cleanup includes Answer, Inbox, Debug, manual queue payloads, matching archived
 payloads, staging/partial transfers, Jobs, Routes, Receipts, StructuredResults and

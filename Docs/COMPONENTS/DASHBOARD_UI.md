@@ -357,6 +357,9 @@ from fit to 4x. Zoom resets when the image changes or the viewer closes.
 `review_image_zoom.js` styles the Zoom In, Zoom Out and Reset Zoom buttons as
 labeled text controls in Candidate Board review, dashboard fullscreen and
 standalone viewers. These controls opt out of automatic image-icon inference.
+Both full-screen viewers offer Copy, which puts the complete image on the
+clipboard as a full-resolution PNG and reports success or failure beside the controls.
+Clipboard access requires browser support and HTTPS or localhost.
 Character Overview supplies the available locked images in each base-image or
 costume group, preserving view order. Left/right buttons and arrow keys move
 within that group and stop at the first and last available views.
