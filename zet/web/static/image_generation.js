@@ -131,7 +131,10 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
       selectedId:candidateId(selection()),
       renderControls:{
         promptFields:[field("prompt", "Prompt", "textarea"),
-          ...(view() === "generate" ? [{key:"rewrite_instructions", label:"Rewrite instructions", type:"textarea", rows:2, value:author().rewrite_instructions || ""}] : []), {...field("negative_prompt", "Negative prompt", "textarea"), collapsed:true, rows:2}],
+          {...field("negative_prompt", "Negative prompt", "textarea"), collapsed:true, rows:2}],
+        ...(view() === "generate" ? {promptDisclosure:{label:"Rewrite prompt", group:"rewrite", fields:[
+          {key:"rewrite_instructions", label:"Rewrite instructions", type:"textarea", rows:2, value:author().rewrite_instructions || ""},
+        ]}} : {}),
         promptOperation:rewrite?.id ? (rewrite.error || rewrite.status === "FAILED"
           ? {status:"error", message:rewrite.error || "Prompt rewrite failed. Try Rewrite prompt again."}
           : rewrite.status === "RUNNING" ? {status:"running", message:"Prompt rewrite request accepted. Waiting for the response."}
@@ -143,12 +146,12 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
       },
       actions:[
         ...(view() === "generate" ? [
-          {key:"rewrite", label:"Rewrite prompt", group:"prompt", disabledReason:rewrite?.status === "RUNNING" ? "Rewrite in progress." : ""},
+          {key:"rewrite", label:"Rewrite prompt", group:"rewrite", disabledReason:rewrite?.status === "RUNNING" ? "Rewrite in progress." : ""},
           ...(rewrite?.status === "READY" && rewrite?.receipt?.request_id !== rewrite.id ? [
-            {key:"rewrite-review", label:"Review rewrite", group:"prompt"},
-            {key:"rewrite-discard", label:"Discard rewrite", group:"prompt"}] : []),
+            {key:"rewrite-review", label:"Review rewrite", group:"rewrite"},
+            {key:"rewrite-discard", label:"Discard rewrite", group:"rewrite"}] : []),
           ...(rewrite?.receipt && !rewrite.receipt.undone && input.prompt === rewrite.receipt.after ? [
-            {key:"rewrite-undo", label:"Undo rewrite", group:"prompt"}] : []),
+            {key:"rewrite-undo", label:"Undo rewrite", group:"rewrite"}] : []),
         ] : []),
         ...(view() === "reconstruction" ? [
           {key:"compare", label:"Compare selected reconstruction", group:"prompt",

@@ -30,6 +30,12 @@ render actions, availability reasons, and progress remain visible.
 | Bulk actions | Separate destructive group at the trailing edge on desktop and on its own wrapped row as needed. Keep labels such as **Delete Drafts** and **Delete Non-Selected** explicit. | Supply the exact supported operations, eligibility, preview and commit handlers. Name the affected board, slots and effects. |
 | Feedback | A local status region beside the relevant group | Supply actionable prerequisite, pending, completion or failure messages. Prompt authoring, rendering, and Luna Review each have distinct status. |
 
+Every disabled action places its reason in the existing focusable wrapper's
+native tooltip and accessible label, including prompt and board-level controls.
+Do not repeat the reason beneath the button. Keep submission, waiting and
+operation outcomes in their local status regions; those messages describe work,
+while a tooltip explains why an action cannot start.
+
 Prompt actions use one local live status, styled with the UI guide's
 `.action-message` treatments: immediate submission acknowledgement, accepted
 request waiting for the response, then actual success or failure. Submission

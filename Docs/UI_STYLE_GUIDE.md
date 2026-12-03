@@ -167,6 +167,10 @@ Existing emoji status markers can be aligned with the SVG vocabulary in later wo
   Icon-only controls belong primarily in familiar, repeated image toolbars.
 - Every icon-only control needs an accessible action name and a hover/focus label.
   On touch, essential meaning and disabled reasons must be available without hover.
+- For disabled actions inside Candidate Boards, show the reason in the existing
+  focusable action wrapper's tooltip and accessible label. Avoid repeating the
+  reason beneath each disabled button; keep operation progress in its local
+  status region.
 - When a custom widget replaces a labeled field, preserve the field label in the
   replacement control's accessible name. Repeated controls with the same displayed
   value must remain distinguishable by their field or action.

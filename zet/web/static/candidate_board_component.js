@@ -171,7 +171,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     const glyph = action.glyph || glyphs[action.key] || (actionOrder.includes(action.key) && action.key !== 'cancel' ? action.key : '');
     const renderGlyph = action.key.startsWith('render-') && qualities.includes(action.mode)
       ? window.ZetImageCardUI.iconMarkup('regenerate') : '';
-    const tooltip = (slot || action.group === 'bulk') && reason ? escape(`${action.label} · ${reason}`) : '';
+    const tooltip = reason ? escape(`${action.label || action.key} · ${reason}`) : '';
     const slotNumber = slot ? model.slots.indexOf(slot) + 1 : 0;
     const label = slot && surface === 'card' ? action.key === 'clear' ? `Clear slot ${slotNumber}`
       : `${action.label} (Slot ${slotNumber})` : action.label;
@@ -179,7 +179,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
       class="${escape(action.role || '')}" data-quality="${escape(action.mode)}"
       ${glyph ? `data-glyph="${escape(glyph)}" data-label="${escape(label)}"` : ''}
       ${reason ? 'disabled' : ''}>${renderGlyph}${escape(label)}</button>
-      ${reason && !tooltip && !(action.group === 'prompt' && promptBusy()) ? `<small>${escape(reason)}</small>` : ''}</span>`;
+      </span>`;
   }
 
   function showFeedback(node, result) {
@@ -187,10 +187,6 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
   }
 
   const inProgress = status => ['submitting', 'queued', 'running'].includes(status);
-  function promptBusy() {
-    return inProgress(promptFeedback()?.status);
-  }
-
   function promptFeedback() {
     const local = feedback.get('prompt');
     const controls = model.renderControls || {};
@@ -259,11 +255,14 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     const settingsActions = actions.filter(action => action.placement?.includes('settings'));
     const authoring = part(board, 'authoring');
     const split = Boolean(controls.promptFields);
+    const promptDisclosure = controls.promptDisclosure;
     patch(authoring, split ? `<section aria-label="Prompt authoring"><h3>Prompt authoring</h3>
       ${controls.promptFields.map(field => field.collapsed
         ? `<details class="zcb-prompt-optional"><summary>${escape(field.label)}</summary>${fieldMarkup(field)}</details>`
-        : fieldMarkup(field)).join('')}<div class="zcb-tools">${actions.filter(action => action.group === 'prompt').map(action => actionMarkup(action)).join('')}</div>
-      <div role="status" data-feedback="prompt"></div>${controls.promptDetails ? `<details><summary>Saved prompt details</summary><p>${escape(controls.promptDetails)}</p></details>` : ''}</section>` : '');
+        : fieldMarkup(field)).join('')}${promptDisclosure ? `<details class="zcb-prompt-optional"><summary>${escape(promptDisclosure.label)}</summary>
+      ${(promptDisclosure.fields || []).map(fieldMarkup).join('')}<div class="zcb-tools">${actions.filter(action => action.group === promptDisclosure.group).map(action => actionMarkup(action)).join('')}</div>
+      <div role="status" data-feedback="prompt"></div></details>` : ''}<div class="zcb-tools">${actions.filter(action => action.group === 'prompt').map(action => actionMarkup(action)).join('')}</div>
+      ${promptDisclosure ? '' : '<div role="status" data-feedback="prompt"></div>'}${controls.promptDetails ? `<details><summary>Saved prompt details</summary><p>${escape(controls.promptDetails)}</p></details>` : ''}</section>` : '');
     if (split) {
       showControlFeedback(authoring.querySelector('[data-feedback="prompt"]'), promptFeedback());
       decorate(authoring);
@@ -272,7 +271,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     patch(host, aspect || fields.length || settingsActions.length ? `${aspect ? `<div class="zcb-aspect-ratio"><label>Aspect ratio${aspect.readOnly ? `<input type="text" value="${escape(aspect.value)}" readonly aria-describedby="zcb-aspect-note">` : `<input type="text" name="aspect_ratio" value="${escape(aspect.value)}" aria-label="Aspect ratio">`}</label>${aspect.description ? `<small id="zcb-aspect-note">${escape(aspect.description)}</small>` : ''}</div>` : ''}${fields.length || settingsActions.length ? `<details><summary>Prompt and render settings</summary>
       ${fields.length ? `<div class="zcb-fields ${controls.fieldsLayout === 'inline' ? 'zcb-fields-inline' : ''}">${fields.map(fieldMarkup).join('')}</div>` : ''}
       ${settingsActions.length ? `<div class="zcb-tools zcb-settings-actions">${settingsActions.map(action => actionMarkup(action)).join('')}</div>` : ''}</details>` : ''}` : '');
-    const fieldsByName = new Map([...(controls.promptFields || []), ...fields].map(field => [field.key, field]));
+    const fieldsByName = new Map([...(controls.promptFields || []), ...(promptDisclosure?.fields || []), ...fields].map(field => [field.key, field]));
     for (const control of board.querySelectorAll('[name]')) {
       const field = fieldsByName.get(control.name);
       if (!field) continue;
