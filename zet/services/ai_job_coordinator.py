@@ -92,7 +92,7 @@ class AIJobCoordinator:
         result = jobs.result(job_id)
         if result is not None:
             contents, answer = result
-            value = json.loads(contents)
+            value = jobs._decode_structured_output(contents, answer)
             write_json_atomic(jobs.lifecycle.root / "StructuredResults" / f"{job_id}.json",
                               {"result": value, "runtime": answer.get("runtime", answer.get("ollama_runtime", {}))})
             jobs.finish(job_id)

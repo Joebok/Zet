@@ -1776,3 +1776,9 @@ paste/mark/End verse/save using a generated WAV. A player screenshot was visuall
 inspected. Python compilation, JavaScript syntax and diff whitespace checks
 passed. No permanent scenario, dependency, live inference or production data was
 added. Real-song pacing and physical-device audio remain unverified.
+
+## Costume Wizard response repair (2026-12-03)
+
+The existing Costume Wizard private-test/accept scenario passed (21.4 seconds), and the existing unified AI queue scenario passed (13.1 seconds). Commands: `npm.cmd run test:e2e -- workflow-costume-wizard.spec.mjs` and `npm.cmd run test:e2e -- fast.spec.mjs --grep "unified AI queue"`, with ZET_TEST_PYTHON set to the verified project Python 3 interpreter. Disposable checks passed AI fact bounds, malformed/empty equipment, truncation wording, valid JSON at a length stop, HTTP error preservation and wizard option forwarding for Ollama sections versus Codex and non-section calls. No permanent scenarios were added.
+
+The initial replay attempt was rejected by the ordinary issue-worker production-config guard before submission. The corrected harness used the documented `ConfigService.load(..., worker_render_root=...)` opt-in with copied inputs under `test-results/costume-wizard-live-20261203/`, preserving the guard and retaining AI_Proxy transport. Four diagnostic jobs completed normally: Upper body used 34 and 55 output tokens; both Equipment responses returned empty facts in 6 tokens. No truncation or HTTP 500 recurred. The harness confirmed unchanged saved session/template hashes. Full evidence is in that directory's `results.json`. The second Upper body response included an ambiguous Fleece material fact; review suggestions before application. These results establish representative response validity and budget headroom, not universal model accuracy or the original HTTP 500 cause.

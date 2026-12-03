@@ -361,3 +361,7 @@ not physically interrupt the provider; the file queue has no per-job stop.
 ## Prompt rewrite continuation (2026-12-01)
 
 `AIWorkflowService` registers `prompt_rewrite._run` on `PromptRewriteService`. Frozen universe-owned request records retain model, context, ordered reference snapshots and collected output. Shared jobs retain effective Qwen guidance provenance. Collection does not apply the editable prompt; the workflow adapter checks current ownership and input basis before publishing. See [prompt rewriting](PROMPTS.md#image-generation-prompt-rewriting-2026-12-01).
+
+## Structured truncation diagnostics (2026-12-03)
+
+`AIJobService._structured_error` formats explicit length-stop failures using runtime metadata and generated token counts, independent of JSON error wording. Payload decoding, failed ready answers, durable receipts and coordinator collection share that logic. Valid JSON still decodes successfully even with a length-stop marker. Errors without length-stop evidence retain their original messages. Newly cached failures preserve the formatted message; existing receipts, caches and session errors are not rewritten on read. Collection does not start a fresh provider attempt.

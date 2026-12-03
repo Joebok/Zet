@@ -41,3 +41,9 @@ Manual and staged directions survive section refinement, proposal acceptance, an
 ## Zet Tester checkpoints
 
 Use the isolated Zet Test universe selected by the case. Map `costume_extra_info`, when supplied, to **Costume summary**. Verify the reference preview and fill its caption before submitting. Use the checked default unless the case requests accessory omission. Record the effective Costume Wizard model, toggle setting, section status and any exact failure, the saved preview, each completed private render and revision, and costume acceptance. Report visible successes and mismatches separately from workflow completion. Inspect the existing task before repeating a submission after a timeout.
+
+## Concise Ollama interviews
+
+Section interviews use the costume's saved vision model and ordered references. Captions identify what each image contributes; explicit summary and revision direction take precedence over incidental styling. Unseen attributes should be omitted. Equipment excludes garments and footwear; an empty equipment section is valid.
+
+New Ollama section interviews and refinements request at most 2,048 output tokens, temperature zero and no thinking. Overview allows three facts; other sections allow twelve, with at most 240 characters per fact. These bounds apply to AI responses, leaving manual edits unchanged. Larger wizard synthesis and review calls retain their existing settings. A failed section remains available for explicit retry or manual editing. An output-limit error means the response was incomplete; increasing the shared model limit is not an established remedy for repeated excessive generation. A bounded Vess Sleepwear replay completed both Upper body calls in 34 and 55 tokens and both empty Equipment calls in 6 tokens each. This establishes representative model adherence, not universal output-budget adequacy.

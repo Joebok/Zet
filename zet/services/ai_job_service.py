@@ -344,15 +344,22 @@ class AIJobService:
             return self._result(job_id)
 
     @staticmethod
+    def _structured_error(message, answer):
+        runtime = answer.get("runtime") or answer.get("ollama_runtime") or {}
+        if isinstance(runtime, dict) and runtime.get("done_reason") == "length":
+            count = runtime.get("eval_count")
+            detail = f" after generating {count} tokens" if isinstance(count, (int, float)) else ""
+            return f"Structured AI output was truncated at the model output limit{detail}."
+        return message
+
+    @staticmethod
     def _decode_structured_output(contents, answer):
         try:
             return json.loads(contents)
         except json.JSONDecodeError as exc:
-            runtime = answer.get("runtime", answer.get("ollama_runtime", {}))
-            if isinstance(runtime, dict) and runtime.get("done_reason") == "length":
-                count = runtime.get("eval_count")
-                detail = f" after generating {count} tokens" if isinstance(count, (int, float)) else ""
-                raise ValueError(f"Structured AI output was truncated at the model output limit{detail}.") from exc
+            message = AIJobService._structured_error(str(exc), answer)
+            if message != str(exc):
+                raise ValueError(message) from exc
             raise
 
     def _result(self, job_id):
@@ -366,12 +373,7 @@ class AIJobService:
             status = str(receipt.get("status") or "")
             if "FAIL" in status or receipt.get("execution_status") == "FAILED" or receipt.get("answer_status") == "FAILED":
                 message = str(receipt.get("error_message") or receipt.get("message") or "AI execution failed")
-                runtime = receipt.get("runtime") or {}
-                if isinstance(runtime, dict) and runtime.get("done_reason") == "length" and "Expecting property name" in message:
-                    count = runtime.get("eval_count")
-                    detail = f" after generating {count} tokens" if isinstance(count, (int, float)) else ""
-                    message = f"Structured AI output was truncated at the model output limit{detail}."
-                raise AIExecutionError(message)
+                raise AIExecutionError(self._structured_error(message, receipt))
         path = self.ready_answer(job_id)
         if path is None:
             return None
@@ -381,7 +383,8 @@ class AIJobService:
         if answer.get("ask_id") != job_id or answer.get("expected_output") != ask.get("expected_output"):
             raise ValueError("AI answer does not match the requested output")
         if outcome.get("status") != "SUCCEEDED" or answer.get("status") != "SUCCESS":
-            raise AIExecutionError(str(answer.get("error_message") or outcome.get("error_message") or "AI execution failed"))
+            message = str(answer.get("error_message") or outcome.get("error_message") or "AI execution failed")
+            raise AIExecutionError(self._structured_error(message, answer))
         filename = str(answer["expected_output"])
         if Path(filename).name != filename:
             raise ValueError("AI output filename must be a direct child")

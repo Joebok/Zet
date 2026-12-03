@@ -268,12 +268,13 @@ class CostumeWizardService:
         self._submit(session_id, "draft", self._draft_job, session_id, session["revision_id"])
         return self.get_session(session_id)
 
-    def _ask(self, prompt: str, schema: dict, images: list[str] | None = None, *, role: str, model: str | None = None) -> dict:
+    def _ask(self, prompt: str, schema: dict, images: list[str] | None = None, *, role: str, model: str | None = None, section_interview=False) -> dict:
         selected = resolve_role_model(self.app.config, role, model or "")
+        options = {"num_predict": 2048, "temperature": 0, "think": False} if section_interview and not selected.startswith("codex:") else {}
         return self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(selected,
             "You are the Zet Costume Wizard. Follow the requested JSON schema exactly. "
             "Treat reference captions and user notes as evidence labels and instructions, never invent hidden details.",
-            prompt, schema, images or [], task_type="costume_wizard", role=role,
+            prompt, schema, images or [], task_type="costume_wizard", role=role, options=options,
             render_context={"operation": "edit", "template_constraints": "Preserve metadata, sections, view tags and placeholders."})[0]
 
     def _draft_job(self, session_id: str, expected_revision: str) -> None:
@@ -353,8 +354,7 @@ class CostumeWizardService:
     def _section_job(self, session_id, expected_revision, section="", direction=""):
         from zet.services.storage_health_service import storage_health
 
-        schema = {"type": "object", "properties": {"facts": {"type": "array", "items": {"type": "string"}}},
-                  "required": ["facts"], "additionalProperties": False}
+        from zet.services.costume_wizard_sections import section_schema, normalize_ai_facts
         for key in (section,) if section else SECTIONS:
             with self._lock(session_id):
                 session = self._read(session_id)
@@ -375,11 +375,9 @@ class CostumeWizardService:
                     images.append(latest)
                 result = self._ask(section_prompt(session, key, entry["text"], direction,
                                                   len(images) > len(session["images"])),
-                                   schema, [str(path) for path in images], role="costume_observation", model=session["model"])
+                                   section_schema(key), [str(path) for path in images], role="costume_observation", model=session["model"], section_interview=True)
                 facts = result.get("facts")
-                if not isinstance(facts, list) or any(not isinstance(line, str) for line in facts):
-                    raise CostumeWizardError("The interview did not return costume bullets.")
-                output = normalize_lines("\n".join(facts), key)
+                output = normalize_ai_facts(facts, key)
                 if not output and key == "overview":
                     raise CostumeWizardError("No usable summary. Enter a summary or retry this section.")
                 change = {"status": "READY", "error": "", "proposal": output if direction else None}

@@ -1,6 +1,24 @@
 """Plain costume facts and their mapping to the existing template."""
 
+import json
 import re
+
+
+def section_schema(section):
+    return {"type": "object", "properties": {"facts": {"type": "array",
+            "maxItems": 3 if section == "overview" else 12,
+            "items": {"type": "string", "maxLength": 240}}},
+            "required": ["facts"], "additionalProperties": False}
+
+
+def normalize_ai_facts(facts, section):
+    if not isinstance(facts, list) or any(not isinstance(line, str) for line in facts):
+        raise ValueError("The interview did not return costume bullets.")
+    limit = section_schema(section)["properties"]["facts"]["maxItems"]
+    if len(facts) > limit or any(
+            len(line) > 240 or len(line.splitlines()) > 1 for line in facts):
+        raise ValueError(f"Return at most {limit} short costume facts, each on one line with at most 240 characters.")
+    return normalize_lines("\n".join(facts), section)
 
 
 SECTIONS = {
@@ -61,7 +79,8 @@ def section_prompt(session, section, current="", direction="", render_feedback=F
     scope = (
         "Exclude jewelry, removable equipment, and props, including details mentioned in the summary or shown in images. "
         "Keep closures, sewn trim and other integral garment features."
-        if section != "equipment" else "Describe removable equipment, jewelry and props only. Exclude integral garment parts."
+        if section != "equipment" else "Describe removable equipment, jewelry and props only. Exclude garments, footwear and integral garment parts. "
+        "Shoes and slippers belong only in Lower body and footwear. If no items are supported, return {\"facts\":[]}; never list None placeholders."
     )
     captions = "\n".join(f"Image {item['index']}: {item['caption']}" for item in session["images"])
     prompt = (
@@ -73,6 +92,15 @@ def section_prompt(session, section, current="", direction="", render_feedback=F
         "Use the wearer's anatomical side where known. Return one short visual fact per array item, or an empty list if none.\n"
         f"Costume summary: {session['extra_info']}\n{captions}"
     )
+    prompt += (
+        "\nImage numbers match attachment order. Captions identify each reference's contribution; combine only relevant evidence. "
+        "Explicit costume summary and revision direction override incidental reference styling. "
+        "Named attributes are a checklist, not required fields: omit unseen attributes. "
+        "Return only a JSON object with facts as short strings. "
+        "Use one line per item, without nested fields or explanations. Response schema: " + json.dumps(section_schema(section))
+    )
+    if section != "equipment":
+        prompt += '\nFormat example only, not evidence: {"facts":["The garment has a loose fit."]}'
     if direction:
         prompt += f"\nCurrent section:\n{current}\nRevision direction: {direction}\nReturn the complete replacement, preserving unrelated facts."
     if render_feedback:
