@@ -116,17 +116,24 @@ export function narrativeBoardModel({detail, scopeKey, revision, drafts, busy, l
       {group: 'render', disabledReason: busyReason || (!empty ? 'Requires one empty slot.' : '')}));
   }
   const promptStatus = [
-    working.includes(writing) && 'Writing prompt…',
-    writing?.status === 'FAILED' && writing.error,
-    pendingInterviews && 'Write Prompt uses saved, applied interview inputs.',
     promptState === 'stale' && 'Preparation changed. Update Prompt, then render.',
     promptState === 'unknown' && hasSavedPrompt && 'Prompt readiness is unknown. Save or update it before rendering.',
     promptState === 'ready' && 'Prompt ready for current preparation.',
+  ].filter(Boolean).join(' · ');
+  const promptDetails = [
+    pendingInterviews && 'Write Prompt uses saved, applied interview inputs.',
     detail.prompt_provenance?.model && 'Saved prompt: ' + detail.prompt_provenance.model,
     (detail.prompt_provenance?.edited || drafts.has('prompt')) && 'Manually edited',
   ].filter(Boolean).join(' · ');
+  const promptOperation = writing && (isNarrativeActive(writing.status)
+    ? {status:'running', message:'Prompt request accepted. Waiting for the illustrator response.'}
+    : ['FAILED', 'INTERRUPTED'].includes(writing.status)
+      ? {status:'error', message:writing.error || 'Prompt update failed. Try Update Prompt again.'}
+      : writing.status === 'COMPLETE'
+        ? promptState === 'ready' ? {status:'success', message:'Prompt updated and ready to render.'}
+          : {message:promptStatus}
+        : writing.status === 'CANCELLED' ? {message:'Prompt request cancelled.'} : null);
   const renderStatus = [
-    working.some(job => job.kind === 'image') && 'Image renders in progress.',
     detail.kind !== 'subscene' && 'Scene aspect ratio: ' + detail.scene_canvas,
     ...Object.entries(sizing).map(([mode, size]) => (mode === 'final' ? 'Final ' : 'Draft ') + size.width + ' × ' + size.height),
     reference && 'Apply writes a fresh prompt. Render shortcuts use the saved prompt.',
@@ -142,5 +149,5 @@ export function narrativeBoardModel({detail, scopeKey, revision, drafts, busy, l
       ...(!unmodified ? [{key: 'prompt', label: 'Final Qwen prompt', type: 'textarea', value: value('prompt'), disabled: llmBusy}] : []),
       ...(assembly ? [{key: 'assembly_mode', label: 'Assembly mode', type: 'radio', value: value('assembly_mode'),
         options: assemblyModes.map(([value, label]) => ({value, label}))}] : []),
-    ], readiness: {draft: renderReason, final: renderReason}, promptStatus, renderStatus}};
+    ], readiness: {draft: renderReason, final: renderReason}, promptStatus, promptOperation, promptDetails, renderStatus}};
 }

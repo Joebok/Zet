@@ -10,7 +10,8 @@
     node.dataset.status = label ? status : "message";
     node.classList.toggle("error", status === "error" || status === "failed");
     const message = operation?.message || "";
-    node.textContent = label && message ? `${label}: ${message}` : label || message;
+    const text = label && message ? `${label}: ${message}` : label || message;
+    if (node.textContent !== text) node.textContent = text;
   }
 
   function unknownOutcome(reconciled) {

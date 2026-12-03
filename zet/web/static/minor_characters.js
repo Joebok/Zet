@@ -414,9 +414,12 @@ function boardModel(current) {
   const style = character.boards.STYLE;
   const selectedStyle = style.candidates[style.selected_id];
   const lockedStyle = selectedStyle?.locked ? selectedStyle : Object.values(style.candidates).find(item => item.locked);
-  const promptStatus = [job?.action === "write-prompt"
-    ? job.error || ({RUNNING:"Writing prompt…", COMPLETE:"Prompt updated."}[job.status] ?? "")
-    : "", promptState, job?.action === "write-prompt" ? modelLabel(job) : ""].filter(Boolean).join(" · ");
+  const promptOperation = job?.action === "write-prompt" ? (job.status === "RUNNING"
+    ? {status:"running", message:"Prompt request accepted. Waiting for the response."}
+    : job.error || ["FAILED", "INTERRUPTED"].includes(job.status)
+      ? {status:"error", message:job.error || "Prompt update failed. Try Update Prompt again."}
+      : job.status === "COMPLETE" ? promptReady ? {status:"success", message:"Prompt updated and ready to render."}
+        : {message:promptState} : null) : null;
   return {scope:{key:promptKey(), title:character.name, view:current.label}, revision:character.revision, slots, actions,
     selectedId:current.selected_id, comparisons,
     comparisonDefaults:["selected", comparisons[0]?.key].filter(Boolean),
@@ -424,7 +427,8 @@ function boardModel(current) {
       entries:Object.fromEntries((luna?.entries || []).map((entry, index) => [entry.candidate_id, {rank:index+1, assessment:entry.review}]))},
     renderControls:{aspectRatio:{value:edits.get("aspect_ratio") ?? current.aspect_ratio},fields:[
       {key:"prompt", label:"Prompt text", type:"textarea", value:promptDrafts.get(promptKey()) ?? current.prompt_body ?? ""},
-    ], readiness:{draft:renderReason, final:renderReason}, promptStatus,
+    ], readiness:{draft:renderReason, final:renderReason}, promptStatus:promptState, promptOperation,
+    promptDetails:job?.action === "write-prompt" ? modelLabel(job) : "",
     renderStatus:renderReason || (view === "STYLE" ? `Source reference · ${character.source.label}` : `Locked Style reference · slot ${lockedStyle?.slot ?? ""}`)},
   };
 }
@@ -556,6 +560,7 @@ async function boardAction(intent) {
       accepted = await change(asset()+"/candidates/"+candidateId+"/"+key, {confirm_selected:selected, expected_attempt_id:intent.expectedAttempt});
     }
     if (!accepted || !isCurrent()) return cancelled;
+    if (key === "write-prompt") return {status:"queued", message:"Prompt request accepted. Waiting for the response."};
     const messages = {cancel:"Render cancelled.", "save-settings":"Settings saved.", "save-prompt":"Prompt saved.", lock:view === "STYLE" ? "Locked privately." : "Locked and published."};
     return {status:"success", message:messages[key]};
   } catch (error) {

@@ -305,7 +305,7 @@ async function boardAction(intent) {
     if (slot && (detail.slots[slot - 1] || null) !== expectedOccupant) throw Error('This slot changed. Refresh the board and try again.');
     if (key === 'synthesize') {
       await start('synthesize');
-      return success;
+      return {status:'queued', message:'Prompt request accepted. Waiting for the illustrator response.'};
     }
     if (key.startsWith('render-') || key.startsWith('regen-') || key.startsWith('apply-')) {
       const result = await start(key.startsWith('apply-') ? 'generate' : 'render', count || 1, slot, undefined, mode, expectedOccupant);

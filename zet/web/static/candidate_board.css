@@ -12,6 +12,8 @@
   min-width: 0;
 }
 .zet-candidate-board .zcb-controls { margin-bottom: .75rem; }
+.zet-candidate-board .zcb-operation-status { min-height: 1.4em; margin-block: .5rem; }
+.zet-candidate-board .zcb-operation-status[data-feedback="bulk"]:empty { display: none; }
 .zet-candidate-board [data-part="board-status"] [role="status"][data-status="error"],
 .zet-candidate-review [data-part="review-status"][data-status="error"] { color: var(--danger); }
 .zet-candidate-board [data-part="board-status"] [role="status"][data-status="submitting"],

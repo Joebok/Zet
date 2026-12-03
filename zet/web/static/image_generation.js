@@ -132,9 +132,14 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
       renderControls:{
         promptFields:[field("prompt", "Prompt", "textarea"),
           ...(view() === "generate" ? [{key:"rewrite_instructions", label:"Rewrite instructions", type:"textarea", rows:2, value:author().rewrite_instructions || ""}] : []), {...field("negative_prompt", "Negative prompt", "textarea"), collapsed:true, rows:2}],
-        promptStatus:rewrite?.error || (rewrite?.status === "RUNNING" ? "Rewriting prompt..." : rewrite?.status === "READY" && rewrite?.receipt?.request_id !== rewrite.id ? "Rewrite ready. Review the result." : ""),
+        promptOperation:rewrite?.id ? (rewrite.error || rewrite.status === "FAILED"
+          ? {status:"error", message:rewrite.error || "Prompt rewrite failed. Try Rewrite prompt again."}
+          : rewrite.status === "RUNNING" ? {status:"running", message:"Prompt rewrite request accepted. Waiting for the response."}
+          : rewrite.status === "READY" ? {status:"success", message:rewrite.receipt?.request_id === rewrite.id
+            ? rewrite.receipt.undone ? "Prompt rewrite undone." : "Prompt rewritten and saved."
+            : "Prompt rewrite ready. Review the result."} : null) : null,
         fields:[], aspectRatio:{value:input.aspect_ratio || "1:1"},
-        readiness:{draft:readiness, final:readiness}, renderStatus:data.busy ? "Renders in progress" : "",
+        readiness:{draft:readiness, final:readiness},
       },
       actions:[
         ...(view() === "generate" ? [
@@ -164,6 +169,7 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
         const descriptor = image && {url:image.url, label:"Candidate in slot " + key};
         const settings = job?.render_sizing;
         return {key, renderActive:running,
+          renderResultId:upscale?.request_id ? upscale.request_id + ":0" : undefined,
           cancelAttempt:upscale?.request_id
             ? (data.upscale_statuses?.[index] === "QUEUED" ? upscale.request_id : null)
             : (state === "QUEUED" ? item.requestId : null),
@@ -409,7 +415,9 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
           if (choice) await update(choice === "apply" ? "rewrite-apply" : "rewrite-discard", {request_id:rewrite.id, basis, explicit:true});
         } else await update(intent.key, {request_id:intent.key === "rewrite-undo" ? rewrite.receipt.request_id : rewrite.id});
         await refreshRewrite(token);
-        return {status:"success", message:"Rewrite updated."};
+        return intent.key === "rewrite" ? {status:"queued", message:"Prompt rewrite request accepted. Waiting for the response."}
+          : {status:"success", message:intent.key === "rewrite-undo" ? "Prompt rewrite undone."
+            : intent.key === "rewrite-discard" ? "Prompt rewrite discarded." : "Prompt rewrite reviewed."};
       }
       if (intent.key === "reconstruct") {
         author().source = {selected_result:selection(), label:"Selected candidate"};

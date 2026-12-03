@@ -179,11 +179,62 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
       class="${escape(action.role || '')}" data-quality="${escape(action.mode)}"
       ${glyph ? `data-glyph="${escape(glyph)}" data-label="${escape(label)}"` : ''}
       ${reason ? 'disabled' : ''}>${renderGlyph}${escape(label)}</button>
-      ${reason && !tooltip ? `<small>${escape(reason)}</small>` : ''}</span>`;
+      ${reason && !tooltip && !(action.group === 'prompt' && promptBusy()) ? `<small>${escape(reason)}</small>` : ''}</span>`;
   }
 
   function showFeedback(node, result) {
     window.ZetOperationStatus.render(node, result);
+  }
+
+  const inProgress = status => ['submitting', 'queued', 'running'].includes(status);
+  function promptBusy() {
+    return inProgress(promptFeedback()?.status);
+  }
+
+  function promptFeedback() {
+    const local = feedback.get('prompt');
+    const controls = model.renderControls || {};
+    // Admission acknowledges the request; the job owns its eventual outcome.
+    return (!local || ['queued', 'running'].includes(local.status)) && controls.promptOperation
+      ? controls.promptOperation : local || {message:controls.promptStatus};
+  }
+
+  function renderFeedback() {
+    const local = feedback.get('render');
+    const working = model.slots.filter(slot => slot.renderActive).length;
+    return working && (!local || ['success', 'complete', 'cancelled'].includes(local.status))
+      ? {status:'running', message:`Waiting for ${working} image${working === 1 ? '' : 's'}.`} : local;
+  }
+
+  function showControlFeedback(node, result) {
+    showFeedback(node, result);
+    const status = result?.status;
+    node.className = 'zcb-operation-status' + (node.textContent ? ' action-message ' +
+      (['error', 'failed'].includes(status) ? 'error' : status === 'unknown' ? 'warning'
+        : ['success', 'complete'].includes(status) ? 'success' : 'info') : '');
+    node.setAttribute('aria-busy', String(inProgress(status)));
+  }
+
+  function reconcileRenders() {
+    for (const [key, result] of feedback) {
+      if (!result?.renderCandidates) continue;
+      const slots = result.renderCandidates.map(id => model.slots.find(slot =>
+        slot.candidate?.id === id || slot.renderResultId === id)).filter(Boolean);
+      const candidates = slots.map(slot => slot.candidate).filter(Boolean);
+      const working = slots.filter(slot => slot.renderActive ||
+        ['SUBMITTING', 'QUEUED', 'RUNNING', 'DISPATCHING', 'TRANSFERRING', 'RECONCILING'].includes(slot.candidate?.status));
+      const failed = candidates.find(item => ['FAILED', 'ERROR', 'INTERRUPTED'].includes(item.status) || item.error);
+      const status = working.length ? 'running' : failed ? 'error'
+        : candidates.length === result.renderCandidates.length && candidates.every(item => item.status === 'COMPLETE') ? 'success' : 'cancelled';
+      const message = working.length ? `Request accepted. Waiting for ${working.length} image${working.length === 1 ? '' : 's'}.`
+        : failed ? failed.error || 'Image generation failed. Review the affected slot and retry.'
+        : status === 'success' ? 'Requested images are ready.' : 'Requested render is no longer on this board.';
+      const {renderCandidates, renderOrigin, ...settled} = result;
+      const origin = renderOrigin && slots.find(slot => slot.key === renderOrigin.slotKey);
+      const nextKey = origin ? pendingKey(renderOrigin.surface, origin) : key;
+      if (nextKey !== key) feedback.delete(key);
+      feedback.set(nextKey, {...settled, status, message, ...(working.length ? {renderCandidates, renderOrigin} : {})});
+    }
   }
 
   function renderControls() {
@@ -212,11 +263,9 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
       ${controls.promptFields.map(field => field.collapsed
         ? `<details class="zcb-prompt-optional"><summary>${escape(field.label)}</summary>${fieldMarkup(field)}</details>`
         : fieldMarkup(field)).join('')}<div class="zcb-tools">${actions.filter(action => action.group === 'prompt').map(action => actionMarkup(action)).join('')}</div>
-      <p role="status"></p><div role="status"></div></section>` : '');
+      <div role="status" data-feedback="prompt"></div>${controls.promptDetails ? `<details><summary>Saved prompt details</summary><p>${escape(controls.promptDetails)}</p></details>` : ''}</section>` : '');
     if (split) {
-      const [status, outcome] = authoring.querySelectorAll('[role="status"]');
-      status.textContent = controls.promptStatus || '';
-      showFeedback(outcome, feedback.get('prompt'));
+      showControlFeedback(authoring.querySelector('[data-feedback="prompt"]'), promptFeedback());
       decorate(authoring);
     }
     const aspect = controls.aspectRatio;
@@ -246,14 +295,16 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     const reviewNote = startError?.status === 'error' ? startError.message
       : luna?.status === 'OBSOLETE' ? (luna?.obsolete_reason || 'Previous review: candidates or prompt changed')
       : luna?.status === 'FAILED' ? luna.error : '';
-    patch(status, `${split ? '' : `<p role="status">${escape(controls.promptStatus)}</p>`}<p role="status">${escape(controls.renderStatus)}</p>
+    patch(status, `${split ? '' : `<div role="status" data-feedback="prompt"></div>${controls.promptDetails ? `<details><summary>Saved prompt details</summary><p>${escape(controls.promptDetails)}</p></details>` : ''}`}<p>${escape(controls.renderStatus)}</p>
       ${luna || actions.some(action => action.group === 'luna' || action.key === 'luna-review')
         ? `<p role="status">Review Status: ${reviewStatus}${reviewNote ? ` · ${escape(reviewNote)}` : ''}</p>` : ''}
       ${model.lunaReview?.criteria?.includes('Prompt fidelity skipped') ? '<p role="status">Prompt fidelity skipped</p>' : ''}
       ${model.lunaReview?.criteria ? `<details><summary>Review criteria</summary><pre>${escape(model.lunaReview.criteria)}</pre></details>` : ''}
-      ${split ? '' : '<div role="status" data-feedback="prompt"></div>'}<div role="status" data-feedback="render"></div>
+      <div role="status" data-feedback="render"></div>
       <div role="status" data-feedback="bulk"></div>`);
-    for (const node of status.querySelectorAll('[data-feedback]')) showFeedback(node, feedback.get(node.dataset.feedback));
+    for (const node of status.querySelectorAll('[data-feedback]')) showControlFeedback(node,
+      node.dataset.feedback === 'prompt' ? promptFeedback()
+        : node.dataset.feedback === 'render' ? renderFeedback() : feedback.get(node.dataset.feedback));
   }
 
   function renderImage(host, image, fallback, onError) {
@@ -445,6 +496,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
   }
 
   function render() {
+    reconcileRenders();
     renderControls();
     renderGrid();
     renderReview();
@@ -545,6 +597,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     const key = pendingKey(action.key, slot);
     if (pending.has(key)) return;
     const epoch = scopeEpoch;
+    const previousCandidates = new Map(model.slots.map(item => [item.key, item.candidate?.id]));
     const review = reviewEpoch;
     const target = surface === 'controls' ? action.group || (action.key === 'luna-review' ? 'luna' : 'render')
       : pendingKey(surface, slot);
@@ -562,10 +615,19 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     catch (error) { result = {status:'error', message:error.message || String(error)}; }
     if (disposed || epoch !== scopeEpoch) return;
     pending.delete(key);
-    if (result?.status === 'cancelled' || (target === 'luna' && result?.status !== 'error')) feedback.delete(target);
-    else feedback.set(target, result);
+    const startsRender = /^(render-|regen-|apply-)/.test(action.key) || ['upscale', 'retry'].includes(action.key);
+    const resultTarget = startsRender && slot ? pendingKey(surface, model.slots.find(item => item.key === slot.key)) : target;
+    if (startsRender && ['success', 'queued'].includes(result?.status)) {
+      const ids = model.slots.filter(item => item.candidate &&
+        (item.candidate.id !== previousCandidates.get(item.key) || item.key === slot?.key)).map(item => item.renderResultId || item.candidate.id);
+      result = {...result, status:'queued', message:'Request accepted. Waiting for images.',
+        ...(ids.length ? {renderCandidates:ids, ...(slot ? {renderOrigin:{slotKey:slot.key, surface}} : {})} : {})};
+    }
+    if (resultTarget !== target) feedback.delete(target);
+    if (result?.status === 'cancelled' || (target === 'luna' && result?.status !== 'error')) feedback.delete(resultTarget);
+    else feedback.set(resultTarget, result);
     render();
-    if (result?.status === 'success' && result.reviewCandidateId && dialog.open && review === reviewEpoch) {
+    if (['success', 'queued', 'running'].includes(result?.status) && result.reviewCandidateId && dialog.open && review === reviewEpoch) {
       await openReview(result.reviewCandidateId);
     }
   }

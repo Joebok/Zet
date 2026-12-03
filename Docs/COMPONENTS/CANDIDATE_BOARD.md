@@ -30,6 +30,27 @@ render actions, availability reasons, and progress remain visible.
 | Bulk actions | Separate destructive group at the trailing edge on desktop and on its own wrapped row as needed. Keep labels such as **Delete Drafts** and **Delete Non-Selected** explicit. | Supply the exact supported operations, eligibility, preview and commit handlers. Name the affected board, slots and effects. |
 | Feedback | A local status region beside the relevant group | Supply actionable prerequisite, pending, completion or failure messages. Prompt authoring, rendering, and Luna Review each have distinct status. |
 
+Prompt actions use one local live status, styled with the UI guide's
+`.action-message` treatments: immediate submission acknowledgement, accepted
+request waiting for the response, then actual success or failure. Submission
+success is not job completion. Adapters project the current job through
+`renderControls.promptOperation` (`status`, `message`); that projection replaces
+the queued acknowledgement as the job settles. Local submission errors and
+unknown outcomes persist through polling until another deliberate action.
+`promptStatus` supplies idle readiness when there is no operation or local result.
+Saved model/provenance and interview guidance belong in the optional
+`promptDetails` disclosure, outside the live status. Suppress repeated prompt
+button busy hints while the local status already explains the wait.
+
+Render admission is likewise an acknowledgement. The component follows the
+accepted candidate IDs through normal board updates and reports waiting, ready,
+or failure in the originating feedback region. A slot's optional `renderResultId`
+identifies an expected replacement result, such as Image Generation's upscale
+Final; feedback follows that result when it replaces the Draft. Completed feedback is retained
+without continuing to scan finished candidates. Render sizing and other static
+guidance remain separate from the live action status. No additional polling is
+introduced by these messages.
+
 Validate readiness before dispatch and use the named count. A **Draft 4** click
 with three empty slots is disabled with a reason. It cannot silently submit three
 or overwrite an occupied slot. Keep selected and locked protections specific to
@@ -193,7 +214,7 @@ transitions. Pass normalized data and action handlers through the component API.
 | `slots` | Eight ordered slot records with stable slot keys and optional candidate records. A candidate has a stable ID independent of the slot, display status, quality, optional thumbnail and review image descriptors, and optional elapsed time, error, and notices. Image descriptors include a URL and label, with a version when the image bytes can change at the same URL. |
 | `selectedId`, candidate review state | Current selection, optional lock state, and optional human assessment. Saved prompt, ordered inputs with optional prompt markers, saved render settings, and optional provenance belong to the candidate under review. |
 | `lunaReview` | Optional advisory status, criteria, and error, with rankings and assessments keyed by candidate ID. Render Controls show one Review Status line above the criteria. Outdated results identify the ranking as obsolete and mark retained assessments as previous. |
-| `renderControls` | Optional fields, readiness reasons, and prompt and render status. The component provides the four render shortcuts and calculates capacity from the slots. The adapter supplies workflow readiness. |
+| `renderControls` | Optional fields, readiness reasons, idle `promptStatus`, current `promptOperation` (`status`, `message`), saved `promptDetails`, and render guidance. The component provides the four render shortcuts and calculates capacity from the slots. The adapter supplies workflow readiness and prompt-job outcomes. |
 | `actions` | Board- and candidate-scoped descriptors with stable action key, placement, label, shared glyph key, semantic style role, and enabled/disabled state with reason. The component supplies slot generation, Upscale Draft, and bulk-delete actions. Slots supply `renderActive` and `replacementBlock` for readiness. Adapters handle the `upscale` intent and supply remaining candidate actions once for both surfaces, with explicit placement for context-specific actions. |
 | `comparisons`, `comparisonDefaults` | Ordered `{key, label, image}` descriptors and optional default keys. The component owns the stable `selected` key and deduplicates additional sources by image URL and version. Comparisons supply images and captions. The prompt, ordered inputs, saved settings, and provenance stay with the reviewed candidate when the comparison changes. |
 
