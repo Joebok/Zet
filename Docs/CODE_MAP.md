@@ -1,5 +1,20 @@
 # Capability code map
 
+Inventory detail and replacement (2026-12-02):
+[`EntityLibraryService`](../zet/services/entity_library_service.py) owns
+`replacement_info`, shared `_replace_image`, and same-ID upload/generated
+adapters. `ZetApp` and the entity/image-generation routes pass reviewed target
+versions and operation IDs; `ImageGenerationWorkspace.publish` retains candidate
+assignment fencing. [`image_inventory_picker.js`](../zet/web/static/image_inventory_picker.js)
+owns paged replacement target selection and shared old/new review.
+`zet.js`, detail markup/scoped CSS, and `image_generation.js` own local feedback
+and the compact Tags-only editing flow. The Minor Character detail handoff is
+removed; its workspace and compatibility services remain. See
+[Library](COMPONENTS/LIBRARY.md#inventory-replacement-and-detail-editing) and
+[ADR 0063](DECISIONS/0063-inventory-image-replacement.md). Existing Inventory,
+Image Generation, reconstruction, and Minor Character scenarios preserve their
+approved purposes; disposable checks cover replacement and layout.
+
 Grouped character/costume templates (2026-12-02):
 [`character_template_layout_service.py`](../zet/services/character_template_layout_service.py)
 owns physical groups, stable logical roles, conversion, role edits and shared AI
@@ -455,7 +470,7 @@ images to their review viewports; comparison candidates share the focal position
 - `minor_character_service.py` owns fresh named workspaces, reference inputs, analysis and publication. `minor_character_workflow_service.py:MinorCharacterWorkflow` owns stage render/review, short prompts, four-slot boards, revisions, selection gates, carry and one-level recipe-only undo. Retired workspaces are excluded without migration.
 - `MinorCharacterWorkflow._views` exposes STYLE followed by front, front left/right three-quarter and left/right profile for every current workspace. `MinorCharacterService._read` supplies missing boards without resetting existing work. `minor_characters.js` labels each view explicitly; the dashboard has no side selector.
 - `minor_character_router.py` exposes `/api/minor-characters`, stage board actions and revision-fenced lock/unlock. `MinorCharacterWorkflow.board_action` atomically selects an explicit rendered current-view `candidate_id` when continuing to true-ups, preserving matching saved feedback/suggestions; omitted IDs use the existing selection. `minor_characters.js` enables Continue for a rendered preview and explains the refinement gate inline. `MinorCharacterService` allows all current rendered stage candidates to lock, retaining STYLE privately and publishing official views; unlock retains Inventory images. Cards and review dialogs share an accessible icon toggle. `quick_character_publication_service.py` independently rejects style publication and retains immutable candidate-based assets.
-- `minor_characters.js`, `index.html` and scoped CSS own stage tabs, slots, advisory findings, prior-selection badges, undo/restart actions, current-round prompt display and looping left comparisons. The current prompt wraps in readable page-flow text without an inner scroll container. The board action endpoint implements per-view reset and confirmed STYLE reset/re-analysis; `zet.js` saves edits and opens the complete list on main navigation; direct links and Inventory handoffs retain character routing.
+- `minor_characters.js`, `index.html` and scoped CSS own stage tabs, slots, advisory findings, prior-selection badges, undo/restart actions, current-round prompt display and looping left comparisons. The current prompt wraps in readable page-flow text without an inner scroll container. The board action endpoint implements per-view reset and confirmed STYLE reset/re-analysis; `zet.js` saves edits and opens the complete list on main navigation; direct character links/history retain their routing. Image details no longer start or open Minor Character workspaces.
 - Shared reconstruction adds an optional anchor label for stage-aware reviews; Image Generation behavior stays unchanged. See [ADR 0015](DECISIONS/0015-minor-character-alignment.md), [local characters](COMPONENTS/LOCAL_CHARACTERS.md) and [data model](DATA_MODEL.md).
 - Disposable service/API/browser checks cover gates, publication, carry, undo/replay/reload, revisions/late results, carousel wrapping and navigation. S1-S3 remain regression checks; real image quality is unverified.
 

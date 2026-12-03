@@ -4,6 +4,37 @@ Touch import/paste presentation follows [Dashboard UI](DASHBOARD_UI.md). Clipboa
 images use existing file-input handlers and server validation; catalog ownership
 and replacement protections remain unchanged.
 
+## Inventory replacement and detail editing
+
+The detail editor keeps name, preferred reference key, and Tags together. It omits
+entity links, set membership, and facets from normal editor PATCH requests;
+existing relationships and automatic workflow writes remain intact. These values
+still contribute to scene search. The Minor Character workspace owns its own
+Inventory intake; the former detail-page handoff is removed.
+
+`EntityLibraryService.replace_asset` and `apply_generated_image` share
+`_replace_image`: file/clipboard and generated replacements keep the same asset ID,
+keys, and metadata. The service writes a new file revision and a catalog receipt,
+retaining earlier bytes. Generated replacements adopt the exact prompt and retain
+captured reference files independently of the generation workspace. File/clipboard
+replacement retains editable descriptions without claiming a known render prompt.
+
+Asset detail and list payloads expose `replacement.allowed`, `reason`, and `version`.
+The paged asset route accepts `replacement_only` for the target picker. Image PUTs
+require `expected_version` and `operation_id`, with optional `source` of `upload`
+or `clipboard`. Generated `inventory-update` requests add `target_asset_id` and
+the same version/operation fields to their slot and assignment. The retained
+standalone job `/apply` adapter requires the same explicit target and confirmation.
+Malformed confirmations fail; changed targets and protected workflows return a
+conflict. Identical retries do not create another revision.
+
+Publication checks the reviewed target, not the generation source's historical
+checksum. Workflow-owned/pipeline images still change in their own workflow.
+Direct/key references resolve the current revision; saved Narrative backdrop
+snapshots retain their bytes. [ADR 0063](../DECISIONS/0063-inventory-image-replacement.md)
+owns this decision; [Data model](../DATA_MODEL.md#inventory-replacement-records)
+describes receipt storage.
+
 This component owns library service interactions. [DATA_MODEL](../DATA_MODEL.md) owns store layouts and identifiers; [INVARIANTS](../INVARIANTS.md) owns isolation/integrity contracts.
 
 ## Entry points and responsibilities
@@ -74,8 +105,10 @@ Git; they remain visible migration review issues.
 
 Image detail reads use targeted catalog queries. Search owns pipeline-image
 synchronization; entity, variant, set, and facet option reads do not independently
-repeat that scan. Editor PATCH saves metadata, organization, asset descriptors, and
-preferred reference together, then refreshes usages and the derived index once.
+repeat that scan. Editor PATCH saves supplied metadata, asset descriptors, and the
+preferred reference together, preserving organization fields it omits, then
+refreshes usages and the derived index once. Other organization editors can still
+use the library's organization fields.
 Preference changes retain prior active keys so existing consumers continue to resolve.
 
 The [2026-10-14 reference audit](../../plans/completed/costume-reference-integrity.md)
@@ -91,7 +124,7 @@ Image Generation reconstruction imports use the existing new-asset flow. They re
 
 V2 imports also retain target and correction ancestry. Quick Character publication keeps original evidence under its `source` set role and approved transformed images under explicit view roles; an axe-bearing original is not an approved axe-free output. Provenance records actual candidate correction/report/seed data. No automatic replacement, preferred-key update or pipeline lock mutation accompanies reconstruction/true-up.
 
-Minor Character workspaces separate working selection from explicit per-view Inventory locking. A front can be locked without other views. Locking a replacement changes the current reference-set role association and preserves previous assets; selecting or editing workspace inputs does not change Inventory. Published assets reopen their owning workspace. Source evidence remains distinct from output views. See [ADR 0014](../DECISIONS/0014-minor-character-workspaces.md).
+Minor Character workspaces separate working selection from explicit per-view Inventory locking. A front can be locked without other views. Locking a replacement changes the current reference-set role association and preserves previous assets; selecting or editing workspace inputs does not change Inventory. Published assets retain their workspace association; open the workspace through Minor Characters navigation. Source evidence remains distinct from output views. See [ADR 0014](../DECISIONS/0014-minor-character-workspaces.md).
 
 ## Unavailable volume integrity (2026-10-17)
 Root identity/availability checks and observed-catalog markers prevent replacing missing authoritative state. SQLite opens observed catalogs in existing-file mode. Derived index scans propagate unreadable directories/sources and retain the committed generation when a scan is incomplete. A missing/corrupt catalog requires restoration, independently of index rebuilds. See [storage recovery](STORAGE_RECOVERY.md).

@@ -1,7 +1,7 @@
 /** Touch clipboard access feeds the same file-input path as choosing a file. */
 (() => {
   const attached = new WeakMap();
-  function attach(zone, input, {onInventory, inventoryButton} = {}) {
+  function attach(zone, input, {onInventory, inventoryButton, textControls = false} = {}) {
     if (!zone || !input || attached.has(zone)) return;
     const controls = document.createElement("div");
     controls.className = "image-input-actions";
@@ -16,8 +16,10 @@
     inventory.textContent = "Image Inventory";
     inventory.hidden = !inventoryButton && typeof onInventory !== "function";
     for (const [control, action] of [[paste, "paste"], [choose, "choose"], [inventory, "inventory"]]) {
-      window.ZetImageCardUI.decorate(control, action);
+      if (textControls) control.classList.add("image-card-text-control");
+      else window.ZetImageCardUI.decorate(control, action);
     }
+    if (textControls) { paste.textContent = "Paste"; choose.textContent = "Browse"; }
     const status = document.createElement("span");
     status.className = "image-input-status";
     status.setAttribute("role", "status");
@@ -41,7 +43,7 @@
       paste.disabled = choose.disabled = inventory.disabled = locked() || reading;
       controls.hidden = zone.hidden;
     };
-    choose.addEventListener("click", () => { if (!locked()) { status.textContent = ""; input.click(); } });
+    choose.addEventListener("click", () => { if (!locked()) { status.textContent = ""; input.dataset.imageInputSource = "upload"; input.click(); } });
     inventory.addEventListener("click", async () => {
       if (locked() || reading || typeof onInventory !== "function") return;
       status.textContent = "";
@@ -86,6 +88,7 @@
           const transfer = new DataTransfer();
           transfer.items.add(new File([blob], `pasted-image.${suffix}`, { type }));
           input.files = transfer.files;
+          input.dataset.imageInputSource = "clipboard";
           input.dispatchEvent(new Event("change", { bubbles: true }));
           status.textContent = "Pasted image received. Check the preview or page message.";
           return;

@@ -10,6 +10,7 @@ from zet.services.ad_hoc_image_generation_service import (
     AdHocImageGenerationError,
     AdHocImageGenerationService,
 )
+from zet.services.entity_library_service import EntityLibraryServiceError, ImageReplacementConflict
 from zet.services.render_slot_service import RenderSlotConflict
 
 
@@ -80,11 +81,11 @@ def create_ad_hoc_image_generation_router(
                     raise ValueError("Provide the current slot and occupant.")
                 return workspace.action(operation, payload)
             raise ValueError("Unknown asset action.")
-        except RenderSlotConflict as exc:
+        except (RenderSlotConflict, ImageReplacementConflict) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-        except ValueError as exc:
+        except (ValueError, EntityLibraryServiceError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @router.get("/options")
@@ -207,11 +208,13 @@ def create_ad_hoc_image_generation_router(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @router.post("/jobs/{request_id}/images/{index}/apply")
-    def apply_image(request_id: str, index: int) -> dict[str, Any]:
+    def apply_image(request_id: str, index: int, payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
         try:
             service = service_provider()
             with service.slot_workspace.standalone_request(request_id):
-                return {"asset": service.apply_to_source(request_id, index)}
+                return {"asset": service.apply_to_source(
+                    request_id, index, target_asset_id=payload.get("target_asset_id", ""),
+                    expected_version=payload.get("expected_version", ""), operation_id=payload.get("operation_id", ""))}
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
         except Exception as exc:

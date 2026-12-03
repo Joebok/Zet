@@ -551,7 +551,9 @@ class ImageGenerationWorkspace:
             request_id, child = assignment["requestId"], assignment["index"]
             self.generator.status(request_id)
             if operation == "inventory-update":
-                return {"asset": self.generator.apply_to_source(request_id, child)}
+                return {"asset": self.generator.apply_to_source(
+                    request_id, child, target_asset_id=payload.get("target_asset_id", ""),
+                    expected_version=payload.get("expected_version", ""), operation_id=payload.get("operation_id", ""))}
             return self.generator.import_into_library(request_id, child, payload)
 
     def bulk(self, operation, payload, *, preview=False):

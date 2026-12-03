@@ -925,9 +925,6 @@ const entityLibraryModifyGenerated = document.querySelector("#entity-library-mod
 const entityLibraryModifyStatus = document.querySelector("#entity-library-modify-status");
 const entityLibraryEditNotes = document.querySelector("#entity-library-edit-notes");
 const entityLibraryEditStatus = document.querySelector("#entity-library-edit-status");
-const entityLibraryEditEntities = document.querySelector("#entity-library-edit-entities");
-const entityLibraryEditSets = document.querySelector("#entity-library-edit-sets");
-const entityLibraryEditFacets = document.querySelector("#entity-library-edit-facets");
 const entityLibraryEditTags = document.querySelector("#entity-library-edit-tags");
 const entityLibraryEditIdentity = document.querySelector("#entity-library-edit-identity");
 const entityLibraryEditCostume = document.querySelector("#entity-library-edit-costume");
@@ -948,6 +945,8 @@ const entityLibraryDescriptorType = document.querySelector("#entity-library-desc
 const entityLibraryDescriptorText = document.querySelector("#entity-library-descriptor-text");
 const entityLibraryDescriptorSave = document.querySelector("#entity-library-descriptor-save");
 let entityLibrarySelectedAsset = null;
+let entityLibraryReplacementContext = "";
+let entityLibraryReplacementSource = "upload";
 let entityLibraryMetadata = { entities: [], variants: [], sets: [] };
 let entityLibraryPageOffset = 0;
 let entityLibraryTotal = 0;
@@ -1217,7 +1216,7 @@ async function modifyEntityLibraryImageWithGenerator() {
   const asset = entityLibrarySelectedAsset;
   if (!asset || asset.origin === "pipeline" || asset.status === "archived") return;
   try {
-    const {createAsset, readImage} = await import("/static/image_generation.js?v=20261201-prompt-rewrite");
+    const {createAsset, readImage} = await import("/static/image_generation.js?v=20261202-inventory-detail");
     const response = await fetch(fileUrl(asset.image_path, asset.checksum));
     if (!response.ok) throw new Error("Unable to read the Inventory image.");
     const image = await readImage(await response.blob());
@@ -3803,7 +3802,7 @@ if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, cha
     await loadAiControls();
   } else window.ZetAIQueue?.stop();
   if (page === "image-generation") {
-    const controller = await import("/static/image_generation.js?v=20261201-prompt-rewrite");
+    const controller = await import("/static/image_generation.js?v=20261202-inventory-detail");
     window.ZetImageGeneration ||= controller.setup({
       fetchJson, universe:() => state.universeId,
       style:variant => state.universes.find(item => (item.id || item.universe_id) === state.universeId)?.[
@@ -7474,8 +7473,7 @@ function populateGeneratedInventoryEntities(entities) {
 }
 
 async function loadEntityLibraryInventoryData() {
-  const selectedEntityIds = new Set(Array.from(entityLibraryEditEntities.selectedOptions || [], (item) => item.value));
-  const selectedSetIds = new Set(Array.from(entityLibraryEditSets.selectedOptions || [], (item) => item.value));
+  if (entityLibraryReplacementContext && entityLibraryReplacementContext !== replacementContext()) resetEntityLibraryReplacement();
   const selectedFilters = [entityLibraryFilterEntity, entityLibraryFilterType, entityLibraryFilterVariant,
     entityLibraryFilterSet, entityLibraryFilterFacet, entityLibraryFilterStatus, entityLibraryFilterOrigin]
     .map((control) => control.value);
@@ -7522,15 +7520,11 @@ async function loadEntityLibraryInventoryData() {
         control.value = selectedFilters[index];
       }
     });
-  setSelectOptionsWithLabels(entityLibraryEditEntities, entities.map((item) => ({ value: item.entity_id, label: `${item.name} · ${item.entity_type}` })));
-  for (const optionItem of entityLibraryEditEntities.options) optionItem.selected = selectedEntityIds.has(optionItem.value);
   const entityOptions = entities.map((item) => ({ value: item.entity_id, label: item.name }));
   for (const select of [entityLibraryVariantEntity, entityLibraryRelationSource, entityLibraryRelationTarget]) {
     setSelectOptionsWithLabels(select, [{ value: "", label: "Choose entity" }, ...entityOptions]);
   }
   updateEntityLibraryDescriptorOwners();
-  setSelectOptionsWithLabels(entityLibraryEditSets, sets.map((item) => ({ value: item.set_id, label: item.name })));
-  for (const optionItem of entityLibraryEditSets.options) optionItem.selected = selectedSetIds.has(optionItem.value);
 }
 
 async function searchEntityLibrary(preserveOffset = false) {
@@ -7690,6 +7684,7 @@ function updateEntityLibraryDescriptorOwners() {
 }
 
 function activateInventoryView(view) {
+  document.querySelector(".inventory-navigation").hidden = view === "detail";
   entityLibraryCurrentView = view;
   document.querySelectorAll("[data-inventory-view]").forEach((button) => {
     const active = button.dataset.inventoryView === view;
@@ -7982,9 +7977,6 @@ function entityLibraryEditorSnapshot() {
     label: entityLibraryEditLabel.value,
     notes: entityLibraryEditNotes.value,
     status: entityLibraryEditStatus.value,
-    entities: Array.from(entityLibraryEditEntities.selectedOptions, (item) => item.value),
-    sets: Array.from(entityLibraryEditSets.selectedOptions, (item) => item.value),
-    facets: entityLibraryEditFacets.value,
     tags: entityLibraryEditTags.value,
     identity: entityLibraryEditIdentity.value,
     costume: entityLibraryEditCostume.value,
@@ -7999,9 +7991,6 @@ function applyEntityLibraryEditorSnapshot(snapshot) {
   entityLibraryEditLabel.value = snapshot.label;
   entityLibraryEditNotes.value = snapshot.notes;
   entityLibraryEditStatus.value = snapshot.status;
-  for (const optionItem of entityLibraryEditEntities.options) optionItem.selected = snapshot.entities.includes(optionItem.value);
-  for (const optionItem of entityLibraryEditSets.options) optionItem.selected = snapshot.sets.includes(optionItem.value);
-  entityLibraryEditFacets.value = snapshot.facets;
   entityLibraryEditTags.value = snapshot.tags;
   entityLibraryEditIdentity.value = snapshot.identity;
   entityLibraryEditCostume.value = snapshot.costume;
@@ -8022,20 +8011,22 @@ function setEntityLibraryEditorState(nextState, message = "") {
   }
   if (nextState === "ready" && entityLibrarySelectedAsset) {
     const archived = entityLibrarySelectedAsset.status === "archived";
+    const allowed = entityLibrarySelectedAsset.replacement?.allowed === true;
+    document.querySelector("#entity-library-replacement-status").textContent = entityLibrarySelectedAsset.replacement?.reason || "";
     entityLibraryDelete.disabled = archived;
-    entityLibraryReplace.disabled = archived || !(entityLibraryReplacementFile.files?.[0] || state.entityLibraryReplacementBlob);
-    entityLibraryReplacementFile.disabled = archived;
+    entityLibraryReplace.disabled = !allowed || !(entityLibraryReplacementFile.files?.[0] || state.entityLibraryReplacementBlob);
+    entityLibraryReplacementFile.disabled = !allowed;
     entityLibraryGeneratePrompt.disabled = archived || Boolean(entityLibraryEditPrompt.value && entityLibraryEditNegativePrompt.value);
     entityLibraryGenerateIdentity.disabled = archived;
-    entityLibraryModifyGenerated.disabled = archived || entityLibrarySelectedAsset.origin === "pipeline";
-    entityLibraryModifyGenerated.hidden = archived || entityLibrarySelectedAsset.origin === "pipeline";
+    entityLibraryModifyGenerated.disabled = !allowed;
+    entityLibraryModifyGenerated.hidden = false;
   }
 }
 
 function renderEntityLibraryAsset(asset) {
   entityLibrarySelectedAsset = asset;
-  entityLibraryEditorTitle.textContent = asset.label || asset.file_name;
-  entityLibraryPreview.src = fileUrl(asset.image_path);
+  entityLibraryEditorTitle.textContent = "Image details";
+  entityLibraryPreview.src = fileUrl(asset.image_path, asset.checksum);
   entityLibraryPreview.hidden = false;
   entityLibraryPromptStatus.textContent = "";
   entityLibraryIdentityStatus.textContent = "";
@@ -8045,11 +8036,6 @@ function renderEntityLibraryAsset(asset) {
   entityLibraryEditNegativePrompt.value = asset.negative_prompt || "";
   entityLibraryEditNotes.value = asset.notes || "";
   entityLibraryEditStatus.value = asset.status;
-  const entityIds = (asset.entities || []).map((item) => item.entity_id);
-  const setIds = (asset.sets || []).map((item) => item.set_id);
-  for (const optionItem of entityLibraryEditEntities.options) optionItem.selected = entityIds.includes(optionItem.value);
-  for (const optionItem of entityLibraryEditSets.options) optionItem.selected = setIds.includes(optionItem.value);
-  entityLibraryEditFacets.value = (asset.facets || []).map((item) => `${item.namespace}:${item.value}`).join(", ");
   entityLibraryEditTags.value = (asset.tags || []).join(", ");
   entityLibraryEditIdentity.value = (asset.descriptors || []).find((item) => item.descriptor_type === "prompt_identity")?.text || "";
   entityLibraryEditCostume.value = (asset.descriptors || []).find((item) => item.descriptor_type === "prompt_costume")?.text || "";
@@ -8085,6 +8071,7 @@ function renderEntityLibraryAsset(asset) {
 }
 
 async function selectEntityLibraryAsset(assetId) {
+  resetEntityLibraryReplacement();
   entityLibraryLoadingAssetId = assetId;
   const selection = beginSelection("entity-library-asset");
   activateInventoryView("detail");
@@ -8171,17 +8158,6 @@ async function saveEntityLibraryAsset() {
   const asset = entityLibrarySelectedAsset;
   if (!asset || entityLibraryEditorState !== "ready") return false;
   setEntityLibraryEditorState("saving", "Saving image…");
-  const facets = entityLibraryEditFacets.value.split(",").map((entry) => entry.trim()).filter(Boolean).map((entry) => {
-    const split = entry.indexOf(":");
-    return { namespace: split < 0 ? "tag" : entry.slice(0, split).trim(), value: split < 0 ? entry : entry.slice(split + 1).trim(), controlled: split >= 0 };
-  });
-  const existingEntityLinks = new Map((asset.entities || []).map((item) => [item.entity_id, item]));
-  const entityLinks = [...entityLibraryEditEntities.selectedOptions].map((optionItem) => ({
-    entity_id: optionItem.value,
-    role: existingEntityLinks.get(optionItem.value)?.role || "depicted_subject",
-    variant_id: existingEntityLinks.get(optionItem.value)?.variant_id || null,
-  }));
-  const setIds = [...entityLibraryEditSets.selectedOptions].map((optionItem) => optionItem.value);
   const request = (async () => {
     try {
       const payload = await confirmedImageMutation(`/api/entity-library/assets/${encodeURIComponent(asset.asset_id)}`, {
@@ -8189,8 +8165,7 @@ async function saveEntityLibraryAsset() {
         body: JSON.stringify({
           label: entityLibraryEditLabel.value, notes: entityLibraryEditNotes.value,
           status: entityLibraryEditStatus.value, prompt: entityLibraryEditPrompt.value,
-          negative_prompt: entityLibraryEditNegativePrompt.value, entity_links: entityLinks,
-          set_ids: setIds, facets, tags: entityLibraryEditTags.value.split(",").map((tag) => tag.trim()).filter(Boolean),
+          negative_prompt: entityLibraryEditNegativePrompt.value, tags: entityLibraryEditTags.value.split(",").map((tag) => tag.trim()).filter(Boolean),
           descriptors: { prompt_identity: entityLibraryEditIdentity.value, prompt_costume: entityLibraryEditCostume.value },
           preferred_reference_key: entityLibraryEditReference.value.trim(),
         }),
@@ -12947,34 +12922,68 @@ entityLibraryImport.addEventListener("click", async () => {
     entityLibraryImport.disabled = (!entityLibraryImportGeneration && !(entityLibraryFile.files?.[0] || state.entityLibraryImportBlob)) || !entityLibraryNewLabel.value.trim();
   }
 });
-entityLibraryReplacementFile.addEventListener("change", () => {
+function replacementContext() {
+  return `${state.universeId}:${entityLibrarySelectedAsset?.asset_id || ""}`;
+}
+
+function resetEntityLibraryReplacement() {
   state.entityLibraryReplacementBlob = null;
-  entityLibraryReplacementPaste.textContent = entityLibraryReplacementFile.files?.[0]?.name || "Or click here and paste a replacement image";
-  entityLibraryReplace.disabled = !entityLibrarySelectedAsset || !(entityLibraryReplacementFile.files?.[0] || state.entityLibraryReplacementBlob);
+  entityLibraryReplacementContext = "";
+  entityLibraryReplacementFile.value = "";
+  entityLibraryReplacementPaste.textContent = "Paste an image or choose a file.";
+  entityLibraryReplace.disabled = true;
+}
+
+function prepareEntityLibraryReplacement(file, source) {
+  if (entityLibraryEditorState !== "ready" || !entityLibrarySelectedAsset?.replacement?.allowed) return;
+  if (!file) { resetEntityLibraryReplacement(); return; }
+  state.entityLibraryReplacementBlob = file;
+  entityLibraryReplacementSource = source;
+  entityLibraryReplacementContext = replacementContext();
+  entityLibraryReplacementPaste.textContent = `${file.name || "Pasted image"} ready for review`;
+  entityLibraryReplace.disabled = false;
+}
+
+entityLibraryReplacementFile.addEventListener("change", () => {
+  const source = entityLibraryReplacementFile.dataset.imageInputSource || "upload";
+  delete entityLibraryReplacementFile.dataset.imageInputSource;
+  prepareEntityLibraryReplacement(entityLibraryReplacementFile.files?.[0], source);
 });
 entityLibraryReplace.addEventListener("click", async () => {
   const file = state.entityLibraryReplacementBlob || entityLibraryReplacementFile.files?.[0];
-  if (!file || !entityLibrarySelectedAsset) return;
+  const context = entityLibraryReplacementContext;
+  if (!file || context !== replacementContext() || !(await guardCurrentEditor())) return;
+  const universe = state.universeId;
+  const isCurrent = () => replacementContext() === context && activePageName() === "auxiliary-resources"
+    && entityLibraryCurrentView === "detail";
+  const imageUrl = URL.createObjectURL(file);
   entityLibraryReplace.disabled = true;
   try {
-    const response = await fetch(`/api/entity-library/assets/${encodeURIComponent(entityLibrarySelectedAsset.asset_id)}/image`, {
-      method: "PUT", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file,
+    const asset = await window.ZetImageInventoryPicker.reviewReplacement({
+      request:fetchJson, fileUrl, universeId:universe, initialAssetId:entityLibrarySelectedAsset.asset_id,
+      replacementUrl:imageUrl, chooseTarget:false, isCurrent,
+      onCommit:confirmation => {
+        const query = new URLSearchParams({...confirmation, source:entityLibraryReplacementSource, universe_id:universe});
+        return fetchJson(`/api/entity-library/assets/${encodeURIComponent(confirmation.target_asset_id)}/image?${query}`, {
+          method:"PUT", headers:{"Content-Type":file.type || "application/octet-stream"}, body:file,
+        });
+      },
     });
-    const payload = await response.json();
-    if (!response.ok) throw new Error(payload.detail || "Could not replace the image.");
-    entityLibraryReplacementFile.value = "";
-    state.entityLibraryReplacementBlob = null;
-    entityLibraryReplacementPaste.textContent = "Or click here and paste a replacement image";
-    await loadEntityLibraryInventory();
-    await selectEntityLibraryAsset(payload.asset.asset_id);
+    if (asset && isCurrent()) {
+      resetEntityLibraryReplacement();
+      renderEntityLibraryAsset(asset);
+      setEntityLibraryEditorState("ready", "Image replaced. Name and reference keys retained.");
+    }
   } catch (error) {
-    window.alert(error.message);
+    if (isCurrent()) setEntityLibraryEditorState("ready", `Replacement failed: ${error.message}`);
   } finally {
-    entityLibraryReplace.disabled = !entityLibrarySelectedAsset || !(entityLibraryReplacementFile.files?.[0] || state.entityLibraryReplacementBlob);
+    URL.revokeObjectURL(imageUrl);
+    if (isCurrent()) entityLibraryReplace.disabled = !entityLibrarySelectedAsset?.replacement?.allowed
+      || !(state.entityLibraryReplacementBlob || entityLibraryReplacementFile.files?.[0]);
   }
 });
 for (const [zone, kind] of [[entityLibraryPaste, "import"], [entityLibraryReplacementPaste, "replacement"]]) {
-  window.ZetImageInput.attach(zone, kind === "import" ? entityLibraryFile : entityLibraryReplacementFile);
+  window.ZetImageInput.attach(zone, kind === "import" ? entityLibraryFile : entityLibraryReplacementFile, {textControls:kind === "replacement"});
   zone.addEventListener("paste", (event) => {
     const blob = imageBlobFromPasteEvent(event);
     if (!blob) return;
@@ -12985,10 +12994,7 @@ for (const [zone, kind] of [[entityLibraryPaste, "import"], [entityLibraryReplac
       entityLibraryPaste.textContent = `${blob.name || "Pasted image"} ready`;
       entityLibraryImport.disabled = !entityLibraryNewLabel.value.trim();
     } else {
-      state.entityLibraryReplacementBlob = blob;
-      entityLibraryReplacementFile.value = "";
-      entityLibraryReplacementPaste.textContent = `${blob.name || "Pasted image"} ready`;
-      entityLibraryReplace.disabled = !entityLibrarySelectedAsset;
+      prepareEntityLibraryReplacement(blob, "clipboard");
     }
   });
   zone.addEventListener("dragover", (event) => {
@@ -13007,10 +13013,7 @@ for (const [zone, kind] of [[entityLibraryPaste, "import"], [entityLibraryReplac
       entityLibraryPaste.textContent = `${blob.name || "Image"} ready`;
       entityLibraryImport.disabled = !entityLibraryNewLabel.value.trim();
     } else {
-      state.entityLibraryReplacementBlob = blob;
-      entityLibraryReplacementFile.value = "";
-      entityLibraryReplacementPaste.textContent = `${blob.name || "Image"} ready`;
-      entityLibraryReplace.disabled = !entityLibrarySelectedAsset;
+      prepareEntityLibraryReplacement(blob, "upload");
     }
   });
 }
@@ -13241,7 +13244,6 @@ window.ZetTaskCapture.registerProvider(() => {
 window.zetQuickCharacterWizard = {
   activatePage,
   fetchJson,
-  selectedAsset: () => entityLibrarySelectedAsset,
   universe: () => state.universeId,
   fileUrl,
   refreshLibrary: loadEntityLibraryInventory,

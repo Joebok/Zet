@@ -10,7 +10,7 @@ let sharedBoard;
 let productionWorkspace;
 const escape = value => String(value ?? "").replace(/[&<>"']/g, char =>
   ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[char]);
-let character, universe, entryAsset, timer;
+let character, universe, timer;
 let view = "", busy = false, epoch = 0, mutation = 0;
 const modelOverrides = new Map(Object.entries(JSON.parse(sessionStorage.getItem("mc-model-overrides") || "{}")));
 let saving;
@@ -680,7 +680,6 @@ page.addEventListener("submit",event=>{
     const result=await api("","POST",{name:$("mc-new-name").value});
     if (token !== epoch || !page.classList.contains("active")) return;
     await navigate(result.character.character_id);
-    if (entryAsset) { await setSource({asset_id:entryAsset.asset_id,label:entryAsset.label}); entryAsset=null; }
   });
 });
 $("mc-intake").onclick=()=>run(()=>change(base()+"/intake",{model:selectedModel()}));
@@ -705,16 +704,6 @@ $("mc-add-reference").onclick=()=>{
   });
 };
 $("quick-character-wizard-open").onclick=()=>run(async()=>{route(""); await bridge.activatePage("minor-characters");});
-$("quick-character-wizard-from-asset").onclick=()=>run(async()=>{
-  const item=bridge.selectedAsset();
-  if (!item) throw new Error("Choose an Inventory image first.");
-  universe=bridge.universe();
-  const owner=await api("/owner/"+encodeURIComponent(item.asset_id));
-  entryAsset=owner.character_id ? null : item;
-  route(owner.character_id);
-  await bridge.activatePage("minor-characters");
-  if (entryAsset) $("mc-new-name").value=item.label || "";
-});
 window.zetMinorCharacters={load:()=>load().catch(error=>message(error.message,true)),flush,
   navigateList:async()=>{await flush();route("");},
   leave:()=>{epoch++;clearTimeout(timer);disposeBoard();},

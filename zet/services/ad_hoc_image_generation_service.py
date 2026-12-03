@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 from io import BytesIO
@@ -522,6 +523,7 @@ class AdHocImageGenerationService:
                 "source_asset_id": job.get("source_asset_id", ""),
                 "source_checksum": job.get("source_checksum", ""),
                 "reconstruction": job.get("reconstruction", {}),
+                "render_payload": deepcopy(job.get("render_payload", {})),
                 "seed": next((child.get("seed") for child in job["children"] if child["index"] == index), None),
             }
 
@@ -536,18 +538,15 @@ class AdHocImageGenerationService:
         )
         return result if isinstance(result, dict) and "asset" in result else {"asset": result, "duplicate": False}
 
-    def apply_to_source(self, request_id: str, index: int) -> dict[str, Any]:
+    def apply_to_source(self, request_id: str, index: int, *, target_asset_id: str,
+                        expected_version: str, operation_id: str) -> dict[str, Any]:
         image_bytes, mime_type, generation = self.library_result(request_id, index)
-        asset_id = str(generation.get("source_asset_id") or "")
-        if not asset_id:
-            raise AdHocImageGenerationError("This generation job was not opened from an inventory image.")
-        try:
-            return self.zet_app.entity_library_apply_generated_image(
-                asset_id, generation["source_checksum"], mime_type, image_bytes,
-                generation["prompt"], generation["negative_prompt"], request_id, index,
-            )
-        except Exception as exc:
-            raise AdHocImageGenerationError(str(exc)) from exc
+        if not target_asset_id:
+            raise AdHocImageGenerationError("Choose an Inventory image to replace.")
+        return self.zet_app.entity_library_apply_generated_image(
+            target_asset_id, expected_version, mime_type, image_bytes,
+            generation["prompt"], generation["negative_prompt"], request_id, index,
+            operation_id=operation_id, production=generation)
 
     def clear(self, request_id: str) -> None:
         with self._lock:

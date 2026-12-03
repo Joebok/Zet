@@ -89,7 +89,7 @@
     return `<svg data-card-icon aria-hidden="true" focusable="false" viewBox="0 0 24 24">${paths[action] || paths.details}</svg>`;
   }
   function decorate(control, action, label) {
-    if (!control) return control;
+    if (!control || control.classList.contains('image-card-text-control')) return control;
     label = label || control.getAttribute('aria-label') || control.textContent.trim();
     action = action || actionFor(label);
     const definition = actions[action] || actions.details;

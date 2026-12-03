@@ -170,10 +170,14 @@ The target has one lock across Draft and Final. Locking also selects the candida
 
 Responsive cards and image review follow [Dashboard UI](DASHBOARD_UI.md). Target
 boards use the shared expandable production workspace: target selection and
-results remain visible while shared scene and target preparation live in a
+results stay on the same page while shared scene and target preparation live in a
 per-target disclosure. Preparation opens when no image exists and otherwise
-defaults closed; explicit choices persist for that target. Async status remains
-outside the disclosure. The shared scene panel edits direction and visual
+defaults closed; explicit choices persist for that target. Preparation and its
+nested Shared scene direction and Target preparation panels expand in place
+across the available workspace width above Render Controls. Expanded content uses
+normal page scrolling without a separate height limit or internal scrollbar.
+Collapsing Preparation restores its compact header above the board. Async status
+remains outside the disclosure. The shared scene panel edits direction and visual
 defaults without leaving the board; target-local overrides remain available.
 Scene intent is planning context, while target prompt writing uses the target's
 moment and effective shared visual settings. These visual conventions preserve
@@ -534,7 +538,7 @@ MP3 decoding and physical-device playback remain unverified. See the
 
 ## Full-screen preparation editors
 
-Backdrop crops and final assembly placement open through Edit in a viewport dialog. Preparation retains saved previews and assembly source membership, candidate selection, and roles. The active layer controls show depth, opacity, and visibility together; More controls exposes geometry and extraction settings. Hidden layers stay selectable. Save commits edits and refreshes the sidebar preview; Cancel and Escape discard the session, including mask edits. Editor changes do not autosave. Raw composite download is removed; inline and historical candidate previews remain available.
+Backdrop crops and final assembly placement open through Edit in a viewport dialog. Preparation retains saved previews and assembly source membership, candidate selection, and roles. The active layer controls show depth, opacity, and visibility together; More controls exposes geometry and extraction settings. Hidden layers stay selectable. Save commits edits and refreshes the inline preparation preview; Cancel and Escape discard the session, including mask edits. Editor changes do not autosave. Raw composite download is removed; inline and historical candidate previews remain available.
 
 New final assemblies include existing subscenes with selected or locked completed images once. Later subscenes require manual addition. For new work, a subscene layer is skipped while its source has neither a selected nor locked image. Its pinned bytes and placement remain saved, and become eligible again if the source regains a selection. New previews, prompt source groups, and snapshots use the same eligibility. Retrying submitted jobs and selecting or locking completed images retain frozen production inputs. See the source-eligibility ADR.
 

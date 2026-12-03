@@ -9,9 +9,9 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon_io/favicon-16x16.png">
   <link rel="manifest" href="/img/favicon_io/site.webmanifest">
   <link rel="shortcut icon" href="/img/favicon_io/favicon.ico">
-  <link rel="stylesheet" href="/static/zet.css?v=20261127-shared-image-controls">
+  <link rel="stylesheet" href="/static/zet.css?v=20261202-inventory-detail">
   <link rel="stylesheet" href="/static/task_capture.css?v=20261020-template-publication">
-  <link rel="stylesheet" href="/static/narrative.css?v=20261126-image-card-viewer">
+  <link rel="stylesheet" href="/static/narrative.css?v=20261202-inline-preparation">
   <link rel="stylesheet" href="/static/candidate_board.css?v=20261122-image-generation-ui">
 <link rel="stylesheet" href="/static/scene_text.css?v=20261124-geometry-controls"><script src="/static/scene_text.js" defer></script>
 </head>
@@ -801,46 +801,45 @@
         </div>
       </section>
       <section id="entity-library-detail-view" class="inventory-view" hidden>
-        <button id="entity-library-back" class="text-action" type="button">← Back to search</button>
-        <div class="status-text" id="entity-library-editor-state" role="status" aria-live="polite"></div>
-        <aside class="review-actions entity-library-editor">
-          <section class="inventory-detail-group">
-            <h2 id="entity-library-editor-title">Select an image</h2>
-            <img id="entity-library-preview" class="image-preview fullscreen-image-trigger" alt="Selected library image" hidden>
-            <label>Name<input id="entity-library-edit-label" disabled></label>
-            <label>Notes<textarea id="entity-library-edit-notes" disabled></textarea></label>
+        <button id="entity-library-back" class="text-action" type="button">Back to search</button>
+        <h2 id="entity-library-editor-title">Select an image</h2>
+        <aside class="entity-library-editor inventory-detail-editor">
+          <section class="inventory-detail-core">
+            <div class="inventory-detail-fields">
+              <label>Name<input id="entity-library-edit-label" disabled></label>
+              <label>Preferred reference key<input id="entity-library-edit-reference" placeholder="harbor.guard.front" disabled><small>Stable key for &#123;&#123;LIB:REF:key&#125;&#125; in templates. Use lowercase letters, numbers, dots, underscores, or hyphens.</small></label>
+              <label>Tags<input id="entity-library-edit-tags" placeholder="guard, harbor" disabled><small>Optional search words, separated by commas.</small></label>
+              <div class="button-row"><button id="entity-library-save" class="primary-action" type="button" disabled>Save changes</button><span class="status-text" id="entity-library-editor-state" role="status" aria-live="polite"></span></div>
+            </div>
+            <div class="inventory-detail-media">
+              <img id="entity-library-preview" class="image-preview fullscreen-image-trigger" alt="Selected library image. Open full size." hidden>
+              <details id="entity-library-replacement-controls"><summary>Replace image...</summary>
+                <label>Replacement image<input id="entity-library-replacement-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled></label>
+                <div id="entity-library-replacement-paste" class="paste-zone" aria-label="Replacement image input">Paste an image or choose a file.</div>
+                <button id="entity-library-replace" class="image-card-text-control" type="button" disabled>Review replacement...</button>
+              </details>
+              <p id="entity-library-replacement-status" class="status-text" role="status"></p>
+              <button id="entity-library-modify-generated" class="image-card-text-control" type="button" disabled>Edit in Image Generation</button>
+              <span id="entity-library-modify-status" class="status-text" role="status"></span>
+            </div>
+          </section>
+          <details class="inventory-detail-disclosure"><summary>Prompt and identity</summary><div class="inventory-detail-section">
+            <div class="inventory-identity-field"><div class="inventory-identity-caption"><label for="entity-library-edit-prompt">Generation prompt</label><button id="entity-library-generate-prompt" type="button" disabled>Generate Prompt</button></div><textarea id="entity-library-edit-prompt" rows="4" placeholder="Describe the visible image." disabled></textarea><div id="entity-library-prompt-status" class="status-text" role="status"></div></div>
+            <label>Negative prompt<textarea id="entity-library-edit-negative-prompt" rows="2" placeholder="Elements to avoid." disabled></textarea></label>
+            <div class="inventory-identity-field"><div class="inventory-identity-caption"><label for="entity-library-edit-identity">Prompt identity</label><button id="entity-library-generate-identity" type="button" disabled>Generate Identity</button></div><textarea id="entity-library-edit-identity" rows="4" disabled></textarea><div id="entity-library-identity-status" class="status-text" role="status"></div></div>
+            <label>Prompt costume<textarea id="entity-library-edit-costume" rows="3" disabled></textarea></label>
+          </div></details>
+          <details class="inventory-detail-disclosure"><summary>Notes and status</summary><div class="inventory-detail-section">
+            <label>Notes<textarea id="entity-library-edit-notes" rows="3" disabled></textarea></label>
             <label>Status<select id="entity-library-edit-status" disabled><option value="approved">Approved</option><option value="draft">Draft</option><option value="obsolete">Obsolete</option><option value="archived">Archived</option></select></label>
-            <button id="entity-library-save" class="primary-action" type="button" disabled>Save image</button>
-            <button id="entity-library-generate-prompt" type="button" disabled>Generate Prompt</button>
-            <div id="entity-library-prompt-status" class="status-text" role="status"></div>
-          </section>
-          <section class="inventory-detail-group"><h3>Organization</h3>
-            <label>Entity links<select id="entity-library-edit-entities" multiple size="6" disabled></select><small>Use Ctrl or Command to select more than one entity.</small></label>
-            <label>Reference sets<select id="entity-library-edit-sets" multiple size="5" disabled></select><small>Group images of the same subject or purpose; use Ctrl or Command to select multiple sets.</small></label>
-            <label>Facets<textarea id="entity-library-edit-facets" placeholder="view:front, framing:object_detail" aria-describedby="entity-library-facets-help" disabled></textarea><small id="entity-library-facets-help">Comma-separated namespace:value pairs, for example view:front, view:left_profile, framing:object_detail. Views are searchable metadata; select the rendered view with tagged template lines.</small></label>
-            <label>Free tags<textarea id="entity-library-edit-tags" placeholder="necklace, earrings" disabled></textarea><small>Comma-separated search words or phrases; no namespace needed.</small></label>
-          </section>
-          <section class="inventory-detail-group"><h3>Prompt descriptions</h3>
-            <label>Generation prompt<textarea id="entity-library-edit-prompt" placeholder="Describe the visible image." disabled></textarea></label>
-            <label>Negative prompt<textarea id="entity-library-edit-negative-prompt" placeholder="Elements to avoid." disabled></textarea></label>
-            <div class="inventory-identity-field"><div class="inventory-identity-caption"><label for="entity-library-edit-identity">Prompt identity</label><button id="entity-library-generate-identity" type="button" disabled>Generate Identity</button></div><textarea id="entity-library-edit-identity" disabled></textarea><div id="entity-library-identity-status" class="status-text" role="status"></div></div>
-            <label>Prompt costume<textarea id="entity-library-edit-costume" disabled></textarea></label>
-            <label>Preferred reference key<input id="entity-library-edit-reference" placeholder="tsaeytte.jewelry.front_side" disabled><small>Stable key for &#123;&#123;LIB:REF:key&#125;&#125; in templates. Use lowercase letters, numbers, dots, underscores, or hyphens.</small></label>
-          </section>
-          <section class="inventory-detail-group inventory-detail-actions"><h3>Image actions</h3>
-            <button id="quick-character-wizard-from-asset" type="button">Minor Character</button>
-            <button id="entity-library-modify-generated" class="primary-action" type="button" hidden>Modify with Image Generator</button>
-            <span id="entity-library-modify-status" class="status-text" role="status"></span>
-            <label>Replacement image<input id="entity-library-replacement-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled></label>
-            <div id="entity-library-replacement-paste" class="paste-zone" tabindex="0" role="button" aria-label="Paste a replacement image"><p>Or click here and paste a replacement image</p></div>
-            <button id="entity-library-replace" type="button" disabled>Replace with new asset</button>
-            <button id="entity-library-delete" class="danger-action" type="button" disabled>Archive image</button>
-          </section>
-          <section class="inventory-detail-group"><h3>Logical references</h3><ul id="entity-library-logical-references"></ul></section>
-          <section class="inventory-detail-group"><h3>Where used</h3><p>Recorded by Zet. Check on demand after editing files outside Zet.</p><ul id="entity-library-usages"></ul>
+          </div></details>
+          <details class="inventory-detail-disclosure"><summary>References and usage</summary><div class="inventory-detail-section">
+            <h3>Logical references</h3><ul id="entity-library-logical-references"></ul>
+            <h3>Where used</h3><p>Recorded by Zet. Check on demand after editing files outside Zet.</p><ul id="entity-library-usages"></ul>
             <div class="button-row"><button id="entity-library-usages-check" class="entity-library-usage-action" type="button">Check references</button><button id="entity-library-usages-rebuild" class="entity-library-usage-action" type="button">Rebuild usage list</button></div>
             <p id="entity-library-usage-report" class="status-text" role="status" style="white-space: pre-wrap"></p>
-          </section>
+          </div></details>
+          <div class="inventory-detail-archive"><button id="entity-library-delete" class="danger-text-action image-card-text-control" type="button" disabled>Archive image...</button></div>
         </aside>
         <button id="entity-library-retry-load" type="button" hidden>Retry loading image</button>
       </section>
@@ -2353,10 +2352,10 @@ Add prompt language here.
 
 
   <script src="/static/review_image_zoom.js?v=20261127-shared-image-controls"></script>
-  <script src="/static/image_card_ui.js?v=20261127-shared-image-controls"></script>
-  <script src="/static/image_inventory_picker.js?v=20261124-unified-image-input"></script>
+  <script src="/static/image_card_ui.js?v=20261202-inventory-detail"></script>
+  <script src="/static/image_inventory_picker.js?v=20261202-inventory-detail"></script>
   <script src="/static/operation_status.js?v=20261124-operation-status"></script>
-  <script src="/static/image_input.js?v=20261127-shared-image-controls"></script>
+  <script src="/static/image_input.js?v=20261202-inventory-detail"></script>
   <script src="/static/task_capture.js?v=20261125-screenshot-zoom"></script>
   <script src="/static/task_attention.js?v=20261020-template-publication"></script>
   <script src="/static/render_slots.js?v=20261020-image-cards"></script>
@@ -2368,8 +2367,8 @@ Add prompt language here.
   <script src="/static/character_hub.js?v=20261123-fullscreen-views"></script>
   <script src="/static/species_settings.js?v=1"></script>
   <script src="/static/character_wizard.js?v=20261115-unique-review-controls"></script>
-  <script src="/static/zet.js?v=20261202-character-controller-retirement"></script>
-  <script type="module" src="/static/minor_characters.js?v=20261127-shared-image-controls"></script>
+  <script src="/static/zet.js?v=20261202-inventory-detail"></script>
+  <script type="module" src="/static/minor_characters.js?v=20261202-inventory-detail"></script>
   <script src="/static/local_template_improvement.js?v=20261115-unique-review-controls"></script>
   <script type="module" src="/static/character_asset_container.js?v=20261125-inventory-source"></script>
 

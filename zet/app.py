@@ -614,14 +614,17 @@ class ZetApp:
         self.request_library_index_refresh()
         return {"asset": asset, "refresh_warning": ""}
 
-    def entity_library_replace_asset(self, asset_id: str, mime_type: str, data: bytes):
-        return self._indexed_write(lambda: self.entity_library_service.replace_asset(asset_id, mime_type, data))
+    def entity_library_replace_asset(self, asset_id: str, mime_type: str, data: bytes, *,
+                                     expected_version: str, operation_id: str, source: str = "upload"):
+        return self._indexed_write(lambda: self.entity_library_service.replace_asset(
+            asset_id, mime_type, data, expected_version=expected_version, operation_id=operation_id, source=source))
 
-    def entity_library_apply_generated_image(self, asset_id: str, expected_checksum: str, mime_type: str,
+    def entity_library_apply_generated_image(self, asset_id: str, expected_version: str, mime_type: str,
                                              data: bytes, prompt: str, negative_prompt: str,
-                                             request_id: str, result_index: int):
+                                             request_id: str, result_index: int, *, operation_id: str, production: dict):
         return self._indexed_write(lambda: self.entity_library_service.apply_generated_image(
-            asset_id, expected_checksum, mime_type, data, prompt, negative_prompt, request_id, result_index))
+            asset_id, expected_version, mime_type, data, prompt, negative_prompt, request_id, result_index,
+            operation_id=operation_id, production=production))
 
     def entity_library_import(self, label: str, mime_type: str, data: bytes, **metadata):
         return self._indexed_write(lambda: self.entity_library_service.import_asset(label, mime_type, data, **metadata))

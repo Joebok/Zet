@@ -31,6 +31,10 @@ class EntityLibraryServiceError(Exception):
     """Report entity-library validation or lookup failures."""
 
 
+class ImageReplacementConflict(EntityLibraryServiceError):
+    """The reviewed replacement no longer matches the current target."""
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -332,6 +336,8 @@ class EntityLibraryService:
             where.append("a.status<>'archived'")
         if hide_obsolete and status != "obsolete":
             where.append("a.status<>'obsolete'")
+        if filters.get("replacement_only"):
+            where.append("a.lock_owner IS NULL AND a.origin<>'pipeline' AND a.status<>'archived'")
         if filters.get("origin"):
             where.append("a.origin=?")
             params.append(filters["origin"])
@@ -416,7 +422,7 @@ class EntityLibraryService:
                 continue
             logical_refs = grouped["references"].get(asset_id, [])
             item = {**row, "image_path": str(path), "thumbnail_path": str(path),
-                    "image_available": available,
+                    "image_available": available, "replacement": self.replacement_info(row, available=available),
                     "entities": grouped["entities"].get(asset_id, []),
                     "sets": grouped["sets"].get(asset_id, []),
                     "facets": grouped["facets"].get(asset_id, []),
@@ -482,7 +488,7 @@ class EntityLibraryService:
         ))
         item = {
             **row, "image_path": str(path), "thumbnail_path": str(path), "entities": entities,
-            "sets": sets, "facets": facets, "tags": tags,
+            "sets": sets, "facets": facets, "tags": tags, "replacement": self.replacement_info(row),
             "logical_reference": self._selected_logical_reference(
                 references, row.get("preferred_reference_key"), row["status"] == "approved"
             ),
@@ -1041,102 +1047,119 @@ class EntityLibraryService:
         for order, set_id in enumerate(set_ids):
             connection.execute("INSERT OR IGNORE INTO reference_set_assets(set_id,asset_id,role,sort_order) VALUES(?,?,?,?)", (set_id, asset_id, "member", order))
 
-    def replace_asset(self, asset_id: str, mime_type: str, data: bytes) -> dict:
-        original = self.get_asset(asset_id)
-        if original.get("lock_owner"):
-            raise EntityLibraryServiceError("Replace the lock in its workflow.")
-        created = self.import_asset(original["label"], mime_type, data, notes=f"Replacement for {asset_id}")
-        if created["asset_id"] == asset_id:
-            return created
-        stamp = _now()
-        with self.repository.transaction() as connection:
-            replacement = connection.execute(
-                "SELECT status FROM assets WHERE asset_id=?", (created["asset_id"],)
-            ).fetchone()
-            if not replacement or replacement["status"] == "archived":
-                raise EntityLibraryServiceError("Replacement image must remain available before references can be transferred.")
-            connection.execute("UPDATE assets SET replacement_for_asset_id=? WHERE asset_id=?", (asset_id, created["asset_id"]))
-            direct_usages = connection.execute("SELECT 1 FROM asset_usages WHERE asset_id=? AND status='current' LIMIT 1", (asset_id,)).fetchone()
-            if not direct_usages:
-                connection.execute("UPDATE assets SET status='obsolete',updated_at=? WHERE asset_id=?", (stamp, asset_id))
-            connection.execute("INSERT INTO provenance(provenance_id,asset_id,relation_type,source_asset_id,created_at) VALUES(?,?,?,?,?)", (str(uuid4()), created["asset_id"], "replacement_for", asset_id, stamp))
-            connection.execute("UPDATE logical_references SET asset_id=?,updated_at=? WHERE asset_id=?", (created["asset_id"], stamp, asset_id))
-            connection.execute(
-                "UPDATE assets SET preferred_reference_key=? WHERE asset_id=?",
-                (original.get("preferred_reference_key"), created["asset_id"]),
-            )
-            for entity in original["entities"]:
-                connection.execute("INSERT OR IGNORE INTO asset_entities(asset_id,entity_id,variant_id,role) VALUES(?,?,?,?)", (created["asset_id"], entity["entity_id"], entity["variant_id"], entity["role"]))
-            for member in original["sets"]:
-                connection.execute("INSERT OR IGNORE INTO reference_set_assets(set_id,asset_id,role,sort_order) VALUES(?,?,?,?)", (member["set_id"], created["asset_id"], member["role"], member["sort_order"]))
-            connection.execute("INSERT OR IGNORE INTO asset_facets(asset_id,facet_id) SELECT ?,facet_id FROM asset_facets WHERE asset_id=?", (created["asset_id"], asset_id))
-            connection.execute("INSERT OR IGNORE INTO asset_tags(asset_id,tag) SELECT ?,tag FROM asset_tags WHERE asset_id=?", (created["asset_id"], asset_id))
-        return self.get_asset(created["asset_id"])
+    @staticmethod
+    def replacement_info(row: dict, *, available: bool = True) -> dict:
+        version = hashlib.sha256(json.dumps(dict(row), sort_keys=True).encode()).hexdigest()
+        reason = ("Change this image's lock in its owning workflow." if row.get("lock_owner") or row["origin"] == "pipeline"
+                  else "Archived images cannot be replaced." if row["status"] == "archived"
+                  else "The current image is unavailable." if not available else "")
+        return {"allowed": not reason, "reason": reason, "version": version}
 
-    def apply_generated_image(self, asset_id: str, expected_checksum: str, mime_type: str, data: bytes,
-                              prompt: str, negative_prompt: str, request_id: str, result_index: int) -> dict:
-        asset = self.get_asset(asset_id)
-        prior = self.repository.fetchone(
-            "SELECT details_json FROM provenance WHERE asset_id=? AND relation_type='image_generation_update' ORDER BY created_at DESC LIMIT 1",
-            (asset_id,),
-        )
-        if prior:
-            try:
-                applied = json.loads(prior["details_json"])
-                if applied.get("request_id") == request_id and applied.get("result_index") == result_index:
-                    return asset
-            except (TypeError, json.JSONDecodeError):
-                pass
-        if asset.get("lock_owner") or asset["origin"] == "pipeline" or asset["status"] == "archived":
-            raise EntityLibraryServiceError("Only available, non-pipeline images can be modified.")
-        if asset["checksum"] != expected_checksum:
-            raise EntityLibraryServiceError("The source image changed. Reopen Image Generation from the current image.")
-        if not Path(asset["image_path"]).is_file():
-            raise EntityLibraryServiceError("The source image is unavailable.")
+    def replace_asset(self, asset_id: str, mime_type: str, data: bytes, *,
+                      expected_version: str, operation_id: str, source: str = "upload") -> dict:
+        if source not in {"upload", "clipboard"}:
+            raise EntityLibraryServiceError("Choose a file or clipboard replacement.")
+        return self._replace_image(asset_id, mime_type, data, expected_version=expected_version,
+                                   operation_id=operation_id, source=source)
+
+    def apply_generated_image(self, asset_id: str, expected_version: str, mime_type: str, data: bytes,
+                              prompt: str, negative_prompt: str, request_id: str, result_index: int, *,
+                              operation_id: str, production: dict) -> dict:
+        return self._replace_image(
+            asset_id, mime_type, data, expected_version=expected_version, operation_id=operation_id,
+            source="image_generation", production={**production, "request_id": request_id,
+                "result_index": result_index, "prompt": prompt, "negative_prompt": negative_prompt})
+
+    def _replace_image(self, asset_id: str, mime_type: str, data: bytes, *, expected_version: str,
+                       operation_id: str, source: str, production: dict | None = None) -> dict:
+        from base64 import b64decode
+        from io import BytesIO
+        from PIL import Image
+        from zet.services.atomic_file_service import write_bytes_atomic
+
+        if (not isinstance(asset_id, str) or not isinstance(expected_version, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", expected_version)
+                or not isinstance(operation_id, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", operation_id)):
+            raise EntityLibraryServiceError("Review the replacement before confirming it.")
         mime_type = str(mime_type or "").split(";", 1)[0].strip().lower()
-        if not data or mime_type not in IMAGE_TYPES:
-            raise EntityLibraryServiceError("Choose a valid generated image.")
+        if not data or len(data) > 20 * 1024 * 1024 or mime_type not in IMAGE_TYPES:
+            raise EntityLibraryServiceError("Choose a PNG, JPEG, WEBP, or GIF image of 20 MiB or smaller.")
+        try:
+            with Image.open(BytesIO(data)) as image:
+                if Image.MIME.get(image.format) != mime_type:
+                    raise ValueError("The image format does not match its content type.")
+                width, height = image.size
+                image.verify()
+        except (OSError, ValueError, SyntaxError) as exc:
+            raise EntityLibraryServiceError("Choose a valid, complete replacement image.") from exc
         checksum = hashlib.sha256(data).hexdigest()
-        width, height = self._dimensions(data, mime_type)
-        revision = f"{asset_id}_{checksum}{IMAGE_TYPES[mime_type]}"
-        staged = self.images_root / revision
-        self.images_root.mkdir(parents=True, exist_ok=True)
-        if not staged.is_file():
-            temporary = staged.with_name(staged.name + "." + uuid4().hex + ".tmp")
-            try:
-                temporary.write_bytes(data)
-                temporary.replace(staged)
-            finally:
-                temporary.unlink(missing_ok=True)
-        stamp = _now()
+        fingerprint = hashlib.sha256(json.dumps({"asset_id": asset_id, "expected_version": expected_version,
+            "checksum": checksum, "mime_type": mime_type, "source": source, "production": production},
+            sort_keys=True).encode()).hexdigest()
+        receipt_id = "replacement:" + operation_id
+        staged = []
         try:
             with self.repository.transaction() as connection:
-                current = connection.execute(
-                    "SELECT checksum,file_name,origin,origin_key,status FROM assets WHERE asset_id=?", (asset_id,)
-                ).fetchone()
-                if not current or current["status"] == "archived" or current["origin"] == "pipeline":
-                    raise EntityLibraryServiceError("This image can no longer be modified.")
-                if current["checksum"] != expected_checksum:
-                    raise EntityLibraryServiceError("The source image changed. Reopen Image Generation from the current image.")
-                current_path = self._image_path(asset_id, current["file_name"])
-                if not current_path.is_file():
-                    raise EntityLibraryServiceError("The source image is unavailable.")
-                details = {"request_id": request_id, "result_index": result_index,
-                           "previous_file": current["file_name"], "previous_checksum": current["checksum"]}
-                connection.execute(
-                    "UPDATE assets SET checksum=?,file_name=?,mime_type=?,width=?,height=?,prompt=?,negative_prompt=?,origin_key=CASE WHEN origin_key LIKE 'imagegen:%' THEN NULL ELSE origin_key END,updated_at=? WHERE asset_id=?",
-                    (checksum, revision, mime_type, width, height, prompt.strip(), negative_prompt.strip(), stamp, asset_id),
-                )
-                connection.execute(
-                    "INSERT INTO provenance(provenance_id,asset_id,relation_type,details_json,created_at) VALUES(?,?,?,?,?)",
-                    (str(uuid4()), asset_id, "image_generation_update", json.dumps(details), stamp),
-                )
+                row = connection.execute("SELECT * FROM assets WHERE asset_id=?", (asset_id,)).fetchone()
+                if row is None:
+                    raise ImageReplacementConflict("The target image was removed. Choose another image.")
+                current = dict(row)
+                path = self._asset_path(current)
+                info = self.replacement_info(current, available=path is not None and path.is_file())
+                receipt = connection.execute("SELECT details_json FROM provenance WHERE provenance_id=?", (receipt_id,)).fetchone()
+                if receipt:
+                    saved = json.loads(receipt["details_json"])
+                    if saved.get("fingerprint") != fingerprint:
+                        raise ImageReplacementConflict("This replacement was already submitted with different inputs. Review it again.")
+                    if not info["allowed"] or saved["after_version"] != info["version"]:
+                        raise ImageReplacementConflict("This replacement was already applied, but the image has changed since. Review the current image.")
+                else:
+                    if not info["allowed"]:
+                        raise ImageReplacementConflict(info["reason"])
+                    if expected_version != info["version"]:
+                        raise ImageReplacementConflict("The target image changed. Refresh its preview and confirm again.")
+                    revision = f"{asset_id}_{checksum}_{uuid4().hex}{IMAGE_TYPES[mime_type]}"
+                    target = self.images_root / revision
+                    staged.append(target)
+                    write_bytes_atomic(target, data)
+                    captured = copy.deepcopy(production)
+                    if captured:
+                        payload = captured.get("render_payload") or {}
+                        for index, reference in enumerate(payload.get("reference_images") or []):
+                            encoded = reference.get("image", "")
+                            if not encoded:
+                                continue
+                            contents = b64decode(encoded.split(",", 1)[-1], validate=True)
+                            reference_path = self.images_root / f"{target.stem}_reference_{index + 1}.image"
+                            staged.append(reference_path)
+                            write_bytes_atomic(reference_path, contents)
+                            reference.pop("image")
+                            reference["image_file"] = reference_path.relative_to(
+                                Path(self.path_service.config.base_library_path)).as_posix()
+                            reference["sha256"] = hashlib.sha256(contents).hexdigest()
+                    prompt = production["prompt"] if production is not None else current["prompt"]
+                    negative = production["negative_prompt"] if production is not None else current["negative_prompt"]
+                    connection.execute(
+                        "UPDATE assets SET checksum=?,file_name=?,mime_type=?,width=?,height=?,prompt=?,negative_prompt=?,"
+                        "origin_key=CASE WHEN origin_key LIKE 'imagegen:%' THEN NULL ELSE origin_key END,updated_at=? WHERE asset_id=?",
+                        (checksum, revision, mime_type, width, height, prompt, negative, _now(), asset_id))
+                    after = dict(connection.execute("SELECT * FROM assets WHERE asset_id=?", (asset_id,)).fetchone())
+                    details = {"operation_id": operation_id, "fingerprint": fingerprint, "source": source,
+                               "previous": current, "production": captured,
+                               "after_version": self.replacement_info(after)["version"],
+                               "checksum": checksum, "file_name": revision}
+                    connection.execute(
+                        "INSERT INTO provenance(provenance_id,asset_id,relation_type,details_json,created_at) VALUES(?,?,?,?,?)",
+                        (receipt_id, asset_id, "image_replacement", json.dumps(details), _now()))
         except Exception:
-            referenced = self.repository.fetchone(
-                "SELECT 1 AS found FROM assets WHERE asset_id=? AND file_name=?", (asset_id, revision)
-            )
-            if not referenced:
-                staged.unlink(missing_ok=True)
+            # A failed or uncertain commit must never remove a referenced revision.
+            try:
+                committed = self.repository.fetchone("SELECT 1 FROM provenance WHERE provenance_id=?", (receipt_id,))
+            except Exception:
+                committed = True
+            if not committed:
+                for path in staged:
+                    path.unlink(missing_ok=True)
             raise
         return self.get_asset(asset_id)
 

@@ -32,6 +32,7 @@ from zet.services.local_image_review_service import LocalImageReviewService
 from zet.services.image_catalog_service import ImageCatalogReferenceConflict
 from zet.services.manual_render_metrics_service import ManualRenderMetricsService
 from zet.services.manual_render_submission_service import ManualRenderSubmissionService
+from zet.services.entity_library_service import ImageReplacementConflict
 from zet.services.image_deletion_service import ImageDeletionConfirmation
 from zet.services.performance_instrumentation import PerformanceInstrumentation
 from zet.services.ollama_model_service import OllamaModelService
@@ -1750,14 +1751,14 @@ def _create_available_app(
         q: str = Query(""), entity_id: str = Query(""), entity_type: str = Query(""),
         variant_id: str = Query(""), set_id: str = Query(""), facet_namespace: str = Query(""),
         facet_value: str = Query(""), origin: str = Query(""), status: str = Query(""),
-        include_obsolete: bool = Query(False),
+        include_obsolete: bool = Query(False), replacement_only: bool = Query(False),
         offset: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=10),
     ) -> dict[str, Any]:
         try:
             service = _app(app.state.config_path).entity_library_service
             filters = {"q": q, "entity_id": entity_id, "entity_type": entity_type, "variant_id": variant_id,
                        "set_id": set_id, "facet_namespace": facet_namespace, "facet_value": facet_value,
-                       "origin": origin, "status": status, "hide_obsolete": not include_obsolete}
+                       "origin": origin, "status": status, "hide_obsolete": not include_obsolete, "replacement_only": replacement_only}
             return service.list_asset_page(offset=offset, limit=limit,
                                            **{key: value for key, value in filters.items() if value})
         except Exception as exc:
@@ -1860,13 +1861,17 @@ def _create_available_app(
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @app.put("/api/entity-library/assets/{asset_id}/image")
-    async def entity_library_asset_replace(asset_id: str, request: Request) -> dict[str, Any]:
+    async def entity_library_asset_replace(asset_id: str, request: Request, expected_version: str = Query(""),
+                                           operation_id: str = Query(""), source: str = Query("upload")) -> dict[str, Any]:
         try:
             body = await request.body()
             zet_app = await run_in_threadpool(_app, app.state.config_path)
             asset = await run_in_threadpool(zet_app.entity_library_replace_asset, asset_id,
-                                            request.headers.get("content-type", ""), body)
-            return {"asset": asset, "message": "Replacement added as a new immutable asset."}
+                                            request.headers.get("content-type", ""), body, expected_version=expected_version,
+                                            operation_id=operation_id, source=source)
+            return {"asset": asset, "message": "Image replaced. Name and reference keys retained."}
+        except ImageReplacementConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

@@ -193,6 +193,9 @@ button.candidate-regen-final { color:var(--success); border-color:var(--success)
 @media (max-width:600px) { #narrative-root { padding:0 .7rem; } .narrative-header { padding:1rem; gap:.8rem; } #narrative-model { margin-left:0; } }
 
 /* Match the shared image cards while retaining Narrative's target lifecycle. */
+/* Preparation expands above render controls and scrolls with the page. */
+#narrative-root .production-workspace-layout { grid-template-columns: minmax(0, 1fr); }
+#narrative-root .production-preparation-content { max-height: none; overflow: visible; overscroll-behavior: auto; }
 .narrative-direction-settings { min-width: 0; }
 .narrative-target-editor { grid-template-columns: minmax(0, 1fr); }
 .narrative-direction-settings.narrative-card { width: 100%; box-sizing: border-box; }

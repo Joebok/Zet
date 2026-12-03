@@ -58,6 +58,7 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
   const root = document.querySelector("#image-generation-page");
   const el = key => root.querySelector("[data-ig-" + key + "]");
   let data, model, component, workspace, scope = 0, owner, timer, saveTimer, saving, dirty = false;
+  let replacementLink;
   let reviewed, analysis, report, busy = false, options, rewrite, rewriteChecking = false;
   const status = message => {
     el("status").textContent = message;
@@ -176,8 +177,8 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
           renderSettings:settings ? [{label:"Dimensions", value:settings.width + " × " + settings.height}] : [],
         }, actions:[
           ...(image || selected ? [{key:selected ? "unselect" : "select"}] : []),
-          ...(image ? [{key:"inventory-add", label:"Add to Image Inventory"},
-            ...(job.source_asset_id ? [{key:"inventory-update", label:"Update Image Inventory"}] : []),
+          ...(image ? [{key:"inventory-add", label:"Add to Inventory", role:"image-card-text-control"},
+            {key:"inventory-update", label:"Replace Inventory image", role:"image-card-text-control"},
             {key:"capture", label:"Create task", placement:["review"]}] : []),
           ...(!image && !running && job?.retryable ? [{key:"retry"}] : []),
           {key:"clear", disabledReason:running ? "Wait for the render to finish." : selected ? "Deselect this candidate first." : ""},
@@ -306,6 +307,7 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
   }
 
   async function enter(assetId, navigate = false) {
+    replacementLink?.remove();
     if (!await flush()) return;
     leave();
     owner = universe();
@@ -442,11 +444,32 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
         return {status:"success", message:"Comparison started."};
       }
       if (intent.key === "inventory-update") {
-        if (await confirmProtectedEffects("Update Image Inventory?", "Replace the original Inventory image with this candidate.", [], "Update")) {
-          await post(fetchJson, endpoint(intent.key), slot);
-          return {status:"success", message:"Inventory image updated."};
+        const publicationUrl = imageUrl(endpoint(intent.key));
+        const target = await window.ZetImageInventoryPicker.reviewReplacement({
+          request:fetchJson, fileUrl, universeId:owner, initialAssetId:entry.job.source_asset_id,
+          replacementUrl:entry.image.url, isCurrent:() => live(token) && root.classList.contains("active"),
+          onCommit:confirmation => post(fetchJson, publicationUrl, {...slot, ...confirmation}),
+        });
+        if (live(token)) {
+          const next = await fetchJson(endpoint()).catch(() => null);
+          if (next && live(token)) {
+            data = dirty ? {...next, inputs:data.inputs, authoring:data.authoring, refinement:data.refinement} : next;
+            render();
+          }
         }
-        return {status:"cancelled"};
+        if (!target || !live(token)) return {status:"cancelled"};
+        const message = `Replaced ${target.label || "Inventory image"}. Name and reference keys retained.`;
+        status(message);
+        replacementLink?.remove();
+        replacementLink = document.createElement("button");
+        replacementLink.type = "button";
+        replacementLink.textContent = "Open Inventory image";
+        const targetUniverse = owner;
+        replacementLink.addEventListener("click", () => window.dispatchEvent(new CustomEvent("zet:open-inventory-image", {
+          detail:{assetId:target.asset_id, universe:targetUniverse},
+        })));
+        el("operation-status").after(replacementLink);
+        return {status:"success", message};
       }
       if (intent.key.startsWith("delete-")) return {status:await deleteItems(intent.key) ? "success" : "cancelled"};
       const operation = intent.key.startsWith("render-") ? "generate"

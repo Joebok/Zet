@@ -1,5 +1,24 @@
 # Dashboard presentation and image input
 
+Inventory detail (2026-12-02): name, preferred reference key, Tags, and Save share
+the initial editing area with a compact image preview. Prompt/identity,
+notes/status, and references/usage use disclosures. On narrow screens the primary
+fields precede the image. The detail view hides organizer navigation until Back
+to search. Manual entity/set/facet controls and the Minor Character handoff are
+removed; stored relationships and workspace source pickers remain available.
+
+Replace image exposes labeled Browse/Paste controls using `ZetImageInput` with
+`textControls`. `image-card-text-control` also keeps Edit in Image Generation,
+Archive, and generated Inventory actions readable through shared button
+decoration. `ZetImageInventoryPicker.reviewReplacement` presents the current and
+new images, retained name/key, explicit confirmation, and refresh/retry feedback.
+Its replacement picker mode uses paged entity Inventory search; default picker
+behavior remains available to Narrative and other image inputs. Image Generation
+offers Add to Inventory and Replace Inventory image separately for every
+completed result, then reports success locally with Open Inventory image.
+[Library](LIBRARY.md#inventory-replacement-and-detail-editing) owns the commit and
+protection rules.
+
 Character batch navigation compatibility (2026-12-02): the shell translates
 `local-body-reference`, `local-head-image-edit`, `local-character-assembly` and
 `local-costume-dressing` links into the current Character Asset Container,
@@ -29,7 +48,11 @@ The Character pilot passed the Character-to-costume and candidate-board safety
 scenarios. A disposable Playwright inspection passed at 1920x1080 and
 1133x610. Minor Character, Narrative target boards, and Image Generation now use the shell too.
 Narrative keeps shared scene direction, local target preparation, the operation
-message and the board in one route. Its disposable landscape-tablet inspection
+message and the board in one route. Its Preparation disclosure and nested Shared
+scene direction and Target preparation panels expand across the available width
+above Render Controls. Expanded preparation grows with its content and uses page
+scrolling, including on narrow or short viewports. Other production workspaces
+retain the shared responsive layout. Its disposable landscape-tablet inspection
 passed at 1133x610. These checks use CSS viewports, not physical tablet input or
 device-browser behavior. Image Generation keeps direct prompt rendering and its
 reconstruction flow in the same shell, with ordered Browse, Paste and Inventory

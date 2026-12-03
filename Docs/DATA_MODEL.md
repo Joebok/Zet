@@ -128,12 +128,28 @@ remain unchanged; no schema migration is required.
 
 Paths below are relative to the **bound universe root** unless stated otherwise. Definitions in code own exact fields; this document describes relationships and compatibility, not a copy of every schema. [LIBRARY](COMPONENTS/LIBRARY.md) explains service workflows; [INVARIANTS](INVARIANTS.md) explains contracts.
 
+## Inventory replacement records
+
+Image replacement keeps the asset row and writes a new revision-specific image
+file. The existing `provenance` table stores `image_replacement` receipts keyed by
+operation ID, including the reviewed request fingerprint, previous row, resulting
+version/file, and production evidence. Generated reference bytes are copied to
+revision files; their receipt paths are relative to the bound universe. Prior
+images and receipts remain historical. No schema migration is introduced.
+
+`EntityLibraryService.replacement_info` derives the reviewed version from current
+asset-row values. It is a concurrency token, not a persisted serialization version
+or a freshness check of historical generation sources. See
+[Library](COMPONENTS/LIBRARY.md#inventory-replacement-and-detail-editing) for API
+arguments and [ADR 0063](DECISIONS/0063-inventory-image-replacement.md) for the
+identity and protection contract.
+
 ## Persistence map
 
 | Store | Owner and authoritative definition | Lifecycle / compatibility |
 | --- | --- | --- |
 | `universe.json` | [UniverseService](../zet/services/universe_service.py): descriptor with universe ID, name, canonical art style, layout version | New universes use layout version 1. Legacy Moonsea resolves to the container root only when legacy root-level authoring folders are present. Selection is project-local `Config/universe-selection.json`, not image data; writes are atomic and malformed selection records fall back to the first discovered universe. Successful descriptor discovery is cached for two seconds, with explicit refresh for the universe list. |
-| `catalog.sqlite3` and `images/` | [EntityLibraryRepository](../zet/repositories/entity_library_repository.py), [EntityLibraryService](../zet/services/entity_library_service.py) | Authoritative entity image catalog and ID-addressed blobs. Schema version 4 via `PRAGMA user_version`; initialization rejects newer versions and backs up an older existing database before migration. `catalog_publication_receipts` records committed local publication operation IDs and asset IDs. `assets.preferred_reference_key` selects the displayed active logical reference; empty means use the direct asset tag, and older active keys remain aliases. |
+| `catalog.sqlite3` and `images/` | [EntityLibraryRepository](../zet/repositories/entity_library_repository.py), [EntityLibraryService](../zet/services/entity_library_service.py) | Authoritative entity image catalog and ID-addressed blobs. Schema version 5 via `PRAGMA user_version`; initialization rejects newer versions and backs up an older existing database before migration. `catalog_publication_receipts` records committed local publication operation IDs and asset IDs. `assets.preferred_reference_key` selects the displayed active logical reference; empty means use the direct asset tag, and older active keys remain aliases. |
 | `ImageCatalog/ImageCatalog.json`, `Records/`, `ReferenceSets/`, `Organization.json` | [ImageCatalogRepository](../zet/repositories/image_catalog_repository.py) | Distinct record-oriented catalog: manifest schema 3, record version 1, organization version 1. A v3 manifest must be complete and its declared layout present. Old/incomplete catalogs require explicit migration; `load` does not silently convert them. |
 | `Characters/<character>/<phase>/Character.md`, costume Markdown, expression/appearance definitions | [PathService](../zet/services/path_service.py), [CharacterSourceService](../zet/services/character_source_service.py), [CostumeService](../zet/services/costume_service.py), models under [zet/models](../zet/models/) | Authoring sources. Shared templates/instructions are in repository `Shared_Library/`; generated prompt artifacts are not canonical source replacements. |
 | `_state/CharacterWizard/<session>/` | [CharacterWizardService](../zet/services/character_wizard_service.py) | Private interview state, ordered reference copies, template and style snapshots, and draft revisions. Version 2 stores one model, section drafts and proposals, durable attempts, and the preview revision. Saved legacy sessions retain their original format. Acceptance publishes the canonical phase or saves against the captured master revision. Abandonment marks an unfinished session `ABANDONED`, fences late results, and retains interview records and published files. |
