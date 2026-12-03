@@ -186,8 +186,8 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
           renderSettings:settings ? [{label:"Dimensions", value:settings.width + " × " + settings.height}] : [],
         }, actions:[
           ...(image || selected ? [{key:selected ? "unselect" : "select"}] : []),
-          ...(image ? [{key:"inventory-add", label:"Add to Inventory", role:"image-card-text-control"},
-            {key:"inventory-update", label:"Replace Inventory image", role:"image-card-text-control"},
+          ...(image ? [{key:"inventory-add", label:"Add to Inventory", compactInventory:"add", role:"image-card-text-control"},
+            {key:"inventory-update", label:"Replace Inventory image", compactInventory:"replace", role:"image-card-text-control"},
             {key:"capture", label:"Create task", placement:["review"]}] : []),
           ...(!image && !running && job?.retryable ? [{key:"retry"}] : []),
           {key:"clear", disabledReason:running ? "Wait for the render to finish." : selected ? "Deselect this candidate first." : ""},
@@ -396,7 +396,10 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
     const slot = intent.slotKey ? {slot:Number(intent.slotKey), expected_assignment:expected} : {};
     if (intent.expectedOccupant !== undefined && intent.expectedOccupant !== candidateId(expected)) return {status:"cancelled"};
     if (intent.key === "inventory-add") {
-      openGeneratedInventory(entry, {url:endpoint(intent.key) + "?universe_id=" + encodeURIComponent(owner), payload:slot});
+      if (!await flush() || !live(token)) return {status:"cancelled"};
+      const metadata = await post(fetchJson, imageUrl(endpoint("inventory-metadata")), slot);
+      if (!live(token)) return {status:"cancelled"};
+      openGeneratedInventory({...entry, inventory:metadata}, {url:endpoint(intent.key) + "?universe_id=" + encodeURIComponent(owner), payload:slot});
       return {status:"cancelled"};
     }
     if (intent.key === "capture") {
@@ -455,10 +458,12 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
         return {status:"success", message:"Comparison started."};
       }
       if (intent.key === "inventory-update") {
+        const inventoryPrompts = await post(fetchJson, imageUrl(endpoint("inventory-metadata")), slot);
+        if (!live(token)) return {status:"cancelled"};
         const publicationUrl = imageUrl(endpoint(intent.key));
         const target = await window.ZetImageInventoryPicker.reviewReplacement({
           request:fetchJson, fileUrl, universeId:owner, initialAssetId:entry.job.source_asset_id,
-          replacementUrl:entry.image.url, isCurrent:() => live(token) && root.classList.contains("active"),
+          inventoryPrompts, replacementUrl:entry.image.url, isCurrent:() => live(token) && root.classList.contains("active"),
           onCommit:confirmation => post(fetchJson, publicationUrl, {...slot, ...confirmation}),
         });
         if (live(token)) {

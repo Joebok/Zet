@@ -168,7 +168,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
   function actionMarkup(action, slot, surface) {
     const busy = pending.has(pendingKey(action.key, slot));
     const reason = action.disabledReason || (busy ? 'Working…' : '');
-    const glyph = action.glyph || glyphs[action.key] || (actionOrder.includes(action.key) && action.key !== 'cancel' ? action.key : '');
+    const glyph = !action.compactInventory && (action.glyph || glyphs[action.key] || (actionOrder.includes(action.key) && action.key !== 'cancel' ? action.key : ''));
     const renderGlyph = action.key.startsWith('render-') && qualities.includes(action.mode)
       ? window.ZetImageCardUI.iconMarkup('regenerate') : '';
     const tooltip = reason ? escape(`${action.label || action.key} · ${reason}`) : '';
@@ -176,9 +176,9 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     const label = slot && surface === 'card' ? action.key === 'clear' ? `Clear slot ${slotNumber}`
       : `${action.label} (Slot ${slotNumber})` : action.label;
     return `<span class="zcb-action" ${tooltip ? `title="${tooltip}" role="group" aria-label="${tooltip}" tabindex="0" data-key="${escape(action.key)}"` : ''}><button type="button" data-command="action" data-key="${escape(action.key)}"
-      class="${escape(action.role || '')}" data-quality="${escape(action.mode)}"
+      aria-label="${escape(label)}" ${action.compactInventory ? `title="${escape(label)}"` : ''} class="${escape(action.role || '')} ${action.compactInventory ? 'zcb-inventory-compact' : ''}" data-quality="${escape(action.mode)}"
       ${glyph ? `data-glyph="${escape(glyph)}" data-label="${escape(label)}"` : ''}
-      ${reason ? 'disabled' : ''}>${renderGlyph}${escape(label)}</button>
+      ${reason ? 'disabled' : ''}>${action.compactInventory ? `${action.compactInventory === 'add' ? '+' : ''}${window.ZetImageCardUI.iconMarkup('inventory')}${action.compactInventory === 'replace' ? 'Replace' : ''}` : renderGlyph + escape(label)}</button>
       </span>`;
   }
 

@@ -67,7 +67,7 @@ def create_ad_hoc_image_generation_router(
             bulk = operation.removesuffix("-preview")
             if bulk in {"delete-asset", "delete-drafts", "delete-non-selected"}:
                 return workspace.bulk(bulk, payload, preview=operation.endswith("-preview"))
-            if operation in {"inventory-add", "inventory-update"}:
+            if operation in {"inventory-add", "inventory-update", "inventory-metadata"}:
                 return workspace.publish(operation, payload)
             if operation == "analyze":
                 return service.reconstruction.start_asset_analysis(workspace, payload)

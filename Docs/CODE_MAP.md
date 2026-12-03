@@ -707,3 +707,7 @@ Narrative preparation editors: `narrative.js` owns `openImageEditor` draft lifec
 completion checks. `story_animation_html_compiler.py` evaluates the global strip
 after scene composition. `animation_lyrics.js` owns paste, marking, corrections
 and dialog audio lifetime; `narrative.js` mounts it using existing endpoints.
+
+Image Generation Inventory defaults: `AdHocImageGenerationService.inventory_prompts`
+resolves source snapshots; `ImageGenerationWorkspace.publish` serves the fenced
+`inventory-metadata` action on demand. See [Library](COMPONENTS/LIBRARY.md#image-generation-prompt-staging).

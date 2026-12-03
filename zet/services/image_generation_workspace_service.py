@@ -186,7 +186,9 @@ class ImageGenerationWorkspace:
         try:
             self.generator.submit(inputs, request_id=request_id, frozen_sizing=sizing,
                 candidate_board={"asset_id": self.asset_id, "label": board["name"]},
-                upscale_source={**assignment, "source_asset_id": source.get("source_asset_id", ""),
+                upscale_source={**assignment,
+                                "inventory_prompts": self.generator.inventory_prompts(assignment["requestId"]),
+                                "source_asset_id": source.get("source_asset_id", ""),
                                 "source_checksum": source.get("source_checksum", "")})
         except Exception:
             if request_id not in self.generator._jobs:
@@ -549,11 +551,13 @@ class ImageGenerationWorkspace:
             if not assignment or assignment != payload.get("expected_assignment"):
                 raise RenderSlotConflict("The candidate changed. Review the current image.")
             request_id, child = assignment["requestId"], assignment["index"]
+            if operation == "inventory-metadata":
+                return {"name": board["name"], **self.generator.inventory_prompts(request_id)}
             self.generator.status(request_id)
             if operation == "inventory-update":
                 return {"asset": self.generator.apply_to_source(
                     request_id, child, target_asset_id=payload.get("target_asset_id", ""),
-                    expected_version=payload.get("expected_version", ""), operation_id=payload.get("operation_id", ""))}
+                    expected_version=payload.get("expected_version", ""), operation_id=payload.get("operation_id", ""), inventory_prompts=payload)}
             return self.generator.import_into_library(request_id, child, payload)
 
     def bulk(self, operation, payload, *, preview=False):

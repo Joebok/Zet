@@ -1249,17 +1249,17 @@ window.zetStageCharacterViewInImageGenerator = async (url, recompile, isCurrent,
 };
 
 function openGeneratedInventory(candidate, endpoint) {
-  const {assignment, job, image} = candidate;
+  const {assignment, image, inventory} = candidate;
   entityLibraryImportGeneration = {endpoint};
   state.entityLibraryImportBlob = null;
   entityLibraryFile.value = "";
-  entityLibraryNewLabel.value = (job.prompt || "").trim().slice(0, 80) || "Generated image";
+  entityLibraryNewLabel.value = inventory.name;
   entityLibraryGeneratedProvenance.value = `Image Generation job ${assignment.requestId}, result ${assignment.index + 1}`;
   entityLibraryGenerationPrompts.hidden = false;
-  entityLibraryImportPrompt.textContent = job.prompt || "";
-  entityLibraryImportNegativePrompt.textContent = job.negative_prompt || "";
+  entityLibraryImportPrompt.value = inventory.prompt;
+  entityLibraryImportNegativePrompt.value = inventory.negative_prompt;
   entityLibraryPaste.textContent = "Using this Image Generation candidate";
-  entityLibraryImportStatus.textContent = "";
+  entityLibraryImportStatus.textContent = inventory.notice || "";
   entityLibraryImport.disabled = false;
   entityLibraryImportPreview.src = image.url;
   entityLibraryImportPreview.hidden = false;
@@ -13052,7 +13052,7 @@ entityLibraryImport.addEventListener("click", async () => {
       const { endpoint } = entityLibraryImportGeneration;
       const payload = await fetchJson(endpoint.url, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...endpoint.payload, label, entity_id: entityLibraryGeneratedEntity.value,
+        body: JSON.stringify({ ...endpoint.payload, label, prompt:entityLibraryImportPrompt.value, negative_prompt:entityLibraryImportNegativePrompt.value, entity_id: entityLibraryGeneratedEntity.value,
           reference_role: entityLibraryGeneratedRole.value, provenance: entityLibraryGeneratedProvenance.value.trim() }),
       });
       entityLibraryImportGeneration = null;

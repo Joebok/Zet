@@ -428,3 +428,7 @@ do not cover. Visual inspection should include desktop, the documented short-hei
 tablet targets, and a narrow layout; actual device acceptance remains distinct from
 browser emulation. Permanent coverage expansion needs Joe's approval. A documentation
 change alone does not establish runtime compliance with this guide.
+
+Image Generation candidate actions use compact Inventory controls: `+` then the
+existing Inventory SVG for Add, and the SVG then `Replace`. Cards and review
+retain full accessible action names and tooltips.

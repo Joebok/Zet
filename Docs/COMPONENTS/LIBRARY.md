@@ -4,6 +4,21 @@ Touch import/paste presentation follows [Dashboard UI](DASHBOARD_UI.md). Clipboa
 images use existing file-input handlers and server validation; catalog ownership
 and replacement protections remain unchanged.
 
+## Image Generation prompt staging
+
+Add and Replace stage the saved generation prompt and negative prompt, with editable
+review fields. An upsized Final uses its source Draft's prompt. New upscale jobs
+freeze these descriptions in `upscale_source.inventory_prompts`; older jobs follow
+their saved upscale source link within the universe. Missing legacy source metadata
+leaves empty fields with an explanation and permits manual entry. Storage errors
+retain the existing error behavior. Actual render prompts and inputs remain in
+production evidence separately from Inventory descriptions.
+
+The workspace `inventory-metadata` action resolves these defaults on demand with
+slot/assignment fencing. Add defaults to the current generation asset name;
+replacement retains the target name, keys, tags, and existing confirmation guards.
+Existing Inventory records are not backfilled.
+
 ## Inventory replacement and detail editing
 
 The detail editor keeps name, preferred reference key, and Tags together. It omits
@@ -15,7 +30,7 @@ Inventory intake; the former detail-page handoff is removed.
 `EntityLibraryService.replace_asset` and `apply_generated_image` share
 `_replace_image`: file/clipboard and generated replacements keep the same asset ID,
 keys, and metadata. The service writes a new file revision and a catalog receipt,
-retaining earlier bytes. Generated replacements adopt the exact prompt and retain
+retaining earlier bytes. Generated replacements adopt the reviewed Inventory prompt and retain
 captured reference files independently of the generation workspace. File/clipboard
 replacement retains editable descriptions without claiming a known render prompt.
 

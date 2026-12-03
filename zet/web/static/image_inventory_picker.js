@@ -100,7 +100,7 @@
   }
 
   async function reviewReplacement({request, fileUrl, universeId, initialAssetId, replacementUrl,
-                                    chooseTarget = true, isCurrent, onCommit}) {
+                                    chooseTarget = true, isCurrent, onCommit, inventoryPrompts}) {
     const review = document.createElement("dialog");
     review.className = "inventory-replacement-dialog";
     review.setAttribute("aria-labelledby", "inventory-replacement-title");
@@ -112,6 +112,20 @@
       <p>The Inventory item keeps its name, reference keys, and tags. Future references use the new image. Saved scene snapshots and completed renders stay unchanged.</p>
       <p data-message class="status-text" role="status" aria-live="polite"></p>
       <div class="button-row"><button type="button" data-confirm class="primary-action" disabled>Replace image</button><button type="button" data-cancel>Cancel</button></div>`;
+    if (inventoryPrompts) {
+      for (const [key, label] of [["prompt", "Prompt"], ["negative_prompt", "Negative prompt"]]) {
+        const field = document.createElement("label");
+        field.textContent = label;
+        const input = document.createElement("textarea");
+        input.name = key;
+        input.value = inventoryPrompts[key] || "";
+        field.append(input);
+        review.insertBefore(field, review.querySelector("[data-message]"));
+      }
+      const notice = document.createElement("p");
+      notice.textContent = inventoryPrompts.notice || "";
+      review.insertBefore(notice, review.querySelector("[data-message]"));
+    }
     document.body.append(review);
     const find = key => review.querySelector(`[data-${key}]`);
     let target, submitting = false, loading = 0, operationId = crypto.randomUUID(), outcome = null;
@@ -167,7 +181,8 @@
       review.querySelectorAll("button").forEach(button => { button.disabled = true; });
       find("message").textContent = "Replacing image...";
       try {
-        const result = await onCommit({target_asset_id:target.asset_id,
+        const prompts = inventoryPrompts ? Object.fromEntries([...review.querySelectorAll("textarea")].map(input => [input.name, input.value])) : {};
+        const result = await onCommit({...prompts, target_asset_id:target.asset_id,
           expected_version:target.replacement.version, operation_id:operationId});
         if (!current()) { review.close(); return; }
         outcome = result.asset || result;

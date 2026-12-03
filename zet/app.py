@@ -635,14 +635,15 @@ class ZetApp:
     def entity_library_import_generation_result(self, generation_service, request_id: str, result_index: int, *,
                                                  label: str, entity_id: str = "",
                                                  reference_role: str = "depicted_subject",
-                                                 provenance: str = ""):
+                                                 provenance: str = "", inventory_prompts: dict | None = None):
         data, mime_type, generation = generation_service.library_result(request_id, result_index)
-        prompt = str(generation.get("prompt") or "")
-        negative_prompt = str(generation.get("negative_prompt") or "")
+        descriptions = inventory_prompts if inventory_prompts is not None else generation_service.inventory_prompts(request_id)
+        prompt = descriptions["prompt"]
+        negative_prompt = descriptions["negative_prompt"]
         reconstruction = generation.get("reconstruction") or {}
-        if reconstruction:
-            provenance = json.dumps({"details": provenance, "reconstruction": reconstruction,
-                                     "render_prompt": prompt, "seed": generation.get("seed")}, ensure_ascii=False)
+        if reconstruction or entity_id:
+            provenance = json.dumps({"details": provenance, "production": generation, "reconstruction": reconstruction,
+                                     "render_prompt": generation.get("prompt", ""), "seed": generation.get("seed")}, ensure_ascii=False)
         if entity_id:
             return self._indexed_write(lambda: self.entity_library_service.import_generated_image(
                 label, mime_type, data, entity_id=entity_id, reference_role=reference_role,
@@ -653,7 +654,7 @@ class ZetApp:
             prompt=prompt, negative_prompt=negative_prompt,
             provenance_details={"source": "local_image_generation", "request_id": request_id,
                                 "result_index": result_index, "details": provenance,
-                                "reconstruction": reconstruction, "seed": generation.get("seed")}))
+                                "reconstruction": reconstruction, "seed": generation.get("seed"), "production": generation}))
 
     def entity_library_create_entity(self, data: dict):
         return self._indexed_write(lambda: self.entity_library_service.create_entity(data))

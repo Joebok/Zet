@@ -9,8 +9,10 @@ removed; stored relationships and workspace source pickers remain available.
 
 Replace image exposes labeled Browse/Paste controls using `ZetImageInput` with
 `textControls`. `image-card-text-control` also keeps Edit in Image Generation,
-Archive, and generated Inventory actions readable through shared button
-decoration. `ZetImageInventoryPicker.reviewReplacement` presents the current and
+Archive readable through shared button decoration. Generated Inventory actions
+use explicit compact content: a plus followed by the Inventory SVG for Add, and
+the Inventory SVG followed by Replace. Both card and review actions retain full
+accessible names and tooltips. `ZetImageInventoryPicker.reviewReplacement` presents the current and
 new images, retained name/key, explicit confirmation, and refresh/retry feedback.
 Its replacement picker mode uses paged entity Inventory search; default picker
 behavior remains available to Narrative and other image inputs. Image Generation

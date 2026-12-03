@@ -571,3 +571,11 @@ preserves version 4 and lyric data; detachment retains the track. Scene changes
 do not retime marks. A changed soundtrack ID is a persistent dialog FYI until
 saving adopts the current track. ResolvedAnimation carries an optional global
 track with a default of None for older callers.
+
+## Image Generation Inventory prompt snapshot
+
+New upscale records retain `upscale_source.inventory_prompts` with `prompt`,
+`negative_prompt`, and a missing-source `notice`. This additive snapshot preserves
+the source descriptions without changing the upscale prompt or render payload.
+Older jobs resolve their saved source link on demand. Reviewed Inventory prompts
+remain separate from render evidence. See [Library](COMPONENTS/LIBRARY.md#image-generation-prompt-staging).

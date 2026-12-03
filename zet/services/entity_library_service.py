@@ -1137,8 +1137,8 @@ class EntityLibraryService:
                             reference["image_file"] = reference_path.relative_to(
                                 Path(self.path_service.config.base_library_path)).as_posix()
                             reference["sha256"] = hashlib.sha256(contents).hexdigest()
-                    prompt = production["prompt"] if production is not None else current["prompt"]
-                    negative = production["negative_prompt"] if production is not None else current["negative_prompt"]
+                    prompt = production.get("inventory_prompts", production)["prompt"] if production is not None else current["prompt"]
+                    negative = production.get("inventory_prompts", production)["negative_prompt"] if production is not None else current["negative_prompt"]
                     connection.execute(
                         "UPDATE assets SET checksum=?,file_name=?,mime_type=?,width=?,height=?,prompt=?,negative_prompt=?,"
                         "origin_key=CASE WHEN origin_key LIKE 'imagegen:%' THEN NULL ELSE origin_key END,updated_at=? WHERE asset_id=?",

@@ -527,6 +527,28 @@ class AdHocImageGenerationService:
                 "seed": next((child.get("seed") for child in job["children"] if child["index"] == index), None),
             }
 
+    def inventory_prompts(self, request_id, seen=None):
+        """Resolve Inventory descriptions without changing captured render evidence."""
+        self.proxy_paths.jobs.validate_id(request_id)
+        seen = set() if seen is None else seen
+        missing = {"prompt": "", "negative_prompt": "", "notice": "The original generation prompt is unavailable. Enter it manually if needed."}
+        if request_id in seen:
+            return missing
+        seen.add(request_id)
+        record = self._read_job_metadata(request_id)
+        if record is None:
+            return missing
+        source = record.get("upscale_source")
+        if source:
+            if "inventory_prompts" in source:
+                return deepcopy(source["inventory_prompts"])
+            return self.inventory_prompts(source["requestId"], seen)
+        return {"prompt": record.get("prompt", ""), "negative_prompt": record.get("negative_prompt", ""), "notice": ""}
+
+    def staged_inventory_prompts(self, request_id, data):
+        defaults = self.inventory_prompts(request_id)
+        return {key: str(data.get(key, defaults[key])) for key in ("prompt", "negative_prompt")}
+
     def import_into_library(self, request_id: str, index: int, data: dict[str, Any]) -> dict[str, Any]:
         label = str(data.get("label") or "").strip()
         if not label:
@@ -535,14 +557,16 @@ class AdHocImageGenerationService:
         result = self.zet_app.entity_library_import_generation_result(
             self, request_id, index, label=label, entity_id=str(data.get("entity_id") or "").strip(),
             reference_role=str(data.get("reference_role") or "primary_subject"), provenance=provenance,
+            inventory_prompts=self.staged_inventory_prompts(request_id, data),
         )
         return result if isinstance(result, dict) and "asset" in result else {"asset": result, "duplicate": False}
 
     def apply_to_source(self, request_id: str, index: int, *, target_asset_id: str,
-                        expected_version: str, operation_id: str) -> dict[str, Any]:
+                        expected_version: str, operation_id: str, inventory_prompts: dict | None = None) -> dict[str, Any]:
         image_bytes, mime_type, generation = self.library_result(request_id, index)
         if not target_asset_id:
             raise AdHocImageGenerationError("Choose an Inventory image to replace.")
+        generation["inventory_prompts"] = self.staged_inventory_prompts(request_id, inventory_prompts or {})
         return self.zet_app.entity_library_apply_generated_image(
             target_asset_id, expected_version, mime_type, image_bytes,
             generation["prompt"], generation["negative_prompt"], request_id, index,

@@ -6479,3 +6479,6 @@ button:enabled:active, .button-link:active { filter: brightness(.92); }
   .workspace-switch:has(#recent-renders-button:not([hidden])) { flex-wrap: wrap; }
   .activity-thumbnail-row { grid-template-columns:minmax(0,110px) minmax(0,1fr); gap:10px; }
 }
+
+.zcb-inventory-compact { display: inline-flex; align-items: center; gap: 4px; width: auto; min-width: 0; padding: 5px 8px; }
+.zcb-inventory-compact svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }

@@ -760,7 +760,7 @@
             <input id="entity-library-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Import image into library">
             <div id="entity-library-paste" class="paste-zone" tabindex="0" role="button" aria-label="Paste an image to add to the library"><p>Or click here and paste an image</p></div>
             <label>Image name<input id="entity-library-new-label" placeholder="Required"></label>
-            <div id="entity-library-generation-prompts" hidden><p><strong>Prompt</strong><br><span id="entity-library-import-prompt"></span></p><p><strong>Negative prompt</strong><br><span id="entity-library-import-negative-prompt"></span></p></div>
+            <div id="entity-library-generation-prompts" hidden><p><strong>Prompt</strong><br><textarea id="entity-library-import-prompt" aria-label="Generation prompt"></textarea></p><p><strong>Negative prompt</strong><br><textarea id="entity-library-import-negative-prompt" aria-label="Generation negative prompt"></textarea></p></div>
             <label>Generated image entity<select id="entity-library-generated-entity"><option value="">Choose entity</option></select></label>
             <label>Reference role<select id="entity-library-generated-role"><option value="primary_subject">Primary subject</option><option value="depicted_subject">Depicted subject</option><option value="source">Source reference</option><option value="backdrop">Backdrop</option><option value="location">Location</option><option value="worn_costume">Worn costume</option><option value="held_prop">Held prop</option></select></label>
             <label>Generation provenance<input id="entity-library-generated-provenance" placeholder="e.g. Qwen prompt or generation run"></label>
