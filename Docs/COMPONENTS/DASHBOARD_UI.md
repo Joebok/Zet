@@ -362,11 +362,12 @@ Candidate Board specification defines the common comparison and zoom behavior.
 
 The shared full-screen image viewer also uses this helper for mouse-wheel zoom
 from fit to 4x. Zoom resets when the image changes or the viewer closes.
-`review_image_zoom.js` styles the Zoom In, Zoom Out and Reset Zoom buttons as
-labeled text controls in Candidate Board review, dashboard fullscreen and
-standalone viewers. These controls opt out of automatic image-icon inference.
-Both full-screen viewers offer Copy, which puts the complete image on the
-clipboard as a full-resolution PNG and reports success or failure beside the controls.
+`review_image_zoom.js` retains labeled zoom controls in Candidate Board review.
+Both full-screen viewers use shared glyph buttons with accessible labels and
+tooltips for zoom, Copy, Download, navigation and Close. Close sits at the upper
+right, beside the toolbar. Copy puts the complete image on the clipboard as a
+full-resolution PNG. Download saves the original image file without conversion.
+Both actions report success or failure beside the controls.
 Clipboard access requires browser support and HTTPS or localhost.
 Character Overview supplies the available locked images in each base-image or
 costume group, preserving view order. Left/right buttons and arrow keys move

@@ -146,7 +146,7 @@ The names below describe shapes, not Unicode characters to paste into buttons.
 | Create task | `task`: clipboard | Secondary; captures a task |
 | Choose image / Upload | `choose`: arrow up from tray | Secondary; opens file selection |
 | Paste image | `paste`: clipboard | Secondary; reads clipboard with file-picker fallback |
-| Zoom In / Zoom Out / Reset Zoom | Shared labeled text controls | Secondary; Candidate Board review and fullscreen viewers use the same labels |
+| Zoom In / Zoom Out / Reset Zoom | `zoom-in` / `zoom-out`: magnifier with plus/minus; `zoom-reset`: fit frame | Secondary; fullscreen viewers use glyphs with accessible labels and tooltips; Candidate Board review retains labeled text controls |
 | Settings | **target***: sliders | Secondary; opens settings |
 | More actions | **target***: horizontal ellipsis | Secondary; opens a labeled menu |
 | Pass / Fail / Undecided | Labeled radio group; optional check / X / dash | Human assessment, separate from Select |

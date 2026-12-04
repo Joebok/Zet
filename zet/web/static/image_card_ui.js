@@ -26,6 +26,9 @@
     paste: '<path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><rect x="9" y="2" width="6" height="5" rx="1"/><path d="M9 12h6m-6 4h6"/>',
     choose: '<path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/>',
     details: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>',
+    'zoom-in': '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/>',
+    'zoom-out': '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/>',
+    'zoom-reset': '<path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
   };
   const actions = Object.freeze({
     review: { role: 'secondary', order: 10 }, select: { role: 'primary', order: 20 },
@@ -41,6 +44,9 @@
     up: { role: 'secondary', order: 210 }, down: { role: 'secondary', order: 220 },
     close: { role: 'secondary', order: 230 }, paste: { role: 'secondary', order: 240 },
     choose: { role: 'secondary', order: 250 },
+    'zoom-in': { role: 'secondary', order: 260 },
+    'zoom-out': { role: 'secondary', order: 270 },
+    'zoom-reset': { role: 'secondary', order: 280 },
   });
   const scopes = [
     '.local-pipeline-candidate', '.local-pipeline-selected-card',

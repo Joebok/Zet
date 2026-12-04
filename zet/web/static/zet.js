@@ -839,7 +839,7 @@ fullscreenZoomIn.type = "button";
 fullscreenZoomIn.textContent = "Zoom in";
 fullscreenZoomIn.setAttribute("aria-label", "Zoom in");
 fullscreenImageTools.append(fullscreenZoomIn, fullscreenZoomOut, fullscreenZoomReset);
-window.ZetReviewImageZoom.addFullscreenCopy(fullscreenImageOverlay, fullscreenImageTools, fullscreenImage);
+window.ZetReviewImageZoom.addFullscreenActions(fullscreenImageOverlay, fullscreenImageTools, fullscreenImage);
 const fullscreenCandidateLink = document.createElement("a");
 fullscreenCandidateLink.className = "candidate-pending-overlay fullscreen-candidate-pending";
 fullscreenCandidateLink.textContent = "Candidate Image Pending";

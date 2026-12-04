@@ -3,8 +3,14 @@
   const states = new WeakMap();
   function styleControls(root) {
     const labels = {"zoom in":"Zoom In", "zoom out":"Zoom Out", "reset zoom":"Reset Zoom"};
+    const fullscreen = root.classList.contains("fullscreen-image-overlay");
+    const actions = {"Zoom In":"zoom-in", "Zoom Out":"zoom-out", "Reset Zoom":"zoom-reset"};
     for (const control of root.querySelectorAll("button")) {
       const label = labels[(control.getAttribute("aria-label") || control.textContent.trim()).toLowerCase()];
+      if (fullscreen) {
+        window.ZetImageCardUI.decorate(control, actions[label], label);
+        continue;
+      }
       if (!label) continue;
       control.classList.add("review-zoom-control", "image-card-text-control");
       control.textContent = label;
@@ -119,57 +125,86 @@
     state.scale = 1; state.x = .5; state.y = .5; state.panX = state.panY = 0; state.pointers.clear(); state.gesture = null;
     dialog.querySelectorAll(".review-zoom-viewport img").forEach(img => { img.style.transform = ""; img.style.transformOrigin = ""; });
   }
-  function addFullscreenCopy(dialog, tools, image) {
+  function addFullscreenActions(dialog, tools, image) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "image-card-text-control";
-    button.textContent = "Copy";
-    button.setAttribute("aria-label", "Copy image");
+    window.ZetImageCardUI.decorate(button, "copy", "Copy image");
     button.title = "Copy full-resolution image to clipboard";
+    const download = document.createElement("button");
+    download.type = "button";
+    window.ZetImageCardUI.decorate(download, "download", "Download image");
     const status = document.createElement("p");
-    status.className = "fullscreen-image-copy-status";
+    status.className = "fullscreen-image-action-status";
     status.setAttribute("role", "status");
-    tools.append(button, status);
+    tools.append(button, download, status);
+    const controls = [button, download];
     let revision = 0;
-    function resetCopy() {
+    function resetActions() {
       revision += 1;
       status.textContent = "";
-      button.removeAttribute("aria-busy");
-      button.disabled = !dialog.open || image.hidden || !image.getAttribute("src") || !image.complete || !image.naturalWidth;
-    }
-    new MutationObserver(resetCopy).observe(image, {attributes: true, attributeFilter: ["src", "hidden"]});
-    new MutationObserver(resetCopy).observe(dialog, {attributes: true, attributeFilter: ["open"]});
-    image.addEventListener("load", resetCopy);
-    image.addEventListener("error", resetCopy);
-    button.addEventListener("click", async () => {
-      const currentRevision = revision;
-      button.disabled = true;
-      button.setAttribute("aria-busy", "true");
-      status.textContent = "Copying image...";
-      try {
-        if (!navigator.clipboard?.write || !window.ClipboardItem) {
-          throw new Error("Image copying requires a supported browser using HTTPS or localhost.");
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
-        canvas.getContext("2d").drawImage(image, 0, 0);
-        const blob = new Promise((resolve, reject) => canvas.toBlob(result => {
-          if (result) resolve(result);
-          else reject(new Error("Unable to prepare the image."));
-        }, "image/png"));
-        await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
-        if (revision === currentRevision) status.textContent = "Image copied.";
-      } catch (error) {
-        if (revision === currentRevision) status.textContent = `Unable to copy image: ${error.message}`;
-      } finally {
-        if (revision === currentRevision) {
-          button.disabled = false;
-          button.removeAttribute("aria-busy");
-        }
+      for (const control of controls) {
+        control.removeAttribute("aria-busy");
+        control.disabled = !dialog.open || image.hidden || !image.getAttribute("src") || !image.complete || !image.naturalWidth;
       }
-    });
-    resetCopy();
+    }
+    new MutationObserver(resetActions).observe(image, {attributes: true, attributeFilter: ["src", "hidden"]});
+    new MutationObserver(resetActions).observe(dialog, {attributes: true, attributeFilter: ["open"]});
+    image.addEventListener("load", resetActions);
+    image.addEventListener("error", resetActions);
+    function bindAction(control, action, work, success) {
+      control.addEventListener("click", async () => {
+        const currentRevision = revision;
+        controls.forEach(item => { item.disabled = true; });
+        control.setAttribute("aria-busy", "true");
+        status.textContent = `${action} image...`;
+        try {
+          await work(() => revision === currentRevision);
+          if (revision === currentRevision) status.textContent = success;
+        } catch (error) {
+          if (revision === currentRevision) status.textContent = `Unable to ${action === "Copying" ? "copy" : "download"} image: ${error.message}`;
+        } finally {
+          if (revision === currentRevision) {
+            controls.forEach(item => { item.disabled = false; });
+            control.removeAttribute("aria-busy");
+          }
+        }
+      });
+    }
+    bindAction(button, "Copying", async () => {
+      if (!navigator.clipboard?.write || !window.ClipboardItem) {
+        throw new Error("Image copying requires a supported browser using HTTPS or localhost.");
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      canvas.getContext("2d").drawImage(image, 0, 0);
+      const blob = new Promise((resolve, reject) => canvas.toBlob(result => {
+        if (result) resolve(result);
+        else reject(new Error("Unable to prepare the image."));
+      }, "image/png"));
+      await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
+    }, "Image copied.");
+    bindAction(download, "Downloading", async isCurrent => {
+      const source = new URL(image.currentSrc || image.src, window.location.href);
+      const response = await fetch(source);
+      if (!response.ok) throw new Error(`The image request failed (${response.status}).`);
+      const blob = await response.blob();
+      if (!isCurrent()) return;
+      const path = source.searchParams.get("path") || source.pathname;
+      const originalName = path.split(/[\\/]/).pop();
+      const extensions = {"image/png":"png", "image/jpeg":"jpg", "image/webp":"webp", "image/gif":"gif", "image/avif":"avif", "image/bmp":"bmp", "image/tiff":"tiff", "image/svg+xml":"svg"};
+      const name = (image.alt || "image").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim() || "image";
+      const link = document.createElement("a");
+      const objectUrl = URL.createObjectURL(blob);
+      link.href = objectUrl;
+      link.download = /\.(png|jpe?g|webp|gif|avif|bmp|tiff?|svg)$/i.test(originalName)
+        ? originalName : `${name}.${extensions[blob.type] || "image"}`;
+      dialog.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    }, "Image download started.");
+    resetActions();
   }
   let standalone;
   function openStandalone(src, alt = "Image") {
@@ -189,7 +224,7 @@
       button(null, "Zoom in", "+", () => zoom.step(1));
       button(null, "Zoom out", "−", () => zoom.step(-1));
       button(null, "Reset zoom", "Reset", () => zoom.reset());
-      addFullscreenCopy(dialog, tools, image);
+      addFullscreenActions(dialog, tools, image);
       const close = button("close", "Close image", "Close", () => dialog.close());
       close.classList.add("fullscreen-image-close");
       dialog.append(tools, image, empty); document.body.append(dialog);
@@ -222,5 +257,5 @@
     });
     return image;
   }
-  window.ZetReviewImageZoom = {attach, openStandalone, enableStandalone, addFullscreenCopy};
+  window.ZetReviewImageZoom = {attach, openStandalone, enableStandalone, addFullscreenActions};
 })();
