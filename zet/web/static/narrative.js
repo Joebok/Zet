@@ -1596,7 +1596,7 @@ listen(host,'click',event=>{
         case 'inventory-backdrop': {
           await save();
           const scope=base(), sourceUniverse=universe;
-          await window.ZetImageInventoryPicker.open({onSelect:async item=>{
+          await window.ZetImageInventoryPicker.open({universeId:sourceUniverse,onSelect:async item=>{
             if(disposed || base()!==scope || universe!==sourceUniverse) throw new Error('The workspace changed. Choose a source again.');
             if(!item.asset_id) throw new Error('Choose an image published to Image Inventory.');
             await api(scope+'/backdrop-source','POST',{action:'attach',source:{asset_id:item.asset_id}});

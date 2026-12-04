@@ -920,6 +920,7 @@ const entityLibraryNext = document.querySelector("#entity-library-next");
 const entityLibraryPageStatus = document.querySelector("#entity-library-page-status");
 const entityLibraryEditorTitle = document.querySelector("#entity-library-editor-title");
 const entityLibraryPreview = document.querySelector("#entity-library-preview");
+const entityLibraryAspectRatio = document.querySelector("#entity-library-aspect-ratio");
 const entityLibraryEditLabel = document.querySelector("#entity-library-edit-label");
 const entityLibraryEditPrompt = document.querySelector("#entity-library-edit-prompt");
 const entityLibraryEditNegativePrompt = document.querySelector("#entity-library-edit-negative-prompt");
@@ -8160,11 +8161,23 @@ function setEntityLibraryEditorState(nextState, message = "") {
   }
 }
 
+function imageAspectRatio(width, height) {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) return "Unknown";
+  let divisor = width;
+  let remainder = height;
+  while (remainder) {
+    [divisor, remainder] = [remainder, divisor % remainder];
+  }
+  return `${width / divisor}:${height / divisor}`;
+}
+
 function renderEntityLibraryAsset(asset) {
   entityLibrarySelectedAsset = asset;
   entityLibraryEditorTitle.textContent = "Image details";
   entityLibraryPreview.src = fileUrl(asset.image_path, asset.checksum);
   entityLibraryPreview.hidden = false;
+  entityLibraryAspectRatio.textContent = `Aspect ratio: ${imageAspectRatio(asset.width, asset.height)}`;
+  entityLibraryAspectRatio.hidden = false;
   entityLibraryPromptStatus.textContent = "";
   entityLibraryIdentityStatus.textContent = "";
   entityLibraryModifyStatus.textContent = "";
@@ -8215,6 +8228,7 @@ async function selectEntityLibraryAsset(assetId) {
   setEntityLibraryEditorState("loading", "Loading image details…");
   entityLibraryEditorTitle.textContent = "Loading image…";
   entityLibraryPreview.hidden = true;
+  entityLibraryAspectRatio.hidden = true;
   try {
     const payload = await fetchJson(`/api/entity-library/assets/${encodeURIComponent(assetId)}`, {
       bindToPage: false, signal: selection.controller.signal,
