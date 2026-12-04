@@ -285,6 +285,14 @@ class ImageGenerationWorkspace:
                 options["candidate_board"] = {"asset_id": self.asset_id, "label": board["name"]}
             self.generator.submit(inputs, **options)
 
+    def fill_downtime(self):
+        with self.locked():
+            board = self._load()
+            count = board["slots"].count(None)
+            if count:
+                self.action("generate", {"expected_revision": board["revision"], "render_mode": "final", "count": count})
+            return None not in self._load()["slots"]
+
     def action(self, operation, payload):
         with self.locked():
             render_mode = payload.get("render_mode", "draft")

@@ -2,7 +2,7 @@ import {editAnimationLyrics} from './animation_lyrics.js';
 import {renderProposalComparison, renderProposalDecisions} from './interview_proposals.js';
 import {mountProductionWorkspace} from './production_workspace.js?v=20261124-workspace-shell';
 /** Mounted Narrative editor; all listeners and polling belong to this mount. */
-import {mountCandidateBoard, confirmCandidateDeletion} from './candidate_board.js?v=20261115-candidate-identities';
+import {mountCandidateBoard, confirmCandidateDeletion} from './candidate_board.js?v=20261203-downtime';
 import {isNarrativeActive, narrativeBoardModel} from './narrative_candidate_board.js?v=20261115-candidate-identities';
 export async function mountNarrative(host, requestedUniverse = '', onContext = null) {
 let disposed = false;
@@ -190,11 +190,13 @@ function boardRatio() {
 }
 
 function boardModel() {
-  return narrativeBoardModel({detail, scopeKey: JSON.stringify([universe, route.story, route.scene, route.target]),
+  const model = narrativeBoardModel({detail, scopeKey: JSON.stringify([universe, route.story, route.scene, route.target]),
     revision, drafts: boardDrafts, busy, llmSubmitting,
     models: [...new Set([modelOptions.model, ...knownModels, ...modelOptions.codex_models, detail.prompt_model])].filter(Boolean),
     defaultModel: detail.effective_models?.effective?.prompt_model || modelOptions.model, sizing: boardSizing, sizingError, imageUrl, artifactUrl,
     reviewedId: reviewCandidate, pendingInterviews: pendingInterviews().length});
+  model.downtime = {universe_id:universe, identity:{kind:'narrative', ...route}, label:detail.title};
+  return model;
 }
 
 function publishBoard() {

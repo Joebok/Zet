@@ -62,6 +62,7 @@ class Config:
     turnaround_width: int = 3960
     ai_harvest_auto_enabled: bool = True
     ai_harvest_interval_seconds: int = 2
+    ai_harvest_downtime_idle_minutes: int = 30
     ai_harvest_archive_path: str = ""
     ai_queue_debug: bool = False
     ai_queue_debug_retention_days: int = 7
@@ -163,6 +164,13 @@ class ConfigService:
     def _ai_harvest_config(payload: dict) -> dict:
         ai_harvest = payload.get("AIHarvest", {})
         return ai_harvest if isinstance(ai_harvest, dict) else {}
+
+    @staticmethod
+    def _downtime_minutes(settings):
+        value = settings.get("DowntimeIdleMinutes", 30)
+        if type(value) is not int or value <= 0:
+            raise ConfigServiceError("AIHarvest.DowntimeIdleMinutes must be a positive integer.")
+        return value
 
     @staticmethod
     def _storage_config(payload: dict) -> dict:
@@ -367,6 +375,7 @@ class ConfigService:
                 turnaround_width=int(turnaround.get("Width", 3960)),
                 ai_harvest_auto_enabled=bool(ai_harvest.get("AutoEnabled", True)),
                 ai_harvest_interval_seconds=int(ai_harvest.get("IntervalSeconds", 2)),
+                ai_harvest_downtime_idle_minutes=ConfigService._downtime_minutes(ai_harvest),
                 ai_harvest_archive_path=ConfigService._normalize_path_value(
                     ai_harvest.get("ArchivePath", "Zet_File_Proxy_State/Archive/Harvested")
                 ),

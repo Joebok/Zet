@@ -1,5 +1,11 @@
 # Shared AI jobs
 
+Downtime admission uses the existing background coordinator and sweep lease.
+`DowntimeRenderService` reads the proxy's compact activity status at a separate
+60-second cadence while boards are enrolled. It queues ordinary Final requests
+through domain services and adds no result tracking. See
+[ADR 0067](../DECISIONS/0067-downtime-rendering.md) for the contract and failure rules.
+
 Local render slots preserve queued requests across long waits. Historical slot wait-timeout errors are reconciled against current slot ownership, the original request identity, transport evidence and successful receipts. A retained result is not a new execution. AI_Proxy's additive execution status includes a 30-second heartbeat and distinguishes active ComfyUI work from a held backend; Zet treats status older than 90 seconds as unavailable. Older proxies without a heartbeat display unavailable until updated.
 
 This document owns the unified creative AI request, collection, activity and model

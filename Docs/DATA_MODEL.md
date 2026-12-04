@@ -1,5 +1,17 @@
 # Data, configuration, and ownership
 
+## Downtime rendering
+
+`AIHarvest.DowntimeIdleMinutes` is a positive integer, default 30. Set it in the
+active config and reload/restart the hosting application to apply it. The fixed
+check cadence is 60 seconds; it does not change `AIHarvest.IntervalSeconds`.
+Universe-owned `_state/DowntimeRendering/boards.json` is a versioned registry of
+enabled typed board identities, labels, and enrollment tokens. It stores no
+prompts or jobs and defaults to empty without a migration. The queue-local
+`downtime-check.json` holds only shared cadence bookkeeping. See
+[registry](../zet/repositories/downtime_render_repository.py) and
+[ADR 0067](DECISIONS/0067-downtime-rendering.md) for ownership and consumption rules.
+
 Character/costume Markdown supports grouped physical sections with reserved role
 headings while retaining existing logical compiler sections. This does not change
 library path-format, image or queue versions. Current masters migrate separately

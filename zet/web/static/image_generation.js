@@ -1,4 +1,4 @@
-import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261122-aspect-ratio";
+import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261203-downtime";
 import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-workspace-shell";
 
 const api = "/api/image-generation";
@@ -128,6 +128,7 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
     });
     model = {
       scope:{key:owner + ":" + data.asset_id, title:data.name}, revision:data.revision,
+      downtime:{universe_id:owner, identity:{kind:'image', asset_id:data.asset_id}, label:data.name},
       selectedId:candidateId(selection()),
       renderControls:{
         promptFields:[field("prompt", "Prompt", "textarea"),

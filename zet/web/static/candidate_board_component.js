@@ -1,3 +1,4 @@
+import {mountDowntimeToggle} from './downtime_render.js';
 /** Browser presentation. The subscriber owns requests and authoritative board data. */
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
@@ -58,6 +59,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
       </div></aside>
     </div>`;
   boardHost.append(board);
+  const downtime = mountDowntimeToggle(board.querySelector('.zcb-controls'));
   dialogHost.append(dialog);
   const part = (root, name) => root.querySelector(`[data-part="${name}"]`);
   const view = name => part(dialog, name);
@@ -706,6 +708,8 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
       patch(part(board, 'fields'), '');
     }
     model = next;
+    downtime.update(model.downtime, model.slots.some(slot => slot.renderActive ||
+      ['SUBMITTING','QUEUED','RUNNING','DISPATCHING','TRANSFERRING','RECONCILING'].includes(slot.candidate?.status)));
     if (dialog.open && !reviewable().includes(slotFor(candidateId))) {
       const available = reviewable();
       const replacement = available.find(slot => model.slots.indexOf(slot) >= oldIndex) || available.at(-1);
@@ -726,6 +730,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
       disposed = true;
       finishReview(false);
       events.abort();
+      downtime.dispose();
       zoom.dispose();
       board.remove();
       dialog.remove();

@@ -1226,7 +1226,7 @@ async function modifyEntityLibraryImageWithGenerator() {
   const asset = entityLibrarySelectedAsset;
   if (!asset || asset.origin === "pipeline" || asset.status === "archived") return;
   try {
-    const {createAsset, readImage} = await import("/static/image_generation.js?v=20261203-inventory-universe");
+    const {createAsset, readImage} = await import("/static/image_generation.js?v=20261203-downtime");
     const owner = state.universeId;
     const client = window.ZetInventory.create(owner, () => state.universeId === owner && entityLibrarySelectedAsset === asset);
     const image = await readImage(await client.imageFile(asset));
@@ -3731,6 +3731,13 @@ async function activatePage(page, options = {}) {
     window.zetNarrativeMount = null;
   }
   const pageLoad = beginPageLoad(page);
+  document.querySelector('#downtime-rendering-page').classList.toggle('active', page === 'downtime-rendering');
+  if (page === 'downtime-rendering') {
+    const {loadDowntimeBoards} = await import('./downtime_render.js');
+    await loadDowntimeBoards();
+    if (!pageLoadIsCurrent(pageLoad)) return false;
+  }
+  queueMicrotask(() => document.dispatchEvent(new Event('zet:downtime-refresh')));
   rememberPage(page);
   document.querySelector('#narrative-page').classList.toggle('active', page === 'narrative');
   recentRendersPage.classList.toggle("active", page === "recent-renders");
@@ -3815,7 +3822,7 @@ if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, cha
     await loadAiControls();
   } else window.ZetAIQueue?.stop();
   if (page === "image-generation") {
-    const controller = await import("/static/image_generation.js?v=20261203-inventory-universe");
+    const controller = await import("/static/image_generation.js?v=20261203-downtime");
     window.ZetImageGeneration ||= controller.setup({
       fetchJson, universe:() => state.universeId,
       style:variant => state.allUniverses.find(item => (item.id || item.universe_id) === state.universeId)?.[
@@ -3875,7 +3882,7 @@ if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, cha
         history.replaceState({}, '', '/?'+params);
       } catch (error) { window.ZetTaskCapture.notice(error.message); }
     }
-    const {mountNarrative} = await import('/static/narrative.js?v=20261203-inventory-universe');
+    const {mountNarrative} = await import('/static/narrative.js?v=20261203-downtime');
     if (!pageLoadIsCurrent(pageLoad)) return false;
     const pending = mountNarrative(document.querySelector('#narrative-page'), state.universeId, async next=>{
       const requested = location.search;
@@ -13362,6 +13369,8 @@ window.addEventListener('popstate',()=>{
 });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && document.body.dataset.dashboardReady === "true") {
+    document.dispatchEvent(new Event('zet:downtime-refresh'));
+    if (activePageName() === 'downtime-rendering') void import('./downtime_render.js').then(module => module.loadDowntimeBoards());
     void refreshProductionWorkSummary();
   } else if (document.hidden && state.productionWorkTimer) {
     window.clearTimeout(state.productionWorkTimer);

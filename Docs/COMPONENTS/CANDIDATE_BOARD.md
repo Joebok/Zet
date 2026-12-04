@@ -1,5 +1,14 @@
 # Candidate Board UI specification
 
+All four active board families expose **Fill in downtime** in shared Render
+Controls. It can be enabled before prerequisites are ready. The toggle turns off
+after the empty slots receive queued Finals, or when an already-full board is
+checked. Skipped boards with remaining empty slots stay enabled. Clearing slots
+later requires re-enabling the toggle. **Tools > Downtime rendering** lists enabled
+boards with Open board and Turn off controls, respecting universe visibility.
+The shared UI refreshes enrollment on entry, tab return, actions, and render state
+transitions; it has no timer. See [ADR 0067](../DECISIONS/0067-downtime-rendering.md).
+
 This is the design standard for Candidate Boards in the active Character Asset
 Container pipelines, Narrative Scenes, Minor Characters, Image Generation, and future
 image generation workflows.

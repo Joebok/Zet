@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/static/zet.css?v=20261202-nsfw">
   <link rel="stylesheet" href="/static/task_capture.css?v=20261020-template-publication">
   <link rel="stylesheet" href="/static/narrative.css?v=20261202-inline-preparation">
-  <link rel="stylesheet" href="/static/candidate_board.css?v=20261122-image-generation-ui">
+  <link rel="stylesheet" href="/static/candidate_board.css?v=20261203-downtime">
 <link rel="stylesheet" href="/static/scene_text.css?v=20261124-geometry-controls"><script src="/static/scene_text.js" defer></script>
 </head>
 <body>
@@ -123,6 +123,7 @@
           <button class="tab workflow-tab" data-page="auxiliary-resources">Image Inventory</button>
           <button class="tab workflow-tab" data-page="template-editor">Template Editor</button>
           <button class="tab workflow-tab" data-page="ai-controls">AI Queue</button>
+          <button class="tab workflow-tab" data-page="downtime-rendering">Downtime rendering</button>
           <button class="tab workflow-tab" data-page="local-image-config">Config</button>
           <button class="tab workflow-tab" data-page="universes">Universes</button>
           <button class="tab workflow-tab" data-page="pipeline-inspection">Pipeline Inspection</button>
@@ -141,6 +142,12 @@
   </nav>
 
   <main>
+    <section id="downtime-rendering-page" class="page">
+      <div class="page-title-row"><h1>Downtime rendering</h1><button id="downtime-refresh" type="button">Refresh</button></div>
+      <p>Enabled boards fill their empty slots with Finals during AI_Proxy downtime, then turn off automatically.</p>
+      <p role="status"></p>
+      <ul class="recent-renders-list" aria-label="Boards enabled for downtime filling"></ul>
+    </section>
     <section id="recent-renders-page" class="page">
       <h1>Recent Renders</h1>
       <p id="recent-renders-status" role="status">Loading recent renders...</p>
@@ -2375,10 +2382,10 @@ Add prompt language here.
   <script src="/static/character_hub.js?v=20261123-fullscreen-views"></script>
   <script src="/static/species_settings.js?v=1"></script>
   <script src="/static/character_wizard.js?v=20261203-inventory-universe"></script>
-  <script src="/static/zet.js?v=20261203-inventory-universe"></script>
-  <script type="module" src="/static/minor_characters.js?v=20261203-inventory-universe"></script>
+  <script src="/static/zet.js?v=20261203-downtime"></script>
+  <script type="module" src="/static/minor_characters.js?v=20261203-downtime"></script>
   <script src="/static/local_template_improvement.js?v=20261115-unique-review-controls"></script>
-  <script type="module" src="/static/character_asset_container.js?v=20261203-inventory-universe"></script>
+  <script type="module" src="/static/character_asset_container.js?v=20261203-downtime"></script>
 
 </body>
 </html>

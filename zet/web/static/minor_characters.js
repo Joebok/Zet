@@ -1,4 +1,4 @@
-import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261115-candidate-identities";
+import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261203-downtime";
 import {renderProposalAcceptance, renderProposalComparison} from "./interview_proposals.js";
 import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-workspace-shell";
 
@@ -421,6 +421,8 @@ function boardModel(current) {
       : job.status === "COMPLETE" ? promptReady ? {status:"success", message:"Prompt updated and ready to render."}
         : {message:promptState} : null) : null;
   return {scope:{key:promptKey(), title:character.name, view:current.label}, revision:character.revision, slots, actions,
+    downtime:{universe_id:universe, identity:{kind:'minor', session_id:character.session_id, view},
+      label:`${character.name} · ${current.label}`},
     selectedId:current.selected_id, comparisons,
     comparisonDefaults:["selected", comparisons[0]?.key].filter(Boolean),
     lunaReview:{status:luna?.status, error:luna?.error, criteria:luna?.prompt || current.luna_criteria,

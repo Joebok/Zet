@@ -15,6 +15,8 @@ INVENTORY_API_ROOTS = (
 
 
 def requires_inventory_universe(path: str) -> bool:
+    if path == "/api/downtime-boards/enrollment":
+        return True
     return any(path == root or path.startswith(root + "/") for root in INVENTORY_API_ROOTS)
 
 

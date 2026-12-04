@@ -39,6 +39,18 @@ own reviewed current-master report/apply/resume/restore. See
 
 ## Current maintenance routes
 
+Downtime filling: [DowntimeRenderService](../zet/services/downtime_render_service.py)
+owns cadence, activity gating, typed adapter dispatch and management navigation;
+[DowntimeRenderRepository](../zet/repositories/downtime_render_repository.py) owns
+universe enrollment. Domain `fill_downtime` methods in Character containers, Minor
+Characters, Narrative generation and Image Generation own readiness and admission.
+The coordinator hosts the pass under its existing lease. The
+[router](../zet/web/downtime_render_router.py) and
+[shared UI](../zet/web/static/downtime_render.js) expose toggles and the Tools page.
+Disposable fixtures cover the new boundary; existing approved scenarios cover
+surrounding workflows without a new permanent scenario. See
+[ADR 0067](DECISIONS/0067-downtime-rendering.md).
+
 Start here for active changes. Follow the owning component and named source, then
 inspect the relevant existing assertions. Dated notes below may record superseded
 workflows; a historical filename is not evidence of an active entry point.

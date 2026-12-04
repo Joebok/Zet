@@ -1,5 +1,11 @@
 # AI queues, harvesting, and recovery
 
+The common coordinator also drives optional downtime fills. The dashboard server
+or standalone autoharvester can host the same leased sweep; one must remain
+running. This feature adds no process or browser timer, and never scans proxy logs.
+Downtime jobs are ordinary render requests after admission. See
+[ADR 0067](../DECISIONS/0067-downtime-rendering.md) for the compact status and single-use enrollment policy.
+
 Slot render collection checks pending candidates at 30-second intervals. Queue age alone does not fail a slot; terminal worker errors remain failures and collection errors retain the pending request. Timeout recovery reuses only current slot identities and never submits a replacement request.
 
 Zet is a **producer/subscriber** of a separate AI Proxy system. Queue payloads may be shared across machines; consumer routes and completion state may be local. This document owns transport/recovery flow; per-workflow state semantics belong to [LOCAL_CHARACTERS](LOCAL_CHARACTERS.md), [SCENE_BUILDER](SCENE_BUILDER.md), or [NARRATIVE](NARRATIVE.md).

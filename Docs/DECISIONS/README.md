@@ -1,5 +1,7 @@
 # Architectural decision records
 
+[0067 - Downtime rendering](0067-downtime-rendering.md) records compact proxy activity, single-use board enrollment, and ordinary Final admission under the existing coordinator lease.
+
 [0066 - Inventory requires an explicit universe](0066-explicit-inventory-universe.md) records the HTTP boundary, shared browser client and offline/configured ownership.
 
 [0065 - AI job deletion follows the confirmed command](0065-ai-job-delete-command.md)

@@ -1,4 +1,4 @@
-import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261115-candidate-identities";
+import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261203-downtime";
 import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-workspace-shell";
 
 (() => {
@@ -246,6 +246,10 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
         : saved ? `Saved mode: ${saved.mode}.` : "Default mode: Doll-dressing (w/ Ref), using FRONT. Save settings to keep this choice.";
     }
     const model = characterBoardModel(board);
+    model.downtime = {universe_id:query().get('universe_id'),
+      identity:{kind:'character', character:state.detail.scope.character, phase:state.detail.scope.phase,
+        pipeline:state.pipeline, costume:state.detail.scope.costume || '', view:state.view},
+      label:`${state.detail.scope.character} · ${state.detail.scope.phase} · ${state.pipeline} · ${state.view}`};
     if (!sharedBoard) sharedBoard = mountCandidateBoard({boardHost:sharedBoardHost,dialogHost:sharedDialogHost},model,{
       onEdit:({field,value})=>{
         if(field==="aspect_ratio")state.aspectRatio=value;

@@ -609,6 +609,18 @@ class CharacterAssetContainerService:
         if image.parent == root / "images" and image.stem == candidate_id:
             pending.append(str(image.relative_to(root)))
 
+    def fill_downtime(self, character, phase, pipeline, costume, view):
+        path = self._path(self._scope(character, phase, pipeline, costume))
+        with file_lock(path.with_suffix(".lock")):
+            if not path.is_file():
+                raise CharacterAssetContainerError("This Candidate Board is unavailable.")
+            value = self.detail(character, phase, pipeline, costume)
+            count = value["boards"][view]["slots"].count(None)
+            if count:
+                value = self.generate(character, phase, pipeline, costume, view,
+                                      count=count, render_mode="final", expected_revision=value["revision"])
+            return None not in value["boards"][view]["slots"]
+
     def generate(self, character: str, phase: str, pipeline: str, costume: str, view: str, **options) -> dict:
         path = self._path(self._scope(character, phase, pipeline, costume))
         with file_lock(path.with_suffix(".lock")):

@@ -1225,6 +1225,8 @@ def _create_available_app(
 
     app.include_router(create_minor_character_router(lambda: _app(app.state.config_path).minor_character_service))
     app.include_router(create_narrative_router(lambda: _app(app.state.config_path)))
+    from zet.web.downtime_render_router import create_downtime_render_router
+    app.include_router(create_downtime_render_router(lambda: _app(app.state.config_path), resolve_job_app))
     # A captured report belongs to its frozen universe, not the current UI selection.
     app.include_router(create_task_router(lambda: app.state.zet_app, lambda: app.state.worker_bridge_service))
 

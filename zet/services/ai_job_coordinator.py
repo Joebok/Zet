@@ -251,6 +251,11 @@ class AIJobCoordinator:
             StorageMaintenanceService(self.app.config).run_if_due()
         except Exception:
             logging.getLogger(__name__).exception("Zet local storage maintenance failed")
+        try:
+            from zet.services.downtime_render_service import DowntimeRenderService
+            DowntimeRenderService.sweep(self)
+        except Exception:
+            logging.getLogger(__name__).exception("Downtime admission failed; collection remains active")
         return [row for _, row in lifecycle.iter_receipts() or () if row.get("ask_id") not in before]
 
     def import_legacy_history(self, batch_size=200):
