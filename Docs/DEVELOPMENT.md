@@ -26,6 +26,13 @@ ComfyUI, so schedule Test inference while production inference is idle.
 
 ### Update diagnostics
 
+FastAPI is pinned to `0.141.1` in `requirements.txt`. The 2026-12-04 deployment
+installed FastAPI `0.165.1` with OpenTelemetry API `1.46.0`, causing every HTTP
+request to fail in native telemetry with a `get_logger()` positional-argument
+TypeError. Keep the pin when installing release requirements; validate any future
+FastAPI change in the release Python environment before promotion. See
+[the incident plan](../plans/completed/deployment-fastapi-compatibility.md).
+
 Both `./Update_Test.ps1 -Action Deploy` and `./Update_Release.ps1` print timestamped
 steps, command starts/completions and elapsed time, dependency/setup output,
 named Playwright scenarios, errors and recovery progress. Long commands report

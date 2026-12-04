@@ -1,5 +1,28 @@
 # Local testing
 
+## Deployment FastAPI compatibility (2026-12-04)
+
+The existing `npm.cmd run test:e2e` suite passed all 20 approved scenarios
+(2.2 minutes) with `ZET_TEST_PYTHON` set to the corrected release's Python 3
+interpreter. That environment uses FastAPI 0.141.1, Starlette 1.10.0, Pydantic
+2.14.4 and OpenTelemetry API 1.46.0. A disposable minimal ASGI health request
+reproduced the deployed telemetry TypeError under FastAPI 0.165.1, then returned
+HTTP 200 after changing only FastAPI to 0.141.1. `pip check` passed.
+
+An initial run using development Python passed 18 scenarios and failed two:
+Character Wizard encountered Windows EBUSY unlinking a fixture Character.md,
+and the following Costume Wizard observed the leftover character. Both passed
+in the fresh complete release-environment run. No permanent tests, dependencies
+beyond the approved existing FastAPI pin, or live AI calls were added. See
+[the incident plan](../plans/completed/deployment-fastapi-compatibility.md) for
+production recovery evidence and the remaining source-publication boundary.
+
+Approved production recovery restored latest revision `a05f12c2` with ready health
+and recovery complete at boot `d0636ad1426349b49eb6bf837c0a7303`. Live read-only
+checks of `/api/health`, `/`, `/api/storage/status` and `/api/context` all returned
+HTTP 200. Dashboard and harvester process identities match that managed release.
+The source pin remains local until published to merged main.
+
 ## Inventory universe isolation (2026-12-03)
 
 Existing fixture API requests use `fixture-request.mjs` to supply the fixture
