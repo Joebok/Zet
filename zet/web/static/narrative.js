@@ -474,9 +474,45 @@ async function loadPageContent() {
     root.innerHTML = `<h1>${esc(detail.title)}</h1><section class="narrative-card">${label('title',detail.title,false)}${label('brief',detail.brief)}<button type="button" id="scene-text-story-style">Scene text style</button>
       <div class="narrative-actions"><button data-action="save">Save story</button><button class="danger" data-action="delete">Delete story</button></div></section>
       <section class="narrative-card"><h2>Story animation</h2><p>Create an animation from locked final assemblies, with an optional soundtrack. Camera motion and confirmed text visibility can be edited per shot.</p><button type="button" id="open-story-animation">Open Animation workspace</button><div id="story-animation-workspace" hidden></div></section>
-      <section class="narrative-card"><h2>New scene</h2><form id="new-narrative-scene" class="narrative-inline"><input aria-label="Scene title" name="title" required placeholder="Scene title"><button class="primary">Create scene</button></form></section>
+      <section class="narrative-card"><h2>New scene</h2><form id="new-narrative-scene" class="narrative-inline"><input aria-label="Scene title" name="title" required placeholder="Scene title"><button class="primary">Create scene</button></form>
+      <details id="scene-copy"><summary>Copy scene</summary><form id="copy-narrative-scene">
+        <label>Source story<select name="source_story_id" aria-label="Copy source story" required></select></label>
+        <label>Source scene<select name="source_scene_id" aria-label="Copy source scene" required></select></label>
+        <label>Scene title<input name="title" aria-label="Copied scene title" required></label>
+        <p>Copies the setup and image references. Rendered images and final assembly are left empty.</p>
+        <button class="primary" disabled>Copy scene</button><p role="status" id="scene-copy-status"></p>
+      </form></details></section>
       <div class="narrative-grid" id="narrative-story-scenes" data-fullscreen-set></div>`;
     renderStoryScenes(detail.scenes);
+    const copyBox = host.querySelector('#scene-copy'), copyForm = host.querySelector('#copy-narrative-scene');
+    const storyChoice = copyForm.elements.source_story_id, sceneChoice = copyForm.elements.source_scene_id;
+    const copyTitle = copyForm.elements.title, copyStatus = host.querySelector('#scene-copy-status');
+    let copyStories = null, suggestedTitle = '';
+    const chooseCopyScene = () => {
+      const source = copyStories?.find(s => s.id === storyChoice.value)?.scenes.find(s => s.id === sceneChoice.value);
+      if (!copyTitle.value || copyTitle.value === suggestedTitle) copyTitle.value = source ? `Copy of ${source.title}` : '';
+      suggestedTitle = source ? `Copy of ${source.title}` : '';
+      copyForm.querySelector('button').disabled = !source;
+    };
+    const chooseCopyStory = () => {
+      const scenes = copyStories?.find(s => s.id === storyChoice.value)?.scenes || [];
+      sceneChoice.innerHTML = '<option value="">Choose a scene</option>' + scenes.map(s => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('');
+      copyStatus.textContent = scenes.length ? '' : 'This story has no scenes. Choose another story.';
+      chooseCopyScene();
+    };
+    listen(storyChoice, 'change', chooseCopyStory);
+    listen(sceneChoice, 'change', chooseCopyScene);
+    listen(copyBox, 'toggle', async () => {
+      if (!copyBox.open || copyStories) return;
+      copyStatus.textContent = 'Loading source scenes…';
+      try {
+        copyStories = await api('/api/narrative/stories');
+        if (!copyBox.isConnected) return;
+        storyChoice.innerHTML = copyStories.map(s => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('');
+        storyChoice.value = route.story;
+        chooseCopyStory();
+      } catch (error) { copyStatus.textContent = error.message + ' Close and reopen to retry.'; }
+    });
     host.querySelector('#scene-text-story-style')?.addEventListener('click',()=>window.ZetSceneText.style({universe,story:route.story}));
     host.querySelector('#open-story-animation')?.addEventListener('click', () => action(async () => {
       const panel=host.querySelector('#story-animation-workspace'); panel.hidden=false;
@@ -1665,6 +1701,16 @@ listen(host,'submit',event=>{
       case 'new-narrative-story': { const story=await api('/api/narrative/stories','POST',fields); host.querySelector('#story-dialog').close(); await navigate({story:story.id}); break; }
       case 'storyboard-form': { const result=await api('/api/narrative/storyboards/import','POST',{content:host.dataset.storyboardContent,digest:host.dataset.storyboardDigest}); host.querySelector('#storyboard-dialog').close(); await navigate({story:result.story_id}); break; }
       case 'new-narrative-scene': { await save(); const scene=await api(base()+'/scenes','POST',fields); await navigate({...route,scene:scene.id}); break; }
+      case 'copy-narrative-scene': {
+        const feedback = host.querySelector('#scene-copy-status');
+        try {
+          await save();
+          feedback.textContent = 'Copying scene…';
+          const scene = await api(base()+'/scenes/copy','POST',fields);
+          await navigate({...route,scene:scene.id});
+        } catch (error) { feedback.textContent = error.message; }
+        break;
+      }
       case 'new-target': { await save(); const target=await api(base()+'/targets','POST',fields); await navigate({...route,target:target.id}); break; }
       case 'element-form': {
         const url = `/api/narrative/stories/${route.story}/scenes/${route.scene}/elements`;

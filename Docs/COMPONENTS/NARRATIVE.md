@@ -64,6 +64,31 @@ published Narrative assemblies and emits their `LIB:ASSET` reference tag.
 
 ## Implementation and interfaces
 
+### Copy a scene
+
+The story page's **New scene** box includes **Copy scene**. Choose a source story
+and scene within the current universe; the source story defaults to the current
+story. The editable title defaults to `Copy of <source title>`. The copy is
+appended to the current story and opens immediately.
+
+`NarrativeSceneService.copy_scene`, exposed through
+`POST /api/narrative/stories/{story}/scenes/copy`, copies scene settings, elements
+and their image bindings, backdrop/subscene authoring, saved prompts and readable
+interview text. Owned IDs are regenerated and element membership is remapped.
+Pinned backdrop inputs retain independent saved bytes and crop settings. Copying
+does not refresh those inputs from another scene's current selection.
+
+Copied boards contain no candidates, selections, locks, jobs or review results.
+The final assembly target and all its layers, lettering and outputs are omitted;
+create it through the usual scene action when ready. Legacy rendered scene images
+and migration identities are omitted. Source description is retained under
+`source_provenance.copied_from`; the destination story supplies story-level
+inheritance. The original scene is unchanged. Failed writes remove unpublished
+copy artifacts; destination story membership is written last.
+
+Disposable isolated API/browser and failure-injection checks cover copying;
+S1/S3 and Narrative finishing remain the maintained regression scenarios.
+
 | Module | Responsibility |
 | --- | --- |
 | [models/narrative.py](../../zet/models/narrative.py), [NarrativeRepository](../../zet/repositories/narrative_repository.py) | Story, scene, element, target and candidate defaults; atomic JSON persistence, constrained IDs and repository workflow lock |

@@ -309,7 +309,14 @@ Prompt task bundles, templates, section metadata, view text, and aliases are rep
 
 Locate both writers and readers. Preserve required/default fields and unknown stored fields where repository saves merge them. Check schema gates, ID/reference usages, normalization, snapshots, and generated source maps. Use [Testing](Testing.md) for the approved scenarios; dedicated migration tests were retired, so inspect uncovered format transitions in source rather than claiming baseline coverage. Prefer approved migration tooling for persistent format changes; do not hand-edit or rebuild `catalog.sqlite3` as if it were the discovery index.
 
-Narrative scene metadata may include `legacy_image` (independent catalog binding),
+Narrative scene metadata may include `legacy_image` (independent catalog binding).
+Copies record source identity and description under
+`source_provenance.copied_from`. Copies have fresh scene/element/target IDs and
+destination-owned pinned inputs; they omit legacy output bindings and assembly
+targets. The [Narrative copy workflow](COMPONENTS/NARRATIVE.md#copy-a-scene) owns
+the copy boundary.
+
+Other scene metadata includes
 `source_provenance` and `migration` review/source records. Elements bind either a direct
 asset or logical `reference_key`; repository reads fill absent scene/element defaults.
 `_state/NarrativeMigration/journal.json` owns migration reservations/completion and

@@ -158,6 +158,10 @@ def create_narrative_router(app_provider):
     def create_scene(story: str, data: dict = Body(...)):
         return call(author().create_scene, story, data)
 
+    @router.post("/stories/{story}/scenes/copy")
+    def copy_scene(story: str, data: dict = Body(...)):
+        return call(author().copy_scene, story, data)
+
     @router.get("/stories/{story}/scenes/{scene}")
     def scene_detail(story: str, scene: str):
         return call(author().scene, story, scene)

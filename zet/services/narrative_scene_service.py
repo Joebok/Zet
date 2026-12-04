@@ -1,11 +1,14 @@
 """Authoring and image ownership for narrative scenes, independent of Scene Builder."""
 from zet.services.llm_role_service import resolve_role_model
 from dataclasses import asdict
+from copy import deepcopy
+from contextlib import nullcontext
 from pathlib import Path
+import shutil
 
 from PIL import Image
 
-from zet.models.narrative import NarrativeElement, NarrativeScene, NarrativeStory, NarrativeTarget
+from zet.models.narrative import NarrativeElement, NarrativeScene, NarrativeStory, NarrativeTarget, new_id
 from zet.repositories.narrative_repository import NarrativeRepository
 from zet.services.entity_library_service import EntityLibraryServiceError
 from zet.services.narrative_canvas_service import canvas_dimensions
@@ -161,6 +164,74 @@ class NarrativeSceneService:
             self.persist(record, story, record["id"])
             parent["scene_ids"].append(record["id"])
             self.persist(parent, story)
+            return record
+
+    def copy_scene(self, story: str, data: dict) -> dict:
+        """Publish an independent authoring copy, without output or execution state."""
+        from zet.services.narrative_reference_service import NarrativeReferenceService
+        from zet.services.narrative_prompt_service import prompt_input_basis
+
+        with self.repository.lock():
+            parent = self.repository.read(story)
+            source_story, source_scene = data.get("source_story_id"), data.get("source_scene_id")
+            if not isinstance(source_story, str) or not source_story or not isinstance(source_scene, str) or not source_scene:
+                raise ValueError("Choose a source story and scene.")
+            source_parent = self.repository.read(source_story)
+            if source_scene not in source_parent["scene_ids"]:
+                raise ValueError("Choose a scene in the source story.")
+            source = self.repository.read(source_story, source_scene)
+            record = asdict(NarrativeScene(self._title({"title": data.get("title", "Copy of " + source["title"])})))
+            for key in SCENE_FIELDS:
+                if key != "title":
+                    record[key] = deepcopy(source[key])
+            mapping = {}
+            for element in source["elements"]:
+                copied = deepcopy(element)
+                copied["id"] = mapping[element["id"]] = new_id()
+                record["elements"].append(copied)
+            record["source_provenance"] = {"copied_from": {"story_id": source_story, "scene_id": source_scene,
+                "title": source["title"], "source_provenance": deepcopy(source.get("source_provenance", {}))}}
+            targets = []
+            for tid in source["target_ids"]:
+                original = self.repository.read(source_story, source_scene, tid)
+                if original["kind"] == "assembly":
+                    continue
+                target = asdict(NarrativeTarget(original["title"], original["kind"]))
+                for key in (*TARGET_FIELDS, "width", "height", "aspect_ratio"):
+                    if key != "layers":
+                        target[key] = deepcopy(original[key])
+                target["element_ids"] = [mapping[eid] for eid in original["element_ids"]]
+                target["interview"] = [{key: deepcopy(entry[key]) for key in ("role", "text", "conflicts", "visual_findings") if key in entry}
+                                       for entry in original["interview"]]
+                snapshot = deepcopy(original["source_snapshot"])
+                payload = None
+                if snapshot.get("image_file"):
+                    payload = NarrativeReferenceService(self)._file(source_story, source_scene, tid, snapshot["image_file"]).read_bytes()
+                target["source_snapshot"] = snapshot
+                record["target_ids"].append(target["id"])
+                targets.append((target, payload))
+            folder = self.repository.folder(story, record["id"])
+            try:
+                for target, payload in targets:
+                    if payload is not None:
+                        target["source_snapshot"] = NarrativeReferenceService(self)._store_snapshot(
+                            story, record["id"], target["id"], target["source_snapshot"], payload)
+                    self.persist(target, story, record["id"], target["id"])
+                self.persist(record, story, record["id"])
+                for target, _ in targets:
+                    if target["prompt"]:
+                        target["prompt_provenance"] = {"edited": True, "input_basis": prompt_input_basis(self.target(story, record["id"], target["id"]))}
+                        self.persist(target, story, record["id"], target["id"])
+                parent["scene_ids"].append(record["id"])
+                self.persist(parent, story)
+            except Exception:
+                # A failed parent write may have committed. Never remove a published copy.
+                if record["id"] not in self.repository.read(story)["scene_ids"]:
+                    library = getattr(self.app, "entity_library_service", None)
+                    with library.image_usages.mutation(folder, tree=True) if library else nullcontext():
+                        if folder.is_dir():
+                            shutil.rmtree(folder)
+                raise
             return record
 
     def scene(self, story: str, scene: str) -> dict:
