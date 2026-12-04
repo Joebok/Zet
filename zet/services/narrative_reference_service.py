@@ -266,6 +266,21 @@ class NarrativeReferenceService:
                     if old.get("image_file"):
                         record["backdrop_adaptation"]["crop_notice"] = "Source dimensions changed; crop reset to the full image."
                 normalize_backdrop(record)
+            elif action == "detach":
+                defaults = asdict(NarrativeTarget(record["title"], "backdrop"))
+                defaults.update(framing="Wide environment", universe_style_variant="environmental")
+                for key in (*INPUT_FIELDS, "element_ids", "visual_overrides", "universe_style_variant",
+                            "prompt", "prompt_provenance", "interview", "active_llm_job",
+                            "source_snapshot", "backdrop_link_mode", "backdrop_adaptation",
+                            "interview_model", "prompt_model"):
+                    record[key] = deepcopy(defaults[key])
+                record.pop("luna_review", None)
+                for job in record["jobs"].values():
+                    if job["kind"] == "interview":
+                        job["interview_history_cleared"] = True
+                        if job.get("review", {}).get("status") == "pending":
+                            job["review"]["status"] = "superseded"
+                self.author._validate_target(record, self.repository.read(story, scene))
             elif action == "copy_inputs":
                 basis = data.get("basis", "current")
                 if basis not in {"current", "generation"}:

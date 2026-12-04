@@ -898,6 +898,7 @@ function sourcePanelHtml() {
     ${source?.image_file ? `${source.asset_id ? `<p>Pinned from Image Inventory: ${esc(source.title)}</p>` : `<p>Pinned from ${esc(source.story_title)} / ${link(source.scene_title,{story:source.story_id,scene:source.scene_id,target:source.target_id})} · ${esc(source.title)}</p>`}
     ${source.target_id ? sourceTextHtml(source) : ''}
     <label class="narrative-field">How to use the source<select id="backdrop-link-mode">${[['unmodified','Use unmodified'],['reference','Reference'],['regenerate','Regenerate']].map(([v,n])=>`<option value="${v}" ${mode===v?'selected':''}>${n}</option>`).join('')}</select></label>
+    <button data-action="detach-backdrop">Detach and start fresh</button>
     <div data-source-mode="regenerate">${source.current_inputs ? `<div class="narrative-actions"><button data-action="copy-source-current">Copy current source inputs</button>${source.generation_inputs ? '<button data-action="copy-source-generation">Copy generation inputs</button>' : ''}</div><p>Copying replaces destination inputs and creates local visual overrides. Then edit manually or use the interview.</p>` : ''}<p>The source image is not supplied to generation.</p></div>
     <div data-source-mode="reference"><button data-action="refresh-backdrop">${source.asset_id ? 'Refresh Inventory source' : 'Use current source selection'}</button>
     <label class="narrative-field">Crop<select id="backdrop-crop-enabled" data-adaptation="crop_enabled"><option value="no">No</option><option value="yes" ${settings.crop_enabled?'selected':''}>Yes</option></select></label>
@@ -1640,6 +1641,14 @@ listen(host,'click',event=>{
         }
         case 'fit-backdrop-crop': setRatioCrop();updateLive();break;
         case 'import-subscene': await chooseNarrativeSource('subscene');break;
+        case 'detach-backdrop': {
+          if (!confirm("Detach this source and clear this backdrop's authoring inputs, prompt, and interview, including unsaved target edits? Generated images, selections, and locks will be kept.")) break;
+          clearTimeout(saveTimer);
+          await saveChain;
+          await api(base()+'/backdrop-source','POST',{action:'detach'});
+          dirty.clear();boardDrafts.clear();
+          await loadPage();break;
+        }
         case 'refresh-backdrop': case 'copy-source-current': case 'copy-source-generation': {
           await save();
           const request = {'refresh-backdrop':{action:'refresh'},'copy-source-current':{action:'copy_inputs',basis:'current'},'copy-source-generation':{action:'copy_inputs',basis:'generation'}}[button.dataset.action];

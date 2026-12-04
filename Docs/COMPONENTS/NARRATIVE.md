@@ -480,6 +480,8 @@ The primary Scene text action edits the selected rendered candidate; raw-composi
 
 Backdrops pin source bytes separately from `backdrop_link_mode`: `unmodified` reuses bytes locally, `reference` supplies the pinned full image or crop, and `regenerate` excludes source images and adaptation instructions. Copy-current/generation actions explicitly replace inputs and install local visual overrides; subsequent authoring uses normal scene/interview behavior. New backdrop links do not automatically seed inputs. Imported subscenes retain their independent-copy behavior.
 
+**Detach and start fresh** confirms removal of the source pin and resets target authoring, element bindings, visual overrides, crop/adaptation, editable prompt, model overrides and interview state to new-backdrop defaults. The target keeps its identity, title and dimensions and inherits shared scene context. Generated images, frozen production records, selections, locks and publication bindings remain intact; image deletion is a separate action. Pending text results cannot restore discarded inputs. Already submitted image jobs retain their frozen inputs. Source snapshot files remain available to historical production records.
+
 Backdrop source also accepts an Image Inventory selection through the shared
 picker, with search and thumbnail requests bound to the Narrative workspace's
 universe. Scene-element imports also use the common scoped Inventory client;
