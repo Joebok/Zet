@@ -1,3 +1,4 @@
+import {fixtureRequest} from "./fixture-request.mjs";
 import { expect, test } from "@playwright/test";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -112,7 +113,7 @@ test("narrative interview, prompt, render, retry, and final assembly persist", a
   const scene = `/api/narrative/stories/${ids.story}/scenes/${ids.scene}`;
   const targets = [ids.backdrop, ids.subscene];
   const details = await Promise.all(targets.map(async target =>
-    (await page.request.get(`${scene}/targets/${target}`)).json()));
+    (await fixtureRequest(page.request).get(`${scene}/targets/${target}`)).json()));
 
   await page.goto(`/narrative?story=${ids.story}&scene=${ids.scene}&target=${ids.subscene}`);
   await page.locator("#narrative-direction").fill("Show the traveler reaching the forest gate.");
@@ -149,10 +150,10 @@ test("narrative interview, prompt, render, retry, and final assembly persist", a
       await expect(page.locator(".zet-candidate-board [data-slot]").first()).toContainText("failed");
       await page.locator(".zet-candidate-board [data-slot]").first().getByRole("button", { name: "Retry" }).click();
       await expect.poll(async () => {
-        const jobs = (await (await page.request.get(`${scene}/targets/${targetId}?universe_id=Test`)).json()).jobs;
+        const jobs = (await (await fixtureRequest(page.request).get(`${scene}/targets/${targetId}?universe_id=Test`)).json()).jobs;
         return Object.values(jobs).filter(job => job.kind === "image").at(-1)?.status;
       }).toBe("QUEUED");
-      const retryDetail = await (await page.request.get(`${scene}/targets/${targetId}?universe_id=Test`)).json();
+      const retryDetail = await (await fixtureRequest(page.request).get(`${scene}/targets/${targetId}?universe_id=Test`)).json();
       const retryJob = Object.values(retryDetail.jobs).filter(job => job.kind === "image").at(-1);
       const originalJob = retryDetail.jobs[failedCandidate.id];
       expect(retryJob.id).not.toBe(failedCandidate.id);
@@ -184,10 +185,10 @@ test("narrative interview, prompt, render, retry, and final assembly persist", a
   await page.locator(".zet-candidate-board [data-slot]").first().getByRole("button", { name: "Lock" }).click();
   await page.reload();
   await expect(page.locator(".zet-candidate-board [data-slot]").first()).toContainText("Locked");
-  const story = (await (await page.request.get("/api/narrative/stories?universe_id=Test")).json()).find(item => item.id === ids.story);
+  const story = (await (await fixtureRequest(page.request).get("/api/narrative/stories?universe_id=Test")).json()).find(item => item.id === ids.story);
   expect(story.scenes[0].final_assembly?.target_id).toBe(assembly);
-  const candidate = (await (await page.request.get(`${scene}/targets/${assembly}?universe_id=Test`)).json()).selected_id;
-  const publishedImage = await page.request.get(`${scene}/targets/${assembly}/candidates/${candidate}/image?universe_id=Test`);
+  const candidate = (await (await fixtureRequest(page.request).get(`${scene}/targets/${assembly}?universe_id=Test`)).json()).selected_id;
+  const publishedImage = await fixtureRequest(page.request).get(`${scene}/targets/${assembly}/candidates/${candidate}/image?universe_id=Test`);
   expect(publishedImage.ok()).toBeTruthy();
   await page.goto("/narrative");
   await page.waitForFunction(() => document.body.dataset.narrativeReady === "true");
@@ -213,7 +214,7 @@ test("character-to-costume workflow uses manual container boards and publishes o
   await review.locator("summary").first().click();
   const references = review.locator("ol a");
   await expect(references).toHaveText(["<image1> Body Reference · Front · Draft", "<image2> Head Image Edit · Front · Draft"]);
-  expect((await page.request.get(await references.first().getAttribute("href"))).ok()).toBeTruthy();
+  expect((await fixtureRequest(page.request).get(await references.first().getAttribute("href"))).ok()).toBeTruthy();
   await expect(review.locator("pre").first()).toHaveText(final.prompt);
   await review.getByRole("button", {name: "Select", exact: true}).click();
   await expect(review).toContainText("Selected");
@@ -221,7 +222,7 @@ test("character-to-costume workflow uses manual container boards and publishes o
   await expect(review).toContainText("Locked and published");
   const assembly = (await characterBoard(page, "character-assembly")).boards.FRONT;
   const locked = assembly.candidates[final.candidate_id];
-  const inventory = await page.request.get(`/api/entity-library/assets/${locked.inventory_asset_id}?universe_id=Test`);
+  const inventory = await fixtureRequest(page.request).get(`/api/entity-library/assets/${locked.inventory_asset_id}?universe_id=Test`);
   expect(inventory.ok()).toBeTruthy();
   expect((await inventory.json()).asset.status).toBe("approved");
 
@@ -237,12 +238,12 @@ test("character-to-costume workflow uses manual container boards and publishes o
   await review.getByRole("button", {name: "Lock", exact: true}).click();
   await expect(review).toContainText("Locked and published");
 
-  const costume = await page.request.get("/api/costumes?character=Traveler&phase=Adult&universe_id=Test");
+  const costume = await fixtureRequest(page.request).get("/api/costumes?character=Traveler&phase=Adult&universe_id=Test");
   expect(costume.ok()).toBeTruthy();
   expect((await costume.json()).costumes.map(item => item.name)).toContain("Test Travel Outfit");
-  expect((await page.request.get("/api/local/character-assembly/runs?universe_id=Test")).status()).toBe(404);
-  expect((await page.request.get("/api/local/batch-status?universe_id=Test")).status()).toBe(404);
-  expect((await page.request.get("/api/local/character-overview/Traveler/Adult/Test_Travel_Outfit/autogenerate?universe_id=Test")).status()).toBe(404);
+  expect((await fixtureRequest(page.request).get("/api/local/character-assembly/runs?universe_id=Test")).status()).toBe(404);
+  expect((await fixtureRequest(page.request).get("/api/local/batch-status?universe_id=Test")).status()).toBe(404);
+  expect((await fixtureRequest(page.request).get("/api/local/character-overview/Traveler/Adult/Test_Travel_Outfit/autogenerate?universe_id=Test")).status()).toBe(404);
 
   await page.goto("/?page=character-asset-container&pipeline=costume-dressing&costume=Test%20Travel%20Outfit&view=FRONT&character=Traveler&phase=Adult&universe_id=Test");
   await expect(page.locator("#character-asset-container-page")).toHaveClass(/active/);
@@ -255,28 +256,28 @@ test("character-to-costume workflow uses manual container boards and publishes o
 
 async function answerJob(page, scene, target, kind, output) {
   await expect.poll(async () => {
-    const detail = await (await page.request.get(`${scene}/targets/${target}?universe_id=Test`)).json();
+    const detail = await (await fixtureRequest(page.request).get(`${scene}/targets/${target}?universe_id=Test`)).json();
     return Object.values(detail.jobs).filter(job => job.kind === kind).at(-1)?.status;
   }).toBe("QUEUED");
-  const detail = await (await page.request.get(`${scene}/targets/${target}?universe_id=Test`)).json();
+  const detail = await (await fixtureRequest(page.request).get(`${scene}/targets/${target}?universe_id=Test`)).json();
   const job = Object.values(detail.jobs).filter(item => item.kind === kind).at(-1);
   await deliverEnvelope(page, job.id, output);
   await expect.poll(async () => {
-    const updated = await (await page.request.get(`${scene}/targets/${target}?universe_id=Test`)).json();
+    const updated = await (await fixtureRequest(page.request).get(`${scene}/targets/${target}?universe_id=Test`)).json();
     return updated.jobs[job.id]?.status;
   }).toBe("COMPLETE");
 }
 
 async function answerRender(page, scene, target, imagePath, failed = false) {
   await expect.poll(async () => {
-    const detail = await (await page.request.get(`${scene}/targets/${target}?universe_id=Test`)).json();
+    const detail = await (await fixtureRequest(page.request).get(`${scene}/targets/${target}?universe_id=Test`)).json();
     return Object.values(detail.jobs).filter(job => job.kind === "image").at(-1)?.status;
   }).toBe("QUEUED");
-  const detail = await (await page.request.get(`${scene}/targets/${target}?universe_id=Test`)).json();
+  const detail = await (await fixtureRequest(page.request).get(`${scene}/targets/${target}?universe_id=Test`)).json();
   const job = Object.values(detail.jobs).filter(item => item.kind === "image").at(-1);
   await deliverEnvelope(page, job.id, failed ? null : await readFile(imagePath), failed);
   await expect.poll(async () => {
-    const updated = await (await page.request.get(`${scene}/targets/${target}?universe_id=Test`)).json();
+    const updated = await (await fixtureRequest(page.request).get(`${scene}/targets/${target}?universe_id=Test`)).json();
     return updated.jobs[job.id]?.status;
   }).toBe(failed ? "FAILED" : "COMPLETE");
 }
@@ -284,7 +285,7 @@ async function answerRender(page, scene, target, imagePath, failed = false) {
 async function waitForJob(page, scene, target, kind, status) {
   let job;
   await expect.poll(async () => {
-    const detail = await (await page.request.get(`${scene}/targets/${target}?universe_id=Test`)).json();
+    const detail = await (await fixtureRequest(page.request).get(`${scene}/targets/${target}?universe_id=Test`)).json();
     job = Object.values(detail.jobs).filter(item => item.kind === kind).at(-1);
     return job?.status;
   }).toBe(status);
@@ -314,7 +315,7 @@ async function deliverEnvelope(page, id, output, failed = false) {
 async function characterBoard(page, pipeline, costume = "") {
   const params = new URLSearchParams({character: "Traveler", phase: "Adult", universe_id: "Test"});
   if (costume) params.set("costume", costume);
-  const result = await page.request.get(`/api/character-containers/${pipeline}?${params}`);
+  const result = await fixtureRequest(page.request).get(`/api/character-containers/${pipeline}?${params}`);
   expect(result.ok()).toBeTruthy();
   return result.json();
 }
@@ -372,16 +373,16 @@ test("unified AI queue collects all universes in the background and shares model
   await deliverEnvelope(page, first, Buffer.from(JSON.stringify({ summary: "Cloud prepared answer" })));
   await deliverEnvelope(page, second, Buffer.from(JSON.stringify({ summary: "Local prepared answer" })));
   await expect.poll(async () => {
-    const payload = await (await page.request.get("/api/ai/jobs")).json();
+    const payload = await (await fixtureRequest(page.request).get("/api/ai/jobs")).json();
     return [first, second].every(id => payload.items.some(item => item.ask_id === id && item.status === "COMPLETE"));
   }, { timeout: 12000 }).toBe(true);
   await page.goto("/?page=ai-controls");
   await expect(page.locator(`#ai-jobs-table tr[data-job-id="${first}"]`)).toContainText("Complete");
-  expect((await (await page.request.get("/api/ai/jobs")).json()).items.find(item => item.ask_id === first).universe_id).toBe("Test");
+  expect((await (await fixtureRequest(page.request).get("/api/ai/jobs")).json()).items.find(item => item.ask_id === first).universe_id).toBe("Test");
   await expect(page.locator("#recent-harvest-table")).toContainText(first);
   await page.reload();
   await expect(page.locator(`#ai-jobs-table tr[data-job-id="${second}"]`)).toContainText("Complete");
-  expect((await (await page.request.get("/api/ai/jobs")).json()).items.find(item => item.ask_id === second).universe_id).toBe("TestOther");
+  expect((await (await fixtureRequest(page.request).get("/api/ai/jobs")).json()).items.find(item => item.ask_id === second).universe_id).toBe("TestOther");
   await page.locator("#ai-filter-universe").selectOption("TestOther");
   await expect(page.locator(`#ai-jobs-table tr[data-job-id="${first}"]`)).toHaveCount(0);
   await expect(page.locator(`#ai-jobs-table tr[data-job-id="${second}"]`)).toBeVisible();

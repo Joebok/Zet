@@ -1,3 +1,4 @@
+import {fixtureRequest} from "./fixture-request.mjs";
 import { expect, test } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -6,13 +7,13 @@ test("Character rename preserves assets and archive requires safe confirmation",
   const reset = await page.request.post("/__test/reset");
   expect(reset.ok()).toBeTruthy();
   const context = await (await page.request.get("/__test/context")).json();
-  const rename = async (character, phase, newName, scope) => page.request.post("/api/local/character-overview/rename", {
+  const rename = async (character, phase, newName, scope) => fixtureRequest(page.request).post("/api/local/character-overview/rename", {
     data: { character, phase, new_name: newName, scope },
   });
   let currentCharacter = "Traveler";
   let currentPhase = "Adult";
   try {
-    const initial = await page.request.get("/api/local/character-overview?character=Traveler&phase=Adult&universe_id=Test");
+    const initial = await fixtureRequest(page.request).get("/api/local/character-overview?character=Traveler&phase=Adult&universe_id=Test");
     expect(initial.ok()).toBeTruthy();
 
     const characterRename = await rename(currentCharacter, currentPhase, "Traveler E2E", "character");
@@ -22,9 +23,9 @@ test("Character rename preserves assets and archive requires safe confirmation",
     expect(phaseRename.ok(), await phaseRename.text()).toBeTruthy();
     currentPhase = "Adult E2E";
 
-    const overview = await page.request.get(`/api/local/character-overview?character=${encodeURIComponent(currentCharacter)}&phase=${encodeURIComponent(currentPhase)}&universe_id=Test`);
+    const overview = await fixtureRequest(page.request).get(`/api/local/character-overview?character=${encodeURIComponent(currentCharacter)}&phase=${encodeURIComponent(currentPhase)}&universe_id=Test`);
     expect(overview.ok(), await overview.text()).toBeTruthy();
-    const body = await page.request.get(`/api/character-containers/body-reference?character=${encodeURIComponent(currentCharacter)}&phase=${encodeURIComponent(currentPhase)}&universe_id=Test`);
+    const body = await fixtureRequest(page.request).get(`/api/character-containers/body-reference?character=${encodeURIComponent(currentCharacter)}&phase=${encodeURIComponent(currentPhase)}&universe_id=Test`);
     expect(body.ok(), await body.text()).toBeTruthy();
     const bodyDetail = await body.json();
     expect(bodyDetail.scope.character).toBe(currentCharacter);
@@ -53,21 +54,21 @@ test("Character rename preserves assets and archive requires safe confirmation",
   candidate.status = "QUEUED";
   try {
     await writeFile(containerPath, JSON.stringify(active, null, 2), "utf8");
-    const blocked = await page.request.delete("/api/character?character=Traveler", { data: {} });
+    const blocked = await fixtureRequest(page.request).delete("/api/character?character=Traveler", { data: {} });
     expect(blocked.status()).toBe(400);
     expect((await blocked.json()).detail).toContain("Wait for active image work");
   } finally {
     await writeFile(containerPath, originalContainer);
   }
 
-  const previewRequired = await page.request.delete("/api/character?character=Traveler", { data: {} });
+  const previewRequired = await fixtureRequest(page.request).delete("/api/character?character=Traveler", { data: {} });
   expect(previewRequired.status()).toBe(409);
   const preview = (await previewRequired.json()).detail;
   expect(preview.code).toBe("IMAGE_CONFIRMATION_REQUIRED");
   expect(preview.images.length).toBeGreaterThan(0);
   expect(preview.images.every(image => image.id && image.version)).toBe(true);
 
-  const archive = await page.request.delete("/api/character?character=Traveler", { data: {
+  const archive = await fixtureRequest(page.request).delete("/api/character?character=Traveler", { data: {
     confirm_ids: preview.images.map(image => image.id),
     expected_versions: Object.fromEntries(preview.images.map(image => [image.id, image.version])),
     expected_phases: ["Adult"],

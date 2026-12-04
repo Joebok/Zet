@@ -1086,12 +1086,23 @@ def _create_available_app(
 
     @app.middleware("http")
     async def bind_universe(request: Request, call_next):
+        from fastapi.responses import JSONResponse
+        from zet.web.inventory_context import inventory_request_universe, requires_inventory_universe
+
+        inventory_request = requires_inventory_universe(request.url.path)
         universe_id = request.headers.get("x-zet-universe") or request.query_params.get("universe_id")
+        if inventory_request:
+            try:
+                universe_id = inventory_request_universe(request.headers, request.query_params)
+            except ValueError as exc:
+                return JSONResponse({"detail": str(exc)}, status_code=400)
         if universe_id:
             try:
                 descriptor = await run_in_threadpool(app.state.zet_app.universe_service.get_universe, universe_id)
                 universe_id = descriptor["universe_id"]
             except Exception as exc:
+                if inventory_request:
+                    return JSONResponse({"detail": str(exc)}, status_code=400)
                 return PlainTextResponse(str(exc), status_code=400)
         token = current_universe.set(universe_id)
         try:

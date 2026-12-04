@@ -1,3 +1,4 @@
+import {fixtureRequest} from "./fixture-request.mjs";
 import { expect, test } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
@@ -29,12 +30,12 @@ test("Image Generation reconstructs, compares, and corrects a selected result", 
   });
 
   try {
-    const created = await (await page.request.post("/api/image-generation/assets", {
+    const created = await (await fixtureRequest(page.request).post("/api/image-generation/assets", {
       data: { name: "E2E Reconstruction Lighthouse", inputs: input },
     })).json();
     assetId = created.asset_id;
     let detail = await imageAsset(page, assetId);
-    const initial = await page.request.post(`/api/image-generation/assets/${assetId}/generate`, {
+    const initial = await fixtureRequest(page.request).post(`/api/image-generation/assets/${assetId}/generate`, {
       data: { expected_revision: detail.revision, slot: 1, expected_assignment: null, render_mode: "draft" },
     });
     expect(initial.ok(), await initial.text()).toBeTruthy();
@@ -48,7 +49,7 @@ test("Image Generation reconstructs, compares, and corrects a selected result", 
     }).toBe("COMPLETE");
 
     detail = await imageAsset(page, assetId);
-    const selected = await page.request.post(`/api/image-generation/assets/${assetId}/select`, {
+    const selected = await fixtureRequest(page.request).post(`/api/image-generation/assets/${assetId}/select`, {
       data: { expected_revision: detail.revision, slot: 1, expected_assignment: firstAssignment, render_mode: "draft" },
     });
     expect(selected.ok(), await selected.text()).toBeTruthy();
@@ -56,7 +57,7 @@ test("Image Generation reconstructs, compares, and corrects a selected result", 
 
     await page.goto(`/?page=image-generation&universe_id=Test&generation_asset=${assetId}&generation_view=reconstruction`);
     await expect(page.locator("#image-generation-page")).toHaveClass(/active/);
-    const started = await page.request.post(`/api/image-generation/assets/${assetId}/analyze`, {
+    const started = await fixtureRequest(page.request).post(`/api/image-generation/assets/${assetId}/analyze`, {
       data: { expected_revision: detail.revision, selected_result: firstAssignment,
         notes: "Keep the simple graphic style.", preserve: "Red lighthouse and surrounding pine forest.",
         changes: "Remove the small boat from the water." },
@@ -74,7 +75,7 @@ test("Image Generation reconstructs, compares, and corrects a selected result", 
     await expect.poll(async () => (await reconstruction(page, reconstructionId)).status).toBe("READY");
     const analysis = await reconstruction(page, reconstructionId);
     expect(analysis.target.observations).toContain("A small boat is visible in the source.");
-    const preservedSource = await page.request.get(`/api/image-generation/reconstructions/${reconstructionId}/sources/0`);
+    const preservedSource = await fixtureRequest(page.request).get(`/api/image-generation/reconstructions/${reconstructionId}/sources/0`);
     expect(preservedSource.ok()).toBeTruthy();
     expect(createHash("sha256").update(await preservedSource.body()).digest("hex"))
       .toBe(createHash("sha256").update(image).digest("hex"));
@@ -95,7 +96,7 @@ test("Image Generation reconstructs, compares, and corrects a selected result", 
     expect(detail.authoring.edited_prompt).toContain("Keep the shoreline clear");
     expect(detail.inputs.reconstruction.prompt).toBe(editedPrompt);
 
-    const second = await page.request.post(`/api/image-generation/assets/${assetId}/generate`, {
+    const second = await fixtureRequest(page.request).post(`/api/image-generation/assets/${assetId}/generate`, {
       data: { expected_revision: detail.revision, slot: 2, expected_assignment: null, render_mode: "draft" },
     });
     expect(second.ok(), await second.text()).toBeTruthy();
@@ -112,13 +113,13 @@ test("Image Generation reconstructs, compares, and corrects a selected result", 
     expect(candidateJob.prompt).toContain("Keep the shoreline clear");
     expect(candidateJob.reconstruction.target_hash).toBe(analysis.target_hash);
     expect(candidateJob.reference_labels || []).not.toContain("Original reconstruction source");
-    const selectedSecond = await page.request.post(`/api/image-generation/assets/${assetId}/select`, {
+    const selectedSecond = await fixtureRequest(page.request).post(`/api/image-generation/assets/${assetId}/select`, {
       data: { expected_revision: detail.revision, slot: 2, expected_assignment: secondAssignment, render_mode: "draft" },
     });
     expect(selectedSecond.ok(), await selectedSecond.text()).toBeTruthy();
     detail = await selectedSecond.json();
 
-    const compared = await page.request.post(`/api/image-generation/assets/${assetId}/compare`, {
+    const compared = await fixtureRequest(page.request).post(`/api/image-generation/assets/${assetId}/compare`, {
       data: { selected_result: secondAssignment },
     });
     expect(compared.ok(), await compared.text()).toBeTruthy();
@@ -133,7 +134,7 @@ test("Image Generation reconstructs, compares, and corrects a selected result", 
     const reportDetail = await report(page, reconstructionId, reportStarted.id);
     expect(reportDetail.items[0].correction).toBe("Remove the boat from the water.");
 
-    const correction = await page.request.post(`/api/image-generation/assets/${assetId}/correct`, {
+    const correction = await fixtureRequest(page.request).post(`/api/image-generation/assets/${assetId}/correct`, {
       data: { task_id: reconstructionId, report_id: reportStarted.id, item_ids: [reportDetail.items[0].id],
         instructions: "Keep the shoreline clear.", selected_result: secondAssignment, render_mode: "draft", aspect_ratio: "16:9" },
     });
@@ -175,19 +176,19 @@ test("Image Generation reconstructs, compares, and corrects a selected result", 
 });
 
 async function imageAsset(page, id) {
-  const response = await page.request.get(`/api/image-generation/assets/${id}`);
+  const response = await fixtureRequest(page.request).get(`/api/image-generation/assets/${id}`);
   expect(response.ok(), await response.text()).toBeTruthy();
   return response.json();
 }
 
 async function reconstruction(page, id) {
-  const response = await page.request.get(`/api/image-generation/reconstructions/${id}`);
+  const response = await fixtureRequest(page.request).get(`/api/image-generation/reconstructions/${id}`);
   expect(response.ok(), await response.text()).toBeTruthy();
   return response.json();
 }
 
 async function report(page, taskId, id) {
-  const response = await page.request.get(`/api/image-generation/reconstructions/${taskId}/reports/${id}`);
+  const response = await fixtureRequest(page.request).get(`/api/image-generation/reconstructions/${taskId}/reports/${id}`);
   expect(response.ok(), await response.text()).toBeTruthy();
   return response.json();
 }

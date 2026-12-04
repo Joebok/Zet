@@ -37,6 +37,13 @@ These are supported by implementation and repository instructions, with earlier 
 
 ## 2. A universe owns its library, not the shared queue
 
+Inventory HTTP operations and consuming workflow families require explicit valid
+universe context before route execution. Header/query disagreement is rejected;
+server-default fallback is not allowed. Browser actions retain their captured
+workspace owner through reads, uploads and confirmations. See
+[ADR 0066](DECISIONS/0066-explicit-inventory-universe.md) and
+[`inventory_context.py`](../zet/web/inventory_context.py).
+
 - **Rule/why:** bound universe paths, request context, and manifest ownership must agree. Shared queue location does not grant access to another universe's results. Browser file reads resolve links before allowing only the selected universe or repository `Shared_Library`; prompt-analysis records are bound to their containing/requested universe.
 - **Implementation/impact:** [UniverseService.bind_config](../zet/services/universe_service.py), request `ContextVar` and `/api/file` in [create_app](../zet/web/app.py), [PathService.resolve_served_path](../zet/services/path_service.py), `_ask_belongs_to_run` in [local character service](../zet/services/local_character_asset_pipeline_service.py), and ownership checks in [AIAnswerHarvester](../zet/services/ai_answer_harvester.py). Missing ownership is assigned Moonsea only for legacy config.
 - **Verify:** All fast scenarios run in the seeded Test universe. Disposable probes cover allowed/outside/foreign file resolution and malformed universe selection; they do not exercise every cross-universe route. New coverage needs approval.

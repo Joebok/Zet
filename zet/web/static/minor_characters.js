@@ -618,10 +618,7 @@ sourceImportButton.addEventListener("click", () => run(async () => {
   sourceImportButton.disabled = true;
   sourceImportStatus.textContent = "Importing image and setting it as this workspace's source…";
   try {
-    const params = new URLSearchParams({label});
-    const response = await fetch(`/api/entity-library/assets?${params}`, {method:"POST", headers:{"Content-Type":file.type}, body:file});
-    const payload = await response.json();
-    if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : "Image import failed.");
+    const payload = await window.ZetInventory.create(universe, () => token === epoch && page.classList.contains("active")).importImage(label, file);
     if (!payload.asset?.asset_id) throw new Error("Import succeeded but returned no usable image identity.");
     if (token !== epoch || !page.classList.contains("active")) return;
     await setSource({asset_id:payload.asset.asset_id, label:payload.asset.label || label});

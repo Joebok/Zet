@@ -1,5 +1,23 @@
 # Library, universes, and discovery
 
+## Explicit Inventory universe
+
+Inventory HTTP operations require a universe header or query. Missing, blank,
+unknown or conflicting context returns JSON HTTP 400 before route execution.
+`zet/web/inventory_context.py` owns the guarded direct and consuming workflow
+families, including file serving and retained publication/deletion paths.
+Equal header/query values are accepted; no other catalog is searched as fallback.
+
+`inventory_client.js` owns common browser URLs, image-file conversion, asset reads
+and raw imports for a captured workspace owner. Shared inputs/pickers require that
+context. Import dialogs and the entity-picker bridge check their captured owner.
+Eligibility, protection and persistence remain with existing domain services.
+
+Offline `migrate_image_catalog` accepts `--universe` or binds configured selection
+through `UniverseService` before migration. Other offline tools retain explicit
+roots or bound app configuration. No migration runs automatically. See
+[ADR 0066](../DECISIONS/0066-explicit-inventory-universe.md).
+
 Touch import/paste presentation follows [Dashboard UI](DASHBOARD_UI.md). Clipboard
 images use existing file-input handlers and server validation; catalog ownership
 and replacement protections remain unchanged.

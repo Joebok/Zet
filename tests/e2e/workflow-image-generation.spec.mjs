@@ -1,3 +1,4 @@
+import {fixtureRequest} from "./fixture-request.mjs";
 import { expect, test } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { access, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
@@ -9,14 +10,14 @@ test("Image Generation renders, publishes, and cancels its owned queued work", a
   const context = await (await page.request.get("/__test/context")).json();
   const input = { mode: "txt2img", prompt: "A lighthouse among pine trees", negative_prompt: "text",
     aspect_ratio: "16:9", reference_images: [] };
-  const createdResponse = await page.request.post("/api/image-generation/assets", {
+  const createdResponse = await fixtureRequest(page.request).post("/api/image-generation/assets", {
     data: { name: "E2E Lighthouse", inputs: input },
   });
   expect(createdResponse.ok(), await createdResponse.text()).toBeTruthy();
   const created = await createdResponse.json();
   expect(created.asset_id).toMatch(/^[a-f0-9]{32}$/);
 
-  const saved = await page.request.post(`/api/image-generation/assets/${created.asset_id}/save`, {
+  const saved = await fixtureRequest(page.request).post(`/api/image-generation/assets/${created.asset_id}/save`, {
     data: { expected_revision: created.revision, name: "E2E Lighthouse Saved",
       inputs: { ...input, prompt: "A red lighthouse beside a pine forest" } },
   });
@@ -27,7 +28,7 @@ test("Image Generation renders, publishes, and cancels its owned queued work", a
 
   const secondPage = await browser.newPage();
   try {
-    const reloaded = await secondPage.request.get(`/api/image-generation/assets/${created.asset_id}`);
+    const reloaded = await fixtureRequest(secondPage.request).get(`/api/image-generation/assets/${created.asset_id}`);
     expect(reloaded.ok()).toBeTruthy();
     expect((await reloaded.json()).inputs).toMatchObject({
       prompt: "A red lighthouse beside a pine forest", aspect_ratio: "16:9", mode: "txt2img",
@@ -36,8 +37,8 @@ test("Image Generation renders, publishes, and cancels its owned queued work", a
     await expect(secondPage.locator("#image-generation-page")).toHaveClass(/active/);
     await expect(secondPage.locator("#image-generation-page")).toContainText("E2E Lighthouse Saved");
 
-    let current = await (await secondPage.request.get(`/api/image-generation/assets/${created.asset_id}`)).json();
-    const generated = await secondPage.request.post(`/api/image-generation/assets/${created.asset_id}/generate`, {
+    let current = await (await fixtureRequest(secondPage.request).get(`/api/image-generation/assets/${created.asset_id}`)).json();
+    const generated = await fixtureRequest(secondPage.request).post(`/api/image-generation/assets/${created.asset_id}/generate`, {
       data: { expected_revision: current.revision, slot: 1, expected_assignment: null, render_mode: "draft" },
     });
     expect(generated.ok(), await generated.text()).toBeTruthy();
@@ -48,34 +49,34 @@ test("Image Generation renders, publishes, and cancels its owned queued work", a
     await deliverPreparedImage(context.queue, transportId,
       await readFile(path.join(context.library, "Test", "responses", "render-1344x768.png")));
     await expect.poll(async () => {
-      const detail = await (await secondPage.request.get(`/api/image-generation/assets/${created.asset_id}`)).json();
+      const detail = await (await fixtureRequest(secondPage.request).get(`/api/image-generation/assets/${created.asset_id}`)).json();
       return detail.jobs.find(job => job.request_id === assignment.requestId)?.status;
     }).toBe("COMPLETE");
-    current = await (await secondPage.request.get(`/api/image-generation/assets/${created.asset_id}`)).json();
+    current = await (await fixtureRequest(secondPage.request).get(`/api/image-generation/assets/${created.asset_id}`)).json();
     expect(current.jobs.find(job => job.request_id === assignment.requestId).images[0].index).toBe(0);
-    const selected = await secondPage.request.post(`/api/image-generation/assets/${created.asset_id}/select`, {
+    const selected = await fixtureRequest(secondPage.request).post(`/api/image-generation/assets/${created.asset_id}/select`, {
       data: { expected_revision: current.revision, slot: 1, expected_assignment: assignment, render_mode: "draft" },
     });
     expect(selected.ok(), await selected.text()).toBeTruthy();
     current = await selected.json();
-    const published = await secondPage.request.post(`/api/image-generation/assets/${created.asset_id}/inventory-add`, {
+    const published = await fixtureRequest(secondPage.request).post(`/api/image-generation/assets/${created.asset_id}/inventory-add`, {
       data: { expected_revision: current.revision, slot: 1, expected_assignment: assignment,
         label: "E2E Lighthouse Result" },
     });
     expect(published.ok(), await published.text()).toBeTruthy();
     const inventoryAsset = (await published.json()).asset;
     expect(inventoryAsset.status).toBe("approved");
-    expect((await secondPage.request.get(`/api/entity-library/assets/${inventoryAsset.asset_id}`)).ok()).toBeTruthy();
+    expect((await fixtureRequest(secondPage.request).get(`/api/entity-library/assets/${inventoryAsset.asset_id}`)).ok()).toBeTruthy();
 
-    current = await (await secondPage.request.get(`/api/image-generation/assets/${created.asset_id}`)).json();
-    const secondRender = await secondPage.request.post(`/api/image-generation/assets/${created.asset_id}/generate`, {
+    current = await (await fixtureRequest(secondPage.request).get(`/api/image-generation/assets/${created.asset_id}`)).json();
+    const secondRender = await fixtureRequest(secondPage.request).post(`/api/image-generation/assets/${created.asset_id}/generate`, {
       data: { expected_revision: current.revision, slot: 2, expected_assignment: null, render_mode: "draft" },
     });
     expect(secondRender.ok(), await secondRender.text()).toBeTruthy();
     current = await secondRender.json();
     const queuedAssignment = current.slots[1];
     const queuedTransportId = await findImageGenerationAsk(context.queue, queuedAssignment.requestId);
-    const cancelled = await secondPage.request.post(`/api/image-generation/assets/${created.asset_id}/cancel`, {
+    const cancelled = await fixtureRequest(secondPage.request).post(`/api/image-generation/assets/${created.asset_id}/cancel`, {
       data: { expected_revision: current.revision, slot: 2, expected_assignment: queuedAssignment,
         expected_upscale_id: null, render_mode: "draft" },
     });

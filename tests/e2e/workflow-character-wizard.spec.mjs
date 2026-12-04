@@ -1,3 +1,4 @@
+import {fixtureRequest} from "./fixture-request.mjs";
 import { expect, test } from "@playwright/test";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -71,16 +72,16 @@ test("Character Wizard resumes a prepared interview and publishes only after acc
     await deliverWizardText(context.queue, bodyAttempt.id,
       "* Adult traveler has a balanced build and a relaxed, upright silhouette.\n* The visible arms and legs are proportionate.");
     await expect.poll(async () => {
-      const detail = await (await page.request.get(`/api/character-wizard/${sessionId}`)).json();
+      const detail = await (await fixtureRequest(page.request).get(`/api/character-wizard/${sessionId}`)).json();
       return detail.sections?.BODY_DESCRIPTION_FACTS.status;
     }).toBe("READY");
 
     const headAttempt = await waitForWizardAttempt(page, sessionId, "HEAD_EDIT_FRONT_DESCRIPTION");
     await deliverWizardText(context.queue, headAttempt.id,
       "* Adult traveler has an oval face, clear eyes, and dark wavy hair ending at the shoulders.\n* The brows are gently arched.");
-    await expect.poll(async () => (await (await page.request.get(`/api/character-wizard/${sessionId}`)).json()).status)
+    await expect.poll(async () => (await (await fixtureRequest(page.request).get(`/api/character-wizard/${sessionId}`)).json()).status)
       .toBe("DRAFT");
-    let draft = await (await page.request.get(`/api/character-wizard/${sessionId}`)).json();
+    let draft = await (await fixtureRequest(page.request).get(`/api/character-wizard/${sessionId}`)).json();
     expect(draft.sections.BODY_DESCRIPTION_FACTS.text).toContain("balanced build");
     expect(draft.sections.HEAD_EDIT_FRONT_DESCRIPTION.text).toContain("dark wavy hair");
     expect(draft.errors).toEqual([]);
@@ -90,7 +91,7 @@ test("Character Wizard resumes a prepared interview and publishes only after acc
 
     await dialog.locator('[data-command="preview"]').click();
     await expect(dialog.locator('[data-command="accept"]')).toBeEnabled();
-    const preview = await (await page.request.get(`/api/character-wizard/${sessionId}`)).json();
+    const preview = await (await fixtureRequest(page.request).get(`/api/character-wizard/${sessionId}`)).json();
     expect(preview.preview_ready).toBe(true);
     expect(preview.markdown).toContain("balanced build");
     expect(preview.markdown).toContain("dark wavy hair");
@@ -118,7 +119,7 @@ test("Character Wizard resumes a prepared interview and publishes only after acc
 async function waitForWizardAttempt(page, id, section) {
   let attemptId;
   await expect.poll(async () => {
-    const detail = await (await page.request.get(`/api/character-wizard/${id}`)).json();
+    const detail = await (await fixtureRequest(page.request).get(`/api/character-wizard/${id}`)).json();
     if (detail.sections?.[section]?.status !== "QUEUED") return detail.sections?.[section]?.status;
     const context = await (await page.request.get("/__test/context")).json();
     const session = JSON.parse(await readFile(path.join(context.library, "Test", "_state", "CharacterWizard", id, "session.json"), "utf8"));

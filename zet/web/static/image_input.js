@@ -1,7 +1,7 @@
 /** Touch clipboard access feeds the same file-input path as choosing a file. */
 (() => {
   const attached = new WeakMap();
-  function attach(zone, input, {onInventory, inventoryButton, textControls = false} = {}) {
+  function attach(zone, input, {onInventory, inventoryButton, inventoryContext, textControls = false} = {}) {
     if (!zone || !input || attached.has(zone)) return;
     const controls = document.createElement("div");
     controls.className = "image-input-actions";
@@ -50,7 +50,7 @@
       inventory.disabled = true;
       const context = contextKey();
       try {
-        const item = await window.ZetImageInventoryPicker.open({onSelect: async selected => {
+        const item = await window.ZetImageInventoryPicker.open({...inventoryContext(), onSelect: async selected => {
           if (!zone.isConnected || locked() || context !== contextKey()) throw new Error("The workspace changed. Choose an image again in the current input.");
           await onInventory(selected);
         }});

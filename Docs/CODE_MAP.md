@@ -1,5 +1,16 @@
 # Capability code map
 
+Inventory universe isolation (2026-12-03):
+[`inventory_context.py`](../zet/web/inventory_context.py) owns guarded HTTP families
+and header/query agreement before route execution in `web/app.py`.
+[`inventory_client.js`](../zet/web/static/inventory_client.js) owns captured browser
+context, image reads/conversion, asset lookup and imports. Shared input/picker,
+Character/Costume references, Narrative/Minor Character imports and reconstruction
+use that owner. The image-catalog migrator binds selected/explicit config first.
+Existing domain services retain publication, lock and storage policy. See
+[Library](COMPONENTS/LIBRARY.md#explicit-inventory-universe) and
+[ADR 0066](DECISIONS/0066-explicit-inventory-universe.md).
+
 Inventory detail and replacement (2026-12-02):
 [`EntityLibraryService`](../zet/services/entity_library_service.py) owns
 `replacement_info`, shared `_replace_image`, and same-ID upload/generated

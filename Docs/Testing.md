@@ -1,5 +1,23 @@
 # Local testing
 
+## Inventory universe isolation (2026-12-03)
+
+Existing fixture API requests use `fixture-request.mjs` to supply the fixture
+universe when a call has no explicit context. It preserves explicit queries and
+headers and does not modify browser requests. Existing scenario purposes remain
+unchanged; no permanent scenario was added.
+
+Disposable checks passed 295 guarded route/method rejections, missing/unknown/
+conflicting context, repeated asset IDs across two catalogs, a nondefault Narrative
+backdrop browser selection, scoped browser upload, foreign-file denial, replacement
+isolation and exact pinned-source preservation. Offline migration binding checks
+passed for selected and explicit universes without running a real migration.
+The final integration run passed all 20 approved scenarios plus a disposable boundary
+check (21 tests, 2.5 minutes). The final guard-only rerun passed all 295 combinations
+(11.1 seconds). Temporary scenarios were removed. See the
+[completed plan](../plans/completed/inventory-universe-boundaries.md).
+Live AI and normal creative libraries were not used.
+
 ## NSFW universe visibility and defaults (2026-12-02)
 
 The approved `npm.cmd run test:e2e` suite passed all 20 scenarios in 2.3 minutes.

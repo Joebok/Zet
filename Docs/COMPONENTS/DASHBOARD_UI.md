@@ -1,5 +1,11 @@
 # Dashboard presentation and image input
 
+Inventory pickers require the owning workspace's universe. Shared image inputs
+pass it to the picker; `inventory_client.js` retains it through image reads and
+imports. Dialogs and bridge callbacks check their captured owner before applying
+results. See [Library](LIBRARY.md#explicit-inventory-universe) and
+[ADR 0066](../DECISIONS/0066-explicit-inventory-universe.md).
+
 Inventory detail (2026-12-02): name, preferred reference key, Tags, and Save share
 the initial editing area with a compact image preview. Prompt/identity,
 notes/status, and references/usage use disclosures. On narrow screens the primary

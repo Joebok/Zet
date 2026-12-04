@@ -170,15 +170,12 @@ window.mountCharacterWizard = function ({fetchJson, scope, manual, accepted, tem
   async function imageFromInventory(item) {
     const imagePath = item.image_path || item.path;
     if (!imagePath) throw new Error("This inventory entry has no available image file.");
-    const query = new URLSearchParams({path:imagePath});
-    const response = await fetch(`/api/file?${query}`);
-    if (!response.ok) throw new Error("The inventory image could not be read.");
-    const blob = await response.blob();
-    if (!blob.type.startsWith("image/")) throw new Error("The selected inventory file is not an image.");
+    const token = generation;
+    const file = await window.ZetInventory.create(context.universe, () => current(token)).imageFile(item);
     const slot = Number(item.__wizardSlot);
     const input = intake.elements[`image${slot}`];
     const transfer = new DataTransfer();
-    transfer.items.add(new File([blob], `${item.label || item.tag || "inventory-image"}.${blob.type.split("/")[1] || "png"}`, {type:blob.type}));
+    transfer.items.add(file);
     input.files = transfer.files;
     input.dispatchEvent(new Event("change", {bubbles:true}));
     const caption = intake.elements[`caption${slot}`];
@@ -383,7 +380,7 @@ window.mountCharacterWizard = function ({fetchJson, scope, manual, accepted, tem
       preview(slot, null);
     });
     const zone = find(`[data-image-input="${slot}"]`);
-    window.ZetImageInput?.attach(zone, input, {onInventory:async item => {
+    window.ZetImageInput?.attach(zone, input, {inventoryContext:() => {const token = generation; return {universeId:context.universe, isCurrent:() => current(token)};}, onInventory:async item => {
       const selected = {...item, __wizardSlot:slot};
       await imageFromInventory(selected);
       notice(`${item.label || item.tag || "Image"} selected for reference ${slot}.`);

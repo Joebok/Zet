@@ -1,3 +1,4 @@
+import {fixtureRequest} from "./fixture-request.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -33,13 +34,13 @@ test("Character Body and Head candidates capture their published upstream source
     const bodyFrontId = bodyFront.boards.FRONT.selected_id;
     const bodyFrontAsset = bodyFront.boards.FRONT.candidates[bodyFrontId];
     expect(bodyFrontAsset.locked).toBe(true);
-    const bodySave = await page.request.put(`${base}/body-reference/sources/views?${query(phase)}`, {
+    const bodySave = await fixtureRequest(page.request).put(`${base}/body-reference/sources/views?${query(phase)}`, {
       data: { expected_revision: bodyFront.revision, source: { BACK: "FRONT" } },
     });
     expect(bodySave.ok(), await bodySave.text()).toBeTruthy();
     let body = await bodySave.json();
     const bodyUrl = `${base}/body-reference/views/BACK`;
-    const bodyGenerate = await page.request.post(`${bodyUrl}/generate?${query(phase)}`, {
+    const bodyGenerate = await fixtureRequest(page.request).post(`${bodyUrl}/generate?${query(phase)}`, {
       data: { count: 1, render_mode: "draft", expected_revision: body.revision },
     });
     expect(bodyGenerate.ok(), await bodyGenerate.text()).toBeTruthy();
@@ -67,7 +68,7 @@ test("Character Body and Head candidates capture their published upstream source
     const adultHeadId = adultHead.boards.FRONT.selected_id;
     const adultHeadCandidate = adultHead.boards.FRONT.candidates[adultHeadId];
     expect(adultHeadCandidate.locked).toBe(true);
-    const savedPhaseSource = await page.request.put(`${base}/head-image-edit/sources/phase_change?${query("E2E_Young")}`, {
+    const savedPhaseSource = await fixtureRequest(page.request).put(`${base}/head-image-edit/sources/phase_change?${query("E2E_Young")}`, {
       data: { expected_revision: youngHead.revision, source: { phase } },
     });
     expect(savedPhaseSource.ok(), await savedPhaseSource.text()).toBeTruthy();
@@ -75,7 +76,7 @@ test("Character Body and Head candidates capture their published upstream source
     expect(youngHead.sources.phase_change).toEqual({ phase });
 
     const headUrl = `${base}/head-image-edit/views/FRONT`;
-    const headGenerate = await page.request.post(`${headUrl}/generate?${query("E2E_Young")}`, {
+    const headGenerate = await fixtureRequest(page.request).post(`${headUrl}/generate?${query("E2E_Young")}`, {
       data: { count: 1, render_mode: "draft", expected_revision: youngHead.revision, apply_phase_change: true },
     });
     expect(headGenerate.ok(), await headGenerate.text()).toBeTruthy();
@@ -106,14 +107,14 @@ test("Character Body and Head candidates capture their published upstream source
 });
 
 async function getJson(page, url) {
-  const response = await page.request.get(url);
+  const response = await fixtureRequest(page.request).get(url);
   expect(response.ok(), await response.text()).toBeTruthy();
   return response.json();
 }
 
 async function action(page, pipeline, phase, view, candidateId, name, revision) {
   const params = new URLSearchParams({ character: "Traveler", phase, universe_id: "Test" });
-  const response = await page.request.post(`/api/character-containers/${pipeline}/views/${view}/candidates/${candidateId}/${name}?${params}`, {
+  const response = await fixtureRequest(page.request).post(`/api/character-containers/${pipeline}/views/${view}/candidates/${candidateId}/${name}?${params}`, {
     data: { expected_revision: revision, expected_candidate_id: candidateId },
   });
   expect(response.ok(), await response.text()).toBeTruthy();

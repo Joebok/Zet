@@ -993,15 +993,9 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
   });
   const phaseSourcePaste = $("phase-source-paste");
   const phaseSourceFile = $("phase-source-file");
-  window.ZetImageInput.attach(phaseSourcePaste, phaseSourceFile, {onInventory: async item => {
-    const imagePath = item.image_path || item.path;
-    if (!imagePath) throw new Error("This Inventory image has no available image file.");
-    const response = await fetch(`/api/file?${new URLSearchParams({path: imagePath})}`, {headers: {"X-Zet-Universe": state.universeId}});
-    if (!response.ok) throw new Error("The selected Inventory image could not be read.");
-    const blob = await response.blob();
-    if (!blob.type.startsWith("image/")) throw new Error("The selected Inventory file is not an image.");
-    const suffix = blob.type.split("/")[1]?.replace(/[^a-z0-9]/gi, "") || "png";
-    const file = new File([blob], `${item.label || item.tag || "inventory-image"}.${suffix}`, {type: blob.type});
+  window.ZetImageInput.attach(phaseSourcePaste, phaseSourceFile, {inventoryContext:() => {const owner = state.scope.universe_id, signal = state.controller.signal; return {universeId:owner, isCurrent:() => state.active && !signal.aborted && state.scope.universe_id === owner};}, onInventory: async item => {
+    const owner = state.scope.universe_id, signal = state.controller.signal;
+    const file = await window.ZetInventory.create(owner, () => !signal.aborted && state.active && state.scope.universe_id === owner).imageFile(item);
     const transfer = new DataTransfer(); transfer.items.add(file); phaseSourceFile.files = transfer.files;
     phaseSourceFile.dispatchEvent(new Event("change", {bubbles: true}));
   }});

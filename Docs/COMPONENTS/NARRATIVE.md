@@ -457,7 +457,9 @@ Backdrops pin source bytes separately from `backdrop_link_mode`: `unmodified` re
 
 Backdrop source also accepts an Image Inventory selection through the shared
 picker, with search and thumbnail requests bound to the Narrative workspace's
-universe. `NarrativeReferenceService` resolves the asset in the current universe
+universe. Scene-element imports also use the common scoped Inventory client;
+the reference still changes only on Save element. Missing or conflicting HTTP
+context is rejected under [ADR 0066](../DECISIONS/0066-explicit-inventory-universe.md). `NarrativeReferenceService` resolves the asset in the current universe
 and pins an independent byte copy and its saved prompt. Inventory sources have
 no scene authoring inputs to copy; Refresh Inventory source explicitly replaces
 the pin. When the same Inventory asset is also a target element, reference-mode

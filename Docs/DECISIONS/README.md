@@ -1,5 +1,7 @@
 # Architectural decision records
 
+[0066 - Inventory requires an explicit universe](0066-explicit-inventory-universe.md) records the HTTP boundary, shared browser client and offline/configured ownership.
+
 [0065 - AI job deletion follows the confirmed command](0065-ai-job-delete-command.md)
 records deletion without a second status gate and deferred cleanup while work is active.
 

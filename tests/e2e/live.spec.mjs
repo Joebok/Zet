@@ -1,3 +1,4 @@
+import {fixtureRequest} from "./fixture-request.mjs";
 import { expect, test } from "@playwright/test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -59,12 +60,12 @@ test("live Narrative final assembly synthesis and render", async ({ page }) => {
   await expect.poll(() => page.locator(".zet-candidate-board [data-slot] img").first().evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
   await page.goto("/narrative");
   await expect.poll(() => page.locator(".narrative-story-scene img").evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
-  const stories = await (await page.request.get("/api/narrative/stories?universe_id=Test")).json();
+  const stories = await (await fixtureRequest(page.request).get("/api/narrative/stories?universe_id=Test")).json();
   expect(stories.find(item => item.id === ids.story)?.scenes[0].final_assembly?.target_id).toBe(ids.assembly);
 });
 
 async function targetDetail(page, scene, target) {
-  return (await page.request.get(`${scene}/targets/${target}?universe_id=Test`)).json();
+  return (await fixtureRequest(page.request).get(`${scene}/targets/${target}?universe_id=Test`)).json();
 }
 
 async function getJob(page, scene, target, id) {

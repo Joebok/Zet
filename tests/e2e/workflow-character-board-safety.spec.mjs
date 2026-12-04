@@ -1,3 +1,4 @@
+import {fixtureRequest} from "./fixture-request.mjs";
 import { expect, test } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -30,7 +31,7 @@ test("Character candidate board reviews work and protects Draft cleanup", async 
   });
   try {
     let detail = await getJson(page, containerUrl);
-    const generated = await page.request.post(`${viewUrl}/generate?${query}`, { data: {
+    const generated = await fixtureRequest(page.request).post(`${viewUrl}/generate?${query}`, { data: {
       count: 1, render_mode: "draft", expected_revision: detail.revision,
     } });
     expect(generated.ok(), await generated.text()).toBeTruthy();
@@ -45,7 +46,7 @@ test("Character candidate board reviews work and protects Draft cleanup", async 
     detail = await boardAction(page, query, firstId, "unlock", detail.revision);
     expect(detail.boards.FRONT.candidates[firstId].locked).toBe(false);
 
-    const upscale = await page.request.post(`${viewUrl}/candidates/${firstId}/upscale?${query}`, { data: { expected_revision: detail.revision } });
+    const upscale = await fixtureRequest(page.request).post(`${viewUrl}/candidates/${firstId}/upscale?${query}`, { data: { expected_revision: detail.revision } });
     expect(upscale.ok(), await upscale.text()).toBeTruthy();
     detail = await upscale.json();
     let first = detail.boards.FRONT.candidates[firstId];
@@ -61,7 +62,7 @@ test("Character candidate board reviews work and protects Draft cleanup", async 
     expect(first.upscale_request).toBeUndefined();
     expect(upscaleAsk).toBeTruthy();
 
-    const secondResponse = await page.request.post(`${viewUrl}/generate?${query}`, { data: {
+    const secondResponse = await fixtureRequest(page.request).post(`${viewUrl}/generate?${query}`, { data: {
       count: 1, render_mode: "draft", expected_revision: detail.revision,
     } });
     expect(secondResponse.ok(), await secondResponse.text()).toBeTruthy();
@@ -87,7 +88,7 @@ test("Character candidate board reviews work and protects Draft cleanup", async 
     detail = await getJson(page, containerUrl);
     detail = await boardAction(page, query, firstId, "select", detail.revision);
     const previewUrl = `${viewUrl}/delete-drafts/preview?${query}`;
-    const previewResponse = await page.request.post(previewUrl);
+    const previewResponse = await fixtureRequest(page.request).post(previewUrl);
     expect(previewResponse.ok(), await previewResponse.text()).toBeTruthy();
     const stalePreview = await previewResponse.json();
     expect(stalePreview.candidates.map(item => item.candidate_id).sort()).toEqual([firstId, secondId].sort());
@@ -95,24 +96,24 @@ test("Character candidate board reviews work and protects Draft cleanup", async 
 
     detail = await boardAction(page, query, secondId, "select", detail.revision);
     const cleanupUrl = `${viewUrl}/delete-drafts?${query}`;
-    const stale = await page.request.post(cleanupUrl, { data: {
+    const stale = await fixtureRequest(page.request).post(cleanupUrl, { data: {
       confirmation_token: stalePreview.confirmation_token, expected_revision: stalePreview.revision,
       approved_effects: stalePreview.protected_effects.map(item => item.id),
     } });
     expect(stale.status()).toBe(409);
 
-    const freshResponse = await page.request.post(previewUrl);
+    const freshResponse = await fixtureRequest(page.request).post(previewUrl);
     expect(freshResponse.ok()).toBeTruthy();
     const freshPreview = await freshResponse.json();
     expect(freshPreview.protected_effects).toEqual([{ id: `select:${secondId}`, candidate_id: secondId,
       label: "Clear selected candidate in slot 2" }]);
-    const incompleteApproval = await page.request.post(cleanupUrl, { data: {
+    const incompleteApproval = await fixtureRequest(page.request).post(cleanupUrl, { data: {
       confirmation_token: freshPreview.confirmation_token, expected_revision: freshPreview.revision, approved_effects: [],
     } });
     expect(incompleteApproval.status()).toBe(409);
     expect((await incompleteApproval.json()).detail).toContain("Approve each selected or locked candidate");
 
-    const committed = await page.request.post(cleanupUrl, { data: {
+    const committed = await fixtureRequest(page.request).post(cleanupUrl, { data: {
       confirmation_token: freshPreview.confirmation_token, expected_revision: freshPreview.revision,
       approved_effects: freshPreview.protected_effects.map(item => item.id),
     } });
@@ -128,13 +129,13 @@ test("Character candidate board reviews work and protects Draft cleanup", async 
 });
 
 async function getJson(page, url) {
-  const response = await page.request.get(url);
+  const response = await fixtureRequest(page.request).get(url);
   expect(response.ok(), await response.text()).toBeTruthy();
   return response.json();
 }
 
 async function boardAction(page, query, candidateId, action, revision, extra = {}) {
-  const response = await page.request.post(`/api/character-containers/character-assembly/views/FRONT/candidates/${candidateId}/${action}?${query}`, {
+  const response = await fixtureRequest(page.request).post(`/api/character-containers/character-assembly/views/FRONT/candidates/${candidateId}/${action}?${query}`, {
     data: { expected_revision: revision, expected_candidate_id: candidateId, ...extra },
   });
   expect(response.ok(), await response.text()).toBeTruthy();

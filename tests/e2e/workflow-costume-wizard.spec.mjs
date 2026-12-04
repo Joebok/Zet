@@ -1,3 +1,4 @@
+import {fixtureRequest} from "./fixture-request.mjs";
 import { expect, test } from "@playwright/test";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -91,7 +92,7 @@ test("Costume Wizard privately tests a published Assembly FRONT before accepting
     wizard = await getWizardSession(page, sessionId);
     expect(wizard.test_renders).toHaveLength(1);
     expect(wizard.review).toContain("Prepared private FRONT review");
-    const privateImage = await page.request.get(`/api/costume-wizard/${sessionId}/test-image`);
+    const privateImage = await fixtureRequest(page.request).get(`/api/costume-wizard/${sessionId}/test-image`);
     expect(privateImage.ok()).toBeTruthy();
     const privateBytes = Buffer.from(await privateImage.body());
     expect(createHash("sha256").update(privateBytes).digest("hex")).toBe(
@@ -134,7 +135,7 @@ test("Costume Wizard privately tests a published Assembly FRONT before accepting
 
 async function renderAndPublishAssembly(page, queue, imagePath) {
   let detail = await getCharacterContainer(page, "character-assembly", "Adult");
-  const response = await page.request.post("/api/character-containers/character-assembly/views/FRONT/generate?character=Traveler&phase=Adult&universe_id=Test", {
+  const response = await fixtureRequest(page.request).post("/api/character-containers/character-assembly/views/FRONT/generate?character=Traveler&phase=Adult&universe_id=Test", {
     data: { count: 1, render_mode: "draft", expected_revision: detail.revision },
   });
   expect(response.ok(), await response.text()).toBeTruthy();
@@ -157,13 +158,13 @@ async function renderAndPublishAssembly(page, queue, imagePath) {
 }
 
 async function getCharacterContainer(page, pipeline, phase) {
-  const response = await page.request.get(`/api/character-containers/${pipeline}?character=Traveler&phase=${encodeURIComponent(phase)}&universe_id=Test`);
+  const response = await fixtureRequest(page.request).get(`/api/character-containers/${pipeline}?character=Traveler&phase=${encodeURIComponent(phase)}&universe_id=Test`);
   expect(response.ok(), await response.text()).toBeTruthy();
   return response.json();
 }
 
 async function characterBoardAction(page, pipeline, phase, view, candidateId, action, revision) {
-  const response = await page.request.post(`/api/character-containers/${pipeline}/views/${view}/candidates/${candidateId}/${action}?character=Traveler&phase=${encodeURIComponent(phase)}&universe_id=Test`, {
+  const response = await fixtureRequest(page.request).post(`/api/character-containers/${pipeline}/views/${view}/candidates/${candidateId}/${action}?character=Traveler&phase=${encodeURIComponent(phase)}&universe_id=Test`, {
     data: { expected_revision: revision, expected_candidate_id: candidateId },
   });
   expect(response.ok(), await response.text()).toBeTruthy();
@@ -171,13 +172,13 @@ async function characterBoardAction(page, pipeline, phase, view, candidateId, ac
 }
 
 async function getWizardSession(page, sessionId) {
-  const response = await page.request.get(`/api/costume-wizard/${sessionId}`);
+  const response = await fixtureRequest(page.request).get(`/api/costume-wizard/${sessionId}`);
   expect(response.ok(), await response.text()).toBeTruthy();
   return (await response.json()).session;
 }
 
 async function getDressingContainer(page, costume) {
-  const response = await page.request.get(`/api/character-containers/costume-dressing?character=Traveler&phase=Adult&costume=${encodeURIComponent(costume)}&universe_id=Test`);
+  const response = await fixtureRequest(page.request).get(`/api/character-containers/costume-dressing?character=Traveler&phase=Adult&costume=${encodeURIComponent(costume)}&universe_id=Test`);
   expect(response.ok(), await response.text()).toBeTruthy();
   return response.json();
 }

@@ -1371,10 +1371,7 @@ async function editElement(id) {
     referenceImport.disabled = true;
     referenceStatus.textContent = 'Importing image to Image Inventory…';
     try {
-      const params = new URLSearchParams({label});
-      const response = await fetch(`/api/entity-library/assets?${params}`, {method:'POST', headers:{'Content-Type':file.type}, body:file});
-      const payload = await response.json();
-      if (!response.ok) throw Error(typeof payload.detail === 'string' ? payload.detail : 'Image import failed.');
+      const payload = await window.ZetInventory.create(universe, () => !disposed && dialog.open && elementDraft === targetDraft).importImage(label, file);
       if (!payload.asset?.asset_id) throw Error('Import succeeded but returned no image identity.');
       if (!dialog.open || elementDraft !== targetDraft) return;
       elementDraft.asset_id = payload.asset.asset_id;
@@ -1596,7 +1593,7 @@ listen(host,'click',event=>{
         case 'inventory-backdrop': {
           await save();
           const scope=base(), sourceUniverse=universe;
-          await window.ZetImageInventoryPicker.open({universeId:sourceUniverse,onSelect:async item=>{
+          await window.ZetImageInventoryPicker.open({universeId:sourceUniverse,isCurrent:() => !disposed && base()===scope && universe===sourceUniverse,onSelect:async item=>{
             if(disposed || base()!==scope || universe!==sourceUniverse) throw new Error('The workspace changed. Choose a source again.');
             if(!item.asset_id) throw new Error('Choose an image published to Image Inventory.');
             await api(scope+'/backdrop-source','POST',{action:'attach',source:{asset_id:item.asset_id}});

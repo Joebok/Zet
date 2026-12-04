@@ -211,6 +211,7 @@ const LOCAL_ASSET_PAGES = new Set([
 ]);
 const PRODUCTION_PAGES = new Set(["prompt-review"]);
 let entityLibraryImportGeneration = null;
+let entityLibraryImportUniverse = "";
 const characterSelect = document.querySelector("#character-select");
 const phaseSelect = document.querySelector("#phase-select");
 const headerStorySelect = document.querySelector("#header-story-select");
@@ -1132,6 +1133,8 @@ async function fetchJson(url, options = {}) {
   const requestUniverse = state.universeId;
   try {
     const headers = new Headers(fetchOptions.headers || {});
+    const supplied = headers.get("X-Zet-Universe") || new URL(url, location.origin).searchParams.get("universe_id");
+    if (supplied && supplied !== requestUniverse) throw new RequestCancelledError();
     if (requestUniverse) headers.set("X-Zet-Universe", requestUniverse);
     fetchOptions.headers = headers;
     const response = await fetch(url, fetchOptions);
@@ -1223,11 +1226,13 @@ async function modifyEntityLibraryImageWithGenerator() {
   const asset = entityLibrarySelectedAsset;
   if (!asset || asset.origin === "pipeline" || asset.status === "archived") return;
   try {
-    const {createAsset, readImage} = await import("/static/image_generation.js?v=20261202-inventory-detail");
-    const response = await fetch(fileUrl(asset.image_path, asset.checksum));
-    if (!response.ok) throw new Error("Unable to read the Inventory image.");
-    const image = await readImage(await response.blob());
+    const {createAsset, readImage} = await import("/static/image_generation.js?v=20261203-inventory-universe");
+    const owner = state.universeId;
+    const client = window.ZetInventory.create(owner, () => state.universeId === owner && entityLibrarySelectedAsset === asset);
+    const image = await readImage(await client.imageFile(asset));
+    client.check();
     await runGuardedTransition(async () => {
+      client.check();
       const created = await createAsset(fetchJson, `Modify ${asset.label || asset.file_name}`.slice(0, 160), {
         mode:"img2img", prompt:asset.prompt || "", negative_prompt:asset.negative_prompt || "",
         aspect_ratio:asset.width && asset.height ? `${asset.width}:${asset.height}` : "1:1",
@@ -1265,6 +1270,7 @@ function openGeneratedInventory(candidate, endpoint) {
   entityLibraryImportPreview.src = image.url;
   entityLibraryImportPreview.hidden = false;
   setSelectOptionsWithLabels(entityLibraryGeneratedEntity, [{value:"", label:"General image import"}]);
+  entityLibraryImportUniverse = state.universeId;
   entityLibraryImportDialog.showModal();
   const opened = entityLibraryImportGeneration;
   void fetchJson("/api/entity-library/entities").then(({entities}) => {
@@ -3809,7 +3815,7 @@ if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, cha
     await loadAiControls();
   } else window.ZetAIQueue?.stop();
   if (page === "image-generation") {
-    const controller = await import("/static/image_generation.js?v=20261202-inventory-detail");
+    const controller = await import("/static/image_generation.js?v=20261203-inventory-universe");
     window.ZetImageGeneration ||= controller.setup({
       fetchJson, universe:() => state.universeId,
       style:variant => state.allUniverses.find(item => (item.id || item.universe_id) === state.universeId)?.[
@@ -3869,7 +3875,7 @@ if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, cha
         history.replaceState({}, '', '/?'+params);
       } catch (error) { window.ZetTaskCapture.notice(error.message); }
     }
-    const {mountNarrative} = await import('/static/narrative.js?v=20261202-nsfw');
+    const {mountNarrative} = await import('/static/narrative.js?v=20261203-inventory-universe');
     if (!pageLoadIsCurrent(pageLoad)) return false;
     const pending = mountNarrative(document.querySelector('#narrative-page'), state.universeId, async next=>{
       const requested = location.search;
@@ -5033,15 +5039,20 @@ for (const slot of document.querySelectorAll(".costume-wizard-image-slot")) {
     preview.src = preview.dataset.objectUrl;
     preview.hidden = false;
   };
-  window.ZetImageInput.attach(pasteZone, fileInput, {onInventory:async item => {
+  let inventoryEpoch = 0;
+  costumeWizardDialog.addEventListener("close", () => { inventoryEpoch++; });
+  const inventoryContext = () => {
+    const token = inventoryEpoch, owner = state.universeId, character = state.character, phase = state.phase;
+    return {universeId:owner, isCurrent:() => inventoryEpoch === token && costumeWizardDialog.open
+      && state.universeId === owner && state.character === character && state.phase === phase};
+  };
+  window.ZetImageInput.attach(pasteZone, fileInput, {inventoryContext, onInventory:async item => {
     const imagePath = item.image_path || item.path;
     if (!imagePath) throw new Error("This inventory entry has no available image file.");
-    const response = await fetch(`/api/file?${new URLSearchParams({path:imagePath})}`);
-    if (!response.ok) throw new Error("The inventory image could not be read.");
-    const blob = await response.blob();
-    if (!blob.type.startsWith("image/")) throw new Error("The selected inventory file is not an image.");
+    const context = inventoryContext();
+    const file = await window.ZetInventory.create(context.universeId, context.isCurrent).imageFile(item);
     const transfer = new DataTransfer();
-    transfer.items.add(new File([blob], `${item.label || item.tag || "inventory-image"}.${blob.type.split("/")[1] || "png"}`, {type:blob.type}));
+    transfer.items.add(file);
     fileInput.files = transfer.files;
     fileInput.dispatchEvent(new Event("change", {bubbles:true}));
     const caption = slot.querySelector(".costume-wizard-caption");
@@ -12140,7 +12151,7 @@ document.querySelectorAll("[data-inventory-view]").forEach((button) => button.ad
 }));
 entityLibraryOrganizer.addEventListener("click", handleOrganizationAction);
 entityLibraryOrganizer.addEventListener("submit", saveOrganizationRecord);
-document.querySelector("#entity-library-open-import").addEventListener("click", () => entityLibraryImportDialog.showModal());
+document.querySelector("#entity-library-open-import").addEventListener("click", () => { entityLibraryImportUniverse = state.universeId; entityLibraryImportDialog.showModal(); });
 document.querySelector("#entity-library-close-import").addEventListener("click", () => entityLibraryImportDialog.close());
 entityLibraryImportDialog.addEventListener("close", () => {
   entityLibraryImportGeneration = null;
@@ -13059,6 +13070,7 @@ entityLibraryImport.addEventListener("click", async () => {
   const file = state.entityLibraryImportBlob || entityLibraryFile.files?.[0];
   const label = entityLibraryNewLabel.value.trim();
   if ((!file && !entityLibraryImportGeneration) || !label) return;
+  if (entityLibraryImportUniverse !== state.universeId) { entityLibraryImportStatus.textContent = "The workspace changed. Reopen import."; return; }
   entityLibraryImport.disabled = true;
   entityLibraryImportStatus.textContent = "Adding image…";
   try {
@@ -13084,17 +13096,17 @@ entityLibraryImport.addEventListener("click", async () => {
     const generated = Boolean(entityLibraryGeneratedEntity.value);
     entityLibraryGenerationPrompts.hidden = true;
     const endpoint = generated ? "/api/entity-library/assets/generated" : "/api/entity-library/assets";
-    const query = new URLSearchParams({ label });
+    const query = new URLSearchParams({ label, universe_id:state.universeId });
     if (generated) {
       query.set("entity_id", entityLibraryGeneratedEntity.value);
       query.set("reference_role", entityLibraryGeneratedRole.value);
       query.set("provenance", entityLibraryGeneratedProvenance.value.trim());
     }
-    const response = await fetch(`${endpoint}?${query}`, {
-      method: "POST", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file,
+    const owner = entityLibraryImportUniverse;
+    const client = window.ZetInventory.create(owner, () => entityLibraryImportDialog.open && state.universeId === owner);
+    const payload = await client.json(`${endpoint}?${query}`, {
+      method:"POST", headers:{"Content-Type":file.type || "application/octet-stream"}, body:file,
     });
-    const payload = await response.json();
-    if (!response.ok) throw new Error(payload.detail || "Could not add the image.");
     entityLibraryFile.value = "";
     state.entityLibraryImportBlob = null;
     entityLibraryPaste.textContent = "Or click here and paste an image";
@@ -13439,7 +13451,11 @@ window.zetQuickCharacterWizard = {
   openAsset: selectEntityLibraryAsset,
   openSet: async (setId) => { await loadEntityLibraryInventory(); activateInventoryView("sets"); renderEntityLibraryOrganizer("sets", setId); },
   openLibraryPicker: async (onSelect) => {
-    quickCharacterLibrarySelection = onSelect;
+    const owner = state.universeId;
+    quickCharacterLibrarySelection = item => {
+      if (state.universeId !== owner) throw new Error("The workspace changed. Reopen Inventory.");
+      return onSelect(item);
+    };
     // The shared library dialog is independent of the active workspace.
     const parent = builderImagePickerModal.parentNode;
     const next = builderImagePickerModal.nextSibling;

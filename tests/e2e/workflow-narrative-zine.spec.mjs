@@ -1,3 +1,4 @@
+import {fixtureRequest} from "./fixture-request.mjs";
 import { expect, test } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -28,7 +29,7 @@ test("Narrative zine assigns a finished source and regenerates a printable layou
     page.__zetPageErrors.push(error.message);
   });
   try {
-    const backdropPrompt = await page.request.patch(targetUrl(backdrop), { data: {
+    const backdropPrompt = await fixtureRequest(page.request).patch(targetUrl(backdrop), { data: {
       prompt: "A forest gate in soft daylight.", visual_overrides: { style: "Simple graphic illustration" },
     } });
     expect(backdropPrompt.ok(), await backdropPrompt.text()).toBeTruthy();
@@ -36,7 +37,7 @@ test("Narrative zine assigns a finished source and regenerates a printable layou
     await deliver(context.queue, sourceRender.image_job_id, image);
     await expect.poll(async () => (await target(page, targetUrl, backdrop)).candidates[sourceRender.candidate_id]?.status).toBe("COMPLETE");
 
-    const patched = await page.request.patch(targetUrl(assembly), { data: {
+    const patched = await fixtureRequest(page.request).patch(targetUrl(assembly), { data: {
       assembly_mode: "finish_composite", layers: [{ target_id: backdrop, candidate_id: sourceRender.candidate_id,
         role: "base", fit: "cover", cutout: "opaque", x: 0.5, y: 0.5, scale: 1, z: 0, opacity: 1, visible: true, strokes: [] }],
       prompt: "A traveler arrives at a forest gate.", visual_overrides: { style: "Simple graphic illustration" },
@@ -45,11 +46,11 @@ test("Narrative zine assigns a finished source and regenerates a printable layou
     const assemblyRender = await startRender(page, sceneUrl, assembly);
     await deliver(context.queue, assemblyRender.image_job_id, assemblyImage);
     await expect.poll(async () => (await target(page, targetUrl, assembly)).candidates[assemblyRender.candidate_id]?.status).toBe("COMPLETE");
-    const locked = await page.request.post(`${sceneUrl}/targets/${assembly}/candidates/${assemblyRender.candidate_id}?universe_id=Test`, {
+    const locked = await fixtureRequest(page.request).post(`${sceneUrl}/targets/${assembly}/candidates/${assemblyRender.candidate_id}?universe_id=Test`, {
       data: { action: "lock" },
     });
     expect(locked.ok(), await locked.text()).toBeTruthy();
-    const sourcesResponse = await page.request.get(`/api/zines/story-scenes/${story}`);
+    const sourcesResponse = await fixtureRequest(page.request).get(`/api/zines/story-scenes/${story}`);
     expect(sourcesResponse.ok()).toBeTruthy();
     const sources = (await sourcesResponse.json()).scenes;
     expect(sources).toHaveLength(1);
@@ -98,19 +99,19 @@ test("Narrative zine assigns a finished source and regenerates a printable layou
 });
 
 async function target(page, url, id) {
-  const response = await page.request.get(url(id));
+  const response = await fixtureRequest(page.request).get(url(id));
   expect(response.ok(), await response.text()).toBeTruthy();
   return response.json();
 }
 
 async function startRender(page, sceneUrl, targetId) {
-  const response = await page.request.post(`${sceneUrl}/targets/${targetId}/jobs?universe_id=Test`, {
+  const response = await fixtureRequest(page.request).post(`${sceneUrl}/targets/${targetId}/jobs?universe_id=Test`, {
     data: { action: "render", count: 1, render_mode: "draft" },
   });
   expect(response.ok(), await response.text()).toBeTruthy();
   let job, candidate;
   await expect.poll(async () => {
-    const detailResponse = await page.request.get(`${sceneUrl}/targets/${targetId}?universe_id=Test`);
+    const detailResponse = await fixtureRequest(page.request).get(`${sceneUrl}/targets/${targetId}?universe_id=Test`);
     const detail = await detailResponse.json();
     job = Object.values(detail.jobs).filter(item => item.kind === "render").at(-1);
     candidate = detail.candidates[job?.candidate_ids?.[0]];
@@ -136,7 +137,7 @@ async function deliver(queue, id, output) {
 }
 
 async function getZine(page, slug) {
-  const response = await page.request.get(`/api/zines/${slug}`);
+  const response = await fixtureRequest(page.request).get(`/api/zines/${slug}`);
   expect(response.ok(), await response.text()).toBeTruthy();
   return (await response.json()).document;
 }

@@ -1,6 +1,6 @@
 (() => {
   let dialog, search, status, results, resolveSelection, onSelection, requestGeneration = 0;
-  let purpose, universeId, offset = 0, total = 0;
+  let purpose, universeId, inventory, offset = 0, total = 0;
   const escape = value => String(value ?? "").replace(/[&<>"']/g, character =>
     ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[character]);
 
@@ -26,6 +26,7 @@
 
   async function load() {
     const generation = ++requestGeneration;
+    const client = inventory, select = onSelection;
     const replacing = purpose === "replacement";
     const params = new URLSearchParams({q:dialog.querySelector("[data-query]").value.trim(), limit:replacing ? "10" : "50"});
     if (replacing) { params.set("replacement_only", "true"); params.set("offset", offset); }
@@ -33,7 +34,7 @@
     status.textContent = "Searching Image Inventory…";
     results.replaceChildren();
     try {
-      const response = await fetch(`${replacing ? "/api/entity-library/assets" : "/api/image-catalog"}?${params}`);
+      const response = await client.request(`${replacing ? "/api/entity-library/assets" : "/api/image-catalog"}?${params}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : "Unable to search Image Inventory.");
       if (generation !== requestGeneration) return;
@@ -50,9 +51,7 @@
         const image = document.createElement("img");
         const imagePath = item.thumbnail_path || item.image_path;
         if (imagePath && item.image_available !== false) {
-          const params = new URLSearchParams({path:imagePath});
-          if (universeId) params.set("universe_id", universeId);
-          image.src = `/api/file?${params}`;
+          image.src = client.fileUrl(imagePath);
         }
         image.alt = ""; image.loading = "lazy";
         const title = document.createElement("strong"); title.textContent = item.label || item.tag || "Untitled image";
@@ -66,7 +65,9 @@
         choose.addEventListener("click", async () => {
           choose.disabled = true;
           try {
-            await onSelection(item);
+            if (generation !== requestGeneration || !dialog.open) return;
+            client.check();
+            await select(item);
             if (generation !== requestGeneration || !dialog.open) return;
             resolveSelection?.(item); resolveSelection = null; dialog.close();
           } catch (error) {
@@ -82,12 +83,15 @@
     }
   }
 
-  async function open({onSelect, purpose:nextPurpose, universeId:nextUniverse} = {}) {
+  async function open({onSelect, purpose:nextPurpose, universeId:nextUniverse, isCurrent = () => true} = {}) {
+    const client = window.ZetInventory.create(nextUniverse, isCurrent);
     ensureDialog();
+    if (dialog.open) throw new Error("Close the current Inventory picker first.");
     if (typeof onSelect !== "function") throw new TypeError("Image Inventory selection needs a workflow handler.");
     onSelection = onSelect;
     purpose = nextPurpose;
     universeId = nextUniverse;
+    inventory = client;
     offset = 0;
     dialog.querySelector("h2").textContent = purpose === "replacement" ? "Choose an Inventory image to replace" : "Choose from Image Inventory";
     dialog.querySelector("[data-pages]").hidden = purpose !== "replacement";
@@ -169,7 +173,7 @@
     });
     find("choose").addEventListener("click", async () => {
       if (!current()) { review.close(); return; }
-      await open({purpose:"replacement", universeId, onSelect:async item => {
+      await open({purpose:"replacement", universeId, isCurrent:current, onSelect:async item => {
         if (!current()) throw new Error("The workspace changed. Reopen replacement from the current image.");
         await loadTarget(item.asset_id);
       }});
