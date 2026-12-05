@@ -727,8 +727,10 @@ Narrative preparation editors: `narrative.js` owns `openImageEditor` draft lifec
 
 `story_animation_lyrics.py` owns bounded draft/complete track validation;
 `StoryAnimationService` owns version-4 persistence/resolution and enabled-export
-completion checks. `story_animation_html_compiler.py` evaluates the global strip
-after scene composition. `animation_lyrics.js` owns paste, marking, corrections
+completion checks. `story_animation_html_compiler.py:lyricState` in the generated
+player evaluates stationary fitting lines, minimum-travel overflow, and gap fades;
+`drawLyrics` paints the global strip after scene composition. See
+[ADR 0068](DECISIONS/0068-adaptive-animation-lyrics.md). `animation_lyrics.js` owns paste, marking, corrections
 and dialog audio lifetime; `narrative.js` mounts it using existing endpoints.
 
 Image Generation Inventory defaults: `AdHocImageGenerationService.inventory_prompts`

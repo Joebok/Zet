@@ -611,12 +611,23 @@ saving. Saving after a soundtrack replacement adopts that track for timing.
 
 The version-4 global track is independent of scene order and camera motion.
 The compiler draws a bottom strip after scene composition, using the existing
-player clock. Text positions interpolate between phrase marks; speed can change
-at those marks. Short entrances/exits leave longer instrumental breaks empty.
+player clock. Fitting lines remain centered and still. Overflowing lines scroll
+only their excess width between the line start and the next start in that verse,
+or the saved verse end for its last line. After an instrumental, a 300 ms fade
+finishes at the next verse start; a time-zero start appears immediately.
+Verse gaps under one second hold the outgoing line until replacement. Longer
+gaps fade out over up to 250 ms and leave the middle empty. The background fades
+with the text. Final fades are clipped to the visual endpoint. Seeking and resize
+evaluate the same time-based state without accumulating movement.
+Individual pauses within a verse cannot be inferred from the existing marks.
+Extremely long phrases with short intervals can still scroll quickly; split and
+retime them in the existing dialog if needed. Previously downloaded HTML needs
+a fresh export to receive the new player.
 Existing lettering is retained and may share the bottom area. Visual duration
 still clips the output; the dialog flags marks beyond that endpoint.
 
 `story_animation_lyrics.py` validates drafts and complete tracks;
 `animation_lyrics.js` owns the timing dialog and media lifecycle. The existing
 animation PUT and HTML routes remain the persistence/export boundary. See
-[ADR 0061](../DECISIONS/0061-animation-lyrics.md).
+[ADR 0061](../DECISIONS/0061-animation-lyrics.md) for storage and
+[ADR 0068](../DECISIONS/0068-adaptive-animation-lyrics.md) for display policy.

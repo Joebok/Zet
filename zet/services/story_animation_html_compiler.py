@@ -32,23 +32,32 @@ function camera(s,at){
 }
 function renderShot(s,local,w,h,alpha=1){const im=image(s.art),scale=Math.min(w/im.naturalWidth,h/im.naturalHeight),baseW=im.naturalWidth*scale,baseH=im.naturalHeight*scale,cam=camera(s,local);let dw=baseW*cam.zoom,dh=baseH*cam.zoom,x=(w-dw)/2+(0.5-cam.x)*dw,y=(h-dh)/2+(0.5-cam.y)*dh;if(s.camera_mode==='target'){x=w/2-cam.x*baseW;y=h/2-cam.y*baseH;}ctx.globalAlpha=alpha;if(s.camera_mode==='target'){ctx.save();ctx.beginPath();ctx.rect((w-baseW)/2,(h-baseH)/2,baseW,baseH);ctx.clip();}ctx.drawImage(im,x,y,dw,dh);for(const id of s.text_ids||[]){const ti=image(s.text_images[id]),op=opacity(s.text?.[id],local);ctx.globalAlpha=alpha*op;ctx.drawImage(ti,x,y,dw,dh)}if(s.camera_mode==='target')ctx.restore();ctx.globalAlpha=1}
 function draw(){const[w,h]=fit();ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);if(A.shots.length){const first=A.shots[0],lastShot=A.shots.at(-1),opening=A.transitions[0],closing=A.transitions.at(-1);if(t<first.start_ms){const u=opening.duration_ms?t/opening.duration_ms:1;if(opening.type!=='cut'){ctx.fillStyle=opening.type==='fade-through-white'?'#fff':'#000';ctx.fillRect(0,0,w,h)}renderShot(first,0,w,h,opening.type==='cut'?1:u)}else if(t>=lastShot.end_ms){const u=closing.duration_ms?Math.min(1,(t-lastShot.end_ms)/closing.duration_ms):1;if(closing.type!=='cut'){ctx.fillStyle=closing.type==='fade-through-white'?'#fff':'#000';ctx.fillRect(0,0,w,h)}renderShot(lastShot,lastShot.duration_ms,w,h,closing.type==='cut'?1:1-u)}else{let ix=A.shots.findIndex(s=>t>=s.start_ms&&t<s.end_ms);if(ix<0)ix=A.shots.findLastIndex(s=>s.end_ms<=t);let s=A.shots[ix],local=Math.min(s.duration_ms,Math.max(0,t-s.start_ms)),tr=s.transition,d=tr.duration_ms||0,next=A.shots[ix+1];if(next&&tr.type!=='cut'&&d&&t>=s.end_ms-d){let u=(t-(s.end_ms-d))/d;if(tr.type==='dissolve'){renderShot(s,local,w,h,1);renderShot(next,Math.max(0,t-next.start_ms),w,h,u)}else{ctx.fillStyle=tr.type==='fade-through-white'?'#fff':'#000';ctx.fillRect(0,0,w,h);renderShot(s,local,w,h,Math.max(0,1-2*u));renderShot(next,Math.max(0,t-next.start_ms),w,h,Math.max(0,2*u-1))}}else renderShot(s,local,w,h)}}drawLyrics(w,h);seek.value=t;timeOut.textContent=fmt(t)+' / '+fmt(A.duration)}
-function drawLyrics(w,h){
- if(!A.lyrics?.enabled)return;
- const verses=A.lyrics.verses, size=h*.045, gap=size*1.5;
- ctx.save();ctx.globalAlpha=1;ctx.font=`600 ${size}px system-ui,sans-serif`;
+function lyricState(at,w,h){
+ if(!A.lyrics?.enabled)return null;
+ const verses=A.lyrics.verses,size=h*.045,padding=size*.06;
+ const fade=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
  for(let vi=0;vi<verses.length;vi++){
   const v=verses[vi],first=v.lines[0].start_ms,prev=vi?verses[vi-1].end_ms:0,next=verses[vi+1]?.lines[0].start_ms??Infinity;
-  const entrance=Math.min(1000,first,Math.max(0,(first-prev)/2)),exit=Math.min(1000,Math.max(0,(next-v.end_ms)/2));
-  if(t<first-entrance||t>=v.end_ms+exit)continue;
-  let width=0;const anchors=v.lines.map(l=>{const a={at:l.start_ms,x:width};width+=ctx.measureText(l.text).width+gap;return a});width-=gap;
-  anchors.push({at:v.end_ms,x:width});let offset;
-  if(t<first)offset=-(w*.5)*(first-t)/Math.max(1,entrance);
-  else if(t>=v.end_ms)offset=width+w*.5*(t-v.end_ms)/Math.max(1,exit);
-  else {const j=anchors.findIndex((a,i)=>i<anchors.length-1&&t>=a.at&&t<anchors[i+1].at),a=anchors[j],b=anchors[j+1];offset=a.x+(b.x-a.x)*(t-a.at)/(b.at-a.at)}
-  ctx.beginPath();ctx.rect(w*.025,h*.89,w*.95,h*.095);ctx.clip();ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,h*.89,w,h*.095);
-  ctx.textBaseline='middle';ctx.lineWidth=size*.12;ctx.strokeStyle='#111';ctx.fillStyle='#fff';
-  for(let i=0;i<v.lines.length;i++){const x=w*.5+anchors[i].x-offset;ctx.strokeText(v.lines[i].text,x,h*.94);ctx.fillText(v.lines[i].text,x,h*.94)}break;
- }ctx.restore();
+  const entrance=vi&&first-prev<1000?0:Math.min(300,first,Math.max(0,(first-prev)/2));
+  const hold=Number.isFinite(next)&&next-v.end_ms<1000;
+  const exit=hold?0:Math.min(250,Math.max(0,(next-v.end_ms)/2),Math.max(0,A.duration-v.end_ms));
+  if(at<first-entrance||at>=(hold?next:v.end_ms+exit))continue;
+  const index=Math.max(0,v.lines.findLastIndex(l=>l.start_ms<=at)),line=v.lines[index];
+  const end=v.lines[index+1]?.start_ms??v.end_ms;
+  const progress=Math.max(0,Math.min(1,(at-line.start_ms)/(end-line.start_ms)));
+  const alpha=at<first?fade((at-first+entrance)/entrance):at>=v.end_ms&&!hold?1-fade((at-v.end_ms)/exit):1;
+  ctx.save();ctx.font=`600 ${size}px system-ui,sans-serif`;
+  const width=ctx.measureText(line.text).width;ctx.restore();
+  const usable=Math.max(0,w*.95-2*padding);
+  return {text:line.text,x:width<=usable?(w-width)/2:w*.025+padding-(width-usable)*progress,alpha,size};
+ }return null;
+}
+function drawLyrics(w,h){
+ const lyric=lyricState(t,w,h);if(!lyric)return;
+ ctx.save();ctx.globalAlpha=lyric.alpha;ctx.font=`600 ${lyric.size}px system-ui,sans-serif`;
+ ctx.beginPath();ctx.rect(w*.025,h*.89,w*.95,h*.095);ctx.clip();ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,h*.89,w,h*.095);
+ ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=lyric.size*.12;ctx.strokeStyle='#111';ctx.fillStyle='#fff';
+ ctx.strokeText(lyric.text,lyric.x,h*.94);ctx.fillText(lyric.text,lyric.x,h*.94);ctx.restore();
 }
 function fmt(ms){return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')}
 const audio=A.audio?new Audio(A.audio):null;let ready=!audio,pending=false,generation=0;
