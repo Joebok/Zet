@@ -1806,6 +1806,14 @@ A final disposable control check also passed opening group mask corrections and 
 
 ## Animation lyrics (2026-12-02)
 
+The approved 20-scenario `npm.cmd run test:e2e` suite passed on 2026-12-04,
+including the existing Narrative animation workflow. A disposable one-second
+fixture compiled through the production animation HTML compiler produced a
+1920 by 1080 H.264 MP4 at 30 fps. A generated half-second WAV produced AAC audio
+padded to the visual duration. FFprobe metadata and full decoding passed. These
+checks do not measure full-song rendering performance or verify an actual
+release staging operation. No permanent test or live media was added.
+
 The focused existing regression passed: `npm.cmd run test:e2e -- --grep
 "Narrative animation pins a lettered assembly and persists timed edits"`
 (1 passed, final 8.4s). Disposable checks under ignored

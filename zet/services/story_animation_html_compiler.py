@@ -5,7 +5,7 @@ import json
 from dataclasses import asdict
 
 
-def compile_html(resolved_animation, audio_url=None, volume=1.0) -> bytes:
+def compile_html(resolved_animation, audio_url=None, volume=1.0, video_export=False) -> bytes:
     shots=[]
     for shot in resolved_animation.shots:
         asset=resolved_animation.assets[shot["source_id"]]
@@ -70,4 +70,10 @@ play.onclick=()=>{if(playing||pending)stop();else start()};document.querySelecto
 document.querySelector('#full').onclick=()=>canvas.requestFullscreen?.();document.addEventListener('visibilitychange',()=>{if(document.hidden&&(playing||pending))stop()});window.onresize=draw;new ResizeObserver(()=>parent.postMessage({type:'zet-animation-preview-height',height:Math.ceil(document.querySelector('.player').getBoundingClientRect().height)+4},'*')).observe(document.querySelector('.player'));document.onkeydown=e=>{if(e.target.matches('input,select,button'))return;if(e.code==='Space'){e.preventDefault();play.click()}else if(e.code==='ArrowRight'){jump(t+5000)}else if(e.code==='ArrowLeft'){jump(t-5000)}};draw();
 </script></html>'''
     source=source.replace("__TITLE__",html.escape(resolved_animation.name)).replace("__RATIO__",f"{resolved_animation.aspect_width:g}/{resolved_animation.aspect_height:g}").replace("__DURATION__",str(resolved_animation.duration_ms)).replace("__DATA__",data)
+    if video_export:
+        source=source.replace("</script></html>", """if(new URLSearchParams(location.search).has('video-export')){
+document.querySelector('.player').style.width='1920px';canvas.style.width='1920px';canvas.style.aspectRatio='16/9';document.querySelector('.controls').remove();document.querySelector('.error').remove();window.__zetVideoReady=false;
+window.__zetRenderFrame=async ms=>{t=ms;draw();await new Promise(requestAnimationFrame);};
+Promise.all(all.map(im=>im.decode())).then(()=>document.fonts.ready).then(()=>{window.__zetVideoReady=true;draw();}).catch(e=>{document.body.dataset.videoError=e.message;});
+}</script></html>""")
     return source.encode("utf-8")

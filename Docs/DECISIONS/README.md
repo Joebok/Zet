@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0069 - Narrative animation video export](0069-narrative-animation-video-export.md)
+records fixed-time browser rendering, local MP4 encoding, and single-file replacement.
+
 [0068 - Adaptive animation lyrics](0068-adaptive-animation-lyrics.md) records
 stationary fitting lines, minimum-travel overflow, and verse-gap fades using
 the existing timing track.

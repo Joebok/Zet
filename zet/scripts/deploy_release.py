@@ -441,6 +441,8 @@ def stage(request, update):
         step("validating", "Skipping E2E by request; checking TCP 8765 listener cleanup")
         stopped = stop_port_8765_listeners()
         step("validating", "E2E skipped", validation=f"E2E skipped; stopped {len(stopped)} TCP 8765 listener process(es)")
+        runtime_env = os.environ.copy()
+        validation_command(runtime_env)
     else:
         step("validating", "Resolving Node/npm for approved E2E validation", validation="Running approved 20-scenario E2E suite")
         command = validation_command(env)
@@ -466,6 +468,11 @@ def stage(request, update):
                         raise
                     progress("Dependency cleanup also failed; preserving the original validation error")
                     traceback.print_exc()
+        runtime_env = env
+    step("validating", "Preparing browser tools required by animation video export")
+    node = shutil.which("node.exe" if os.name == "nt" else "node", path=runtime_env.get("PATH", ""))
+    run([node, str(release / "Scripts" / "ensure-video-runtime.mjs")], cwd=release, env=runtime_env,
+        timeout=600, stream_output=True, label="Prepare release-local animation video runtime")
     if validation_root.is_dir() and validation_root.resolve().parent == (root / "state" / "validation").resolve():
         shutil.rmtree(validation_root)
     step("validating", "Checking Git diff and preparing runtime configuration")

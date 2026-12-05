@@ -133,6 +133,17 @@ fixture checks cover these contracts; S1/S3 remain the maintained regressions.
 
 ## Story animation (initial implementation, 2026-10-30)
 
+The Animation workspace also supports a single stored 1920 by 1080, 30 fps MP4
+per animation. Existing output requires confirmation before replacement, with
+Cancel, Download existing MP4, and Export and replace actions. A replacement is
+rendered to an attempt folder and atomically published after encoding succeeds;
+cancelled or failed work leaves the current MP4 available. Browser canvas frames
+are sampled at fixed times and encoded by local FFmpeg. Export status belongs to
+the animation service; see `StoryAnimationVideoService` and the Narrative video
+routes. Release staging now restores the locked npm browser tools and matching
+Chromium after E2E validation, including when E2E is skipped. FFmpeg and FFprobe
+remain host tools and export checks their availability before starting.
+
 Version 2 stores transitions by position, independently of scene order. Opening and closing fades hold the first or last scene during their timer; internal fades and dissolves overlap scenes, and timed cuts hold the outgoing scene. The workspace supports white fades, ordering, refresh from locked assemblies, and text visibility through the scene endpoint. The Celestial Sphere animation was converted once with a backup; there is no automatic migration.
 
 Animations are persisted beneath a story in `animations/<id>/`; their versioned

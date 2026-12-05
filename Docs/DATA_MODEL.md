@@ -576,6 +576,16 @@ detachment removes `audio`, retaining version 3 and pinned files. Version 2 is
 still accepted, without audio or read-time migration. No source-path dependency
 or automatic soundtrack refresh is retained. See Narrative for playback policy.
 
+## Animation video export
+
+Each animation may have one completed `video.mp4`, a versioned
+`video-export.json` attempt/status record, and a short-lived publication journal.
+Temporary render files are isolated under that animation's
+`video-export-work/<attempt-id>/` and removed after the worker settles. Metadata
+records the animation revision that produced the stored video. No previous MP4
+versions are retained. `StoryAnimationVideoService` owns these files; published
+MP4 replacement is atomic, while the MP4 and status JSON remain separate writes.
+
 ## Animation lyrics version 4
 
 Version 4 accepts optional `lyrics` alongside version-3 audio. The track contains

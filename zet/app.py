@@ -230,6 +230,8 @@ class ZetApp:
         self.narrative_generation_service = NarrativeGenerationService(self.narrative_scene_service)
         from zet.services.story_animation_service import StoryAnimationService
         self.story_animation_service = StoryAnimationService(self.narrative_scene_service)
+        from zet.services.story_animation_video_service import StoryAnimationVideoService
+        self.story_animation_video_service = StoryAnimationVideoService(self.story_animation_service)
         self.workspace_summary_service = WorkspaceSummaryService(
             character_onboarding_service,
             asset_repository,

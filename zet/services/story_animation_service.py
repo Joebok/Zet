@@ -219,13 +219,19 @@ class StoryAnimationService:
             current.update(spec=spec,revision=current["revision"]+1)
             write_json_atomic(folder/"spec.json",current); return self.read(story,animation)
     def html(self, story, animation):
+        return self._compiled_html(story, animation)
+
+    def _compiled_html(self, story, animation, video_export=False):
         from zet.services.story_animation_audio_service import StoryAnimationAudioService
         from zet.services.story_animation_html_compiler import compile_html
         doc = self.read(story, animation)
         if doc["spec"].get("lyrics", {}).get("enabled"):
             validate_lyrics(doc["spec"]["lyrics"], complete=True)
         resolved = resolve_animation(doc["spec"], doc["assets"])
-        return compile_html(resolved, StoryAnimationAudioService(self).data_url(story, animation, doc), doc["spec"].get("audio", {}).get("volume", 1))
+        return compile_html(resolved, StoryAnimationAudioService(self).data_url(story, animation, doc), doc["spec"].get("audio", {}).get("volume", 1), video_export=video_export)
+
+    def video_html(self, story, animation):
+        return self._compiled_html(story, animation, video_export=True)
 
     def sources(self, story):
         result=[]

@@ -224,6 +224,9 @@ def create_narrative_router(app_provider):
     def animation():
         return app_provider().story_animation_service
 
+    def animation_video():
+        return app_provider().story_animation_video_service
+
     @router.get("/stories/{story}/animations")
     def animations(story: str):
         return call(animation().list, story)
@@ -283,6 +286,29 @@ def create_narrative_router(app_provider):
     def animation_html(story: str, animation_id: str, preview: bool = Query(False)):
         return Response(call(animation().html, story, animation_id), media_type="text/html; charset=utf-8",
                         headers={} if preview else {"Content-Disposition": 'attachment; filename="story-animation.html"'})
+
+    @router.get("/stories/{story}/animations/{animation_id}/video")
+    def animation_video_status(story: str, animation_id: str):
+        return call(animation_video().status, story, animation_id)
+
+    @router.post("/stories/{story}/animations/{animation_id}/video")
+    def animation_video_start(story: str, animation_id: str, data: dict = Body(...)):
+        return call(animation_video().start, story, animation_id, data.get("revision"), data.get("expected_token"), data.get("request_id"))
+
+    @router.post("/stories/{story}/animations/{animation_id}/video/cancel")
+    def animation_video_cancel(story: str, animation_id: str, data: dict = Body(...)):
+        return call(animation_video().cancel, story, animation_id, data.get("attempt_id"))
+
+    @router.get("/stories/{story}/animations/{animation_id}/video/download")
+    def animation_video_download(story: str, animation_id: str, token: str = Query("")):
+        state = call(animation_video().status, story, animation_id)
+        completed = state.get("completed")
+        if not completed or not completed.get("available"):
+            raise HTTPException(404, detail="No completed video export is available.")
+        if token and token != completed.get("token"):
+            raise HTTPException(409, detail="The stored video changed. Refresh before downloading.")
+        _, video, _ = animation_video()._paths(story, animation_id)
+        return FileResponse(video, media_type="video/mp4", filename=completed.get("filename", "animation.mp4"))
 
     @router.get(target_path + "/composite")
     def composite(story: str, scene: str, target: str, render_mode: str = Query("draft")):
