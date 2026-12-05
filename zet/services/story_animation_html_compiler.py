@@ -96,7 +96,7 @@ function draw(){document.querySelectorAll('canvas').forEach((surface,i)=>{
 new ResizeObserver(()=>{if(all.every(im=>im.complete&&im.naturalWidth))draw();}).observe(document.body);
 </script></html>"""
         return ("<!doctype html><html><meta charset='utf-8'><style>"
-                "*{box-sizing:border-box}body{margin:0;background:#171717;color:white;font:14px system-ui;display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0;min-width:0}figcaption{text-align:center;margin-bottom:4px}canvas{display:block;width:100%}.error{grid-column:1/-1;color:#ffb0a0}"
+                "*{box-sizing:border-box}body{margin:0;background:transparent;color:#17212b;font:14px system-ui;display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0;min-width:0}figcaption{text-align:center;margin-bottom:4px}canvas{display:block;width:100%;border:1px solid #86efac}.error{grid-column:1/-1;color:#b42318}"
                 "</style><figure><figcaption>Start</figcaption><canvas aria-label='Start crop'></canvas></figure>"
                 "<figure><figcaption>End</figcaption><canvas aria-label='End crop'></canvas></figure><p id='error' class='error' role='status'></p><script>"
                 + script).encode('utf-8')
