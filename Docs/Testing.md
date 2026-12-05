@@ -1,5 +1,31 @@
 # Local testing
 
+## MP4 performance and downtime scheduling (2026-12-05)
+
+`npm.cmd run test:e2e` passed all 20 approved scenarios (2.3 minutes).
+The focused animation regression passed. Disposable extensions through its existing
+scenario path passed schedule idempotency, status, Tools listing, stale cancellation,
+workspace deep-link opening, browser schedule/cancel and pending status. The original
+scenario bytes were restored; no permanent scenario was added.
+
+Private service checks passed pending persistence, latest saved revision admission,
+busy deferral, crash reconciliation, stale replacement blockers, universe isolation,
+missing/busy/stale proxy heartbeat deferral and fresh idle admission. A scheduled
+export through real worker/verification/publication completed in private storage.
+A real Windows service cancellation preserved the exact prior MP4 bytes.
+
+The final streaming worker produced an 81-frame/2.7-second fixture with H.264
+1920x1080/30fps and AAC at 2.7 seconds. Full decoding passed; all 81 decoded video
+frame hashes matched the original worker. An earlier short run took about 4.4
+seconds versus 7.6 seconds for the original worker. The final bounded-write capture
+phase took 2.70 seconds with about 0.49 seconds of encoder drain/probe work.
+Early encoder exit settled without hanging. JavaScript/Python syntax and
+`git diff --check` passed. Production creative data, queues and the running export
+were not changed. No deployment was performed. Full-song throughput, sustained
+foreground latency, long-duration peak memory, and physical-device review remain
+unmeasured. See [ADR 0072](DECISIONS/0072-animation-export-performance-scheduling.md).
+
+
 ## Lyric transition audio tail (2026-12-05)
 
 The approved `npm.cmd run test:e2e -- workflow-narrative-animation.spec.mjs`

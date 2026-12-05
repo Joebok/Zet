@@ -622,3 +622,14 @@ remain separate from render evidence. See [Library](COMPONENTS/LIBRARY.md#image-
 Version 5 permits `timing: {mode: "duration"}` or `timing: {mode: "transition_sync", end_ms: <positive integer>}`. Internal transitions may carry either `lyric_line_id`, referencing a lyric row's start mark, or `lyric_end_line_id`, referencing the end mark of the verse whose final row has that ID. The two anchor fields are mutually exclusive. Unmarked or missing anchors produce repair diagnostics. Opening/closing transitions cannot carry anchors. Versions 2-4 keep their duration semantics without rewriting on read. Lyric saves preserve higher versions.
 
 Shot durations and tracks retain a usable duration baseline. Valid sync saves materialize the resolved timing into this baseline. Invalid sync drafts preserve usable durations, lengthening them only if structural/transition edits require it for duration recovery. Reads return computed `timing_errors` and canonical `duration_ms`; errors are not persisted as user instructions. Missing, reused, unmarked, out-of-order and infeasible anchors prevent compilation while remaining editable. Mode conversion uses the revision-fenced `POST .../animations/{id}/timing-mode` action with revision, spec and mode.
+
+## Pending animation MP4 exports
+
+`_state/DowntimeVideo/exports.json` is universe-owned version-1 scheduling metadata.
+The focused repository validates the universe and atomically saves enrollments
+keyed by story/animation coordinates. Each carries a stable enrollment/request
+identity, replacement consent token, display label and optional blocking error.
+It stores no creative input snapshot: admission resolves the latest saved revision
+and freezes inputs through the ordinary video service. Admission consumes the
+pending row; a retained row after a crash reconciles against the attempt request
+identity. Existing animation specs and completed MP4 storage are unchanged.

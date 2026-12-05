@@ -591,10 +591,17 @@ universe_style_service owns variant defaults and batch snapshots; pipeline_compi
 
 narrative.js and narrative.css own cards, positional transitions, scene ordering, replacement picker and text timing; story_animation_service.py owns version-2 timelines, revision-fenced refresh/replacement and content-derived snapshots; narrative_router.py exposes the focused replacement action; story_animation_html_compiler.py renders the resolved player. See [Narrative](COMPONENTS/NARRATIVE.md#story-animation-initial-implementation-2026-10-30).
 
+`StoryAnimationVideoScheduleService` and its universe repository own pending single-use
+exports. `VideoDowntimeDispatcher` runs only in the web lifecycle, using cached
+universe apps and the existing proxy idle predicate. It freezes the latest saved
+revision at admission. The standalone collector never launches MP4 work. The
+worker streams fast lossless PNGs to FFmpeg with backpressure. See
+[ADR 0072](DECISIONS/0072-animation-export-performance-scheduling.md).
+
 `StoryAnimationVideoService` owns one stored MP4 per animation, background attempt
 state, and replacement publication. `story_animation_video_runtime.py` locates
 local browser and encoder tools; `Scripts/render-story-animation-video.mjs`
-captures fixed-time canvas frames and encodes MP4. The Narrative router exposes
+captures fixed-time canvas frames and streams them for MP4 encoding. The Narrative router exposes
 status/start/cancel/download and `narrative.js` owns workspace controls. Release
 staging restores the locked browser tools after E2E cleanup through
 `Scripts/ensure-video-runtime.mjs`.

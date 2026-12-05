@@ -232,6 +232,9 @@ class ZetApp:
         self.story_animation_service = StoryAnimationService(self.narrative_scene_service)
         from zet.services.story_animation_video_service import StoryAnimationVideoService
         self.story_animation_video_service = StoryAnimationVideoService(self.story_animation_service)
+        from zet.services.story_animation_video_schedule_service import StoryAnimationVideoScheduleService
+        self.story_animation_video_schedule_service = StoryAnimationVideoScheduleService(self)
+        self.story_animation_video_service.schedules = self.story_animation_video_schedule_service
         self.workspace_summary_service = WorkspaceSummaryService(
             character_onboarding_service,
             asset_repository,

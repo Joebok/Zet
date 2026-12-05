@@ -710,3 +710,23 @@ Animation cards place start/end zoom and Zoom target below duration. Each card s
 `StoryAnimationService.scene_preview` validates the revision and pinned source binding, then compiles a temporary single-shot timeline. The POST shot preview request uses `mode: "endpoints"` and `compile_html(endpoint_preview=True)` for stationary artwork crops. This mode also accepts a new unsaved shot backed by an asset already pinned to this animation; saved shot IDs must retain their saved source binding. The legacy scene player request remains supported. Endpoint rendering does not save edits or require complete lyric anchors. The browser debounces edits and discards stale crop responses; iframe height messages are matched to their source window.
 
 `StoryAnimationService.bind` accepts an optional revision-fenced draft spec and insertion index. It pins the source, returns a draft with a new 8000 ms scene and Cut/0 ms transition before it, and runs domain timing diagnostics without saving the draft timeline. Append and Add Scene After share this path. Existing later transitions, lyric anchors, and the closing transition remain intact. In Transition sync mode the new internal boundary has no anchor and immediately displays the existing missing-marker error; Save preserves the invalid draft for manual repair.
+
+## MP4 performance and downtime scheduling (2026-12-05)
+
+The export worker samples the shared canvas at fixed 30 fps times, captures lossless
+PNG with Chromium's speed option, and streams ordered frames to FFmpeg with
+backpressure. No frame directory is created. Video and soundtrack options remain
+unchanged; full output decoding, attempt identity and atomic replacement remain.
+The encoder uses below-normal scheduling priority where supported.
+
+Export MP4 now and Export MP4 in downtime share replacement confirmation. Downtime
+exports use the latest saved revision when admitted, then freeze inputs for that
+run. Unsaved edits are excluded. Waiting work survives restart and can be cancelled
+from the animation or Downtime Rendering Tools list. Invalid saved drafts show a
+blocker; changing the stored MP4 requires renewed replacement consent.
+
+The dashboard server must remain running; the browser can close. The existing
+AI_Proxy idle threshold controls admission, rather than keyboard activity or a
+clock schedule. One MP4 runs at a time within the web runtime. New AI activity
+prevents subsequent admissions and does not pause a running export. Failed or
+interrupted attempts require explicit retry. See [ADR 0072](../DECISIONS/0072-animation-export-performance-scheduling.md).

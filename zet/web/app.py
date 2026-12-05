@@ -945,8 +945,10 @@ def _create_available_app(
                 zet_app.library_index_reconciler.start()
                 _schedule_recovery(zet_app)
             application.state.ai_job_coordinator.start()
+            application.state.video_downtime.start()
             yield
         finally:
+            application.state.video_downtime.stop()
             application.state.ai_job_coordinator.stop()
             application.state.image_generation_service.stop()
             application.state.task_status_service.stop()
@@ -1050,6 +1052,8 @@ def _create_available_app(
 
     from zet.services.ai_job_coordinator import AIJobCoordinator
     app.state.ai_job_coordinator = AIJobCoordinator(app.state.zet_app, resolve_job_app)
+    from zet.services.story_animation_video_schedule_service import VideoDowntimeDispatcher
+    app.state.video_downtime = VideoDowntimeDispatcher(app.state.zet_app, resolve_job_app)
     @app.get("/api/recent-renders/events")
     async def recent_render_events():
         import asyncio

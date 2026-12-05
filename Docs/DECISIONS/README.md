@@ -1,5 +1,7 @@
 # Architectural decision records
 
+[0072 - Animation export performance and downtime scheduling](0072-animation-export-performance-scheduling.md) records lossless streaming capture and web-owned latest-saved-version downtime exports.
+
 [0071 - Soundtrack replacement and audio lifetime](0071-soundtrack-replacement-lifetime.md)
 records current-asset playback URLs and explicit cleanup of obsolete animation audio.
 

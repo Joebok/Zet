@@ -9,7 +9,9 @@ def create_downtime_render_router(provider, resolve_app):
 
     @router.get("/api/downtime-boards")
     def listing(show_nsfw: bool = True):
-        return {"boards": DowntimeRenderService(provider()).list_all(resolve_app, show_nsfw)}
+        owner = provider()
+        exports = owner.story_animation_video_schedule_service.list_all(resolve_app, show_nsfw)
+        return {"boards": DowntimeRenderService(owner).list_all(resolve_app, show_nsfw), "exports": exports}
 
     @router.get("/api/downtime-boards/enrollment")
     def status(identity: str = Query(...), universe_id: str = Query(...)):

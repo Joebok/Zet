@@ -98,7 +98,17 @@ export async function loadDowntimeBoards() {
       });
       item.append(link, " ", off); list.append(item);
     }
-    status.textContent = data.boards.length ? `${data.boards.length} board(s) enabled.` : "No boards enabled for downtime filling.";
+    for (const row of data.exports || []) {
+      const item=document.createElement('li'),link=document.createElement('a'),off=document.createElement('button');
+      link.href=row.url;link.textContent=`${row.universe_id} · MP4 · ${row.label} · ${row.error||'Waiting for downtime'}`;
+      off.type='button';off.textContent='Cancel scheduled export';
+      off.onclick=async()=>{off.disabled=true;try{
+        const response=await fetch(`/api/narrative/stories/${encodeURIComponent(row.story)}/animations/${encodeURIComponent(row.animation)}/video/schedule?`+new URLSearchParams({universe_id:row.universe_id}),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:false,enrollment_id:row.id})});
+        if(!response.ok)throw Error((await response.json()).detail);await loadDowntimeBoards();
+      }catch(error){status.textContent=error.message;off.disabled=false;}};
+      item.append(link,' ',off);list.append(item);
+    }
+    status.textContent = `${data.boards.length} board(s), ${(data.exports||[]).length} scheduled MP4 export(s).`;
   } catch (error) { if (token === listSequence) status.textContent = error.message; }
 }
 

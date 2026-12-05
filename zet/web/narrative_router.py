@@ -304,6 +304,11 @@ def create_narrative_router(app_provider):
     def animation_video_start(story: str, animation_id: str, data: dict = Body(...)):
         return call(animation_video().start, story, animation_id, data.get("revision"), data.get("expected_token"), data.get("request_id"))
 
+    @router.put("/stories/{story}/animations/{animation_id}/video/schedule")
+    def animation_video_schedule(story: str, animation_id: str, data: dict = Body(...)):
+        return call(app_provider().story_animation_video_schedule_service.set, story, animation_id,
+                    data.get("enabled"), data.get("expected_token"), data.get("enrollment_id"))
+
     @router.post("/stories/{story}/animations/{animation_id}/video/cancel")
     def animation_video_cancel(story: str, animation_id: str, data: dict = Body(...)):
         return call(animation_video().cancel, story, animation_id, data.get("attempt_id"))

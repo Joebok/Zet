@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import threading
+import time
 import uuid
 from pathlib import Path
 
@@ -17,6 +18,9 @@ from zet.services.workflow_storage import file_lock
 
 
 class StoryAnimationVideoService:
+    _admission = threading.RLock()
+    _active = None
+
     WIDTH = 1920
     HEIGHT = 1080
     FPS = 30
@@ -62,9 +66,35 @@ class StoryAnimationVideoService:
             state["completed"]["available"] = True
         else:
             state["completed"] = None
+        if hasattr(self, "schedules"):
+            state["schedule"] = self.schedules.status(story, animation_id)
         return state
 
     def start(self, story, animation_id, revision, expected_token=None, request_id=None):
+        cls = type(self)
+        with cls._admission:
+            identity = (self, story, animation_id, request_id)
+            if cls._active is not None:
+                if request_id and cls._active == identity:
+                    return self.status(story, animation_id)["attempt"]
+                raise ValueError("An MP4 export is already active. Wait for it or cancel it first.")
+            cls._active = identity
+            try:
+                result = self._start(story, animation_id, revision, expected_token, request_id)
+            except Exception:
+                cls._active = None
+                raise
+            schedules = getattr(self, "schedules", None)
+            if schedules:
+                try:
+                    schedules.consume(story, animation_id)
+                except OSError:
+                    # Admission is durable. A scheduled request is reconciled by its ID.
+                    import logging
+                    logging.getLogger(__name__).exception("Unable to consume admitted video schedule")
+            return result
+
+    def _start(self, story, animation_id, revision, expected_token=None, request_id=None):
         tools = AnimationVideoRuntime().check()
         folder, video, state_path = self._paths(story, animation_id)
         if type(revision) is not int: raise ValueError("Save the animation before exporting.")
@@ -138,20 +168,33 @@ class StoryAnimationVideoService:
             input_path = work / "input.json"
             self._update(story, animation_id, attempt["id"], "rendering")
             child = subprocess.Popen([tools["node"], str(tools["worker"]), str(input_path), str(output), tools["ffmpeg"], tools["ffprobe"]],
-                                     cwd=str(tools["project_root"]), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                                     cwd=str(tools["project_root"]), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
             self._workers[attempt["id"]] = child
+            errors = []
+            def drain_errors():
+                for chunk in iter(lambda: child.stderr.read(4096), ""):
+                    errors.append(chunk)
+                    if len(errors) > 8:
+                        del errors[0]
+            reader = threading.Thread(target=drain_errors, daemon=True)
+            reader.start()
             for line in child.stdout:
                 try:
                     progress = json.loads(line)
                     self._update(story, animation_id, attempt["id"], "rendering",
                                  progress.get("frame", progress.get("frames", 0)),
-                                 total_frames=progress.get("total", progress.get("frames")))
+                                 total_frames=progress.get("total", progress.get("frames")),
+                                 phase=progress.get("phase"),
+                                 timings={key: progress[key] for key in ("capture_seconds", "drain_seconds") if key in progress})
                 except (ValueError, TypeError): pass
                 if cancel.is_set(): child.terminate(); break
-            error = child.stderr.read()
             code = child.wait()
+            reader.join()
+            error = "".join(errors)
             if cancel.is_set(): raise InterruptedError("Export cancelled.")
             if code: raise RuntimeError(error[-2000:] or "Video encoding failed.")
+            validation_started = time.monotonic()
+            self._update(story, animation_id, attempt["id"], "rendering", phase="validation")
             subprocess.run([tools["ffmpeg"], "-v", "error", "-i", str(output), "-f", "null", "-"], capture_output=True, text=True, check=True)
             probe = subprocess.run([tools["ffprobe"], "-v", "error", "-show_entries", "format_tags=comment:stream=codec_name,width,height,r_frame_rate", "-of", "json", str(output)], capture_output=True, text=True, check=True)
             stream = json.loads(probe.stdout)["streams"][0]
@@ -160,6 +203,7 @@ class StoryAnimationVideoService:
                 raise RuntimeError("Encoded video does not match the 1920 by 1080, 30 fps preset.")
             if metadata.get("format", {}).get("tags", {}).get("comment") != f"zet-export-{attempt['id']}":
                 raise RuntimeError("Encoded video is missing its export identity.")
+            self._update(story, animation_id, attempt["id"], "rendering", timings={"validation_seconds": time.monotonic() - validation_started})
             token = attempt["id"]
             with file_lock(folder / "video-export.lock"):
                 state = json.loads(state_path.read_text(encoding="utf-8"))
@@ -178,13 +222,15 @@ class StoryAnimationVideoService:
         except Exception as exc:
             self._update(story, animation_id, attempt["id"], "failed", error=str(exc)[:1000])
         finally:
+            with type(self)._admission:
+                type(self)._active = None
             self._workers.pop(attempt["id"], None)
             shutil.rmtree(work, ignore_errors=True)
             with self._guard:
                 self._threads.pop(attempt["id"], None)
                 self._cancel.pop(attempt["id"], None)
 
-    def _update(self, story, animation_id, attempt_id, status, frame=None, total_frames=None, error=None):
+    def _update(self, story, animation_id, attempt_id, status, frame=None, total_frames=None, error=None, phase=None, timings=None):
         folder, _, state_path = self._paths(story, animation_id)
         with file_lock(folder / "video-export.lock"):
             if not state_path.exists(): return
@@ -194,5 +240,7 @@ class StoryAnimationVideoService:
             attempt["status"] = status
             if frame is not None: attempt["frame"] = frame
             if total_frames is not None: attempt["total_frames"] = total_frames
+            if timings: attempt.setdefault("timings", {}).update(timings)
+            if phase: attempt["phase"] = phase
             if error: attempt["error"] = error
             write_json_atomic(state_path, state)

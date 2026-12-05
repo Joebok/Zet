@@ -124,3 +124,11 @@ After withdrawal, the board commits slot or upscale removal, then purges the
 withdrawn bundle and producer metadata. Workflow refresh can finish an
 interrupted withdrawal. Image Generation applies this per child, preserving
 the other indices and their shared inputs while they are needed.
+
+## Downtime MP4 exports
+
+MP4 schedules use the same proxy activity predicate as board downtime fills, but
+remain local video work. A dedicated web-lifecycle dispatcher checks compact
+universe enrollments at most once a minute. The standalone collector does not
+launch these process-owned workers. No inference request is added to AI_Proxy.
+See [ADR 0072](../DECISIONS/0072-animation-export-performance-scheduling.md).
