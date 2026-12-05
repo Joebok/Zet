@@ -1,5 +1,26 @@
 # Local testing
 
+## Lyric transition audio tail (2026-12-05)
+
+The approved `npm.cmd run test:e2e -- workflow-narrative-animation.spec.mjs`
+passed (one scenario, 8.6 seconds). Disposable fixtures under ignored
+`test-results/lyric-audio-tail/` passed browser duration/pixel checks for black
+fade, white fade and cut endings, longer/shorter tracks, unchanged Duration mode
+and silent sync. Ordinary HTML playback reached the audio end and then stopped
+after the safety margin. Lyrics extending beyond the visual endpoint did not
+appear over the black tail.
+
+A generated 2.187375-second WAV with a tone continuing past the old 1-second
+visual endpoint exported through the production worker/publication path to
+81 frames (2.7 seconds), with H.264 video and AAC audio both 2.7 seconds. Late-tone
+decoding at 2.10 seconds passed (RMS 8535); the final frame was black. Progress
+reconciled its initial estimate to 81 frames and completed at 81. An initial
+disposable inspection used an invalid FFmpeg `.06` argument; correcting it to
+`0.06` passed. Python/JavaScript syntax and `git diff --check` passed.
+No permanent scenarios, dependencies, normal-library writes or live AI calls
+were added. This verifies generated fixtures, not a new Devil's Daughter export
+or deployment.
+
 ## Deployment FastAPI compatibility (2026-12-04)
 
 The existing `npm.cmd run test:e2e` suite passed all 20 approved scenarios

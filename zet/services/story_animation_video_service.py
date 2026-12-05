@@ -12,6 +12,7 @@ from pathlib import Path
 
 from zet.services.atomic_file_service import replace_with_retry, write_json_atomic
 from zet.services.story_animation_video_runtime import AnimationVideoRuntime
+from zet.services.story_animation_timing import SYNC_AUDIO_TAIL_MS, sync_enabled
 from zet.services.workflow_storage import file_lock
 
 
@@ -92,7 +93,7 @@ class StoryAnimationVideoService:
                     source, _ = StoryAnimationAudioService(self.animation).file(story, animation_id, doc)
                     audio_path = work / ("soundtrack" + source.suffix)
                     shutil.copyfile(source, audio_path)
-                payload = {"htmlPath": str(html_path), "durationMs": doc["duration_ms"],
+                payload = {"htmlPath": str(html_path),
                            "volume": audio.get("volume", 1) if audio else 1,
                            "audioPath": str(audio_path) if audio_path else None,
                            "attemptId": attempt_id}
@@ -100,7 +101,9 @@ class StoryAnimationVideoService:
             except Exception:
                 shutil.rmtree(work, ignore_errors=True)
                 raise
-            attempt = {"id": attempt_id, "request_id": request_id, "status": "preparing", "frame": 0, "total_frames": (doc["duration_ms"] * self.FPS + 999) // 1000,
+            # The worker reconciles this estimate after decoding soundtrack metadata.
+            duration_ms = doc["duration_ms"] + (SYNC_AUDIO_TAIL_MS if audio and sync_enabled(doc["spec"]) else 0)
+            attempt = {"id": attempt_id, "request_id": request_id, "status": "preparing", "frame": 0, "total_frames": (duration_ms * self.FPS + 999) // 1000,
                        "revision": revision, "error": None}
             state.update(attempt=attempt, version=1)
             write_json_atomic(state_path, state)
@@ -140,7 +143,9 @@ class StoryAnimationVideoService:
             for line in child.stdout:
                 try:
                     progress = json.loads(line)
-                    self._update(story, animation_id, attempt["id"], "rendering", progress.get("frame", 0))
+                    self._update(story, animation_id, attempt["id"], "rendering",
+                                 progress.get("frame", progress.get("frames", 0)),
+                                 total_frames=progress.get("total", progress.get("frames")))
                 except (ValueError, TypeError): pass
                 if cancel.is_set(): child.terminate(); break
             error = child.stderr.read()
@@ -165,7 +170,7 @@ class StoryAnimationVideoService:
                 replace_with_retry(output, video)
                 state = json.loads(state_path.read_text(encoding="utf-8"))
                 state["completed"] = {"token": token, "filename": f"{animation_id}.mp4", "size": video.stat().st_size, "available": True, "revision": attempt["revision"]}
-                state["attempt"].update(status="complete", progress=100, frame=attempt["total_frames"])
+                state["attempt"].update(status="complete", progress=100, frame=state["attempt"]["total_frames"])
                 write_json_atomic(state_path, state)
                 (folder / "video-export-publication.json").unlink(missing_ok=True)
         except InterruptedError:
@@ -179,7 +184,7 @@ class StoryAnimationVideoService:
                 self._threads.pop(attempt["id"], None)
                 self._cancel.pop(attempt["id"], None)
 
-    def _update(self, story, animation_id, attempt_id, status, frame=None, error=None):
+    def _update(self, story, animation_id, attempt_id, status, frame=None, total_frames=None, error=None):
         folder, _, state_path = self._paths(story, animation_id)
         with file_lock(folder / "video-export.lock"):
             if not state_path.exists(): return
@@ -188,5 +193,6 @@ class StoryAnimationVideoService:
             if not attempt or attempt.get("id") != attempt_id: return
             attempt["status"] = status
             if frame is not None: attempt["frame"] = frame
+            if total_frames is not None: attempt["total_frames"] = total_frames
             if error: attempt["error"] = error
             write_json_atomic(state_path, state)

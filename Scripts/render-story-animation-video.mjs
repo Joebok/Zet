@@ -15,7 +15,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   await page.goto(`${pathToFileURL(input.htmlPath).href}?video-export=1`);
   await page.waitForFunction(() => window.__zetVideoReady === true, null, { timeout: 120000 });
-  const total = Math.ceil(input.durationMs * 30 / 1000);
+  const durationMs = await page.evaluate(() => window.__zetVideoDurationMs());
+  const total = Math.ceil(durationMs * 30 / 1000);
   for (let i = 0; i < total; i++) {
     await page.evaluate(ms => window.__zetRenderFrame(ms), i * 1000 / 30);
     await page.locator("canvas").screenshot({ path: path.join(frames, `frame-${String(i).padStart(8, "0")}.png`) });

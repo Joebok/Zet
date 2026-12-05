@@ -583,8 +583,9 @@ and duration probes share that asset-keyed URL, so replacement takes effect
 without a page reload. Old probes are disposed on rerender and workspace exit.
 The animation service owns export resolution. Preview and Download HTML embed the same pinned
 track and use the same player. Playback follows audio time, including buffering;
-a short track continues into a silent visual tail, while a long track stops at
-the visual endpoint. Pause, seek, restart, speed, loop and hidden-tab pause apply
+a short track continues into a silent visual tail. In Duration mode a long track
+stops at the visual endpoint; Transition sync preserves it with the black tail
+described below. Pause, seek, restart, speed, loop and hidden-tab pause apply
 to both. Decode/play failures appear in the player. Version-2 silent files remain
 supported without migration on read. HTML resolution and MP4 input copying hold
 the repository lock while capturing audio; running exports use private copies.
@@ -675,7 +676,8 @@ Extremely long phrases with short intervals can still scroll quickly; split and
 retime them in the existing dialog if needed. Previously downloaded HTML needs
 a fresh export to receive the new player.
 Existing lettering is retained and may share the bottom area. Visual duration
-still clips the output; the dialog flags marks beyond that endpoint.
+still clips lyrics; the dialog flags marks beyond that endpoint. Transition sync
+may extend audio playback over black after the visuals end, as described below.
 
 `story_animation_lyrics.py` validates drafts and complete tracks;
 `animation_lyrics.js` owns the timing dialog and media lifecycle. The existing
@@ -690,6 +692,15 @@ The animation timing selector above the scene list offers Duration and Transitio
 Transitions finish on their selected marks. A one-second dissolve anchored at 30 seconds runs from 29 to 30 seconds. Timed cuts retain their outgoing-frame hold and switch scenes at the mark. Camera and text tracks scale proportionally with scene durations. Invalid later edits save as drafts with boundary diagnostics, but preview and new exports fail until repaired. Returning to Duration retains usable timing, using the stored duration baseline when associations are broken.
 
 `StoryAnimationService` owns revision-fenced conversion and persistence; `story_animation_timing.py` owns matching, materialization, diagnostics and fallback. Anchors stay with positional transitions on reorder. Existing Show lyrics and soundtrack policies remain applicable. See [ADR 0070](../DECISIONS/0070-lyric-transition-sync.md).
+
+With an attached soundtrack, Transition sync appends pure black after the final
+transition. Preview, new HTML exports and MP4 run until the longer of the visual
+endpoint or decoded soundtrack duration, plus a fixed 500 ms safety margin.
+Artwork and lyrics stop at the visual endpoint; authored durations and anchors
+are unchanged. MP4 waits for soundtrack metadata, uses the player's extended
+duration and rounds its frame count upward. Export progress adopts that count.
+The saved/API duration remains the visual duration. Refresh the preview or export
+again to receive this behavior; existing downloaded files are unchanged.
 
 
 ## Scene zoom preview

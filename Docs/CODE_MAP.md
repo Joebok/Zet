@@ -753,7 +753,7 @@ resolves source snapshots; `ImageGenerationWorkspace.publish` serves the fenced
 
 ## Lyric transition synchronization
 
-`story_animation_timing.py` owns ordered closest lyric-marker assignment (phrase starts and verse ends), completion-time materialization, proportional key retiming, diagnostics and duration fallback. `StoryAnimationService.set_timing_mode` and save/read own version-5 persistence and revision fencing; `narrative_router.py` exposes the timing-mode action. `narrative.js` presents mode/anchor controls and repair status. HTML and MP4 consume the same resolved timeline; reads expose its duration for MP4 frame counts.
+`story_animation_timing.py` owns ordered closest lyric-marker assignment (phrase starts and verse ends), completion-time materialization, proportional key retiming, diagnostics, duration fallback and the 500 ms sync soundtrack margin. `StoryAnimationService.set_timing_mode` and save/read own version-5 persistence and revision fencing; `narrative_router.py` exposes the timing-mode action. `narrative.js` presents mode/anchor controls and repair status. HTML and MP4 consume the same resolved timeline. Reads expose its visual duration; the HTML compiler adds a sync-only black tail through the longer of that endpoint or decoded soundtrack, plus the margin. `render-story-animation-video.mjs` waits for player readiness and uses its resolved playback duration for frame counts; the video service reconciles progress totals.
 
 
 ## Animation scene zoom preview

@@ -671,7 +671,7 @@ async function loadPageContent() {
           }});
         };
         const visualDuration=()=>shots.reduce((sum,s)=>sum+s.duration_ms,0)+transitions.reduce((sum,tr,i)=>sum+(i===0||i===transitions.length-1||tr.type==='cut'?tr.duration_ms:-tr.duration_ms),0);
-        const showDuration=(seconds)=>{const output=panel.querySelector('#audio-duration');if(!output||disposed)return;output.textContent=`Audio: ${Math.round(seconds*1000)} ms; animation: ${visualDuration()} ms; difference: ${Math.round(seconds*1000)-visualDuration()} ms. Longer audio stops at the animation endpoint; shorter audio leaves a silent tail.`;};
+        const showDuration=(seconds)=>{const output=panel.querySelector('#audio-duration');if(!output||disposed)return;output.textContent=`Audio: ${Math.round(seconds*1000)} ms; animation: ${visualDuration()} ms; difference: ${Math.round(seconds*1000)-visualDuration()} ms. ${doc.spec.timing?.mode==='transition_sync'?'Black follows the final transition through the full soundtrack, plus a 500 ms safety margin.':'Longer audio stops at the animation endpoint; shorter audio leaves a silent tail.'}`;};
         const probeAudio=url=>{stopAudioProbe();const probe=audioProbe=new Audio(url);probe.onloadedmetadata=()=>{showDuration(probe.duration);stopAudioProbe();};probe.onerror=()=>{const output=panel.querySelector('#audio-duration');if(output&&!disposed)output.textContent='This file could not be decoded.';stopAudioProbe();};};
         panel.querySelector('#animation-audio').onchange=event=>{const file=event.target.files[0];if(file)probeAudio(URL.createObjectURL(file));};
         if(soundtrackUrl)probeAudio(soundtrackUrl);

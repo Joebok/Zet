@@ -2,6 +2,9 @@
 import copy
 
 
+SYNC_AUDIO_TAIL_MS = 500
+
+
 def sync_enabled(spec):
     return spec.get("timing", {}).get("mode") == "transition_sync"
 
