@@ -11,6 +11,38 @@ from zet.services.atomic_file_service import write_bytes_atomic, write_json_atom
 MAX_AUDIO_BYTES = 50 * 1024 * 1024
 
 
+def _validate_flac(raw):
+    """Bounded native FLAC admission, not full frame decoding (RFC 9639)."""
+    offset, first = 4, True
+    while True:
+        if offset + 4 > len(raw):
+            raise ValueError("Truncated FLAC metadata.")
+        header = raw[offset]
+        kind = header & 0x7f
+        size = int.from_bytes(raw[offset + 1:offset + 4], "big")
+        offset += 4
+        if offset + size > len(raw) or kind == 127:
+            raise ValueError("Invalid FLAC metadata block.")
+        if first:
+            if kind != 0 or size != 34:
+                raise ValueError("FLAC must start with a 34-byte STREAMINFO block.")
+            info = raw[offset:offset + size]
+            minimum, maximum = int.from_bytes(info[:2], "big"), int.from_bytes(info[2:4], "big")
+            packed = int.from_bytes(info[10:18], "big")
+            rate, depth = packed >> 44, ((packed >> 36) & 31) + 1
+            min_frame, max_frame = int.from_bytes(info[4:7], "big"), int.from_bytes(info[7:10], "big")
+            if not 16 <= minimum <= maximum or not rate or not 4 <= depth <= 32 or (min_frame and max_frame and min_frame > max_frame):
+                raise ValueError("Invalid FLAC STREAMINFO values.")
+        elif kind == 0:
+            raise ValueError("Duplicate FLAC STREAMINFO block.")
+        offset += size
+        first = False
+        if header & 0x80:
+            break
+    if len(raw) - offset < 6 or raw[offset] != 0xff or raw[offset + 1] & 0xfe != 0xf8:
+        raise ValueError("FLAC contains no audio frame header.")
+
+
 class StoryAnimationAudioService:
     def __init__(self, animation):
         self.animation = animation
@@ -25,8 +57,11 @@ class StoryAnimationAudioService:
                 doc["spec"].pop("audio", None)
             else:
                 if not raw or len(raw) > MAX_AUDIO_BYTES:
-                    raise ValueError("Choose an MP3 or WAV file up to 50 MiB.")
-                if raw[:4] == b"RIFF" and raw[8:12] == b"WAVE":
+                    raise ValueError("Choose FLAC (recommended), MP3 or PCM WAV up to 50 MiB.")
+                if raw[:4] == b"fLaC":
+                    _validate_flac(raw)
+                    mime, suffix = "audio/flac", ".flac"
+                elif raw[:4] == b"RIFF" and raw[8:12] == b"WAVE":
                     try:
                         with wave.open(io.BytesIO(raw)) as audio:
                             if not audio.getnframes(): raise ValueError("Empty WAV file.")
@@ -36,7 +71,7 @@ class StoryAnimationAudioService:
                 elif raw[:3] == b"ID3" or (len(raw) > 2 and raw[0] == 255 and raw[1] & 0xe0 == 0xe0):
                     mime, suffix = "audio/mpeg", ".mp3"
                 else:
-                    raise ValueError("Choose an MP3 or PCM WAV file.")
+                    raise ValueError("Choose FLAC (recommended), MP3 or PCM WAV.")
                 asset_id = hashlib.sha256(raw).hexdigest()
                 stored = "audio-" + asset_id + suffix
                 write_bytes_atomic(folder / stored, raw)

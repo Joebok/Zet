@@ -561,7 +561,12 @@ lettering artifacts. Final candidates and independent Inventory copies remain.
 
 ## Animation soundtrack (2026-12-01)
 
-The Animation workspace accepts one MP3 or PCM WAV soundtrack up to 50 MiB.
+The Animation workspace accepts one FLAC, MP3 or PCM WAV soundtrack up to 50 MiB.
+FLAC is recommended; uploaded audio retains its original bytes and content hash.
+Native FLAC admission checks STREAMINFO, metadata bounds and an initial frame
+header without requiring FFmpeg for uploads. Full frame decoding remains with
+the browser and export tools. Preview, waveform/lyric timing, and downloaded HTML
+use the original FLAC. MP4 delivery retains AAC audio.
 Upload/replace saves pending shot edits first; Remove detaches the track. Volume
 is saved with animation settings. Audio and visual durations and their difference
 are displayed after media metadata loads. Audio starts at zero.

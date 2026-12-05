@@ -721,8 +721,8 @@ Maintained `workflow-image-generation.spec.mjs` and `workflow-image-reconstructi
 
 ## Animation soundtrack
 
-`story_animation_audio_service.py` owns bounded MP3/PCM WAV acceptance, immutable
-byte copies, audio metadata and revision-fenced attachment/detachment.
+`story_animation_audio_service.py` owns bounded FLAC/MP3/PCM WAV acceptance (FLAC recommended), immutable
+byte copies, audio metadata and revision-fenced attachment/detachment. Its private FLAC validator checks stream metadata and frame-header presence without adding an upload runtime dependency.
 `StoryAnimationService.html` resolves export inputs; the HTML compiler embeds
 one track and coordinates audio-driven time with the existing visual evaluator.
 The Narrative router exposes scoped soundtrack POST/GET/DELETE; narrative.js

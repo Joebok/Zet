@@ -1859,3 +1859,26 @@ JavaScript syntax and diff whitespace checks passed. No permanent test or
 dependency was added. The callback adapter is not a new API persistence test.
 Waveform-to-transition-sync integration, loading failure, physical touch/audio,
 and maximum MP3 memory remain unverified.
+
+## FLAC audio support (2026-12-05)
+
+The existing focused Narrative animation E2E passed (one scenario, 7.6 seconds).
+Disposable `node node_modules/playwright/cli.js test --config
+test-results/flac-audio/config.mjs` passed real scoped API upload/download with
+byte/hash/MIME preservation despite a wrong filename extension, malformed-input
+and stale-revision rejection, real lyric Save through the existing PUT route,
+waveform decoding and reset/undo, offline HTML playback, and production-path
+MP4 export (one scenario, 18.9 seconds). FFprobe confirmed 1920x1080 H.264 and
+AAC, both 2.4 seconds; full FFmpeg decoding passed and volume detection confirmed
+non-silent output. A populated offline player screenshot was inspected.
+
+`python3 -B test-results/flac-audio/service-check.py` passed original FLAC/WAV/MP3
+byte preservation, unknown FLAC sample count, malformed and over-50-MiB rejection
+without mutation, and detachment preserving lyrics. Disposable waveform and
+high-resolution scripts passed generated three-minute stereo FLAC editing
+(including drag, clamps, zoom, clear/reset/undo and paused placement) and short
+96 kHz/24-bit stereo FLAC decoding. Three-minute waveform preparation took about
+0.35 seconds locally. Python/JavaScript syntax and diff whitespace checks passed.
+No permanent scenario, dependency, real library, or live model call was added.
+Physical Safari/iPad, peak decoded-memory limits, FLAC-specific transition-sync
+retiming and long-audio clipping were not separately exercised.

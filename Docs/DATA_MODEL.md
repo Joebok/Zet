@@ -568,6 +568,10 @@ in their original storage. See [ADR 0050](DECISIONS/0050-minor-character-asset-c
 
 ## Animation soundtrack version 3
 
+Pinned native FLAC files use `audio/flac` and `.flac`; MP3 and PCM WAV remain
+supported. FLAC is recommended for new inputs. All source bytes and their
+SHA-256 identities are preserved, with the existing 50 MiB cap and no migration.
+
 Animation `spec.json` retains its revision, image assets and interviews, adding
 `audio_assets` keyed by SHA-256. Each audio asset records local file, MIME, display
 name and byte size. Version-3 specs optionally include `audio` with `asset_id`,
