@@ -596,14 +596,16 @@ New final assemblies include existing subscenes with selected or locked complete
 ## Animation lyrics (2026-12-02)
 
 The lyric timer shows a whole-song waveform overview and a zoomable detail view.
-Use the overview, Earlier/Later and Zoom controls to navigate; click or drag in
-the detail waveform to seek. Drag a labeled lyric or End marker to adjust its
-time without crossing neighboring marks. Playback pauses for editing. Set
+Use the overview, Earlier/Later and Zoom controls to navigate; click in
+the detail waveform to seek. Drag empty detail waveform areas to pan without changing playback or saved marks. Drag a labeled lyric or End marker to adjust its
+time without crossing neighboring marks. Marker captions share the top edge and their lines span the full detail height. Playback pauses for marker editing. Set
 selected mark here records the selected step at a paused playback position.
 Numeric Saved seconds fields remain available, and a green check beside the
 lyric indicates a recorded time. Clear marks from Next, Reset all marks, and
 Undo retain their existing draft behavior and immediately update the markers.
 Waveform loading failure keeps native playback and numeric editing available.
+
+Lyric editor layout: small bold sidebar marker captions sit between the marked check and lyric button. Position and its compact seconds input share a row with playback controls. Save lyrics shows Saving lyrics... beside the button until persistence settles and prevents duplicate submissions; failures retain the draft and allow retry.
 
 
 The Animation workspace's Lyrics dialog accepts one phrase per line and blank
@@ -618,7 +620,7 @@ The desktop dialog keeps a scrolling lyrics list on the left and a prominent
 Next display beside playback controls. The current row stays near the middle;
 timestamps and completion cues distinguish recorded marks. Click a lyric line
 to restart only after its preceding lyric line is marked. Selection pauses and
-seeks to the preceding line's mark; the first line seeks to zero. Existing marks
+seeks to the preceding line's mark; the first line seeks to zero. The clicked line's saved marker is centered in the zoom window, limited by audio bounds. Existing marks
 remain until replaced individually. Conflicting replacement times identify the
 neighboring saved times and leave the old mark and Next intact. If old times are
 wrong, Clear marks from Next clears that step and every later line/verse-end mark;

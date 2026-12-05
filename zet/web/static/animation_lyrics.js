@@ -11,13 +11,13 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
   corrections.innerHTML='<button data-clear-from>Clear marks from Next</button><button data-reset>Reset all marks</button><button data-undo>Undo last change</button>';
   q('[data-undo]').remove();q('[role="status"]').before(corrections);
   audio.src=audioUrl||'';
-  let value=structuredClone(track||{enabled:false,audio_asset_id:audioId,verses:[]}),selected=0,history=[];
+  let value=structuredClone(track||{enabled:false,audio_asset_id:audioId,verses:[]}),selected=0,history=[],saving=false;
   q('textarea').value=value.verses.map(v=>v.lines.map(l=>l.text).join('\n')).join('\n\n');
   q('[data-enabled]').checked=value.enabled;
   q('[data-text]').open=!value.verses.length;
   const marks=()=>value.verses.flatMap(v=>[...v.lines.map(l=>({object:l,key:'start_ms',text:l.text})),{object:v,key:'end_ms',text:'<end verse>'}]);
   const markerLabel=(m,i)=>m.key==='end_ms'?'End':'L'+(i+1);
-  const error=text=>{q('[role="status"]').textContent=text;};
+  const error=text=>{q('.lyrics-controls > [role="status"]').textContent=text;};
   const remember=()=>history.push({value:structuredClone(value),selected});
   const formatTime=time=>`${Math.floor(time/60000)}:${(time%60000/1000).toFixed(3).padStart(6,'0')}`;
   function validTime(list,index,time){
@@ -48,12 +48,13 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
       row.className='lyrics-row';row.classList.toggle('is-next',i===selected);row.classList.toggle('is-marked',m.object[m.key]!==null);
       if(i===selected)row.setAttribute('aria-current','step');
       const state=document.createElement('span');state.className='lyrics-row-state';state.textContent=m.object[m.key]!==null?'✓':'';state.setAttribute('aria-label',m.object[m.key]!==null?'Marked':'Unmarked');
-      resume.textContent=`${markerLabel(m,i)} ${m.text}`;resume.className='lyrics-row-select';resume.disabled=!audioId||!eligible;
+      const caption=document.createElement('span');caption.className='lyrics-row-caption';caption.textContent=markerLabel(m,i);
+      resume.setAttribute('aria-label',`${markerLabel(m,i)} ${m.text}`);resume.textContent=m.text;resume.className='lyrics-row-select';resume.disabled=!audioId||!eligible;
       resume.title=eligible?'Mark from here':'Mark the preceding lyric line first.';
-      resume.onclick=()=>{audio.pause();audio.currentTime=seek;selected=i;error('');render(true);q(q('[data-mark]').disabled?'[data-end]':'[data-mark]').focus({preventScroll:true});q('.lyrics-controls').scrollTop=0;dialog.scrollTop=0;};
+      resume.onclick=()=>{audio.pause();audio.currentTime=seek;selected=i;error('');render('center');q(q('[data-mark]').disabled?'[data-end]':'[data-mark]').focus({preventScroll:true});q('.lyrics-controls').scrollTop=0;dialog.scrollTop=0;};
       label.textContent=m.object[m.key]===null?'Saved seconds ':`Saved seconds (${formatTime(m.object[m.key])}) `;input.type='number';input.min='0';input.step='.001';input.dataset.timeIndex=i;input.setAttribute('aria-label',m.text+(m.key==='end_ms'?' time in seconds':' start in seconds'));input.value=m.object[m.key]===null?'':m.object[m.key]/1000;
       input.onchange=()=>{const time=input.value===''?null:Math.round(Number(input.value)*1000);if(!validTime(list,i,time)){input.value=m.object[m.key]===null?'':m.object[m.key]/1000;return;}remember();m.object[m.key]=time;error('');render();};
-      label.append(input);const heading=document.createElement('div');heading.className='lyrics-row-heading';heading.append(state,resume);row.append(heading,label);
+      label.append(input);const heading=document.createElement('div');heading.className='lyrics-row-heading';heading.append(state,caption,resume);row.append(heading,label);
       if(!eligible){const reason=document.createElement('small');reason.textContent='Mark the preceding lyric line first.';row.append(reason);}
       rows.append(row);if(m.key==='start_ms')previousLine=m;
     });
@@ -113,12 +114,22 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
   dialog.addEventListener('keyup',e=>{if(shortcut(e)){e.preventDefault();e.stopPropagation();}},true);
   q('[data-undo]').onclick=()=>{if(history.length){audio.pause();({value,selected}=history.pop());error('');render(true);}};
   q('[data-shift-apply]').onclick=()=>{const amount=Math.round(Number(q('[data-shift]').value)*1000),list=marks();if(!Number.isSafeInteger(amount)||list.some(m=>m.object[m.key]!==null&&(!Number.isSafeInteger(m.object[m.key]+amount)||m.object[m.key]+amount<0))){error('Shift would produce an invalid time.');return;}remember();for(const m of list)if(m.object[m.key]!==null)m.object[m.key]+=amount;error('');render();};
-  q('[data-save]').onclick=async()=>{try{if(q('textarea').value.trim()!==value.verses.map(v=>v.lines.map(l=>l.text).join('\n')).join('\n\n'))throw Error('Apply text before saving edited lyrics.');value.enabled=q('[data-enabled]').checked;if(audioId)value.audio_asset_id=audioId;if(!value.audio_asset_id)throw Error('Attach a soundtrack before creating lyrics.');await apply(value);dialog.close();}catch(e){error(e.message);}};
+  const saveStatus=document.createElement('span');saveStatus.dataset.saveStatus='';saveStatus.setAttribute('role','status');saveStatus.setAttribute('aria-live','polite');q('[data-save]').after(saveStatus);
+  q('[data-save]').onclick=async()=>{
+    if(saving)return;
+    try{
+      if(q('textarea').value.trim()!==value.verses.map(v=>v.lines.map(l=>l.text).join('\n')).join('\n\n'))throw Error('Apply text before saving edited lyrics.');
+      value.enabled=q('[data-enabled]').checked;if(audioId)value.audio_asset_id=audioId;if(!value.audio_asset_id)throw Error('Attach a soundtrack before creating lyrics.');
+      saving=true;q('[data-save]').disabled=true;saveStatus.textContent='Saving lyrics...';
+      await apply(value);dialog.close();
+    }catch(e){saveStatus.textContent='';error(e.message);}
+    finally{saving=false;q('[data-save]').disabled=false;}
+  };
   const place=document.createElement('button');place.dataset.place='';place.textContent='Set selected mark here';place.onclick=()=>mark(true);q('[data-mark]').after(place);
   const waveHost=document.createElement('div');audio.after(waveHost);
   waveform=createLyricWaveform({host:waveHost,audio,url:audioUrl,signal,play:()=>play(),
     getMarks:()=>marks().map((m,i)=>({time:m.object[m.key],text:m.text,label:markerLabel(m,i),end:m.key==='end_ms',selected:i===selected})),
-    select:i=>{selected=i;audio.pause();render(true);},
+    select:i=>{selected=i;audio.pause();render();},
     commit:(i,time)=>{const list=marks(),m=list[i];if(m&&time!==m.object[m.key]&&validTime(list,i,time)){remember();m.object[m.key]=time;error('');render();}}
   });
   q('[data-close]').onclick=()=>dialog.close();

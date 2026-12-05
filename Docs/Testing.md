@@ -1894,3 +1894,7 @@ The existing disposable waveform drag, clamp, clear/reset/undo, placement,
 save/cancel reopen and disposal checks also passed. `git diff --check` passed.
 No maintained scenario, dependency, normal library or live model was used.
 Physical device and speaker output were not checked.
+
+## Lyrics editor improvements (2026-12-05)
+
+The focused approved Narrative animation E2E passed (1 test, 10 seconds). Disposable `node test-results/lyric-timer-waveform/improvements-check.mjs` passed production-style desktop/700px layout, caption matching, marker line geometry, selection centering and preceding-marker seek, pan/click/Escape behavior, playing-state preservation, marker drag/undo, unchanged marks, and delayed save acknowledgment/duplicate prevention/failure/retry. Screenshots were inspected. JavaScript syntax and diff whitespace checks passed. No permanent scenario, dependency, normal library or live model was added. Physical touch/audio and selection before audio decoding were not separately exercised.

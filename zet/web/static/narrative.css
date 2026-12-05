@@ -354,15 +354,26 @@ button.candidate-regen-final { color:var(--success); border-color:var(--success)
 .lyrics-row-heading { display:flex; align-items:center; gap:.4rem; min-width:0; }
 .lyrics-row-state { flex:0 0 1rem; }
 .lyrics-row-select { flex:1; min-width:0; }
-.lyrics-row label { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; margin-left:1.4rem; }
+.lyrics-row label { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; margin-left:4rem; }
 .lyrics-waveform { margin:.75rem 0; }
 .lyrics-waveform canvas { display:block; width:100%; background:var(--surface-subtle); border:1px solid var(--border); box-sizing:border-box; touch-action:none; }
 .lyrics-wave-detail { position:relative; margin:.5rem 0; touch-action:none; }
-.lyrics-wave-marker { position:absolute; border-left:3px solid var(--primary); font-size:.7rem; padding:2px 4px; max-width:125px; transform:translateX(-50%); touch-action:none; cursor:ew-resize; }
+.lyrics-wave-marker { position:absolute; border-left:3px solid var(--primary); font-size:.7rem; padding:2px 4px; max-width:125px; transform:translateX(-50%); touch-action:none; cursor:ew-resize; pointer-events:auto; }
 .lyrics-wave-marker.is-selected { outline:2px solid var(--focus); z-index:2; }
 .lyrics-wave-marker.is-end { border-left-style:dashed; }
 .lyrics-waveform label { display:inline-flex; gap:.35rem; align-items:center; flex-wrap:wrap; }
 .lyrics-waveform [data-wave-status] { font-size:.85rem; }
 
-.lyrics-wave-marker::after { content:""; position:absolute; left:50%; top:100%; height:85px; border-left:2px solid var(--primary, #4263eb); pointer-events:none; }
-.lyrics-wave-marker.is-end::after { border-left-style:dashed; }
+.lyrics-wave-detail [data-handles] { position:absolute; inset:0; pointer-events:none; }
+.lyrics-wave-line { position:absolute; top:0; bottom:0; border-left:2px solid var(--primary); pointer-events:none; }
+.lyrics-wave-line.is-end { border-left-style:dashed; }
+
+.lyrics-row-caption { flex:0 0 2.2rem; font-size:.75rem; font-weight:700; }
+.lyrics-position-row { display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; }
+.animation-lyrics-dialog .lyrics-position-row input { width:5rem; }
+.lyrics-position-row .lyrics-actions { flex-wrap:nowrap; gap:.25rem; }
+.lyrics-wave-detail { cursor:grab; }
+.lyrics-wave-detail.is-panning { cursor:grabbing; }
+.animation-lyrics-dialog [data-save-status]:not(:empty) { color:var(--primary); font-weight:600; padding:.4rem; background:var(--primary-soft); border:0; }
+.lyrics-position-row button { padding:.25rem .4rem; min-width:0; }
+.lyrics-position-row label { gap:.25rem; }
