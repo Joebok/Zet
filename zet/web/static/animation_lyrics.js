@@ -5,6 +5,10 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
   dialog.innerHTML=`<h3>Lyrics</h3><div class="lyrics-workspace"><section class="lyrics-list-pane" aria-label="Lyric timing steps"><h4>Lyrics and marks</h4><div data-rows tabindex="0" aria-label="Lyrics and timestamps"></div></section><section class="lyrics-controls" aria-label="Playback and marking"><p data-next aria-live="polite" aria-atomic="true"></p><audio controls></audio><p data-playback aria-live="polite"></p><div class="lyrics-actions"><button data-play>Play (Right Arrow)</button><button data-rewind>Rewind 3 seconds and play (Left Arrow)</button><button data-mark>Mark line (Space)</button><button data-end>End verse (Space)</button></div><p>Space marks, pauses, and advances Next. At &lt;end verse&gt;, mark after the last sung word.</p><p role="status"></p><p data-warning></p><details data-text><summary>Paste or edit lyrics</summary><p>One phrase per line, with blank lines between verses. Apply text before marking.</p><label>Lyric text<textarea rows="6" aria-label="Lyric text"></textarea></label><button data-parse>Apply text</button></details><details><summary>Timing corrections</summary><button data-undo>Undo last mark</button><label>Shift all times (seconds)<input data-shift type="number" step="0.1" value="0"></label><button data-shift-apply>Shift times</button></details><label><input data-enabled type="checkbox"> Show lyrics</label><div class="lyrics-actions"><button data-save>Save lyrics</button><button data-close>Cancel</button></div></section></div>`;
   document.body.append(dialog);
   const q=s=>dialog.querySelector(s),audio=q('audio');
+  const position=document.createElement('p');position.dataset.position='';audio.after(position);
+  const corrections=document.createElement('div');corrections.className='lyrics-actions';
+  corrections.innerHTML='<button data-clear-from>Clear marks from Next</button><button data-reset>Reset all marks</button><button data-undo>Undo last change</button>';
+  q('[data-undo]').remove();q('[role="status"]').before(corrections);
   audio.src=audioUrl||'';
   let value=structuredClone(track||{enabled:false,audio_asset_id:audioId,verses:[]}),selected=0,history=[];
   q('textarea').value=value.verses.map(v=>v.lines.map(l=>l.text).join('\n')).join('\n\n');
@@ -13,11 +17,12 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
   const marks=()=>value.verses.flatMap(v=>[...v.lines.map(l=>({object:l,key:'start_ms',text:l.text})),{object:v,key:'end_ms',text:'<end verse>'}]);
   const error=text=>{q('[role="status"]').textContent=text;};
   const remember=()=>history.push({value:structuredClone(value),selected});
+  const formatTime=time=>`${Math.floor(time/60000)}:${(time%60000/1000).toFixed(3).padStart(6,'0')}`;
   function validTime(list,index,time){
     if(time===null)return true;
     const before=list.slice(0,index).reverse().find(m=>m.object[m.key]!==null),after=list.slice(index+1).find(m=>m.object[m.key]!==null);
     if(!Number.isSafeInteger(time)||time<0||(before&&time<=before.object[before.key])||(after&&time>=after.object[after.key])){
-      error('Time must be nonnegative, after the preceding mark and before the following mark. Existing marks were kept.');return false;
+      error(`Time must be nonnegative${before?`, after the preceding mark (${formatTime(before.object[before.key])})`:''}${after?`, before the following mark (${formatTime(after.object[after.key])})`:''}. Existing marks were kept. If the old times are wrong, use Clear marks from Next or Reset all marks, then mark again.`);return false;
     }
     return true;
   }
@@ -27,6 +32,8 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
     q('[data-mark]').disabled=!audioId||!list[selected]||list[selected].key!=='start_ms';
     q('[data-end]').disabled=!audioId||!list[selected]||list[selected].key!=='end_ms';
     q('[data-undo]').disabled=!history.length;
+    q('[data-clear-from]').disabled=!list.slice(selected).some(m=>m.object[m.key]!==null);
+    q('[data-reset]').disabled=!list.some(m=>m.object[m.key]!==null);
     q('[data-play]').disabled=q('[data-rewind]').disabled=!audioId;
     const rows=q('[data-rows]'),scroll=rows.scrollTop,focused=document.activeElement?.dataset.timeIndex;
     rows.replaceChildren();
@@ -40,7 +47,7 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
       resume.textContent=m.text;resume.className='lyrics-row-select';resume.disabled=!audioId||!eligible;
       resume.title=eligible?'Mark from here':'Mark the preceding lyric line first.';
       resume.onclick=()=>{audio.pause();audio.currentTime=seek;selected=i;error('');render(true);q('[data-mark]').disabled?q('[data-end]').focus():q('[data-mark]').focus();};
-      label.textContent='Seconds ';input.type='number';input.min='0';input.step='.001';input.dataset.timeIndex=i;input.setAttribute('aria-label',m.text+(m.key==='end_ms'?' time in seconds':' start in seconds'));input.value=m.object[m.key]===null?'':m.object[m.key]/1000;
+      label.textContent=m.object[m.key]===null?'Saved seconds ':`Saved seconds (${formatTime(m.object[m.key])}) `;input.type='number';input.min='0';input.step='.001';input.dataset.timeIndex=i;input.setAttribute('aria-label',m.text+(m.key==='end_ms'?' time in seconds':' start in seconds'));input.value=m.object[m.key]===null?'':m.object[m.key]/1000;
       input.onchange=()=>{const time=input.value===''?null:Math.round(Number(input.value)*1000);if(!validTime(list,i,time)){input.value=m.object[m.key]===null?'':m.object[m.key]/1000;return;}remember();m.object[m.key]=time;error('');render();};
       label.append(input);row.append(state,resume,label);
       if(!eligible){const reason=document.createElement('small');reason.textContent='Mark the preceding lyric line first.';row.append(reason);}
@@ -70,6 +77,18 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
     (selected===list.length?q('[data-play]'):q(list[selected].key==='end_ms'?'[data-end]':'[data-mark]')).focus({preventScroll:true});
   }
   q('[data-mark]').onclick=mark;q('[data-end]').onclick=mark;
+  function clearMarks(all=false){
+    const list=marks(),start=all?0:selected;
+    if(!list.slice(start).some(m=>m.object[m.key]!==null))return;
+    audio.pause();remember();
+    for(const m of list.slice(start))m.object[m.key]=null;
+    selected=start;
+    const before=list.slice(0,start).reverse().find(m=>m.object[m.key]!==null);
+    audio.currentTime=before?before.object[before.key]/1000:0;
+    error('Marks cleared in this draft. Undo last change restores them. Save lyrics to keep the reset.');render(true);
+    q(list[selected].key==='end_ms'?'[data-end]':'[data-mark]').focus({preventScroll:true});
+  }
+  q('[data-clear-from]').onclick=()=>clearMarks();q('[data-reset]').onclick=()=>clearMarks(true);
   async function play(rewind=false){
     if(!audioId)return;
     try{if(rewind)audio.currentTime=Math.max(0,audio.currentTime-3);error('');await audio.play();}
@@ -80,6 +99,9 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
   for(const event of ['play','pause','ended'])audio.addEventListener(event,playback);
   audio.addEventListener('waiting',()=>{q('[data-playback]').textContent='Loading soundtrack...';});
   audio.addEventListener('playing',playback);
+  const showPosition=()=>{const time=Math.round(audio.currentTime*1000);position.textContent=`Player position: ${formatTime(time)} (${(time/1000).toFixed(3)} seconds). Left-hand boxes are saved marks.`;};
+  for(const event of ['timeupdate','seeking','seeked','loadedmetadata'])audio.addEventListener(event,showPosition);
+  showPosition();
   audio.addEventListener('error',()=>error('Unable to load soundtrack. Check the attached audio.'));
   const shortcut=e=>!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.isComposing&&!e.target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')&&['Space','ArrowRight','ArrowLeft'].includes(e.code);
   dialog.addEventListener('keydown',e=>{if(!shortcut(e))return;e.preventDefault();e.stopPropagation();if(e.repeat)return;if(e.code==='Space')mark();else play(e.code==='ArrowLeft');},true);

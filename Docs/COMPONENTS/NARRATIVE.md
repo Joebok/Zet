@@ -590,9 +590,20 @@ Next display beside playback controls. The current row stays near the middle;
 timestamps and completion cues distinguish recorded marks. Click a lyric line
 to restart only after its preceding lyric line is marked. Selection pauses and
 seeks to the preceding line's mark; the first line seeks to zero. Existing marks
-remain until replaced individually. Conflicting replacement times leave the old
-mark and Next intact. Timing corrections contains Undo and Shift times; timestamp
-fields also allow repairs. Space while paused gives playback guidance.
+remain until replaced individually. Conflicting replacement times identify the
+neighboring saved times and leave the old mark and Next intact. If old times are
+wrong, Clear marks from Next clears that step and every later line/verse-end mark;
+Reset all marks clears every timestamp and restarts at the first line. Both pause
+and seek back for retiming, preserve lyric text, and change only the local draft
+until Save lyrics. Undo last change restores the marks and Next. Timing corrections
+contains Shift times; timestamp fields also allow repairs. Space while paused
+gives playback guidance.
+
+The player position shows minutes, seconds and milliseconds plus total seconds.
+Left-hand fields are saved timestamps, not the current playhead: their labels show
+the same minutes/seconds format while the editable values remain total seconds.
+For example, 85.202 saved seconds is 1:25.202. Playback and seeking do not change
+these saved marks until a new mark is recorded.
 
 Show lyrics enables playback; incomplete enabled timing blocks preview/export
 with a verse/line message, while drafts can still save. Apply edited text before
