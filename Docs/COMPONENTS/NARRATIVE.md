@@ -642,3 +642,11 @@ still clips the output; the dialog flags marks beyond that endpoint.
 animation PUT and HTML routes remain the persistence/export boundary. See
 [ADR 0061](../DECISIONS/0061-animation-lyrics.md) for storage and
 [ADR 0068](../DECISIONS/0068-adaptive-animation-lyrics.md) for display policy.
+
+## Animation transition sync (2026-12-04)
+
+The animation timing selector above the scene list offers Duration and Transition sync. Enabling sync assigns distinct phrase-start marks in chronological order using the closest valid overall assignment to the current transition completion times. It preserves total length and the opening/closing duration controls. A failed initial assignment leaves the saved animation unchanged. Each internal transition has a phrase selector with verse/line context and seconds; save to resolve changed selections. Scene durations are derived in sync mode.
+
+Transitions finish on their selected marks. A one-second dissolve anchored at 30 seconds runs from 29 to 30 seconds. Timed cuts retain their outgoing-frame hold and switch scenes at the mark. Camera and text tracks scale proportionally with scene durations. Invalid later edits save as drafts with boundary diagnostics, but preview and new exports fail until repaired. Returning to Duration retains usable timing, using the stored duration baseline when associations are broken.
+
+`StoryAnimationService` owns revision-fenced conversion and persistence; `story_animation_timing.py` owns matching, materialization, diagnostics and fallback. Anchors stay with positional transitions on reorder. Existing Show lyrics and soundtrack policies remain applicable. See [ADR 0070](../DECISIONS/0070-lyric-transition-sync.md).

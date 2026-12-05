@@ -744,3 +744,7 @@ and dialog audio lifetime; `narrative.js` mounts it using existing endpoints.
 Image Generation Inventory defaults: `AdHocImageGenerationService.inventory_prompts`
 resolves source snapshots; `ImageGenerationWorkspace.publish` serves the fenced
 `inventory-metadata` action on demand. See [Library](COMPONENTS/LIBRARY.md#image-generation-prompt-staging).
+
+## Lyric transition synchronization
+
+`story_animation_timing.py` owns ordered closest phrase assignment, completion-time materialization, proportional key retiming, diagnostics and duration fallback. `StoryAnimationService.set_timing_mode` and save/read own version-5 persistence and revision fencing; `narrative_router.py` exposes the timing-mode action. `narrative.js` presents mode/anchor controls and repair status. HTML and MP4 consume the same resolved timeline; reads expose its duration for MP4 frame counts.

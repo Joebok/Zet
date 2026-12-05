@@ -17,6 +17,7 @@ from zet.services.narrative_scene_text_service import finished_path
 from zet.services.scene_text_style_service import effective_style
 from zet.models.story_animation import ResolvedAnimation
 from zet.services.story_animation_lyrics import validate_lyrics
+from zet.services.story_animation_timing import sync_enabled, materialize, fallback as duration_fallback, convert, total_duration
 
 
 EASINGS = {"linear", "ease-in-out", "step"}
@@ -55,13 +56,20 @@ def _finite(value, name):
 
 
 def validate_spec(spec: dict) -> dict:
-    if not isinstance(spec, dict) or spec.get("version") not in (2, 3, 4):
-        raise ValueError("Animation specification version 2, 3 or 4 is required.")
-    if set(spec) - ({"version", "name", "aspect_ratio", "shots", "transitions"} | ({"audio"} if spec["version"] >= 3 else set()) | ({"lyrics"} if spec["version"] >= 4 else set())):
+    if not isinstance(spec, dict) or spec.get("version") not in (2, 3, 4, 5):
+        raise ValueError("Animation specification version 2, 3, 4 or 5 is required.")
+    if set(spec) - ({"version", "name", "aspect_ratio", "shots", "transitions"} | ({"audio"} if spec["version"] >= 3 else set()) | ({"lyrics"} if spec["version"] >= 4 else set()) | ({"timing"} if spec["version"] >= 5 else set())):
         raise ValueError("Animation instructions contain unsupported fields.")
     if not isinstance(spec.get("name"), str) or not spec["name"].strip():
         raise ValueError("Animation name is required.")
     if "lyrics" in spec: validate_lyrics(spec["lyrics"])
+    if "timing" in spec:
+        timing = spec["timing"]
+        if not isinstance(timing, dict) or timing.get("mode") not in ("duration", "transition_sync"):
+            raise ValueError("Invalid timing mode.")
+        expected = {"mode", "end_ms"} if sync_enabled(spec) else {"mode"}
+        if set(timing) != expected or (sync_enabled(spec) and (type(timing["end_ms"]) is not int or not 1 <= timing["end_ms"] <= 9007199254740991)):
+            raise ValueError("Invalid timing endpoint.")
     audio = spec.get("audio")
     if "audio" in spec:
         if not isinstance(audio, dict) or set(audio) != {"asset_id", "offset_ms", "volume"}:
@@ -85,8 +93,10 @@ def validate_spec(spec: dict) -> dict:
     if not isinstance(transitions, list) or len(transitions) != (len(shots)+1 if shots else 0):
         raise ValueError("Animation needs one transition at each scene boundary.")
     for index, transition in enumerate(transitions):
-        if not isinstance(transition, dict) or set(transition) != {"type", "duration_ms"} or transition["type"] not in TRANSITIONS:
+        if not isinstance(transition, dict) or (set(transition) - ({"type", "duration_ms"} | ({"lyric_line_id"} if spec["version"] >= 5 and 0 < index < len(transitions)-1 else set())) or not {"type", "duration_ms"} <= set(transition)) or transition["type"] not in TRANSITIONS:
             raise ValueError("Unsupported transition.")
+        if "lyric_line_id" in transition and (not isinstance(transition["lyric_line_id"], str) or len(transition["lyric_line_id"]) > 100):
+            raise ValueError("Invalid lyric anchor.")
         duration = transition["duration_ms"]
         if isinstance(duration, bool) or not isinstance(duration, int) or duration < 0:
             raise ValueError("Transition duration must be a nonnegative integer.")
@@ -130,12 +140,12 @@ def validate_spec(spec: dict) -> dict:
                 if isinstance(t, bool) or not isinstance(t, int) or t < 0 or t > duration or t <= previous: raise ValueError("Text keyframe times must increase within the shot.")
                 previous = t; _finite(opacity, "Text opacity")
                 if not 0 <= opacity <= 1 or key.get("easing", "linear") not in EASINGS: raise ValueError("Text opacity/easing is invalid.")
-    for index, shot in enumerate(shots[:-1]):
+    for index, shot in enumerate([] if sync_enabled(spec) else shots[:-1]):
         tr = transitions[index+1]
         overlap = tr["duration_ms"] if tr["type"] != "cut" else 0
         if overlap > shot["duration_ms"] or overlap > shots[index+1]["duration_ms"]:
             raise ValueError("Transition overlap cannot exceed either adjoining shot.")
-    for index in range(1, len(shots)-1):
+    for index in ([] if sync_enabled(spec) else range(1, len(shots)-1)):
         before, after = transitions[index], transitions[index+1]
         if (before["duration_ms"] if before["type"] != "cut" else 0) + (after["duration_ms"] if after["type"] != "cut" else 0) > shots[index]["duration_ms"]:
             raise ValueError("Transitions cannot overlap three shots at once.")
@@ -157,7 +167,10 @@ def _state(keys, t, fields, defaults):
 
 
 def resolve_animation(spec: dict, pinned_assets: dict[str, dict]) -> ResolvedAnimation:
-    validate_spec(spec); transitions=spec["transitions"]; cursor=transitions[0]["duration_ms"] if transitions else 0; resolved=[]
+    validate_spec(spec)
+    spec, errors = materialize(spec)
+    if errors: raise ValueError("Transition sync: " + "; ".join(e["message"] for e in errors))
+    transitions=spec["transitions"]; cursor=transitions[0]["duration_ms"] if transitions else 0; resolved=[]
     for index, shot in enumerate(spec["shots"]):
         if shot["source_id"] not in pinned_assets: raise ValueError(f"Pinned source {shot['source_id']} is missing.")
         transition=transitions[index+1]; overlap=transition["duration_ms"] if index < len(spec["shots"])-1 and transition["type"] != "cut" else 0
@@ -204,10 +217,17 @@ class StoryAnimationService:
                     return style
                 except (KeyError, ValueError, OSError): return fallback
             data["assets"]={key:{**value,"text_style":presentation_style(value),"artwork_data_url":self._url(folder/value["artwork"]),"text_data_urls":{k:self._url(folder/v) for k,v in value.get("text_layers",{}).items()}} for key,value in data["assets"].items()}
-        return {**data, "id": animation}
+        effective, errors = materialize(data["spec"])
+        return {**data, "id": animation, "timing_errors": errors,
+                "duration_ms": total_duration(duration_fallback(data["spec"]) if errors else effective)}
     @staticmethod
     def _url(path):
         raw=Path(path).read_bytes(); return "data:image/png;base64,"+base64.b64encode(raw).decode()
+    def set_timing_mode(self, story, animation, data):
+        spec = normalize_durations(data.get("spec"))
+        validate_spec(spec)
+        return self.save(story, animation, {**data, "spec": convert(spec, data.get("mode"))})
+
     def save(self, story, animation, data):
         with self.repository.lock():
             folder=self.folder(story,animation); current=json.loads((folder/"spec.json").read_text(encoding="utf-8"))
@@ -216,6 +236,10 @@ class StoryAnimationService:
             if any(shot["source_id"] not in current["assets"] for shot in spec["shots"]): raise ValueError("A shot references a source not pinned to this animation.")
             if spec.get("audio", {}).get("asset_id") and spec["audio"]["asset_id"] not in current.get("audio_assets", {}):
                 raise ValueError("Soundtrack is not pinned to this animation.")
+            effective, errors = materialize(spec)
+            if errors and not sync_enabled(current["spec"]):
+                raise ValueError("Cannot enable transition sync: " + errors[0]["message"])
+            spec = duration_fallback(spec) if errors else effective
             current.update(spec=spec,revision=current["revision"]+1)
             write_json_atomic(folder/"spec.json",current); return self.read(story,animation)
     def html(self, story, animation):

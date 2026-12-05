@@ -608,3 +608,9 @@ New upscale records retain `upscale_source.inventory_prompts` with `prompt`,
 the source descriptions without changing the upscale prompt or render payload.
 Older jobs resolve their saved source link on demand. Reviewed Inventory prompts
 remain separate from render evidence. See [Library](COMPONENTS/LIBRARY.md#image-generation-prompt-staging).
+
+## Animation timing version 5
+
+Version 5 permits `timing: {mode: "duration"}` or `timing: {mode: "transition_sync", end_ms: <positive integer>}`. Internal transitions may carry `lyric_line_id`, referencing an existing lyric row ID. Opening/closing transitions cannot carry anchors. Versions 2-4 keep their duration semantics without rewriting on read. Lyric saves preserve higher versions.
+
+Shot durations and tracks retain a usable duration baseline. Valid sync saves materialize the resolved timing into this baseline. Invalid sync drafts preserve usable durations, lengthening them only if structural/transition edits require it for duration recovery. Reads return computed `timing_errors` and canonical `duration_ms`; errors are not persisted as user instructions. Missing, reused, unmarked, out-of-order and infeasible anchors prevent compilation while remaining editable. Mode conversion uses the revision-fenced `POST .../animations/{id}/timing-mode` action with revision, spec and mode.

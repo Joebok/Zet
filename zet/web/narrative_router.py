@@ -247,6 +247,10 @@ def create_narrative_router(app_provider):
     def save_animation(story: str, animation_id: str, data: dict = Body(...)):
         return call(animation().save, story, animation_id, data)
 
+    @router.post("/stories/{story}/animations/{animation_id}/timing-mode")
+    def animation_timing_mode(story: str, animation_id: str, data: dict = Body(...)):
+        return call(animation().set_timing_mode, story, animation_id, data)
+
     @router.post("/stories/{story}/animations/{animation_id}/sources")
     def bind_animation_source(story: str, animation_id: str, data: dict = Body(...)):
         return call(animation().bind, story, animation_id, data)
