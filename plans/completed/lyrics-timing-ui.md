@@ -1,5 +1,7 @@
 # Lyrics timing UI
 
+Status: complete (2026-12-04).
+
 Make the desktop Lyrics dialog usable for marking every lyric line's start while listening. Keep the full lyrics visible beside stable playback controls so marking can continue entirely by keyboard.
 
 ## In scope
@@ -31,7 +33,7 @@ Make the desktop Lyrics dialog usable for marking every lyric line's start while
 
 ## Open questions
 
-None remain for the requested workflow. The plan awaits Joe's review as a whole.
+None remain. Joe accepted the plan and requested implementation on 2026-12-04.
 
 ## Verse workflow
 
@@ -89,7 +91,7 @@ These Luna sized packets are ordered for implementation after Joe accepts the wh
 - Work: define the Next cursor, mark/pause/advance action, Right Arrow playback, Left Arrow rewind, restart eligibility and seek, and scoped keyboard handling that preserves text/number editing.
 - Acceptance: marking a short passage requires only the agreed keys; each action produces exactly one visible state transition and timestamp. `Next: <end verse>` appears after each verse's last line and uses the same mark/pause/advance sequence. Restarting and replacing one mark leave every other timestamp unchanged. Left Arrow rewinds and plays from both paused and playing states, clamping at zero without changing Next.
 - Validation: `Get-Content -Raw zet/web/static/animation_lyrics.js | node --input-type=module --check`; disposable browser interaction check with generated audio, including focus on audio controls and buttons, held Space, paused Space, editable fields, playback rejection, and restart from a marked predecessor.
-- Status: pending.
+- Status: complete; disposable generated-audio keyboard and correction checks passed.
 
 ### WP2 - Lyrics pane and visible feedback
 
@@ -98,7 +100,7 @@ These Luna sized packets are ordered for implementation after Joe accepts the wh
 - Work: create the left lyric list and stable control area; show recorded times, completion cues, a prominent fixed Next area and matching row highlight, unavailable restart feedback, and centered scrolling.
 - Acceptance: mark a passage longer than the pane and keep earlier/upcoming lyrics and playback controls visible; start again from an eligible selected line. Recorded timestamps, completion cues and Next highlight remain distinct, including when replacing a previously marked line. `Next: ...` is immediately identifiable at a glance, stays visible during scrolling, wraps long lyrics without clipping, and gives verse-end targets equal prominence.
 - Validation: reuse the disposable browser check for a passage longer than the pane; inspect desktop screenshots for Next prominence, long-line wrapping, verse-end display and first/last row scroll behavior; run `git diff --check`.
-- Status: pending.
+- Status: complete; centered scrolling and long Next wrapping passed; desktop and verse-end screenshots inspected.
 
 ### WP3 - Integration verification and documentation
 
@@ -107,7 +109,7 @@ These Luna sized packets are ordered for implementation after Joe accepts the wh
 - Work: verify draft save/reopen, corrections, End verse, export completion rules, and dialog cleanup; document the final keys and restart behavior.
 - Acceptance: saved times survive reopening and existing animation integration remains intact.
 - Validation: `npm.cmd run test:e2e -- workflow-narrative-animation.spec.mjs`; reuse disposable checks for keyboard marking, save/reopen, replacement conflicts and verse completion; run the JavaScript syntax command above and `git diff --check`. Permanent coverage expansion requires Joe's approval.
-- Status: pending.
+- Status: complete; focused existing animation scenario passed (1 test, 7.5 seconds), backend lyric/export checks passed, and operator documentation updated.
 
 ## Validation and acceptance
 
@@ -125,4 +127,15 @@ Observed planning checks: authoritative dialog, CSS, validation, mounting, docum
 - Existing validation requires recorded times to increase across line starts and verse ends, including in drafts. Preserving later timestamps means replacements must respect neighboring recorded times or give actionable feedback without silently clearing or shifting those timestamps.
 - Use existing UI tokens and focus conventions from [UI style guide](../../Docs/UI_STYLE_GUIDE.md).
 - Preserve unrelated existing changes, including `Docs/DEVELOPMENT.md`, `plans/active/animation-replace-scene.md` and `plans/completed/lossless-png-investigation.md`.
-- Planning has inspected source and documentation only. No application code, saved lyrics, or production data has changed, and no runtime test has been run.
+- Planning initially inspected source and documentation only. Implementation and observed validation are recorded below; no production data was changed.
+
+## Final results
+
+- Updated `zet/web/static/animation_lyrics.js` with mark/pause/advance, Right Arrow playback, Left Arrow rewind/play, verse-end targets, restart prerequisites and preceding-line seek, preserved timestamps, local conflict feedback, consistent Undo, and keyboard focus handling.
+- Updated the lyrics rules in `zet/web/static/narrative.css` with the desktop left lyric pane, completion/timestamp cues, centered active row, and prominent Next area. Screenshot inspection found the shared dialog maximum width still constrained the layout; the lyrics-specific maximum width now permits the planned desktop layout.
+- Updated the operator instructions in `Docs/COMPONENTS/NARRATIVE.md`. Existing service, API, schema, code-map ownership, and ADR 0061 remain applicable.
+- `npm.cmd run test:e2e -- workflow-narrative-animation.spec.mjs` passed: one existing test, 7.5 seconds.
+- `node test-results/lyrics-timing-ui/check.mjs` passed using a disposable localhost harness, generated WAV, and Chromium. Covered keyboard and native-audio focus, paused/held Space, all verse ends, rewind from playing/paused, zero clamp, restart eligibility/seek/preservation, conflict rejection, Undo, editable-field focus, save callback/reopen, centered long-list scrolling, first/final targets, long Next wrapping, play rejection and close cleanup. Inspected `desktop.png` and `verse-end.png` under that ignored directory. The first harness run could not seek because its WAV server lacked range support; adding byte-range responses fixed the harness, after which the interaction checks passed.
+- A disposable Python 3 stdin check validated the browser-produced serialized track through `validate_lyrics`, accepted an incomplete draft, and confirmed `StoryAnimationService.html` rejects an enabled track missing its final verse end. No repository or production storage was used by that check.
+- `Get-Content -Raw zet/web/static/animation_lyrics.js | node --input-type=module --check` and `git diff --check` passed. Final diff reviewed for scope and unintended edits.
+- No permanent tests, dependencies, live model calls, production-library writes, commits, or deployment. Real-song subjective timing and physical keyboard/browser combinations beyond Chromium remain unverified; mobile was excluded by request.

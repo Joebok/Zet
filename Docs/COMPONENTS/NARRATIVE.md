@@ -578,9 +578,22 @@ New final assemblies include existing subscenes with selected or locked complete
 ## Animation lyrics (2026-12-02)
 
 The Animation workspace's Lyrics dialog accepts one phrase per line and blank
-lines between verses. Apply text, play the attached soundtrack, then Mark line
-(or Space on the focused button) at each phrase start. End verse after the last
-sung word. Undo, Mark from here, timestamp fields and Shift times allow repairs.
+lines between verses under Paste or edit lyrics. Apply text, then use Right Arrow
+to play the attached soundtrack. Space records the Next line's start, pauses,
+and advances Next. At `Next: <end verse>`, resume and press Space after the last
+sung word. Left Arrow rewinds three seconds (clamped at zero) and plays from
+either a paused or playing state without changing Next. Shortcuts work on audio
+controls and buttons; editable text and number fields keep their normal keys.
+
+The desktop dialog keeps a scrolling lyrics list on the left and a prominent
+Next display beside playback controls. The current row stays near the middle;
+timestamps and completion cues distinguish recorded marks. Click a lyric line
+to restart only after its preceding lyric line is marked. Selection pauses and
+seeks to the preceding line's mark; the first line seeks to zero. Existing marks
+remain until replaced individually. Conflicting replacement times leave the old
+mark and Next intact. Timing corrections contains Undo and Shift times; timestamp
+fields also allow repairs. Space while paused gives playback guidance.
+
 Show lyrics enables playback; incomplete enabled timing blocks preview/export
 with a verse/line message, while drafts can still save. Apply edited text before
 saving. Saving after a soundtrack replacement adopts that track for timing.
