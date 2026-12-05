@@ -146,6 +146,8 @@ remain host tools and export checks their availability before starting.
 
 Version 2 stores transitions by position, independently of scene order. Opening and closing fades hold the first or last scene during their timer; internal fades and dissolves overlap scenes, and timed cuts hold the outgoing scene. The workspace supports white fades, ordering, refresh from locked assemblies, and text visibility through the scene endpoint. The Celestial Sphere animation was converted once with a backup; there is no automatic migration.
 
+Transitions composite complete scene frames, including opaque black bars around fitted artwork. Dissolves therefore fade uncovered outgoing edges to black; black and white fades apply to the bars with the scene. Camera geometry, text opacity tracks, and transition timing are unchanged. Preview, downloaded HTML, and MP4 capture share this renderer. Previously downloaded HTML or encoded MP4 must be regenerated to receive renderer corrections; existing MP4 replacement confirmation still applies.
+
 Animations are persisted beneath a story in `animations/<id>/`; their versioned
 specification references pinned source IDs and contains ordered shots, durations,
 camera tracks, text opacity tracks and transitions. `StoryAnimationService`
