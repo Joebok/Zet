@@ -603,7 +603,8 @@ async function loadPageContent() {
         return `<label>Lyric marker<select data-lyric-anchor="${i}"><option value="${esc(mark?'':key)}">${key&&!mark?'Missing marker - choose another':'Choose a marked lyric marker'}</option>${marks.map(line=>`<option value="${esc(line.key)}" ${line.key===key?'selected':''}>${esc(line.label)} / ${(line.start_ms/1000).toFixed(3)} s / ${esc(line.text)}</option>`).join('')}</select></label>${mark?`<p>Transition: ${((mark.start_ms-transitions[i].duration_ms)/1000).toFixed(3)} s to ${(mark.start_ms/1000).toFixed(3)} s (complete)</p>`:''}${(doc.timing_errors||[]).filter(e=>e.boundary===i).map(e=>`<p role="alert" class="error">${esc(e.message)}</p>`).join('')}`;
       };
       const transitionRow=(tr,i)=>`<li class="animation-transition"><strong>${i===0?'Opening':i===shots.length?'Closing':'Between scenes'}</strong><fieldset class="animation-transition-options"><legend>Transition</legend>${[['cut','Cut'],...(i>0&&i<shots.length?[['dissolve','Dissolve']]:[]),['fade-through-black','Fade through black'],['fade-through-white','Fade through white']].map(([v,label])=>`<label><input type="radio" name="animation-transition-${i}" data-transition="${i}" value="${v}" ${tr.type===v?'checked':''}>${label}</label>`).join('')}</fieldset><label>Time (ms)<input type="number" min="0" step="50" data-transition-duration="${i}" value="${tr.duration_ms}"></label>${anchorControl(i)}</li>`;
-      let previewGeneration=0, previewSize=null, previewRequest=null;
+      let previewGeneration=0, previewSize=null, previewRequest=null, audioProbe=null;
+      const stopAudioProbe=()=>{if(!audioProbe)return;audioProbe.onloadedmetadata=null;audioProbe.onerror=null;if(audioProbe.src.startsWith('blob:'))URL.revokeObjectURL(audioProbe.src);audioProbe.pause();audioProbe.removeAttribute('src');audioProbe.load();audioProbe=null;};
       const stopScenePreviews=()=>{
         previewGeneration++;
         previewRequest?.abort();
@@ -613,9 +614,12 @@ async function loadPageContent() {
           box.querySelector('[role=status]').textContent='';
         });
       };
-      events.signal.addEventListener('abort',()=>{stopScenePreviews();previewSize?.disconnect();},{once:true});
+      events.signal.addEventListener('abort',()=>{stopScenePreviews();stopAudioProbe();previewSize?.disconnect();},{once:true});
       document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScenePreviews();},{signal:events.signal});
       const render=()=>{stopScenePreviews();previewSize?.disconnect();panel.innerHTML=`<h3>${esc(doc.spec.name)}</h3><fieldset><legend>Soundtrack</legend><p>${esc(doc.audio_assets?.[doc.spec.audio?.asset_id]?.name||'No soundtrack')}</p><input id="animation-audio" type="file" accept=".mp3,.wav,.flac,audio/mpeg,audio/wav,audio/flac" aria-label="Soundtrack file"><button id="attach-audio" type="button">Upload / replace soundtrack</button>${doc.spec.audio?'<button id="detach-audio" type="button">Remove soundtrack</button><label>Volume<input id="animation-volume" type="range" min="0" max="1" step="0.01" value="'+doc.spec.audio.volume+'"></label>':''}<p id="audio-duration">Audio starts at zero. FLAC recommended. MP3 and PCM WAV also supported, up to 50 MiB.</p></fieldset><button type="button" id="edit-animation-lyrics">Lyrics</button><p>Locked sources only. Scene text moves and scales with the artwork.</p><div>${sources.map(s=>`<button type="button" data-bind-source="${esc(s.id)}">Add ${esc(s.title)} · ${s.render_mode === 'final' ? 'Final' : 'Draft'}${s.lettered?" (lettered)":""}</button>`).join(" ")}</div><fieldset><legend>Animation timing</legend><label>Timing mode<select id="animation-timing-mode"><option value="duration" ${doc.spec.timing?.mode!=='transition_sync'?'selected':''}>Duration</option><option value="transition_sync" ${doc.spec.timing?.mode==='transition_sync'?'selected':''}>Transition sync</option></select></label><p data-timing-status role="status">${doc.timing_errors?.length?'Sync needs repair. Save is available; repair flagged transitions or switch to duration before preview/export.':''}</p></fieldset><ol class="animation-shots">${shots.length?transitionRow(transitions[0],0)+shots.map((s,i)=>card(s,i)+transitionRow(transitions[i+1],i+1)).join(''):''}</ol><div class="narrative-actions"><button id="save-animation">Save</button><button id="preview-animation">Preview</button><a id="export-animation" href="${exportUrl}">Download HTML</a><button id="export-video" type="button">Export MP4</button><a id="download-video" hidden>Download MP4</a><p id="video-export-status" role="status"></p><button id="cancel-video" type="button" hidden>Cancel export</button></div><iframe id="animation-full-preview" title="Animation preview" sandbox="allow-scripts" style="width:100%;height:600px;border:0" scrolling="no"></iframe>`;
+        stopAudioProbe();
+        const soundtrackUrl=doc.spec.audio?`${base()}/animations/${animation.id}/soundtrack?universe_id=${encodeURIComponent(universe)}&asset_id=${encodeURIComponent(doc.spec.audio.asset_id)}`:'';
+        if(doc.audio_cleanup_warning){const warning=document.createElement('p');warning.setAttribute('role','status');warning.textContent=doc.audio_cleanup_warning;panel.querySelector('fieldset').append(warning);}
         previewSize=new ResizeObserver(entries=>{
           for(const entry of entries){const card=entry.target.closest('.animation-shot'),box=card.querySelector('[data-scene-preview]'),r=entry.target.getBoundingClientRect();box.style.width=r.width+'px';box.style.height=(r.height+44)+'px';box.querySelector('img').style.height=r.height+'px';}
         });
@@ -671,16 +675,16 @@ async function loadPageContent() {
         }));
         panel.querySelector('#edit-animation-lyrics').onclick=()=>{
           collect();panel.querySelector('#animation-full-preview').removeAttribute('src');
-          editAnimationLyrics({track:doc.spec.lyrics,audioId:doc.spec.audio?.asset_id||'',audioUrl:doc.spec.audio?`${base()}/animations/${animation.id}/soundtrack?universe_id=${encodeURIComponent(universe)}`:'',duration:visualDuration(),signal:events.signal,apply:async lyrics=>{
+          editAnimationLyrics({track:doc.spec.lyrics,audioId:doc.spec.audio?.asset_id||'',audioUrl:soundtrackUrl,duration:visualDuration(),signal:events.signal,apply:async lyrics=>{
             const previous=doc.spec;doc.spec={...previous,version:Math.max(4,previous.version),lyrics};
             try{await save();}catch(e){doc.spec=previous;throw e;}
           }});
         };
         const visualDuration=()=>shots.reduce((sum,s)=>sum+s.duration_ms,0)+transitions.reduce((sum,tr,i)=>sum+(i===0||i===transitions.length-1||tr.type==='cut'?tr.duration_ms:-tr.duration_ms),0);
         const showDuration=(seconds)=>{const output=panel.querySelector('#audio-duration');if(!output||disposed)return;output.textContent=`Audio: ${Math.round(seconds*1000)} ms; animation: ${visualDuration()} ms; difference: ${Math.round(seconds*1000)-visualDuration()} ms. Longer audio stops at the animation endpoint; shorter audio leaves a silent tail.`;};
-        const probeAudio=url=>{const probe=new Audio(url);probe.onloadedmetadata=()=>{showDuration(probe.duration);if(url.startsWith('blob:'))URL.revokeObjectURL(url)};probe.onerror=()=>{const output=panel.querySelector('#audio-duration');if(output&&!disposed)output.textContent='This file could not be decoded.';if(url.startsWith('blob:'))URL.revokeObjectURL(url)};};
+        const probeAudio=url=>{stopAudioProbe();const probe=audioProbe=new Audio(url);probe.onloadedmetadata=()=>{showDuration(probe.duration);stopAudioProbe();};probe.onerror=()=>{const output=panel.querySelector('#audio-duration');if(output&&!disposed)output.textContent='This file could not be decoded.';stopAudioProbe();};};
         panel.querySelector('#animation-audio').onchange=event=>{const file=event.target.files[0];if(file)probeAudio(URL.createObjectURL(file));};
-        if(doc.spec.audio)probeAudio(`${base()}/animations/${animation.id}/soundtrack?universe_id=${encodeURIComponent(universe)}`);
+        if(soundtrackUrl)probeAudio(soundtrackUrl);
         panel.querySelector('#attach-audio').onclick=()=>action(async()=>{
           const file=panel.querySelector('#animation-audio').files[0];if(!file)throw Error('Choose a FLAC (recommended), MP3 or PCM WAV file.');
           if(file.size>50*1024*1024)throw Error('Soundtrack exceeds 50 MiB.');

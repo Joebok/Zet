@@ -271,11 +271,13 @@ class StoryAnimationService:
     def _compiled_html(self, story, animation, video_export=False):
         from zet.services.story_animation_audio_service import StoryAnimationAudioService
         from zet.services.story_animation_html_compiler import compile_html
-        doc = self.read(story, animation)
-        if doc["spec"].get("lyrics", {}).get("enabled"):
-            validate_lyrics(doc["spec"]["lyrics"], complete=True)
-        resolved = resolve_animation(doc["spec"], doc["assets"])
-        return compile_html(resolved, StoryAnimationAudioService(self).data_url(story, animation, doc), doc["spec"].get("audio", {}).get("volume", 1), video_export=video_export)
+        with self.repository.lock():
+            doc = self.read(story, animation)
+            if doc["spec"].get("lyrics", {}).get("enabled"):
+                validate_lyrics(doc["spec"]["lyrics"], complete=True)
+            resolved = resolve_animation(doc["spec"], doc["assets"])
+            audio_url = StoryAnimationAudioService(self).data_url(story, animation, doc)
+        return compile_html(resolved, audio_url, doc["spec"].get("audio", {}).get("volume", 1), video_export=video_export)
 
     def video_html(self, story, animation):
         return self._compiled_html(story, animation, video_export=True)

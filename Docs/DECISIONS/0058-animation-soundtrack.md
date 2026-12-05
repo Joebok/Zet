@@ -2,6 +2,9 @@
 Date: 2026-12-01
 Status: accepted
 
+The retention policy below is superseded by
+[ADR 0071](0071-soundtrack-replacement-lifetime.md) for explicit soundtrack mutations.
+
 ## Context
 The approved music-video plan needs one soundtrack synchronized with reusable
 locked scene assemblies and distributable in existing standalone HTML.

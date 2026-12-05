@@ -3,6 +3,7 @@ import base64
 import hashlib
 import io
 import json
+import re
 import wave
 from pathlib import Path
 
@@ -80,7 +81,40 @@ class StoryAnimationAudioService:
                 doc["spec"].update(version=max(3, doc["spec"]["version"]), audio={"asset_id": asset_id, "offset_ms": 0, "volume": 1.0})
             doc["revision"] += 1
             write_json_atomic(folder / "spec.json", doc)
-        return self.animation.read(story, animation_id)
+            warning = self._remove_unused(folder, doc)
+            result = self.animation.read(story, animation_id)
+            if warning:
+                result["audio_cleanup_warning"] = warning
+            return result
+
+    def _remove_unused(self, folder, doc):
+        """Only explicit audio mutations retire animation-owned copies, after commit."""
+        active = doc["spec"].get("audio", {}).get("asset_id")
+        assets = doc.get("audio_assets", {})
+        removed, failed = [], []
+        for asset_id, asset in list(assets.items()):
+            if asset_id == active:
+                continue
+            filename = asset.get("file", "")
+            path = folder / filename
+            if (not re.fullmatch(r"[a-f0-9]{64}", asset_id)
+                    or not re.fullmatch(r"audio-" + asset_id + r"\.(flac|mp3|wav)", filename)
+                    or path.is_symlink() or path.resolve().parent != folder.resolve()):
+                failed.append(asset.get("name") or filename)
+                continue
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                failed.append(asset.get("name") or filename)
+            else:
+                removed.append(asset_id)
+        for asset_id in removed:
+            del assets[asset_id]
+        if removed:
+            write_json_atomic(folder / "spec.json", doc)
+        if failed:
+            return "Soundtrack updated, but obsolete audio could not be removed: " + ", ".join(failed) + ". Cleanup will retry on the next upload or removal."
+        return None
 
     def data_url(self, story, animation_id, doc):
         result = self.file(story, animation_id, doc)
@@ -88,8 +122,10 @@ class StoryAnimationAudioService:
         path, mime = result
         return "data:" + mime + ";base64," + base64.b64encode(path.read_bytes()).decode("ascii")
 
-    def file(self, story, animation_id, doc):
+    def file(self, story, animation_id, doc, asset_id=None):
         audio = doc["spec"].get("audio")
+        if asset_id is not None and (not audio or asset_id != audio["asset_id"]):
+            raise ValueError("Soundtrack changed; reopen the audio editor.")
         if not audio: return None
         asset = doc.get("audio_assets", {}).get(audio["asset_id"])
         if not asset: raise ValueError("Pinned soundtrack is missing.")

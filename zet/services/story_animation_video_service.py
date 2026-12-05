@@ -69,7 +69,7 @@ class StoryAnimationVideoService:
         if type(revision) is not int: raise ValueError("Save the animation before exporting.")
         request_id = request_id or uuid.uuid4().hex
         if not isinstance(request_id, str) or len(request_id) > 100: raise ValueError("Invalid export request ID.")
-        with file_lock(folder / "video-export.lock"):
+        with file_lock(folder / "video-export.lock"), self.animation.repository.lock():
             state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {"version": 1, "attempt": None, "completed": None}
             current = state.get("completed") or {}
             if current.get("token") != expected_token: raise ValueError("The stored video changed. Reload before confirming replacement.")

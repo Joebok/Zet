@@ -264,12 +264,12 @@ def create_narrative_router(app_provider):
         return call(animation().replace, story, animation_id, shot_id, data)
 
     @router.get("/stories/{story}/animations/{animation_id}/soundtrack")
-    def soundtrack_file(story: str, animation_id: str):
+    def soundtrack_file(story: str, animation_id: str, asset_id: str | None = None):
         from zet.services.story_animation_audio_service import StoryAnimationAudioService
-        result = call(StoryAnimationAudioService(animation()).file, story, animation_id, call(animation().read, story, animation_id, False))
+        result = call(StoryAnimationAudioService(animation()).file, story, animation_id, call(animation().read, story, animation_id, False), asset_id)
         if result is None: raise HTTPException(404, "No soundtrack attached.")
         path, mime = result
-        return FileResponse(path, media_type=mime)
+        return FileResponse(path, media_type=mime, headers={"Cache-Control": "no-store"})
 
     @router.post("/stories/{story}/animations/{animation_id}/soundtrack")
     async def upload_soundtrack(story: str, animation_id: str, request: Request, revision: int, filename: str = "soundtrack"):

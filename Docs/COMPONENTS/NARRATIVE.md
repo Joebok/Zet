@@ -571,21 +571,41 @@ Upload/replace saves pending shot edits first; Remove detaches the track. Volume
 is saved with animation settings. Audio and visual durations and their difference
 are displayed after media metadata loads. Audio starts at zero.
 
-`StoryAnimationAudioService` pins bytes inside the animation, fences changes by
-revision and retains replaced/detached blobs. Ordinary reads return metadata;
-the scoped soundtrack GET serves media for duration inspection. The animation
-service owns export resolution. Preview and Download HTML embed the same pinned
+`StoryAnimationAudioService` pins bytes inside the animation and fences changes by
+revision. Explicit upload/replacement/removal commits the attachment first, then
+deletes obsolete canonical animation-owned audio files and prunes their metadata.
+Failed deletions retain metadata for retry on the next explicit soundtrack action
+and return a workspace warning. Reads never perform cleanup; historical lyric
+audio IDs preserve timing provenance without retaining old audio bytes.
+Ordinary reads return metadata; the scoped soundtrack GET uses
+`Cache-Control: no-store`, accepts a current `asset_id` and rejects stale IDs. Lyrics, waveform
+and duration probes share that asset-keyed URL, so replacement takes effect
+without a page reload. Old probes are disposed on rerender and workspace exit.
+The animation service owns export resolution. Preview and Download HTML embed the same pinned
 track and use the same player. Playback follows audio time, including buffering;
 a short track continues into a silent visual tail, while a long track stops at
 the visual endpoint. Pause, seek, restart, speed, loop and hidden-tab pause apply
 to both. Decode/play failures appear in the player. Version-2 silent files remain
-supported without migration on read. See [ADR 0058](../DECISIONS/0058-animation-soundtrack.md).
+supported without migration on read. HTML resolution and MP4 input copying hold
+the repository lock while capturing audio; running exports use private copies.
+See [ADR 0058](../DECISIONS/0058-animation-soundtrack.md) and its
+[replacement follow-up](../DECISIONS/0071-soundtrack-replacement-lifetime.md).
 
 Validation: the existing animation E2E and disposable isolated soundtrack
 transport/workspace checks passed. Generated-WAV standalone Chromium checks
 covered clock agreement and playback controls. Real soundtrack alignment, actual
 MP3 decoding and physical-device playback remain unverified. See the
 [completed plan](../../plans/completed/animation-audio.md).
+
+Replacement follow-up (2026-12-05): the existing animation E2E and a disposable
+browser/API check passed together (2 tests, 9.9 seconds). Generated MP3-to-FLAC
+replacement verified immediate Lyrics media/waveform switching, exact stored and
+HTML audio bytes, no-store/range transport, stale-ID rejection and removal of old
+copies. Private failure checks verified stale/invalid upload preservation,
+commit-failure preservation of the current track, cleanup warnings/retry, path
+confinement, lyric provenance and independent MP4 input copies. No permanent
+scenario, live rendering, production-library write or deployment was performed.
+See the [replacement plan](../../plans/completed/soundtrack-replacement.md).
 
 ## Full-screen preparation editors
 

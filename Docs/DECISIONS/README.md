@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0071 - Soundtrack replacement and audio lifetime](0071-soundtrack-replacement-lifetime.md)
+records current-asset playback URLs and explicit cleanup of obsolete animation audio.
+
 [0069 - Narrative animation video export](0069-narrative-animation-video-export.md)
 records fixed-time browser rendering, local MP4 encoding, and single-file replacement.
 

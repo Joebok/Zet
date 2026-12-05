@@ -721,6 +721,12 @@ Maintained `workflow-image-generation.spec.mjs` and `workflow-image-reconstructi
 
 ## Animation soundtrack
 
+Explicit soundtrack mutations also retire obsolete canonical audio files after
+commit; failed deletions retain retry metadata and surface a workspace warning.
+The soundtrack GET and browser playback URLs fence the current audio asset ID
+and disable media caching. HTML resolution and MP4 preparation hold the repository
+lock while capturing audio. See [ADR 0071](DECISIONS/0071-soundtrack-replacement-lifetime.md).
+
 `story_animation_audio_service.py` owns bounded FLAC/MP3/PCM WAV acceptance (FLAC recommended), immutable
 byte copies, audio metadata and revision-fenced attachment/detachment. Its private FLAC validator checks stream metadata and frame-header presence without adding an upload runtime dependency.
 `StoryAnimationService.html` resolves export inputs; the HTML compiler embeds

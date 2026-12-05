@@ -576,7 +576,11 @@ Animation `spec.json` retains its revision, image assets and interviews, adding
 `audio_assets` keyed by SHA-256. Each audio asset records local file, MIME, display
 name and byte size. Version-3 specs optionally include `audio` with `asset_id`,
 `offset_ms` (zero only) and `volume` (finite 0..1). Attachment upgrades the spec;
-detachment removes `audio`, retaining version 3 and pinned files. Version 2 is
+detachment removes `audio`, retaining version 3. Explicit soundtrack mutations
+remove obsolete animation-owned audio files and their `audio_assets` entries
+after committing the attachment. Failed deletions retain entries for retry;
+historical lyric `audio_asset_id` remains provenance, not a retained-blob reference.
+Reads never clean up or migrate existing audio. Version 2 is
 still accepted, without audio or read-time migration. No source-path dependency
 or automatic soundtrack refresh is retained. See Narrative for playback policy.
 
