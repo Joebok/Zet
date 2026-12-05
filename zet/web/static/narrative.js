@@ -561,7 +561,11 @@ async function loadPageContent() {
       const collect=()=>{
         if(doc.spec.audio)doc.spec.audio.volume=Number(panel.querySelector('#animation-volume').value);
         shots.forEach(collectShot);
-        panel.querySelectorAll('[data-lyric-anchor]').forEach(input=>{transitions[Number(input.dataset.lyricAnchor)].lyric_line_id=input.value;});
+        panel.querySelectorAll('[data-lyric-anchor]').forEach(input=>{
+          const transition=transitions[Number(input.dataset.lyricAnchor)];
+          delete transition.lyric_line_id;delete transition.lyric_end_line_id;
+          if(input.value){const [field,id]=JSON.parse(input.value);transition[field]=id;}
+        });
         transitions.forEach((tr,i)=>{tr.type=panel.querySelector(`[data-transition="${i}"]:checked`).value;const value=panel.querySelector(`[data-transition-duration="${i}"]`).value;if(value==='' || !Number.isInteger(Number(value)) || Number(value)<0) throw Error('Transition time must be a nonnegative whole number.');tr.duration_ms=Number(value);});
       };
       const save=async()=>{
@@ -590,9 +594,13 @@ async function loadPageContent() {
       window.addEventListener('message',event=>{const frame=panel.querySelector('#animation-full-preview');if(frame && event.source===frame.contentWindow && event.data?.type==='zet-animation-preview-height' && Number.isFinite(event.data.height)) frame.style.height=Math.max(1,event.data.height)+'px';},{signal:events.signal});
       const anchorControl=i=>{
         if(doc.spec.timing?.mode!=='transition_sync'||i===0||i===shots.length)return '';
-        const marks=(doc.spec.lyrics?.verses||[]).flatMap((v,vi)=>v.lines.map((line,li)=>({...line,label:`Verse ${vi+1}, line ${li+1}`}))).filter(line=>line.start_ms!==null);
-        const key=transitions[i].lyric_line_id||'',mark=marks.find(line=>line.id===key);
-        return `<label>Lyric phrase<select data-lyric-anchor="${i}"><option value="${esc(mark?'':key)}">${key&&!mark?'Missing phrase - choose another':'Choose a marked phrase'}</option>${marks.map(line=>`<option value="${esc(line.id)}" ${line.id===key?'selected':''}>${esc(line.label)} / ${(line.start_ms/1000).toFixed(3)} s / ${esc(line.text)}</option>`).join('')}</select></label>${mark?`<p>Transition: ${((mark.start_ms-transitions[i].duration_ms)/1000).toFixed(3)} s to ${(mark.start_ms/1000).toFixed(3)} s (complete)</p>`:''}${(doc.timing_errors||[]).filter(e=>e.boundary===i).map(e=>`<p role="alert" class="error">${esc(e.message)}</p>`).join('')}`;
+        const marks=(doc.spec.lyrics?.verses||[]).flatMap((v,vi)=>[
+          ...v.lines.map((line,li)=>({...line,key:JSON.stringify(['lyric_line_id',line.id]),label:`Verse ${vi+1}, line ${li+1}`})),
+          {key:JSON.stringify(['lyric_end_line_id',v.lines.at(-1)?.id]),start_ms:v.end_ms,text:'<end verse>',label:`Verse ${vi+1}`}
+        ]).filter(line=>Number.isInteger(line.start_ms));
+        const field='lyric_end_line_id' in transitions[i]?'lyric_end_line_id':'lyric_line_id';
+        const key=transitions[i][field]?JSON.stringify([field,transitions[i][field]]):'',mark=marks.find(line=>line.key===key);
+        return `<label>Lyric marker<select data-lyric-anchor="${i}"><option value="${esc(mark?'':key)}">${key&&!mark?'Missing marker - choose another':'Choose a marked lyric marker'}</option>${marks.map(line=>`<option value="${esc(line.key)}" ${line.key===key?'selected':''}>${esc(line.label)} / ${(line.start_ms/1000).toFixed(3)} s / ${esc(line.text)}</option>`).join('')}</select></label>${mark?`<p>Transition: ${((mark.start_ms-transitions[i].duration_ms)/1000).toFixed(3)} s to ${(mark.start_ms/1000).toFixed(3)} s (complete)</p>`:''}${(doc.timing_errors||[]).filter(e=>e.boundary===i).map(e=>`<p role="alert" class="error">${esc(e.message)}</p>`).join('')}`;
       };
       const transitionRow=(tr,i)=>`<li class="animation-transition"><strong>${i===0?'Opening':i===shots.length?'Closing':'Between scenes'}</strong><fieldset class="animation-transition-options"><legend>Transition</legend>${[['cut','Cut'],...(i>0&&i<shots.length?[['dissolve','Dissolve']]:[]),['fade-through-black','Fade through black'],['fade-through-white','Fade through white']].map(([v,label])=>`<label><input type="radio" name="animation-transition-${i}" data-transition="${i}" value="${v}" ${tr.type===v?'checked':''}>${label}</label>`).join('')}</fieldset><label>Time (ms)<input type="number" min="0" step="50" data-transition-duration="${i}" value="${tr.duration_ms}"></label>${anchorControl(i)}</li>`;
       let previewGeneration=0, previewSize=null, previewRequest=null;
@@ -631,7 +639,7 @@ async function loadPageContent() {
           shots=doc.spec.shots;transitions=doc.spec.transitions;render();
           if(mode==='duration')panel.querySelector('[data-timing-status]').textContent='Current usable timing retained as editable durations.';
         });
-        panel.querySelectorAll('[data-lyric-anchor]').forEach(input=>input.onchange=()=>{panel.querySelector('[data-timing-status]').textContent='Save to resolve the new phrase timing.';});
+        panel.querySelectorAll('[data-lyric-anchor]').forEach(input=>input.onchange=()=>{panel.querySelector('[data-timing-status]').textContent='Save to resolve the new marker timing.';});
         if(doc.timing_errors?.length){for(const id of ['#preview-animation','#export-video']){panel.querySelector(id).disabled=true;panel.querySelector(id).dataset.timingBlocked='true';}panel.querySelector('#export-animation').setAttribute('aria-disabled','true');}
         panel.querySelectorAll('[data-transition]').forEach(input=>input.addEventListener('change',()=>{const duration=panel.querySelector(`[data-transition-duration="${input.dataset.transition}"]`);if(input.value!=='cut' && Number(duration.value)===0) duration.value=1000;}));
         panel.querySelectorAll('[data-zoom-start],[data-zoom-end]').forEach(input=>input.addEventListener('input',()=>{input.dataset.dirty='true';}));

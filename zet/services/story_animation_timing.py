@@ -1,4 +1,4 @@
-"""Phrase anchors resolved into the existing duration timeline."""
+"""Lyric anchors resolved into the existing duration timeline."""
 import copy
 
 
@@ -7,8 +7,14 @@ def sync_enabled(spec):
 
 
 def phrase_marks(spec):
-    return [line for verse in spec.get("lyrics", {}).get("verses", [])
-            for line in verse["lines"] if type(line["start_ms"]) is int]
+    marks = []
+    for verse in spec.get("lyrics", {}).get("verses", []):
+        marks.extend({**line, "anchor_field": "lyric_line_id"}
+                     for line in verse["lines"] if type(line["start_ms"]) is int)
+        if type(verse["end_ms"]) is int:
+            marks.append({"id": verse["lines"][-1]["id"], "start_ms": verse["end_ms"],
+                          "anchor_field": "lyric_end_line_id"})
+    return marks
 
 
 def overlap(tr):
@@ -54,16 +60,17 @@ def materialize(spec):
     result = copy.deepcopy(spec)
     if not sync_enabled(result):
         return result, []
-    marks = {line["id"]: line["start_ms"] for line in phrase_marks(result)}
+    marks = {(line["anchor_field"], line["id"]): line["start_ms"] for line in phrase_marks(result)}
     errors, events, used = [], [], set()
     previous = -1
     for i, tr in enumerate(result["transitions"][1:-1], 1):
-        key = tr.get("lyric_line_id")
+        field = "lyric_end_line_id" if "lyric_end_line_id" in tr else "lyric_line_id"
+        key = (field, tr.get(field))
         time = marks.get(key)
         message = None
-        if time is None: message = "Choose a marked lyric phrase."
-        elif key in used: message = "This phrase is already used by another transition."
-        elif time <= previous: message = "Choose a phrase after the preceding transition."
+        if time is None: message = "Choose a marked lyric marker."
+        elif key in used: message = "This marker is already used by another transition."
+        elif time <= previous: message = "Choose a marker after the preceding transition."
         if message: errors.append({"boundary": i, "message": message})
         used.add(key)
         if time is not None: previous = time
@@ -92,13 +99,15 @@ def convert(spec, mode):
         result = fallback(result) if errors else candidate
         result["timing"] = {"mode": "duration"}
         result["version"] = 5
-        for tr in result["transitions"]: tr.pop("lyric_line_id", None)
+        for tr in result["transitions"]:
+            tr.pop("lyric_line_id", None)
+            tr.pop("lyric_end_line_id", None)
         return result
     if sync_enabled(result): return result
     n = len(result["shots"])
     if n < 2: raise ValueError("Add at least two scenes before enabling transition sync.")
     marks = sorted(phrase_marks(result), key=lambda line: line["start_ms"])
-    if len(marks) < n-1: raise ValueError(f"Need {n-1} marked phrases for {n} scenes; found {len(marks)}.")
+    if len(marks) < n-1: raise ValueError(f"Need {n-1} lyric markers for {n} scenes; found {len(marks)}.")
     end = total_duration(result)
     cursor = result["transitions"][0]["duration_ms"]
     targets = []
@@ -128,7 +137,10 @@ def convert(spec, mode):
         states = current
     choices = [s for s in states if s is not None]
     if not choices: raise ValueError("Lyric marks cannot fit the scene transitions within the current animation length.")
-    for tr, j in zip(result["transitions"][1:-1], min(choices)[1]): tr["lyric_line_id"] = marks[j]["id"]
+    for tr, j in zip(result["transitions"][1:-1], min(choices)[1]):
+        tr.pop("lyric_line_id", None)
+        tr.pop("lyric_end_line_id", None)
+        tr[marks[j]["anchor_field"]] = marks[j]["id"]
     result.update(version=5, timing={"mode": "transition_sync", "end_ms": end})
     result, errors = materialize(result)
     if errors: raise ValueError(errors[0]["message"])

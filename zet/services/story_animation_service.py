@@ -93,9 +93,10 @@ def validate_spec(spec: dict) -> dict:
     if not isinstance(transitions, list) or len(transitions) != (len(shots)+1 if shots else 0):
         raise ValueError("Animation needs one transition at each scene boundary.")
     for index, transition in enumerate(transitions):
-        if not isinstance(transition, dict) or (set(transition) - ({"type", "duration_ms"} | ({"lyric_line_id"} if spec["version"] >= 5 and 0 < index < len(transitions)-1 else set())) or not {"type", "duration_ms"} <= set(transition)) or transition["type"] not in TRANSITIONS:
+        if not isinstance(transition, dict) or (set(transition) - ({"type", "duration_ms"} | ({"lyric_line_id", "lyric_end_line_id"} if spec["version"] >= 5 and 0 < index < len(transitions)-1 else set())) or not {"type", "duration_ms"} <= set(transition)) or transition["type"] not in TRANSITIONS:
             raise ValueError("Unsupported transition.")
-        if "lyric_line_id" in transition and (not isinstance(transition["lyric_line_id"], str) or len(transition["lyric_line_id"]) > 100):
+        anchors = [transition[key] for key in ("lyric_line_id", "lyric_end_line_id") if key in transition]
+        if len(anchors) > 1 or any(not isinstance(anchor, str) or len(anchor) > 100 for anchor in anchors):
             raise ValueError("Invalid lyric anchor.")
         duration = transition["duration_ms"]
         if isinstance(duration, bool) or not isinstance(duration, int) or duration < 0:
