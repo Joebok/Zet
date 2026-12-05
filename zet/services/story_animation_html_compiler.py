@@ -5,13 +5,13 @@ import json
 from dataclasses import asdict
 
 
-def compile_html(resolved_animation, audio_url=None, volume=1.0, video_export=False, scene_preview=False) -> bytes:
+def compile_html(resolved_animation, audio_url=None, volume=1.0, video_export=False, scene_preview=False, endpoint_preview=False) -> bytes:
     shots=[]
     for shot in resolved_animation.shots:
         asset=resolved_animation.assets[shot["source_id"]]
         art=asset.get("artwork_data_url")
         if not art: raise ValueError("Resolved artwork is missing.")
-        text={key:asset["text_data_urls"][key] for key in asset.get("text_layers",{}) if key in asset.get("text_data_urls",{})}
+        text={} if endpoint_preview else {key:asset["text_data_urls"][key] for key in asset.get("text_layers",{}) if key in asset.get("text_data_urls",{})}
         shots.append({**shot,"art":art,"text_images":text,"text_ids":list(text)})
     data=json.dumps({"lyrics":resolved_animation.lyrics,"audio":audio_url,"volume":volume,"name":resolved_animation.name,"width":resolved_animation.aspect_width,"height":resolved_animation.aspect_height,"duration":resolved_animation.duration_ms,"shots":shots,"transitions":resolved_animation.transitions},sort_keys=True,separators=(",",":"),ensure_ascii=False).replace("</","<\\/")
     source=r'''<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>__TITLE__</title><style>
@@ -81,6 +81,24 @@ play.onclick=()=>{if(playing||pending)stop();else start()};document.querySelecto
 document.querySelector('#full').onclick=()=>canvas.requestFullscreen?.();document.addEventListener('visibilitychange',()=>{if(document.hidden&&(playing||pending))stop()});window.onresize=draw;new ResizeObserver(()=>parent.postMessage({type:'zet-animation-preview-height',height:Math.ceil(document.querySelector('.player').getBoundingClientRect().height)+4},'*')).observe(document.querySelector('.player'));document.onkeydown=e=>{if(e.target.matches('input,select,button'))return;if(e.code==='Space'){e.preventDefault();play.click()}else if(e.code==='ArrowRight'){jump(t+5000)}else if(e.code==='ArrowLeft'){jump(t-5000)}};draw();
 </script></html>'''
     source=source.replace("__TITLE__",html.escape(resolved_animation.name)).replace("__RATIO__",f"{resolved_animation.aspect_width:g}/{resolved_animation.aspect_height:g}").replace("__DURATION__",str(resolved_animation.duration_ms)).replace("__DATA__",data)
+    if endpoint_preview:
+        # Use the production image, keyframe and camera functions without playback.
+        script = source.split('<script>', 1)[1].split('const shotCanvas', 1)[0]
+        script += """
+function draw(){document.querySelectorAll('canvas').forEach((surface,i)=>{
+ const w=surface.clientWidth,h=w*A.height/A.width,dpr=window.devicePixelRatio||1;
+ surface.style.height=h+'px';surface.width=Math.round(w*dpr);surface.height=Math.round(h*dpr);
+ const context=surface.getContext('2d');context.setTransform(dpr,0,0,dpr,0,0);
+ context.fillStyle='#000';context.fillRect(0,0,w,h);
+ paintShot(context,{...A.shots[0],text_ids:[]},i?A.shots[0].duration_ms:0,w,h);
+});parent.postMessage({type:'zet-animation-preview-height',height:Math.ceil(document.body.getBoundingClientRect().height)},'*');}
+new ResizeObserver(()=>{if(all.every(im=>im.complete&&im.naturalWidth))draw();}).observe(document.body);
+</script></html>"""
+        return ("<!doctype html><html><meta charset='utf-8'><style>"
+                "*{box-sizing:border-box}body{margin:0;background:#171717;color:white;font:14px system-ui;display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0;min-width:0}figcaption{text-align:center;margin-bottom:4px}canvas{display:block;width:100%}.error{grid-column:1/-1;color:#ffb0a0}"
+                "</style><figure><figcaption>Start</figcaption><canvas aria-label='Start crop'></canvas></figure>"
+                "<figure><figcaption>End</figcaption><canvas aria-label='End crop'></canvas></figure><p id='error' class='error' role='status'></p><script>"
+                + script).encode('utf-8')
     if scene_preview:
         source = source.replace('</style>', '''body{display:block;min-height:0;height:100vh;overflow:hidden}.player{width:100%;height:100%;display:grid;grid-template-rows:minmax(0,1fr) 44px}.scene-viewport{display:grid;place-items:center;overflow:hidden;background:#000}.controls{padding:3px;justify-content:center}.controls>*{display:none}.controls #play,.controls #restart{display:block;font-size:12px}.error{position:absolute;top:0;font-size:12px}canvas{aspect-ratio:auto}</style>''')
         source = source.replace('<canvas aria-label="Animation playback"></canvas>', '<div class="scene-viewport"><canvas aria-label="Scene zoom preview"></canvas></div>')

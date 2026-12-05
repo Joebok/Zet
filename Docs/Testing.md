@@ -1898,3 +1898,8 @@ Physical device and speaker output were not checked.
 ## Lyrics editor improvements (2026-12-05)
 
 The focused approved Narrative animation E2E passed (1 test, 10 seconds). Disposable `node test-results/lyric-timer-waveform/improvements-check.mjs` passed production-style desktop/700px layout, caption matching, marker line geometry, selection centering and preceding-marker seek, pan/click/Escape behavior, playing-state preservation, marker drag/undo, unchanged marks, and delayed save acknowledgment/duplicate prevention/failure/retry. Screenshots were inspected. JavaScript syntax and diff whitespace checks passed. No permanent scenario, dependency, normal library or live model was added. Physical touch/audio and selection before audio decoding were not separately exercised.
+
+
+## Animation endpoint images and insertion (2026-12-05)
+
+The focused approved Narrative animation E2E passed (one scenario, 7.6 seconds). A disposable isolated scenario passed (one scenario, 10.9 seconds), exercising visible artwork-only endpoint canvases, saved and unsaved previews, stale revision and foreign-asset rejection, picker cancellation, middle/final insertion, 8000 ms defaults, Cut/0 ms boundaries, duration save/reopen, and Transition sync insertion with an unset anchor, immediate diagnostics, preserved later marker, blocked full preview, draft save/reopen, and working static crops. Desktop and 600 px screenshots were inspected. JavaScript syntax and diff whitespace checks passed. No maintained test, dependency, normal-library access, or live inference was added. Exact pixel comparisons across target-camera configurations and physical touch were not separately exercised.

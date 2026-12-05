@@ -255,18 +255,19 @@ class StoryAnimationService:
                 raise ValueError("Animation changed; reload before previewing.")
             saved = next((s for s in doc["spec"]["shots"] if s["id"] == shot_id), None)
             shot = data.get("shot")
-            if saved is None or not isinstance(shot, dict) or shot.get("id") != shot_id or shot.get("source_id") != saved["source_id"]:
+            endpoints = data.get("mode") == "endpoints"
+            if not isinstance(shot, dict) or shot.get("id") != shot_id or shot.get("source_id") not in doc["assets"] or (saved is not None and shot.get("source_id") != saved["source_id"]) or (saved is None and not endpoints):
                 raise ValueError("Scene does not belong to this animation's pinned source.")
             spec = normalize_durations({"version": 2, "name": doc["spec"]["name"],
                 "aspect_ratio": doc["spec"].get("aspect_ratio", "16:9"), "shots": [shot],
                 "transitions": [{"type": "cut", "duration_ms": 0}, {"type": "cut", "duration_ms": 0}]})
             validate_spec(spec)
-            source = saved["source_id"]
+            source = shot["source_id"]
             asset = doc["assets"][source]
             folder = self.folder(story, animation)
             pinned = {**asset, "artwork_data_url": self._url(folder / asset["artwork"]),
-                "text_data_urls": {key: self._url(folder / value) for key, value in asset.get("text_layers", {}).items()}}
-            return compile_html(resolve_animation(spec, {source: pinned}), scene_preview=True)
+                "text_data_urls": {} if endpoints else {key: self._url(folder / value) for key, value in asset.get("text_layers", {}).items()}}
+            return compile_html(resolve_animation(spec, {source: pinned}), scene_preview=not endpoints, endpoint_preview=endpoints)
 
     def _compiled_html(self, story, animation, video_export=False):
         from zet.services.story_animation_audio_service import StoryAnimationAudioService
@@ -320,10 +321,35 @@ class StoryAnimationService:
         asset={"id":asset_id,"source_id":source["id"],"title":source["title"],"render_mode":source.get("render_mode","draft"),"artwork":art_name,"text_layers":layers,"text_entries":entries,"text_style":final.get("style",{}),"width":Image.open(original).width,"height":Image.open(original).height,"sha256":hashlib.sha256(original.read_bytes()).hexdigest(),"lettering_separable":bool(final)}
         return asset
     def bind(self, story, animation, data):
-        asset=self._snapshot(story,animation,data.get("source_id")); folder=self.folder(story,animation)
         with self.repository.lock():
-            doc=json.loads((folder/"spec.json").read_text(encoding="utf-8")); doc["assets"][asset["id"]]=asset; doc["revision"]+=1; write_json_atomic(folder/"spec.json",doc)
-        return {**self.read(story,animation), "bound_asset_id":asset["id"]}
+            folder=self.folder(story,animation)
+            doc=json.loads((folder/"spec.json").read_text(encoding="utf-8"))
+            draft = None
+            if "spec" in data:
+                if data.get("revision") != doc["revision"]:
+                    raise ValueError("Animation changed; reload before adding a scene.")
+                draft = normalize_durations(data["spec"])
+                validate_spec(draft)
+                if any(s["source_id"] not in doc["assets"] for s in draft["shots"]):
+                    raise ValueError("A shot references a source not pinned to this animation.")
+                index = data.get("insert_index")
+                if type(index) is not int or not 0 <= index <= len(draft["shots"]):
+                    raise ValueError("Choose an existing scene position.")
+            asset=self._snapshot(story,animation,data.get("source_id"))
+            doc["assets"][asset["id"]]=asset
+            doc["revision"]+=1
+            write_json_atomic(folder/"spec.json",doc)
+            result = {**self.read(story,animation), "bound_asset_id":asset["id"]}
+            if draft is not None:
+                draft["shots"].insert(index, {"id":str(uuid4()),"source_id":asset["id"],
+                    "duration_ms":8000,"camera":[{"time_ms":0,"x":.5,"y":.5,"zoom":1}],"text":{}})
+                if len(draft["shots"]) == 1:
+                    draft["transitions"] = [{"type":"cut","duration_ms":0},{"type":"cut","duration_ms":0}]
+                else:
+                    draft["transitions"].insert(index,{"type":"cut","duration_ms":0})
+                _, errors = materialize(draft)
+                result.update(spec=draft,timing_errors=errors)
+            return result
     def refresh(self, story, animation, shot_id, data):
         folder=self.folder(story,animation)
         spec=normalize_durations(data.get("spec")); validate_spec(spec)
