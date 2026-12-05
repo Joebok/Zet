@@ -1882,3 +1882,15 @@ high-resolution scripts passed generated three-minute stereo FLAC editing
 No permanent scenario, dependency, real library, or live model call was added.
 Physical Safari/iPad, peak decoded-memory limits, FLAC-specific transition-sync
 retiming and long-audio clipping were not separately exercised.
+
+## Lyric editor controls and navigation (2026-12-05)
+
+The focused approved Narrative animation E2E passed (one scenario, 8.1 seconds).
+Disposable `node test-results/lyric-timer-waveform/controls-check.mjs` passed
+inline sidebar/waveform label matching across verses, paused and playing marker
+jumps including verse ends, unavailable-direction disabling, unchanged saved
+marks, and waveform visibility after sidebar selection at 1400px and 700px.
+The existing disposable waveform drag, clamp, clear/reset/undo, placement,
+save/cancel reopen and disposal checks also passed. `git diff --check` passed.
+No maintained scenario, dependency, normal library or live model was used.
+Physical device and speaker output were not checked.

@@ -16,6 +16,7 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
   q('[data-enabled]').checked=value.enabled;
   q('[data-text]').open=!value.verses.length;
   const marks=()=>value.verses.flatMap(v=>[...v.lines.map(l=>({object:l,key:'start_ms',text:l.text})),{object:v,key:'end_ms',text:'<end verse>'}]);
+  const markerLabel=(m,i)=>m.key==='end_ms'?'End':'L'+(i+1);
   const error=text=>{q('[role="status"]').textContent=text;};
   const remember=()=>history.push({value:structuredClone(value),selected});
   const formatTime=time=>`${Math.floor(time/60000)}:${(time%60000/1000).toFixed(3).padStart(6,'0')}`;
@@ -47,9 +48,9 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
       row.className='lyrics-row';row.classList.toggle('is-next',i===selected);row.classList.toggle('is-marked',m.object[m.key]!==null);
       if(i===selected)row.setAttribute('aria-current','step');
       const state=document.createElement('span');state.className='lyrics-row-state';state.textContent=m.object[m.key]!==null?'✓':'';state.setAttribute('aria-label',m.object[m.key]!==null?'Marked':'Unmarked');
-      resume.textContent=m.text;resume.className='lyrics-row-select';resume.disabled=!audioId||!eligible;
+      resume.textContent=`${markerLabel(m,i)} ${m.text}`;resume.className='lyrics-row-select';resume.disabled=!audioId||!eligible;
       resume.title=eligible?'Mark from here':'Mark the preceding lyric line first.';
-      resume.onclick=()=>{audio.pause();audio.currentTime=seek;selected=i;error('');render(true);q('[data-mark]').disabled?q('[data-end]').focus():q('[data-mark]').focus();};
+      resume.onclick=()=>{audio.pause();audio.currentTime=seek;selected=i;error('');render(true);q(q('[data-mark]').disabled?'[data-end]':'[data-mark]').focus({preventScroll:true});q('.lyrics-controls').scrollTop=0;dialog.scrollTop=0;};
       label.textContent=m.object[m.key]===null?'Saved seconds ':`Saved seconds (${formatTime(m.object[m.key])}) `;input.type='number';input.min='0';input.step='.001';input.dataset.timeIndex=i;input.setAttribute('aria-label',m.text+(m.key==='end_ms'?' time in seconds':' start in seconds'));input.value=m.object[m.key]===null?'':m.object[m.key]/1000;
       input.onchange=()=>{const time=input.value===''?null:Math.round(Number(input.value)*1000);if(!validTime(list,i,time)){input.value=m.object[m.key]===null?'':m.object[m.key]/1000;return;}remember();m.object[m.key]=time;error('');render();};
       label.append(input);const heading=document.createElement('div');heading.className='lyrics-row-heading';heading.append(state,resume);row.append(heading,label);
@@ -115,8 +116,8 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
   q('[data-save]').onclick=async()=>{try{if(q('textarea').value.trim()!==value.verses.map(v=>v.lines.map(l=>l.text).join('\n')).join('\n\n'))throw Error('Apply text before saving edited lyrics.');value.enabled=q('[data-enabled]').checked;if(audioId)value.audio_asset_id=audioId;if(!value.audio_asset_id)throw Error('Attach a soundtrack before creating lyrics.');await apply(value);dialog.close();}catch(e){error(e.message);}};
   const place=document.createElement('button');place.dataset.place='';place.textContent='Set selected mark here';place.onclick=()=>mark(true);q('[data-mark]').after(place);
   const waveHost=document.createElement('div');audio.after(waveHost);
-  waveform=createLyricWaveform({host:waveHost,audio,url:audioUrl,signal,
-    getMarks:()=>marks().map((m,i)=>({time:m.object[m.key],text:m.text,end:m.key==='end_ms',selected:i===selected})),
+  waveform=createLyricWaveform({host:waveHost,audio,url:audioUrl,signal,play:()=>play(),
+    getMarks:()=>marks().map((m,i)=>({time:m.object[m.key],text:m.text,label:markerLabel(m,i),end:m.key==='end_ms',selected:i===selected})),
     select:i=>{selected=i;audio.pause();render(true);},
     commit:(i,time)=>{const list=marks(),m=list[i];if(m&&time!==m.object[m.key]&&validTime(list,i,time)){remember();m.object[m.key]=time;error('');render();}}
   });

@@ -1,5 +1,5 @@
 /** Waveform presentation only. The lyric dialog owns draft edits and history. */
-export function createLyricWaveform({host,audio,url,getMarks,select,commit,signal}) {
+export function createLyricWaveform({host,audio,url,getMarks,select,commit,signal,play}) {
   host.className='lyrics-waveform';
   host.innerHTML='<p data-wave-status role="status">Loading waveform...</p><div data-wave-ui hidden><canvas data-overview height="60" aria-label="Whole song overview"></canvas><div class="lyrics-actions"><button data-pan="-1">Earlier</button><button data-zoom="2">Zoom in</button><button data-zoom="0.5">Zoom out</button><button data-pan="1">Later</button></div><p data-window></p><div class="lyrics-wave-detail"><canvas height="140" aria-label="Soundtrack detail"></canvas><div data-handles></div></div><label>Playback position (seconds)<input data-seek type="number" min="0" step="0.001"></label><button data-pause>Pause</button><label>Volume<input data-volume type="range" min="0" max="1" step="0.01" value="1"></label></div>';
   const q=s=>host.querySelector(s),overview=q('[data-overview]'),detail=q('.lyrics-wave-detail canvas'),handles=q('[data-handles]');
@@ -30,7 +30,7 @@ export function createLyricWaveform({host,audio,url,getMarks,select,commit,signa
       const button=document.createElement('button');button.type='button';button.className='lyrics-wave-marker';
       button.classList.toggle('is-selected',m.selected);button.classList.toggle('is-end',m.end);
       button.style.left=`${(m.time/1000-start)/span*100}%`;button.style.top=`${i%3*27}px`;
-      button.textContent=`${m.end?'End':'L'+(i+1)} ${time(m.time/1000)}`;button.title=m.text;
+      button.textContent=`${m.label} ${time(m.time/1000)}`;button.title=m.text;
       button.setAttribute('aria-label',`${m.text}, ${time(m.time/1000)}. Drag to adjust; use saved seconds for keyboard entry.`);
       button.dataset.marker=i;
       button.onclick=()=>{if(!drag)select(i);};handles.append(button);
@@ -65,8 +65,15 @@ export function createLyricWaveform({host,audio,url,getMarks,select,commit,signa
   host.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{const center=start+span/2;span=clamp(span/Number(b.dataset.zoom),Math.min(1,total),total);start=center-span/2;render();});
   host.querySelectorAll('[data-pan]').forEach(b=>b.onclick=()=>{start+=Number(b.dataset.pan)*span/2;render();});
   q('[data-seek]').onchange=e=>{const t=Number(e.target.value);if(Number.isFinite(t))seek(t);};
-  q('[data-pause]').onclick=()=>audio.pause();q('[data-volume]').oninput=e=>{audio.volume=Number(e.target.value);};
-  function tick(){cancelAnimationFrame(frame);frame=0;if(disposed)return;if(document.activeElement!==q('[data-seek]'))q('[data-seek]').value=audio.currentTime.toFixed(3);paint();if(!audio.paused&&!document.hidden)frame=requestAnimationFrame(tick);}
+  const transport=document.createElement('div');transport.className='lyrics-actions';transport.setAttribute('role','group');transport.setAttribute('aria-label','Playback controls');
+  transport.innerHTML='<button type="button" data-previous aria-label="Previous marker" title="Previous marker">⏮</button><button type="button" data-pause aria-label="Pause" title="Pause">⏸</button><button type="button" data-wave-play aria-label="Play" title="Play">▶</button><button type="button" data-next-marker aria-label="Next marker" title="Next marker">⏭</button>';
+  q('[data-pause]').replaceWith(transport);
+  const target=direction=>getMarks().filter(m=>m.time!==null&& (direction<0?m.time<audio.currentTime*1000:m.time>audio.currentTime*1000)).sort((a,b)=>direction<0?b.time-a.time:a.time-b.time)[0];
+  function navigation(){q('[data-previous]').disabled=!target(-1);q('[data-next-marker]').disabled=!target(1);}
+  function jump(direction){const mark=target(direction);if(!mark)return;seek(mark.time/1000);if(audio.currentTime<start||audio.currentTime>start+span)start=audio.currentTime-span/2;render();tick();}
+  q('[data-previous]').onclick=()=>jump(-1);q('[data-next-marker]').onclick=()=>jump(1);
+  q('[data-pause]').onclick=()=>audio.pause();q('[data-wave-play]').onclick=()=>play();q('[data-volume]').oninput=e=>{audio.volume=Number(e.target.value);};
+  function tick(){cancelAnimationFrame(frame);frame=0;if(disposed)return;if(document.activeElement!==q('[data-seek]'))q('[data-seek]').value=audio.currentTime.toFixed(3);navigation();paint();if(!audio.paused&&!document.hidden)frame=requestAnimationFrame(tick);}
   for(const event of ['play','pause','seeked','timeupdate'])audio.addEventListener(event,tick,{signal:lifetime.signal});
   const observer=new ResizeObserver(render);observer.observe(host);
   function dispose(){if(disposed)return;signal?.removeEventListener('abort',dispose);disposed=true;lifetime.abort();observer.disconnect();cancelAnimationFrame(frame);peaks=null;context?.close().catch(()=>{});}
@@ -86,5 +93,5 @@ export function createLyricWaveform({host,audio,url,getMarks,select,commit,signa
     await context.close();context=null;if(disposed)return;
     q('[data-wave-ui]').hidden=false;q('[data-wave-status]').textContent='';audio.controls=false;render();tick();
   }catch(e){if(!disposed){q('[data-wave-status]').textContent=`Waveform unavailable: ${e.message} Playback and numeric timing remain available.`;context?.close().catch(()=>{});}}})();
-  return {update(focus=false){if(focus){const mark=getMarks().find(m=>m.selected&&m.time!==null);if(mark&&(mark.time/1000<start||mark.time/1000>start+span))start=mark.time/1000-span/2;}render();},dispose};
+  return {update(focus=false){if(focus){const mark=getMarks().find(m=>m.selected&&m.time!==null);if(mark&&(mark.time/1000<start||mark.time/1000>start+span))start=mark.time/1000-span/2;}render();navigation();},dispose};
 }
