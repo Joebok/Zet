@@ -1,6 +1,7 @@
 """Small local journal for removable storage; never create a monitored root."""
 from __future__ import annotations
 
+from contextlib import closing
 from datetime import datetime, timezone
 import hashlib
 import errno
@@ -117,11 +118,7 @@ class StorageHealth:
                 try:
                     if name.startswith("catalog:"):
                         path.stat()
-                        connection = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=1)
-                        try:
-                            connection.execute("SELECT name FROM sqlite_master LIMIT 1").fetchone()
-                        finally:
-                            connection.close()
+                        self._probe_catalog(path)
                     else:
                         self._probe_directory(name, path, row)
                 except (OSError, sqlite3.DatabaseError) as exc:
@@ -163,6 +160,18 @@ class StorageHealth:
                 self._probing_since = 0.0
                 self._probe_timed_out = False
             event.set()
+
+    def _probe_catalog(self, path):
+        for mode in ("ro", "rw"):
+            try:
+                with closing(sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True, timeout=1)) as connection:
+                    connection.execute("SELECT name FROM sqlite_master LIMIT 1").fetchone()
+                return
+            except sqlite3.OperationalError as exc:
+                if mode != "ro" or getattr(exc, "sqlite_errorcode", None) != sqlite3.SQLITE_READONLY_ROLLBACK:
+                    raise
+                # A hot journal needs SQLite's locked recovery before any read.
+                # Read/write-existing permits recovery without creating a catalog.
 
     def _probe_directory(self, name, path, row):
         # A not-yet-created application/queue root can be initialized only

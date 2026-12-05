@@ -16,7 +16,11 @@ persisted runner lease and current ownership/image checks before resubmission.
   two successful probes separated by five seconds after a failure. Observed
   directory/volume identities must match.
   Required authoritative catalogs are checked through closed read-only SQLite
-  connections. Confirmed corruption is `RECOVERY_REQUIRED`, not an index rebuild.
+  connections. Only `SQLITE_READONLY_ROLLBACK` retries the same query through a
+  read/write-existing connection so SQLite can recover an interrupted transaction
+  under its own locks. The probe never creates a missing catalog or manually
+  removes a rollback journal. Other errors retain their existing classification.
+  Confirmed corruption is `RECOVERY_REQUIRED`, not an index rebuild.
 - Recovery metadata lives under `Runtime.Root/state/StorageRecovery`, or the
   machine-local `ZetRecovery/StorageRecovery` directory when Runtime.Root is unset. It must not
   reside on the monitored removable volume. Root identities, compact request
@@ -118,6 +122,16 @@ optional workflow reads and request/receipt readers propagate unavailable storag
 short Windows replacement locks are retried without treating records as absent.
 
 ## Verification boundary
+
+On 2026-12-04, the production Space catalog's hot rollback journal caused
+`SQLITE_READONLY_ROLLBACK` during initialization. After Joe approved a verified
+paired catalog/journal backup, a read/write-existing SELECT let SQLite recover
+the transaction. Live integrity_check returned ok with 62 assets; initialization
+resumed without a restart and health returned ready with recovery complete.
+The preventative probe fix passed four existing core E2E scenarios and disposable
+checks but remained local at recovery time. See the
+[incident record](../../plans/completed/catalog-rollback-recovery.md) for backup
+location and validation evidence.
 
 The approved four Zet E2E scenarios and six AI_Proxy scenarios remain the maintained
 baseline. Isolated disposable checks cover fresh-attempt/logical result recovery,
