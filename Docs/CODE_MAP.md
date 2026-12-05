@@ -739,7 +739,7 @@ completion checks. `story_animation_html_compiler.py:lyricState` in the generate
 player evaluates stationary fitting lines, minimum-travel overflow, and gap fades;
 `drawLyrics` paints the global strip after scene composition. See
 [ADR 0068](DECISIONS/0068-adaptive-animation-lyrics.md). `animation_lyrics.js` owns paste, marking, corrections
-and dialog audio lifetime; `narrative.js` mounts it using existing endpoints.
+and dialog audio lifetime; `animation_lyrics_waveform.js` owns browser audio peak preparation, overview/detail rendering, seeking and drag intentions. Draft policy and history remain in the dialog. `narrative.js` mounts it using existing endpoints.
 
 Image Generation Inventory defaults: `AdHocImageGenerationService.inventory_prompts`
 resolves source snapshots; `ImageGenerationWorkspace.publish` serves the fenced

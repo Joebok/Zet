@@ -590,6 +590,17 @@ New final assemblies include existing subscenes with selected or locked complete
 
 ## Animation lyrics (2026-12-02)
 
+The lyric timer shows a whole-song waveform overview and a zoomable detail view.
+Use the overview, Earlier/Later and Zoom controls to navigate; click or drag in
+the detail waveform to seek. Drag a labeled lyric or End marker to adjust its
+time without crossing neighboring marks. Playback pauses for editing. Set
+selected mark here records the selected step at a paused playback position.
+Numeric Saved seconds fields remain available, and a green check beside the
+lyric indicates a recorded time. Clear marks from Next, Reset all marks, and
+Undo retain their existing draft behavior and immediately update the markers.
+Waveform loading failure keeps native playback and numeric editing available.
+
+
 The Animation workspace's Lyrics dialog accepts one phrase per line and blank
 lines between verses under Paste or edit lyrics. Apply text, then use Right Arrow
 to play the attached soundtrack. Space records the Next line's start, pauses,

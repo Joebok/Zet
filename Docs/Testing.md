@@ -1846,3 +1846,16 @@ The full approved `npm.cmd run test:e2e` baseline passed: 20 scenarios in 2.3 mi
 ## Scene zoom preview validation (2026-12-04)
 
 The focused approved animation E2E passed. Disposable isolated checks reused its locked lettered fixture and verified scene preview requests, stale/foreign binding rejection, unchanged saved document/revision, compact versus normal renderer pixel equality at start/midpoint/end for center and target camera modes, Play/Pause/Replay, current zoom edits, and equal viewport/thumbnail sizes at 1400 px and 600 px. Desktop and narrow screenshots were inspected. The first browser check exposed a missing universe header on the HTML request; the header was added and the check passed. No maintained scenarios were added, and no normal library or live inference was used.
+
+## Lyric waveform timer (2026-12-05)
+
+The focused existing Narrative animation E2E passed (one scenario, 8.0 seconds).
+Disposable `node test-results/lyric-timer-waveform/check.mjs` passed generated
+180-second WAV decoding (about 0.3 seconds locally), marker dragging and neighbor
+clamping, zoom without mark mutation, clear-from-Next, reset, undo, paused
+placement, save/cancel reopen through the dialog callback, and close disposal
+without browser exceptions. Desktop and 700px screenshots were inspected.
+JavaScript syntax and diff whitespace checks passed. No permanent test or
+dependency was added. The callback adapter is not a new API persistence test.
+Waveform-to-transition-sync integration, loading failure, physical touch/audio,
+and maximum MP3 memory remain unverified.

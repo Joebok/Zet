@@ -1,3 +1,4 @@
+import {createLyricWaveform} from './animation_lyrics_waveform.js';
 /** Browser-only lyric timing dialog. Persistence belongs to the animation service. */
 export function editAnimationLyrics({track, audioId, audioUrl, duration, signal, apply}) {
   const dialog=document.createElement('dialog');
@@ -26,11 +27,13 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
     }
     return true;
   }
+  let waveform;
   function render(center=false){
     const list=marks();selected=Math.min(selected,list.length);
     q('[data-next]').textContent=selected<list.length?`Next: ${list[selected].text}`:'All marks recorded.';
     q('[data-mark]').disabled=!audioId||!list[selected]||list[selected].key!=='start_ms';
     q('[data-end]').disabled=!audioId||!list[selected]||list[selected].key!=='end_ms';
+    q('[data-place]').disabled=!audioId||!list[selected];
     q('[data-undo]').disabled=!history.length;
     q('[data-clear-from]').disabled=!list.slice(selected).some(m=>m.object[m.key]!==null);
     q('[data-reset]').disabled=!list.some(m=>m.object[m.key]!==null);
@@ -43,19 +46,20 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
       const seek=preceding?preceding.object[preceding.key]/1000:0;
       row.className='lyrics-row';row.classList.toggle('is-next',i===selected);row.classList.toggle('is-marked',m.object[m.key]!==null);
       if(i===selected)row.setAttribute('aria-current','step');
-      const state=document.createElement('span');state.className='lyrics-row-state';state.textContent=(i===selected?'NEXT · ':'')+(m.object[m.key]!==null?'✓ Marked':'Unmarked');
+      const state=document.createElement('span');state.className='lyrics-row-state';state.textContent=m.object[m.key]!==null?'✓':'';state.setAttribute('aria-label',m.object[m.key]!==null?'Marked':'Unmarked');
       resume.textContent=m.text;resume.className='lyrics-row-select';resume.disabled=!audioId||!eligible;
       resume.title=eligible?'Mark from here':'Mark the preceding lyric line first.';
       resume.onclick=()=>{audio.pause();audio.currentTime=seek;selected=i;error('');render(true);q('[data-mark]').disabled?q('[data-end]').focus():q('[data-mark]').focus();};
       label.textContent=m.object[m.key]===null?'Saved seconds ':`Saved seconds (${formatTime(m.object[m.key])}) `;input.type='number';input.min='0';input.step='.001';input.dataset.timeIndex=i;input.setAttribute('aria-label',m.text+(m.key==='end_ms'?' time in seconds':' start in seconds'));input.value=m.object[m.key]===null?'':m.object[m.key]/1000;
       input.onchange=()=>{const time=input.value===''?null:Math.round(Number(input.value)*1000);if(!validTime(list,i,time)){input.value=m.object[m.key]===null?'':m.object[m.key]/1000;return;}remember();m.object[m.key]=time;error('');render();};
-      label.append(input);row.append(state,resume,label);
+      label.append(input);const heading=document.createElement('div');heading.className='lyrics-row-heading';heading.append(state,resume);row.append(heading,label);
       if(!eligible){const reason=document.createElement('small');reason.textContent='Mark the preceding lyric line first.';row.append(reason);}
       rows.append(row);if(m.key==='start_ms')previousLine=m;
     });
     rows.scrollTop=scroll;
     if(focused!==undefined)rows.querySelector(`[data-time-index="${focused}"]`)?.focus({preventScroll:true});
     if(center){const row=rows.children[selected];if(row)rows.scrollTop=row.offsetTop-(rows.clientHeight-row.offsetHeight)/2;}
+    waveform?.update(center);
     const times=list.map(m=>m.object[m.key]);
     q('[data-warning]').textContent=times.some(t=>t!==null&&t>duration)?'Some lyric marks are beyond the animation endpoint.':value.audio_asset_id!==audioId?'Soundtrack changed. Check lyric timing before saving. Saving adopts this soundtrack.':'';
   }
@@ -67,16 +71,16 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
       return {lines:texts.map((text,i)=>prior?.lines[i]?.text===text?prior.lines[i]:{id:crypto.randomUUID(),text,start_ms:null}),end_ms:prior&&prior.lines.map(l=>l.text).join('\n')===texts.join('\n')?prior.end_ms:null};
     });selected=0;error('');render(true);q('[data-mark]').focus();
   };
-  function mark(){
+  function mark(paused=false){
     const list=marks(),m=list[selected];
     if(!m||!audioId)return;
-    if(audio.paused){error('Press Right Arrow to play, or Left Arrow to rewind and play, before marking.');return;}
+    if(audio.paused&&!paused){error('Press Right Arrow to play, or Left Arrow to rewind and play, before marking.');return;}
     const time=Math.round(audio.currentTime*1000);audio.pause();
     if(!validTime(list,selected,time))return;
     remember();m.object[m.key]=time;selected++;error('');render(true);
     (selected===list.length?q('[data-play]'):q(list[selected].key==='end_ms'?'[data-end]':'[data-mark]')).focus({preventScroll:true});
   }
-  q('[data-mark]').onclick=mark;q('[data-end]').onclick=mark;
+  q('[data-mark]').onclick=()=>mark();q('[data-end]').onclick=()=>mark();
   function clearMarks(all=false){
     const list=marks(),start=all?0:selected;
     if(!list.slice(start).some(m=>m.object[m.key]!==null))return;
@@ -103,15 +107,22 @@ export function editAnimationLyrics({track, audioId, audioUrl, duration, signal,
   for(const event of ['timeupdate','seeking','seeked','loadedmetadata'])audio.addEventListener(event,showPosition);
   showPosition();
   audio.addEventListener('error',()=>error('Unable to load soundtrack. Check the attached audio.'));
-  const shortcut=e=>!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.isComposing&&!e.target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')&&['Space','ArrowRight','ArrowLeft'].includes(e.code);
+  const shortcut=e=>!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.isComposing&&!e.target.closest('.lyrics-waveform,input,textarea,select,[contenteditable]:not([contenteditable="false"])')&&['Space','ArrowRight','ArrowLeft'].includes(e.code);
   dialog.addEventListener('keydown',e=>{if(!shortcut(e))return;e.preventDefault();e.stopPropagation();if(e.repeat)return;if(e.code==='Space')mark();else play(e.code==='ArrowLeft');},true);
   dialog.addEventListener('keyup',e=>{if(shortcut(e)){e.preventDefault();e.stopPropagation();}},true);
   q('[data-undo]').onclick=()=>{if(history.length){audio.pause();({value,selected}=history.pop());error('');render(true);}};
   q('[data-shift-apply]').onclick=()=>{const amount=Math.round(Number(q('[data-shift]').value)*1000),list=marks();if(!Number.isSafeInteger(amount)||list.some(m=>m.object[m.key]!==null&&(!Number.isSafeInteger(m.object[m.key]+amount)||m.object[m.key]+amount<0))){error('Shift would produce an invalid time.');return;}remember();for(const m of list)if(m.object[m.key]!==null)m.object[m.key]+=amount;error('');render();};
   q('[data-save]').onclick=async()=>{try{if(q('textarea').value.trim()!==value.verses.map(v=>v.lines.map(l=>l.text).join('\n')).join('\n\n'))throw Error('Apply text before saving edited lyrics.');value.enabled=q('[data-enabled]').checked;if(audioId)value.audio_asset_id=audioId;if(!value.audio_asset_id)throw Error('Attach a soundtrack before creating lyrics.');await apply(value);dialog.close();}catch(e){error(e.message);}};
+  const place=document.createElement('button');place.dataset.place='';place.textContent='Set selected mark here';place.onclick=()=>mark(true);q('[data-mark]').after(place);
+  const waveHost=document.createElement('div');audio.after(waveHost);
+  waveform=createLyricWaveform({host:waveHost,audio,url:audioUrl,signal,
+    getMarks:()=>marks().map((m,i)=>({time:m.object[m.key],text:m.text,end:m.key==='end_ms',selected:i===selected})),
+    select:i=>{selected=i;audio.pause();render(true);},
+    commit:(i,time)=>{const list=marks(),m=list[i];if(m&&time!==m.object[m.key]&&validTime(list,i,time)){remember();m.object[m.key]=time;error('');render();}}
+  });
   q('[data-close]').onclick=()=>dialog.close();
   const visibility=()=>{if(document.hidden)audio.pause();};
-  const close=()=>{document.removeEventListener('visibilitychange',visibility);audio.pause();audio.removeAttribute('src');audio.load();dialog.remove();signal?.removeEventListener('abort',close);};
+  const close=()=>{waveform?.dispose();document.removeEventListener('visibilitychange',visibility);audio.pause();audio.removeAttribute('src');audio.load();dialog.remove();signal?.removeEventListener('abort',close);};
   signal?.addEventListener('abort',close,{once:true});dialog.addEventListener('close',close,{once:true});
   document.addEventListener('visibilitychange',visibility,{signal});
   render();dialog.showModal();render(true);playback();if(value.verses.length)q('[data-mark]').focus();else q('textarea').focus();

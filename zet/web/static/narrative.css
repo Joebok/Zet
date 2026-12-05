@@ -351,3 +351,18 @@ button.candidate-regen-final { color:var(--success); border-color:var(--success)
 .animation-scene-preview>[role=status] { font-size:.85rem; }
 @media(max-width:900px) { .animation-shot { grid-template-columns:minmax(130px,210px) minmax(0,1fr); } .animation-scene-preview { grid-column:1; } }
 @media(max-width:650px) { .animation-shot { grid-template-columns:minmax(0,1fr); } }
+.lyrics-row-heading { display:flex; align-items:center; gap:.4rem; min-width:0; }
+.lyrics-row-state { flex:0 0 1rem; }
+.lyrics-row-select { flex:1; min-width:0; }
+.lyrics-row label { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; margin-left:1.4rem; }
+.lyrics-waveform { margin:.75rem 0; }
+.lyrics-waveform canvas { display:block; width:100%; background:var(--surface-subtle); border:1px solid var(--border); box-sizing:border-box; touch-action:none; }
+.lyrics-wave-detail { position:relative; margin:.5rem 0; touch-action:none; }
+.lyrics-wave-marker { position:absolute; border-left:3px solid var(--primary); font-size:.7rem; padding:2px 4px; max-width:125px; transform:translateX(-50%); touch-action:none; cursor:ew-resize; }
+.lyrics-wave-marker.is-selected { outline:2px solid var(--focus); z-index:2; }
+.lyrics-wave-marker.is-end { border-left-style:dashed; }
+.lyrics-waveform label { display:inline-flex; gap:.35rem; align-items:center; flex-wrap:wrap; }
+.lyrics-waveform [data-wave-status] { font-size:.85rem; }
+
+.lyrics-wave-marker::after { content:""; position:absolute; left:50%; top:100%; height:85px; border-left:2px solid var(--primary, #4263eb); pointer-events:none; }
+.lyrics-wave-marker.is-end::after { border-left-style:dashed; }
