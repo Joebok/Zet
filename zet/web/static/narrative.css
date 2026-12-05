@@ -37,6 +37,10 @@
 .animation-shot { display:grid; grid-template-columns:minmax(130px,210px) minmax(0,1fr); gap:1rem; padding:.8rem; border:1px solid var(--border); border-radius:8px; }
 .animation-thumb { display:grid; align-self:start; background:var(--surface-subtle); }
 .animation-thumb img { grid-area:1/1; width:100%; height:auto; }
+.animation-shot-actions { display:grid; gap:.35rem; margin-top:.35rem; }
+.animation-shot-actions>div { display:flex; flex-wrap:nowrap; gap:.3rem; }
+.animation-shot-actions button { flex:1; padding:.35rem .45rem; white-space:nowrap; }
+.animation-replace-dialog select { display:block; width:min(32rem,80vw); margin:.5rem auto; }
 .animation-shot-body { min-width:0; }
 .animation-shot-body h4 { margin:0 0 .6rem; }
 .animation-controls,.animation-text-times { display:flex; align-items:end; flex-wrap:wrap; gap:.6rem; }

@@ -168,9 +168,12 @@ Text timing is edited using percentage fade-in and fade-out start controls; fade
 The target picker saves the current animation through the revision-checked path.
 
 Scene addition resolves the pinned asset by its source identity, including when a
-previously pinned scene is added again. Editor controls are collected before
-adding/removing shots; Save, Preview and Download HTML use the same revision-checked
-save path. Preview saves the current timeline and requests `?preview=1` for an
+previously pinned scene is added again. Replace scene offers other locked sources
+from the current story, pins the selected production snapshot, preserves the shot
+duration and both boundary transitions, resets camera and text timing defaults,
+and immediately saves the collected timeline with revision fencing. Editor
+controls are collected before adding/removing shots; Save, Preview and Download
+HTML use the same revision-checked save path. Preview saves the current timeline and requests `?preview=1` for an
 inline player; download saves it before fetching the HTML attachment. Both surface
 errors through the dashboard status message. The standalone player embeds artwork
 and text layers as data URLs. Shot intervals exclude their end time, so navigation

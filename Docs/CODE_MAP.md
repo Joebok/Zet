@@ -589,7 +589,7 @@ universe_style_service owns variant defaults and batch snapshots; pipeline_compi
 
 ## Story animation editor (2026-10-30)
 
-narrative.js and narrative.css own cards, positional transitions, scene ordering and text timing; story_animation_service.py owns version-2 timelines, revision-fenced refresh and content-derived snapshots; story_animation_html_compiler.py renders the resolved player. See [Narrative](COMPONENTS/NARRATIVE.md#story-animation-initial-implementation-2026-10-30).
+narrative.js and narrative.css own cards, positional transitions, scene ordering, replacement picker and text timing; story_animation_service.py owns version-2 timelines, revision-fenced refresh/replacement and content-derived snapshots; narrative_router.py exposes the focused replacement action; story_animation_html_compiler.py renders the resolved player. See [Narrative](COMPONENTS/NARRATIVE.md#story-animation-initial-implementation-2026-10-30).
 
 ## Subscene image Inventory saves (2026-10-30)
 

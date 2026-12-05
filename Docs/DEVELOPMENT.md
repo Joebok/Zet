@@ -33,6 +33,15 @@ TypeError. Keep the pin when installing release requirements; validate any futur
 FastAPI change in the release Python environment before promotion. See
 [the incident plan](../plans/completed/deployment-fastapi-compatibility.md).
 
+**Follow-up (2026-12-04):** Revisit this temporary pin at the next dependency
+maintenance pass. Check upstream FastAPI and OpenTelemetry releases for a fix to
+the `get_logger()` signature incompatibility. With dependency-update approval,
+try current stable versions in an isolated release environment, repeat the
+incident's minimal ASGI request, run `pip check` and the approved E2E suite, and
+record the versions and results. Once compatible, update the pin to the newest
+validated version. Prefer current supported dependencies when compatibility allows;
+retain the working pin until validation passes.
+
 Both `./Update_Test.ps1 -Action Deploy` and `./Update_Release.ps1` print timestamped
 steps, command starts/completions and elapsed time, dependency/setup output,
 named Playwright scenarios, errors and recovery progress. Long commands report

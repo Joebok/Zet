@@ -252,6 +252,10 @@ def create_narrative_router(app_provider):
     def refresh_animation_source(story: str, animation_id: str, shot_id: str, data: dict = Body(...)):
         return call(animation().refresh, story, animation_id, shot_id, data)
 
+    @router.post("/stories/{story}/animations/{animation_id}/shots/{shot_id}/replace")
+    def replace_animation_source(story: str, animation_id: str, shot_id: str, data: dict = Body(...)):
+        return call(animation().replace, story, animation_id, shot_id, data)
+
     @router.get("/stories/{story}/animations/{animation_id}/soundtrack")
     def soundtrack_file(story: str, animation_id: str):
         from zet.services.story_animation_audio_service import StoryAnimationAudioService

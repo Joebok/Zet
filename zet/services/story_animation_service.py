@@ -298,3 +298,31 @@ class StoryAnimationService:
             current["assets"][asset["id"]]=asset; current.update(spec=spec,revision=current["revision"]+1)
             write_json_atomic(folder/"spec.json",current)
         return self.read(story,animation)
+
+    def replace(self, story, animation, shot_id, data):
+        source_id=data.get("source_id")
+        if not isinstance(source_id,str) or not source_id: raise ValueError("Choose an available locked scene.")
+        asset=self._snapshot(story,animation,source_id)
+        folder=self.folder(story,animation); spec=normalize_durations(data.get("spec")); validate_spec(spec)
+        with self.repository.lock():
+            current=json.loads((folder/"spec.json").read_text(encoding="utf-8"))
+            if data.get("revision")!=current["revision"]: raise ValueError("Animation changed; reload before saving.")
+            if any(s["source_id"] not in current["assets"] for s in spec["shots"]): raise ValueError("A shot references a source not pinned to this animation.")
+            if spec.get("audio",{}).get("asset_id") and spec["audio"]["asset_id"] not in current.get("audio_assets",{}): raise ValueError("Soundtrack is not pinned to this animation.")
+            shot=next((s for s in spec["shots"] if s.get("id")==shot_id),None)
+            if shot is None: raise ValueError("Scene not found in animation.")
+            duration=shot["duration_ms"]
+            end=duration-min(300,duration//2)
+            fade_in=min(300,max(0,end)); fade_out=min(300,duration-end)
+            points=[[0,0],[0,0],[fade_in,1],[end,1]]
+            if fade_out>0: points.append([end+fade_out,0])
+            defaults=[]
+            for time_ms,opacity in points:
+                key={"time_ms":time_ms,"opacity":opacity}
+                if defaults and defaults[-1]["time_ms"]==time_ms: defaults[-1]=key
+                else: defaults.append(key)
+            shot.update(source_id=asset["id"],camera_mode="center",camera=[{"time_ms":0,"x":.5,"y":.5,"zoom":1}],text={entry["id"]:[dict(key) for key in defaults] for entry in asset.get("text_entries",[])})
+            current["assets"][asset["id"]]=asset
+            current.update(spec=spec,revision=current["revision"]+1)
+            write_json_atomic(folder/"spec.json",current)
+        return self.read(story,animation)
