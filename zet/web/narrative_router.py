@@ -286,6 +286,11 @@ def create_narrative_router(app_provider):
         from zet.services.story_animation_audio_service import StoryAnimationAudioService
         return call(StoryAnimationAudioService(animation()).update, story, animation_id, revision)
 
+    @router.post("/stories/{story}/animations/{animation_id}/shots/{shot_id}/preview")
+    def animation_scene_preview(story: str, animation_id: str, shot_id: str, data: dict = Body(...)):
+        return Response(call(animation().scene_preview, story, animation_id, shot_id, data),
+                        media_type="text/html; charset=utf-8")
+
     @router.get("/stories/{story}/animations/{animation_id}/html")
     def animation_html(story: str, animation_id: str, preview: bool = Query(False)):
         return Response(call(animation().html, story, animation_id), media_type="text/html; charset=utf-8",

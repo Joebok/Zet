@@ -748,3 +748,8 @@ resolves source snapshots; `ImageGenerationWorkspace.publish` serves the fenced
 ## Lyric transition synchronization
 
 `story_animation_timing.py` owns ordered closest phrase assignment, completion-time materialization, proportional key retiming, diagnostics and duration fallback. `StoryAnimationService.set_timing_mode` and save/read own version-5 persistence and revision fencing; `narrative_router.py` exposes the timing-mode action. `narrative.js` presents mode/anchor controls and repair status. HTML and MP4 consume the same resolved timeline; reads expose its duration for MP4 frame counts.
+
+
+## Animation scene zoom preview
+
+`StoryAnimationService.scene_preview` and the POST animation shot `/preview` route compile current draft instructions against the selected pinned snapshot without saving. `story_animation_html_compiler.py:compile_html` supplies a compact player using the production camera/text renderer. `narrative.js` owns per-card collection and playback cancellation; `narrative.css` owns equal thumbnail/preview sizing. The main preview iframe is explicitly identified independently of card frames. The approved animation E2E remains the saved-timing/export regression; new scene-player checks are disposable.

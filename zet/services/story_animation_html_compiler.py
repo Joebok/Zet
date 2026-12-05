@@ -5,7 +5,7 @@ import json
 from dataclasses import asdict
 
 
-def compile_html(resolved_animation, audio_url=None, volume=1.0, video_export=False) -> bytes:
+def compile_html(resolved_animation, audio_url=None, volume=1.0, video_export=False, scene_preview=False) -> bytes:
     shots=[]
     for shot in resolved_animation.shots:
         asset=resolved_animation.assets[shot["source_id"]]
@@ -70,6 +70,16 @@ play.onclick=()=>{if(playing||pending)stop();else start()};document.querySelecto
 document.querySelector('#full').onclick=()=>canvas.requestFullscreen?.();document.addEventListener('visibilitychange',()=>{if(document.hidden&&(playing||pending))stop()});window.onresize=draw;new ResizeObserver(()=>parent.postMessage({type:'zet-animation-preview-height',height:Math.ceil(document.querySelector('.player').getBoundingClientRect().height)+4},'*')).observe(document.querySelector('.player'));document.onkeydown=e=>{if(e.target.matches('input,select,button'))return;if(e.code==='Space'){e.preventDefault();play.click()}else if(e.code==='ArrowRight'){jump(t+5000)}else if(e.code==='ArrowLeft'){jump(t-5000)}};draw();
 </script></html>'''
     source=source.replace("__TITLE__",html.escape(resolved_animation.name)).replace("__RATIO__",f"{resolved_animation.aspect_width:g}/{resolved_animation.aspect_height:g}").replace("__DURATION__",str(resolved_animation.duration_ms)).replace("__DATA__",data)
+    if scene_preview:
+        source = source.replace('</style>', '''body{display:block;min-height:0;height:100vh;overflow:hidden}.player{width:100%;height:100%;display:grid;grid-template-rows:minmax(0,1fr) 44px}.scene-viewport{display:grid;place-items:center;overflow:hidden;background:#000}.controls{padding:3px;justify-content:center}.controls>*{display:none}.controls #play,.controls #restart{display:block;font-size:12px}.error{position:absolute;top:0;font-size:12px}canvas{aspect-ratio:auto}</style>''')
+        source = source.replace('<canvas aria-label="Animation playback"></canvas>', '<div class="scene-viewport"><canvas aria-label="Scene zoom preview"></canvas></div>')
+        source = source.replace("play.textContent='Play'", "play.textContent=t>=A.duration?'Replay':'Play'")
+        source = source.replace('</script></html>', '''
+const viewport=document.querySelector('.scene-viewport');
+function sizeScene(){const ratio=A.width/A.height,w=Math.min(viewport.clientWidth,viewport.clientHeight*ratio);canvas.style.width=w+'px';canvas.style.height=(w/ratio)+'px';draw();}
+new ResizeObserver(sizeScene).observe(viewport);sizeScene();
+Promise.all(all.map(im=>im.decode())).then(()=>{sizeScene();start();}).catch(e=>err.textContent=e.message);
+</script></html>''')
     if video_export:
         source=source.replace("</script></html>", """if(new URLSearchParams(location.search).has('video-export')){
 document.querySelector('.player').style.width='1920px';canvas.style.width='1920px';canvas.style.aspectRatio='16/9';document.querySelector('.controls').remove();document.querySelector('.error').remove();window.__zetVideoReady=false;

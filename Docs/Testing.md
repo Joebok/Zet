@@ -1841,3 +1841,8 @@ Deterministic canvas pixel checks confirmed cut, dissolve, black fade and white 
 Python compilation, JavaScript syntax and whitespace checks passed. No permanent scenario, dependency, live inference, or normal-library write was added.
 
 The full approved `npm.cmd run test:e2e` baseline passed: 20 scenarios in 2.3 minutes.
+
+
+## Scene zoom preview validation (2026-12-04)
+
+The focused approved animation E2E passed. Disposable isolated checks reused its locked lettered fixture and verified scene preview requests, stale/foreign binding rejection, unchanged saved document/revision, compact versus normal renderer pixel equality at start/midpoint/end for center and target camera modes, Play/Pause/Replay, current zoom edits, and equal viewport/thumbnail sizes at 1400 px and 600 px. Desktop and narrow screenshots were inspected. The first browser check exposed a missing universe header on the HTML request; the header was added and the check passed. No maintained scenarios were added, and no normal library or live inference was used.

@@ -537,30 +537,30 @@ async function loadPageContent() {
         if(shot.camera_mode!=='target') return keys.length<=1 && (!keys.length || (keys[0].x===.5 && keys[0].y===.5));
         return keys.length===2 && keys[0].time_ms===0 && keys[1].time_ms===shot.duration_ms && keys[0].x===keys[1].x && keys[0].y===keys[1].y && keys.every(k=>(!k.easing || k.easing==='linear') && Object.keys(k).every(n=>['time_ms','x','y','zoom','easing'].includes(n)));
       };
+      const collectShot=(shot,i)=>{
+        shot.text ||= {};
+        const cameraIsSimple=simpleCamera(shot);
+        const field=name=>panel.querySelector(`[data-${name}="${i}"]`);
+        const duration=field('shot-duration');
+        const oldDuration=shot.duration_ms;
+        const simpleText=new Set(Object.entries(shot.text).filter(([,keys])=>{const t=timing(keys,oldDuration);return JSON.stringify(keys)===JSON.stringify(textKeys(t.start,t.end,oldDuration));}).map(([id])=>id));
+        shot.duration_ms=Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.round(Number(duration.value)||1))); duration.value=shot.duration_ms;
+        if(oldDuration!==shot.duration_ms){const scale=shot.duration_ms/oldDuration; const retime=keys=>{const result=[];for(const key of keys||[]){const k={...key,time_ms:Math.min(shot.duration_ms,Math.round(key.time_ms*scale))};if(result.length && result.at(-1).time_ms===k.time_ms)result[result.length-1]=k;else result.push(k);}return result;};shot.camera=retime(shot.camera);for(const id of Object.keys(shot.text))shot.text[id]=retime(shot.text[id]);}
+        const start=field('zoom-start'), end=field('zoom-end');
+        if(start.dataset.dirty==='true' || end.dataset.dirty==='true' || (shot.camera_mode==='target' && cameraIsSimple)){
+          const a=Number(start.value), b=Number(end.value);
+          if(!start.value || !end.value || !Number.isFinite(a) || !Number.isFinite(b) || a<1 || b<1) throw Error('Zoom values must be at least 1×.');
+          const point=shot.camera?.[0] || {x:.5,y:.5};
+          shot.camera_mode='target'; shot.camera=[{time_ms:0,x:point.x,y:point.y,zoom:a},{time_ms:shot.duration_ms,x:point.x,y:point.y,zoom:b}];
+        }
+        panel.querySelectorAll(`[data-text-row="${i}"]`).forEach(row=>{
+          const textId=row.dataset.textId, a=row.querySelector('[data-text-start]'), b=row.querySelector('[data-text-end]');
+          if(row.dataset.dirty==='true' || !shot.text[textId]?.length || (oldDuration!==shot.duration_ms && simpleText.has(textId))) shot.text[textId]=textKeys(Number(a.value),Number(b.value),shot.duration_ms);
+        });
+      };
       const collect=()=>{
         if(doc.spec.audio)doc.spec.audio.volume=Number(panel.querySelector('#animation-volume').value);
-
-        shots.forEach((shot,i)=>{
-          shot.text ||= {};
-          const cameraIsSimple=simpleCamera(shot);
-          const field=name=>panel.querySelector(`[data-${name}="${i}"]`);
-          const duration=field('shot-duration');
-          const oldDuration=shot.duration_ms;
-          const simpleText=new Set(Object.entries(shot.text).filter(([,keys])=>{const t=timing(keys,oldDuration);return JSON.stringify(keys)===JSON.stringify(textKeys(t.start,t.end,oldDuration));}).map(([id])=>id));
-          shot.duration_ms=Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.round(Number(duration.value)||1))); duration.value=shot.duration_ms;
-          if(oldDuration!==shot.duration_ms){const scale=shot.duration_ms/oldDuration; const retime=keys=>{const result=[];for(const key of keys||[]){const k={...key,time_ms:Math.min(shot.duration_ms,Math.round(key.time_ms*scale))};if(result.length && result.at(-1).time_ms===k.time_ms)result[result.length-1]=k;else result.push(k);}return result;};shot.camera=retime(shot.camera);for(const id of Object.keys(shot.text))shot.text[id]=retime(shot.text[id]);}
-          const start=field('zoom-start'), end=field('zoom-end');
-          if(start.dataset.dirty==='true' || end.dataset.dirty==='true' || (shot.camera_mode==='target' && cameraIsSimple)){
-            const a=Number(start.value), b=Number(end.value);
-            if(!start.value || !end.value || !Number.isFinite(a) || !Number.isFinite(b) || a<1 || b<1) throw Error('Zoom values must be at least 1×.');
-            const point=shot.camera?.[0] || {x:.5,y:.5};
-            shot.camera_mode='target'; shot.camera=[{time_ms:0,x:point.x,y:point.y,zoom:a},{time_ms:shot.duration_ms,x:point.x,y:point.y,zoom:b}];
-          }
-          panel.querySelectorAll(`[data-text-row="${i}"]`).forEach(row=>{
-            const textId=row.dataset.textId, a=row.querySelector('[data-text-start]'), b=row.querySelector('[data-text-end]');
-            if(row.dataset.dirty==='true' || !shot.text[textId]?.length || (oldDuration!==shot.duration_ms && simpleText.has(textId))) shot.text[textId]=textKeys(Number(a.value),Number(b.value),shot.duration_ms);
-          });
-        });
+        shots.forEach(collectShot);
         panel.querySelectorAll('[data-lyric-anchor]').forEach(input=>{transitions[Number(input.dataset.lyricAnchor)].lyric_line_id=input.value;});
         transitions.forEach((tr,i)=>{tr.type=panel.querySelector(`[data-transition="${i}"]:checked`).value;const value=panel.querySelector(`[data-transition-duration="${i}"]`).value;if(value==='' || !Number.isInteger(Number(value)) || Number(value)<0) throw Error('Transition time must be a nonnegative whole number.');tr.duration_ms=Number(value);});
       };
@@ -585,9 +585,9 @@ async function loadPageContent() {
           return `<div class="animation-text-row" data-text-row="${i}" data-text-id="${esc(e.id)}"><span style="${appearance}">${markup}</span><div class="animation-text-times"><div class="animation-timeline-labels"><span>Fade in <output data-in-value>${Math.round(t.start)}%</output></span><span>Fade out <output data-out-value>${Math.round(t.end)}%</output></span></div><div class="animation-timeline"><svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline data-envelope points="0,28 ${t.start},28 ${Math.min(t.end,t.start+30000/s.duration_ms)},2 ${t.end},2 ${t.end < 100 ? `${Math.min(100,t.end+30000/s.duration_ms)},28 100,28` : '100,2'}" /></svg><input aria-label="Fade in start" data-text-start type="range" min="0" max="100" step="0.1" value="${t.start}"><input aria-label="Fade out start" data-text-end type="range" min="0" max="100" step="0.1" value="${t.end}"></div><div class="animation-timeline-labels"><small>0%</small><small>100%</small></div></div></div>`;
 
         }).join('');
-        return `<li class="animation-shot"><div><div class="animation-thumb"><img src="${esc(asset.artwork_data_url||'')}" alt="Locked image for ${esc(asset.title||'scene')}">${layers}</div><div class="animation-shot-actions"><div><button type="button" data-refresh-shot="${i}">Refresh scene</button><button type="button" data-replace-shot="${i}">Replace scene</button><button type="button" data-remove-shot="${i}">Remove scene</button></div><div><button type="button" data-move-shot="${i}" data-direction="-1" ${i===0?'disabled':''}>Move up</button><button type="button" data-move-shot="${i}" data-direction="1" ${i===shots.length-1?'disabled':''}>Move down</button></div></div></div><div class="animation-shot-body"><h4>${esc(asset.title||s.source_id)}</h4><div class="animation-controls"><label>Scene duration (ms)<input data-shot-duration="${i}" type="number" min="1" step="500" value="${s.duration_ms}" ${doc.spec.timing?.mode==='transition_sync'?'readonly':''}></label><label>Start zoom (×)<input data-zoom-start="${i}" type="number" min="1" step=".1" value="${first.zoom}"></label><label>End zoom (×)<input data-zoom-end="${i}" type="number" min="1" step=".1" value="${last.zoom}"></label><button type="button" data-pick-target="${i}">Choose zoom target</button></div>${customCamera?'<p>Custom camera motion is preserved until zoom or target is changed.</p>':''}${rows}</div></li>`;
+        return `<li class="animation-shot"><div><div class="animation-thumb"><img src="${esc(asset.artwork_data_url||'')}" alt="Locked image for ${esc(asset.title||'scene')}">${layers}</div><div class="animation-shot-actions"><div><button type="button" data-refresh-shot="${i}">Refresh scene</button><button type="button" data-replace-shot="${i}">Replace scene</button><button type="button" data-remove-shot="${i}">Remove scene</button></div><div><button type="button" data-move-shot="${i}" data-direction="-1" ${i===0?'disabled':''}>Move up</button><button type="button" data-move-shot="${i}" data-direction="1" ${i===shots.length-1?'disabled':''}>Move down</button></div></div></div><div class="animation-shot-body"><h4>${esc(asset.title||s.source_id)}</h4><div class="animation-controls"><label>Scene duration (ms)<input data-shot-duration="${i}" type="number" min="1" step="500" value="${s.duration_ms}" ${doc.spec.timing?.mode==='transition_sync'?'readonly':''}></label></div><div class="animation-controls animation-zoom-controls"><label>Start zoom (×)<input data-zoom-start="${i}" type="number" min="1" step=".1" value="${first.zoom}"></label><label>End zoom (×)<input data-zoom-end="${i}" type="number" min="1" step=".1" value="${last.zoom}"></label><button type="button" data-pick-target="${i}">Zoom target</button></div>${customCamera?'<p>Custom camera motion is preserved until zoom or target is changed.</p>':''}${rows}</div><div class="animation-scene-preview" data-scene-preview="${i}"><img src="${esc(asset.artwork_data_url||'')}" alt="Scene zoom preview"><button type="button" data-play-scene="${i}">Play</button><iframe title="Zoom preview for ${esc(asset.title||'scene')}" sandbox="allow-scripts" hidden></iframe><p role="status"></p></div></li>`;
       };
-      window.addEventListener('message',event=>{const frame=panel.querySelector('iframe');if(frame && event.source===frame.contentWindow && event.data?.type==='zet-animation-preview-height' && Number.isFinite(event.data.height)) frame.style.height=Math.max(1,event.data.height)+'px';},{signal:events.signal});
+      window.addEventListener('message',event=>{const frame=panel.querySelector('#animation-full-preview');if(frame && event.source===frame.contentWindow && event.data?.type==='zet-animation-preview-height' && Number.isFinite(event.data.height)) frame.style.height=Math.max(1,event.data.height)+'px';},{signal:events.signal});
       const anchorControl=i=>{
         if(doc.spec.timing?.mode!=='transition_sync'||i===0||i===shots.length)return '';
         const marks=(doc.spec.lyrics?.verses||[]).flatMap((v,vi)=>v.lines.map((line,li)=>({...line,label:`Verse ${vi+1}, line ${li+1}`}))).filter(line=>line.start_ms!==null);
@@ -595,7 +595,35 @@ async function loadPageContent() {
         return `<label>Lyric phrase<select data-lyric-anchor="${i}"><option value="${esc(mark?'':key)}">${key&&!mark?'Missing phrase - choose another':'Choose a marked phrase'}</option>${marks.map(line=>`<option value="${esc(line.id)}" ${line.id===key?'selected':''}>${esc(line.label)} / ${(line.start_ms/1000).toFixed(3)} s / ${esc(line.text)}</option>`).join('')}</select></label>${mark?`<p>Transition: ${((mark.start_ms-transitions[i].duration_ms)/1000).toFixed(3)} s to ${(mark.start_ms/1000).toFixed(3)} s (complete)</p>`:''}${(doc.timing_errors||[]).filter(e=>e.boundary===i).map(e=>`<p role="alert" class="error">${esc(e.message)}</p>`).join('')}`;
       };
       const transitionRow=(tr,i)=>`<li class="animation-transition"><strong>${i===0?'Opening':i===shots.length?'Closing':'Between scenes'}</strong><fieldset class="animation-transition-options"><legend>Transition</legend>${[['cut','Cut'],...(i>0&&i<shots.length?[['dissolve','Dissolve']]:[]),['fade-through-black','Fade through black'],['fade-through-white','Fade through white']].map(([v,label])=>`<label><input type="radio" name="animation-transition-${i}" data-transition="${i}" value="${v}" ${tr.type===v?'checked':''}>${label}</label>`).join('')}</fieldset><label>Time (ms)<input type="number" min="0" step="50" data-transition-duration="${i}" value="${tr.duration_ms}"></label>${anchorControl(i)}</li>`;
-      const render=()=>{panel.innerHTML=`<h3>${esc(doc.spec.name)}</h3><fieldset><legend>Soundtrack</legend><p>${esc(doc.audio_assets?.[doc.spec.audio?.asset_id]?.name||'No soundtrack')}</p><input id="animation-audio" type="file" accept="audio/mpeg,audio/wav,.mp3,.wav" aria-label="Soundtrack file"><button id="attach-audio" type="button">Upload / replace soundtrack</button>${doc.spec.audio?'<button id="detach-audio" type="button">Remove soundtrack</button><label>Volume<input id="animation-volume" type="range" min="0" max="1" step="0.01" value="'+doc.spec.audio.volume+'"></label>':''}<p id="audio-duration">Audio starts at zero. MP3 or PCM WAV, up to 50 MiB.</p></fieldset><button type="button" id="edit-animation-lyrics">Lyrics</button><p>Locked sources only. Scene text moves and scales with the artwork.</p><div>${sources.map(s=>`<button type="button" data-bind-source="${esc(s.id)}">Add ${esc(s.title)} · ${s.render_mode === 'final' ? 'Final' : 'Draft'}${s.lettered?" (lettered)":""}</button>`).join(" ")}</div><fieldset><legend>Animation timing</legend><label>Timing mode<select id="animation-timing-mode"><option value="duration" ${doc.spec.timing?.mode!=='transition_sync'?'selected':''}>Duration</option><option value="transition_sync" ${doc.spec.timing?.mode==='transition_sync'?'selected':''}>Transition sync</option></select></label><p data-timing-status role="status">${doc.timing_errors?.length?'Sync needs repair. Save is available; repair flagged transitions or switch to duration before preview/export.':''}</p></fieldset><ol class="animation-shots">${shots.length?transitionRow(transitions[0],0)+shots.map((s,i)=>card(s,i)+transitionRow(transitions[i+1],i+1)).join(''):''}</ol><div class="narrative-actions"><button id="save-animation">Save</button><button id="preview-animation">Preview</button><a id="export-animation" href="${exportUrl}">Download HTML</a><button id="export-video" type="button">Export MP4</button><a id="download-video" hidden>Download MP4</a><p id="video-export-status" role="status"></p><button id="cancel-video" type="button" hidden>Cancel export</button></div><iframe title="Animation preview" sandbox="allow-scripts" style="width:100%;height:600px;border:0" scrolling="no"></iframe>`;
+      let previewGeneration=0, previewSize=null, previewRequest=null;
+      const stopScenePreviews=()=>{
+        previewGeneration++;
+        previewRequest?.abort();
+        panel.querySelectorAll('[data-scene-preview]').forEach(box=>{
+          const frame=box.querySelector('iframe');frame.removeAttribute('srcdoc');frame.hidden=true;
+          box.querySelector('button').hidden=false;
+          box.querySelector('[role=status]').textContent='';
+        });
+      };
+      events.signal.addEventListener('abort',()=>{stopScenePreviews();previewSize?.disconnect();},{once:true});
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScenePreviews();},{signal:events.signal});
+      const render=()=>{stopScenePreviews();previewSize?.disconnect();panel.innerHTML=`<h3>${esc(doc.spec.name)}</h3><fieldset><legend>Soundtrack</legend><p>${esc(doc.audio_assets?.[doc.spec.audio?.asset_id]?.name||'No soundtrack')}</p><input id="animation-audio" type="file" accept="audio/mpeg,audio/wav,.mp3,.wav" aria-label="Soundtrack file"><button id="attach-audio" type="button">Upload / replace soundtrack</button>${doc.spec.audio?'<button id="detach-audio" type="button">Remove soundtrack</button><label>Volume<input id="animation-volume" type="range" min="0" max="1" step="0.01" value="'+doc.spec.audio.volume+'"></label>':''}<p id="audio-duration">Audio starts at zero. MP3 or PCM WAV, up to 50 MiB.</p></fieldset><button type="button" id="edit-animation-lyrics">Lyrics</button><p>Locked sources only. Scene text moves and scales with the artwork.</p><div>${sources.map(s=>`<button type="button" data-bind-source="${esc(s.id)}">Add ${esc(s.title)} · ${s.render_mode === 'final' ? 'Final' : 'Draft'}${s.lettered?" (lettered)":""}</button>`).join(" ")}</div><fieldset><legend>Animation timing</legend><label>Timing mode<select id="animation-timing-mode"><option value="duration" ${doc.spec.timing?.mode!=='transition_sync'?'selected':''}>Duration</option><option value="transition_sync" ${doc.spec.timing?.mode==='transition_sync'?'selected':''}>Transition sync</option></select></label><p data-timing-status role="status">${doc.timing_errors?.length?'Sync needs repair. Save is available; repair flagged transitions or switch to duration before preview/export.':''}</p></fieldset><ol class="animation-shots">${shots.length?transitionRow(transitions[0],0)+shots.map((s,i)=>card(s,i)+transitionRow(transitions[i+1],i+1)).join(''):''}</ol><div class="narrative-actions"><button id="save-animation">Save</button><button id="preview-animation">Preview</button><a id="export-animation" href="${exportUrl}">Download HTML</a><button id="export-video" type="button">Export MP4</button><a id="download-video" hidden>Download MP4</a><p id="video-export-status" role="status"></p><button id="cancel-video" type="button" hidden>Cancel export</button></div><iframe id="animation-full-preview" title="Animation preview" sandbox="allow-scripts" style="width:100%;height:600px;border:0" scrolling="no"></iframe>`;
+        previewSize=new ResizeObserver(entries=>{
+          for(const entry of entries){const card=entry.target.closest('.animation-shot'),box=card.querySelector('[data-scene-preview]'),r=entry.target.getBoundingClientRect();box.style.width=r.width+'px';box.style.height=(r.height+44)+'px';box.querySelector('img').style.height=r.height+'px';}
+        });
+        panel.querySelectorAll('.animation-thumb').forEach(thumb=>previewSize.observe(thumb));
+        panel.querySelectorAll('.animation-shot').forEach(card=>card.addEventListener('input',stopScenePreviews));
+        panel.querySelectorAll('[data-play-scene]').forEach(button=>button.onclick=async()=>{
+          stopScenePreviews();previewRequest=new AbortController();const generation=previewGeneration,index=Number(button.dataset.playScene),box=button.closest('[data-scene-preview]'),status=box.querySelector('[role=status]');
+          const shot=structuredClone(shots[index]);
+          try{
+            collectShot(shot,index);status.textContent='Loading preview...';
+            const response=await fetch(`${base()}/animations/${animation.id}/shots/${encodeURIComponent(shot.id)}/preview`,{method:'POST',headers:{'Content-Type':'application/json','x-zet-universe':universe},body:JSON.stringify({revision:doc.revision,shot}),signal:previewRequest.signal});
+            if(!response.ok){const error=await response.json();throw Error(error.detail||'Preview failed.');}
+            const html=await response.text();if(generation!==previewGeneration||!box.isConnected)return;
+            const frame=box.querySelector('iframe');frame.srcdoc=html;frame.hidden=false;button.hidden=true;status.textContent='';
+          }catch(error){if(generation===previewGeneration&&box.isConnected)status.textContent=error.message;}
+        });
         panel.querySelector('#animation-timing-mode').onchange=event=>action(async()=>{
           const input=event.target,mode=input.value;
           input.value=doc.spec.timing?.mode||'duration';collect();
@@ -634,7 +662,7 @@ async function loadPageContent() {
           update(); dialog.showModal(); image.focus();
         }));
         panel.querySelector('#edit-animation-lyrics').onclick=()=>{
-          collect();panel.querySelector('iframe').removeAttribute('src');
+          collect();panel.querySelector('#animation-full-preview').removeAttribute('src');
           editAnimationLyrics({track:doc.spec.lyrics,audioId:doc.spec.audio?.asset_id||'',audioUrl:doc.spec.audio?`${base()}/animations/${animation.id}/soundtrack?universe_id=${encodeURIComponent(universe)}`:'',duration:visualDuration(),signal:events.signal,apply:async lyrics=>{
             const previous=doc.spec;doc.spec={...previous,version:Math.max(4,previous.version),lyrics};
             try{await save();}catch(e){doc.spec=previous;throw e;}
@@ -690,7 +718,7 @@ async function loadPageContent() {
         void refreshVideo().catch(error=>{panel.querySelector('#video-export-status').textContent=error.message;});
         panel.querySelector('#preview-animation').onclick=()=>action(async()=>{
           await save();
-          panel.querySelector('iframe').src=`${exportUrl}&preview=1`;
+          panel.querySelector('#animation-full-preview').src=`${exportUrl}&preview=1`;
         });
         panel.querySelector('#export-animation').onclick=event=>{
           event.preventDefault();

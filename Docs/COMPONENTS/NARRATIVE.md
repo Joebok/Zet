@@ -167,7 +167,7 @@ also use the status message and permit retry. Lettered source binding opens the
 resolved finished-image path for reconstruction checks. At this stage the
 workspace provides scene cards, a visual zoom target, start/end zoom, and timed
 text fades. Full keyframe editing, animation management controls and the optional
-LLM interview are not implemented. No maintained E2E scenario covers animation.
+LLM interview are not implemented. The maintained animation E2E covers pinned sources, timed edits, stale revisions, and embedded export assets.
 
 Target camera mode stores normalized image coordinates with start/end zoom in
 version-2 keyframes. The player clamps each target keyframe to the fitted image,
@@ -650,3 +650,10 @@ The animation timing selector above the scene list offers Duration and Transitio
 Transitions finish on their selected marks. A one-second dissolve anchored at 30 seconds runs from 29 to 30 seconds. Timed cuts retain their outgoing-frame hold and switch scenes at the mark. Camera and text tracks scale proportionally with scene durations. Invalid later edits save as drafts with boundary diagnostics, but preview and new exports fail until repaired. Returning to Duration retains usable timing, using the stored duration baseline when associations are broken.
 
 `StoryAnimationService` owns revision-fenced conversion and persistence; `story_animation_timing.py` owns matching, materialization, diagnostics and fallback. Anchors stay with positional transitions on reorder. Existing Show lyrics and soundtrack policies remain applicable. See [ADR 0070](../DECISIONS/0070-lyric-transition-sync.md).
+
+
+## Scene zoom preview
+
+Animation cards place start/end zoom and Zoom target below duration. Each card has a thumbnail-sized silent preview with scene lettering and its fade timing. Play uses current card edits without saving; Pause and Replay operate within that scene. The preview omits boundary transitions, adjacent scenes, soundtrack, and global lyrics, preserving the animation aspect ratio inside the viewer.
+
+`StoryAnimationService.scene_preview` validates the revision, shot membership, and pinned source binding, then compiles a temporary single-shot timeline using only that snapshot. `compile_html(scene_preview=True)` reuses production camera and text rendering. The focused POST shot preview route does not persist changes. The browser cancels stale requests/playback on edits, rerenders, hiding, and disposal; the full-animation iframe has a distinct ID.

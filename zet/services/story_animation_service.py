@@ -245,6 +245,28 @@ class StoryAnimationService:
     def html(self, story, animation):
         return self._compiled_html(story, animation)
 
+    def scene_preview(self, story, animation, shot_id, data):
+        """Compile a draft shot against its pinned snapshot without saving."""
+        from zet.services.story_animation_html_compiler import compile_html
+        with self.repository.lock():
+            doc = self.read(story, animation, include_assets=False)
+            if data.get("revision") != doc["revision"]:
+                raise ValueError("Animation changed; reload before previewing.")
+            saved = next((s for s in doc["spec"]["shots"] if s["id"] == shot_id), None)
+            shot = data.get("shot")
+            if saved is None or not isinstance(shot, dict) or shot.get("id") != shot_id or shot.get("source_id") != saved["source_id"]:
+                raise ValueError("Scene does not belong to this animation's pinned source.")
+            spec = normalize_durations({"version": 2, "name": doc["spec"]["name"],
+                "aspect_ratio": doc["spec"].get("aspect_ratio", "16:9"), "shots": [shot],
+                "transitions": [{"type": "cut", "duration_ms": 0}, {"type": "cut", "duration_ms": 0}]})
+            validate_spec(spec)
+            source = saved["source_id"]
+            asset = doc["assets"][source]
+            folder = self.folder(story, animation)
+            pinned = {**asset, "artwork_data_url": self._url(folder / asset["artwork"]),
+                "text_data_urls": {key: self._url(folder / value) for key, value in asset.get("text_layers", {}).items()}}
+            return compile_html(resolve_animation(spec, {source: pinned}), scene_preview=True)
+
     def _compiled_html(self, story, animation, video_export=False):
         from zet.services.story_animation_audio_service import StoryAnimationAudioService
         from zet.services.story_animation_html_compiler import compile_html
