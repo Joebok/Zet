@@ -1,5 +1,17 @@
 # Local testing
 
+## MP4 download universe and filename (2026-12-05)
+
+`npm.cmd run test:e2e -- workflow-narrative-animation.spec.mjs` passed
+(one scenario, 8.6 seconds). A disposable extension of that scenario passed
+(one scenario, 9.2 seconds), using completed-export fixture bytes to exercise
+both browser download links, the story-title filename, exact byte preservation,
+unchanged saved export state, missing/conflicting universe rejection and stale
+token rejection. Filename checks covered invalid filesystem characters, Windows
+reserved names, blank titles, length limiting and Unicode. Python/JavaScript
+syntax and `git diff --check` passed. No permanent scenario, live AI call,
+production-library write, video re-render or deployment was performed.
+
 ## MP4 performance and downtime scheduling (2026-12-05)
 
 `npm.cmd run test:e2e` passed all 20 approved scenarios (2.3 minutes).

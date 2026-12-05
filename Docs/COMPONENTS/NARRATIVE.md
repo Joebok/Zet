@@ -144,6 +144,11 @@ routes. Release staging now restores the locked npm browser tools and matching
 Chromium after E2E validation, including when E2E is skipped. FFmpeg and FFprobe
 remain host tools and export checks their availability before starting.
 
+MP4 download links carry the workspace universe explicitly, including in the
+replacement dialog. Status and download responses use the current story title
+as a filesystem-safe `.mp4` filename. This also applies to completed exports
+without re-rendering or rewriting their saved export records or video bytes.
+
 Version 2 stores transitions by position, independently of scene order. Opening and closing fades hold the first or last scene during their timer; internal fades and dissolves overlap scenes, and timed cuts hold the outgoing scene. The workspace supports white fades, ordering, refresh from locked assemblies, and text visibility through the scene endpoint. The Celestial Sphere animation was converted once with a backup; there is no automatic migration.
 
 Transitions composite complete scene frames, including opaque black bars around fitted artwork. Dissolves therefore fade uncovered outgoing edges to black; black and white fades apply to the bars with the scene. Camera geometry, text opacity tracks, and transition timing are unchanged. Preview, downloaded HTML, and MP4 capture share this renderer. Previously downloaded HTML or encoded MP4 must be regenerated to receive renderer corrections; existing MP4 replacement confirmation still applies.

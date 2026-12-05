@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -64,6 +65,11 @@ class StoryAnimationVideoService:
             state = json.loads(state_path.read_text(encoding="utf-8"))
         if video.is_file() and state.get("completed"):
             state["completed"]["available"] = True
+            title = self.animation.repository.read(story).get("title", "")
+            name = re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]', "_", title).strip(" .")[:180].rstrip(" .") or "story-animation"
+            if name.split(".")[0].upper() in {"CON", "PRN", "AUX", "NUL", *(f"{prefix}{n}" for prefix in ("COM", "LPT") for n in range(1, 10))}:
+                name = "_" + name
+            state["completed"]["filename"] = name + ".mp4"
         else:
             state["completed"] = None
         if hasattr(self, "schedules"):
