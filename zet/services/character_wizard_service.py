@@ -338,7 +338,8 @@ class CharacterWizardService(CharacterWizardSections):
                 raise ValueError("Saved reference bytes changed. Start a new interview.")
             paths.append(path)
         context = {key: session[key] for key in ("mode", "notes", "history", "style", "section_metadata")}
-        context["images"] = [{key: item[key] for key in ("slot", "caption")} for item in session["images"]]
+        context["images"] = [{"image": index, "caption": item["caption"]}
+                             for index, item in enumerate(session["images"], 1)]
         context["template"] = session["markdown"] or session["baseline"]
         catalog = self.species.load()[0]["species"]
         context["species"] = {sid: entry["label"] for sid, entry in catalog.items()}

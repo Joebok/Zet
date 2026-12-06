@@ -508,6 +508,41 @@ class LocalHeadImageService:
             state["updated_at"] = self._now()
         mutate_local_run_state(root, apply)
 
+    @staticmethod
+    def _review_requirements(compiled: dict) -> dict[str, Any]:
+        facts = compiled.get("packet_facts") or {}
+        if not isinstance(facts, dict):
+            return {}
+        reference_roles = []
+        for reference in compiled.get("reference_files") or []:
+            role = str(reference.get("role") or "")
+            view_key = str(reference.get("source_view") or reference.get("view") or "")
+            view = VIEW_LABELS.get(view_key, view_key.replace("_", " ").lower())
+            if role == "head_image_source" or reference.get("prompt_role") == "edit_base":
+                label = "the original edit-base image"
+            elif view:
+                label = f"the selected {view} supporting reference"
+            else:
+                label = "the supplied supporting reference"
+            reference_roles.append(label)
+
+        def project_bindings(value: object) -> str:
+            text = str(value or "")
+            return re.sub(r"\bImage\s+(\d+)\b", lambda match:
+                reference_roles[int(match.group(1)) - 1]
+                if 0 < int(match.group(1)) <= len(reference_roles) else "the supplied reference image", text,
+                flags=re.IGNORECASE)
+
+        sections = facts.get("selected_sections") or {}
+        result = {
+            "operation": project_bindings(facts.get("operation")),
+            "sections": {str(name): project_bindings(content) for name, content in sections.items()
+                         if str(content or "").strip()},
+            "review_criteria": project_bindings(facts.get("review_criteria")),
+            "style": str(facts.get("style") or ""),
+        }
+        return {key: value for key, value in result.items() if value}
+
     def _run_update(self, run_id: str, **changes: Any) -> None:
         root = self._run_root(run_id)
         def apply(state: dict[str, Any]) -> None:
@@ -558,6 +593,8 @@ class LocalHeadImageService:
             preset_name = self.edit_preset if references else self.text_preset
             saved_input = frozen_input(candidate_dir / "inputs", Path(compiled["final_prompt"]).read_text(encoding="utf-8"), references, preset_name)
             saved_input["template_revision_id"] = compiled.get("template_revision_id", "")
+            if self.pipeline_id == "head-image-edit":
+                saved_input["review_requirements"] = self._review_requirements(compiled)
             references = saved_input["references"]
         self._update(run_id, candidate_id, render_input=saved_input)
         prompt_path = candidate_dir / "Final_Prompt.md"

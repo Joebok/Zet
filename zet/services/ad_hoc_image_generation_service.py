@@ -273,7 +273,7 @@ class AdHocImageGenerationService:
                 for index, reference in enumerate(reference_images, start=1):
                     reference_path = workspace / f"reference_{index:02d}.{reference['extension']}"
                     reference_path.write_bytes(reference["bytes"])
-                    label_lines.append(f"Image {index}: {reference['label']}")
+                    label_lines.append(f"Image {index}: {self._prompt_reference_label(reference, index)}")
                     references.append({
                         "version": 1, "type": "reference_file", "role": reference["label"],
                         "label": reference["label"], "path": str(reference_path), "image_index": index,
@@ -335,6 +335,17 @@ class AdHocImageGenerationService:
                 shutil.rmtree(workspace, ignore_errors=True)
         self._save_job(job)
         return self.status(request_id)
+
+    @staticmethod
+    def _prompt_reference_label(reference: dict[str, Any], index: int) -> str:
+        label = str(reference.get("label") or "").strip()
+        metadata = reference.get("metadata") or {}
+        role = str(metadata.get("prompt_role") or metadata.get("role") or "").strip()
+        suffix = Path(label).suffix.lower()
+        if ("/" in label or "\\" in label or suffix in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
+                or label.startswith(("file:", "\\\\"))):
+            return role or f"reference image {index}"
+        return label or role or f"reference image {index}"
 
     def _paused_submission(self, job):
         job.update(status="PAUSED_STORAGE", error="Storage unavailable; submission will resume automatically")

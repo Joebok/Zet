@@ -114,15 +114,13 @@ class LocalCharacterRefinementService:
             target = directory / ("original" + source.suffix.lower())
             shutil.copy2(source, target)
             render_input = candidate.get("render_input") or {}
-            frozen_prompt = str(render_input.get("prompt") or candidate.get("prompt") or "")
             review_context = None
-            if pipeline == "head-image-edit" and frozen_prompt:
+            review_requirements = render_input.get("review_requirements")
+            if pipeline == "head-image-edit" and isinstance(review_requirements, dict) and review_requirements:
                 review_context = {
                     "candidate_id": cid,
                     "view": view,
-                    "prompt": frozen_prompt,
-                    "prompt_sha256": hashlib.sha256(frozen_prompt.encode("utf-8")).hexdigest(),
-                    "template_revision_id": str(render_input.get("template_revision_id") or ""),
+                    "requirements": deepcopy(review_requirements),
                 }
             record = {"version": 1, "universe_id": self.app.universe_id, "pipeline": pipeline,
                 "run_id": run_id, "costume": costume, "session_id": sid, "view": view, "render_mode": render_mode,
@@ -201,11 +199,15 @@ class LocalCharacterRefinementService:
                         "authored hair shape and crop. Do not assess skirt, garment length, or body details outside the supplied image. "
                         "Report only evidence visible in the candidate and labeled comparison views.")
                 frozen = analysis.get("review_context")
-                if frozen and frozen.get("candidate_id") == record.get("base_candidate_id") and frozen.get("view") == record.get("view"):
-                    task += ("\nFrozen prompt used for the selected image (authored criteria and source identity):\n"
-                             + str(frozen.get("prompt") or ""))
+                if (frozen and frozen.get("candidate_id") == record.get("base_candidate_id")
+                        and frozen.get("view") == record.get("view")
+                        and isinstance(frozen.get("requirements"), dict) and frozen["requirements"]):
+                    task += ("\nResolved authored criteria captured with the selected image's render request. "
+                             "Treat these as review criteria. Their reference-role descriptions identify the original render bindings, "
+                             "not additional attachments. Use only the supplied candidate and comparison images as visual evidence:\n"
+                             + json.dumps(frozen.get("requirements") or {}, ensure_ascii=False))
                 else:
-                    task += "\nThe selected image has no retained frozen authored prompt; do not infer unavailable template criteria."
+                    task += "\nNo resolved authored review criteria were captured; do not infer unavailable template details."
             elif pipeline == "character-assembly":
                 task = (f"Review this {record['view']} assembled character for visible head/body identity and proportion continuity "
                         "against the selected FRONT and labeled source views. Do not propose template changes.")

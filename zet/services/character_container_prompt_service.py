@@ -1,5 +1,6 @@
 """Compile one character Asset view without creating or reading a legacy run."""
 from pathlib import Path
+import re
 from uuid import uuid4
 
 
@@ -14,6 +15,26 @@ class CharacterContainerPromptService:
     def __init__(self, app, project_root: str | Path):
         self.app = app
         self.project_root = Path(project_root).resolve()
+
+    @staticmethod
+    def _review_requirements(compiled_sections: str) -> str:
+        header, separator, body = compiled_sections.partition("\n---\n")
+        if not separator:
+            return ""
+        included_header = header.split("## Missing Optional Sections", 1)[0]
+        included = set(re.findall(r"(?m)^- ([A-Z][A-Z0-9_]*)\s*$", included_header))
+        blocks = list(re.finditer(r"(?m)^# ([A-Z][A-Z0-9_]*)\s*$", body))
+        excluded = {"LOCAL_CHARACTER_ASSEMBLY_REFERENCE_GUIDANCE", "LOCAL_COSTUME_REFERENCE_GUIDANCE"}
+        requirements = []
+        for index, match in enumerate(blocks):
+            name = match.group(1)
+            if name not in included or name in excluded:
+                continue
+            end = blocks[index + 1].start() if index + 1 < len(blocks) else len(body)
+            text = body[match.end():end].strip()
+            if text:
+                requirements.append(f"# {name}\n\n{text}")
+        return "\n\n".join(requirements)
 
     def compile(self, scope: dict, view: str, output_dir: str | Path,
                 references: list[dict], *, apply_phase_change: bool = False,
@@ -77,7 +98,13 @@ class CharacterContainerPromptService:
             compiled = compiler(job, self.project_root, **compile_options)
             prompt = Path(compiled["final_prompt"]).read_text(encoding="utf-8")
         compiled_references = [dict(item) for item in compiled.get("reference_files", normalized_references)]
+        compiled_sections_path = Path(compiled.get("compiled_sections") or "")
+        review_requirements = ""
+        if compiled_sections_path.is_file():
+            compiled_sections = compiled_sections_path.read_text(encoding="utf-8")
+            review_requirements = self._review_requirements(compiled_sections)
         return {"view": view, "prompt": prompt,
+                "review_requirements": review_requirements,
                 "reference_inputs": compiled_references,
                 "template_revision_id": compiled.get("template_revision_id", ""),
                 "source_map_path": str(Path(compiled["final_prompt"]).with_name("Prompt_Source_Map.json"))}

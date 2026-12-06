@@ -27,6 +27,7 @@ class ImageTrueUpService:
         self.ask = ask
 
     def compare(self, model, target, images, context):
+        model_context = {key: context[key] for key in ("view", "roles", "task") if key in context}
         prompt = (
             "Compare image 1 (candidate) with the ordered source evidence, and an approved front if labeled. "
             "Evaluate against the TARGET CONTRACT, never an unconditional source match. Explicit edits take "
@@ -46,7 +47,7 @@ class ImageTrueUpService:
             "Do not turn the face toward camera to reveal hidden identity features. Only visible accidental "
             "drift, missing edits and style/view problems receive actionable corrections. Evidence must cite "
             "an image role/number and visible feature; never invent an identity score.\n"
-            + target_instructions(target) + "\nImage roles and requested view:\n" + json.dumps(context))
+            + target_instructions(target) + "\nImage roles and requested view:\n" + json.dumps(model_context))
         return validate_report(self.ask(model, prompt, REPORT_SCHEMA, images))
 
     def correction(self, model, target, report, item_ids, instructions, context):

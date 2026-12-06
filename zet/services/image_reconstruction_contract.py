@@ -41,11 +41,23 @@ def target_brief(payload: dict, style: dict, sources: list[dict]) -> dict:
 
 
 def target_instructions(target: dict) -> str:
+    model_target = {key: target.get(key) for key in
+                    ("preserve", "changes", "change_text", "notes", "style_mode",
+                     "description", "identity", "context", "proposals", "questions")}
+    style = target.get("style")
+    if isinstance(style, dict):
+        model_target["style"] = style.get("text", "")
+    elif isinstance(style, str):
+        model_target["style"] = style
+    model_target["sources"] = [
+        {"role": source.get("role", ""), "caption": source.get("caption", "")}
+        for source in target.get("sources", []) if isinstance(source, dict)
+    ]
     return ("TARGET CONTRACT: explicit changes override conflicting source observations and generated anchors. "
             "Preserve all unaffected identity and design. Destination style controls rendering, not identity. "
             "Never restore a removed feature while correcting another. Source pose/background yield to task view. "
             "Do not resolve contradictory explicit instructions silently; ask a focused question.\n"
-            + json.dumps(target, ensure_ascii=False))
+            + json.dumps(model_target, ensure_ascii=False))
 
 
 def validate_draft(draft: dict) -> dict:

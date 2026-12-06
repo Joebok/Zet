@@ -324,11 +324,10 @@ class LocalPostRenderPromptService:
                   "Each before must match exactly once in the supplied Character.md. Keep markers, placeholders, view tags, identity and intended asymmetry valid. "
                   "Edits may target any valid Character.md location even when evidence comes from only one view. "
                   "Name views the text may affect; no change is valid. Do not modify other sources or treat suggestions as accepted.\n"
-                  + "Character.md:\n" + record["current_text"] + "\nOther batch source IDs (read only): "
-                  + str([s["source_id"] for s in record["sources"] if s["source_id"] != character["source_id"]])
+                  + "Character.md:\n" + record["current_text"]
                   + "\nDirection:\n" + record["analysis"]["direction"] + "\nObservations:\n" + str(observations)
-                  + "\nEvidence view/id/prompt:\n" + str([{k: item[k] for k in ("view", "candidate_id", "prompt")}
-                                                             for item in evidence]))
+                  + "\nEvidence view/image number/prompt:\n" + str([{"view": item["view"], "image_number": index, "prompt": item["prompt"]}
+                      for index, item in enumerate(evidence, 1)]))
         answer, runtime = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
             resolve_role_model(self.app.config, "post_render_character_prompt"), "", prompt, schema,
             [Path(item["path"]) for item in evidence], task_type="post_render_character_prompt",

@@ -28,6 +28,25 @@ def _digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _source_labels(source_ids):
+    return {f"Source {index}": source_id for index, source_id in enumerate(source_ids, 1)}
+
+
+def _map_source_labels(answer, source_labels, allowed_source_ids):
+    """Convert request-local source aliases back to private saved identities."""
+    if not isinstance(answer, dict):
+        return
+    allowed = set(allowed_source_ids)
+    for item in answer.get("findings", []) + answer.get("edits", []):
+        if not isinstance(item, dict):
+            continue
+        label = item.get("source_id")
+        if label in source_labels:
+            item["source_id"] = source_labels[label]
+        elif label not in allowed:
+            raise ValueError("Template review returned an unknown source label.")
+
+
 def template_diff_rows(master: str, proposed: str) -> list[dict]:
     """Aligned, contextual source lines for the master/proposal review table."""
     before, after = master.splitlines(), proposed.splitlines()
@@ -306,7 +325,9 @@ class LocalTemplateRevisionService:
                     record["compiled_views"] = LocalPromptPreviewService(workflow).compile(run, record["sources"], directory / "compiled" / revision_id)
                     self._write(path, record)
             if "answer" not in record:
-                properties = {key: {"type": "string"} for key in ("source_id", "before", "after", "rationale")}
+                properties = {key: {"type": "string"} for key in ("source_label", "before", "after", "rationale")}
+                source_labels = _source_labels(record["source_ids"])
+                properties["source_label"] = {"type": "string", "enum": list(source_labels)}
                 properties["views"] = {"type": "array", "items": {"type": "string"}}
                 schema = {"type": "object", "properties": {"summary": {"type": "string"},
                     "findings": {"type": "array", "items": {"type": "object", "properties": properties,
@@ -327,9 +348,13 @@ class LocalTemplateRevisionService:
                     "during staged generation; their files need not exist during this review. "
                     "Review prompt wording against those planned roles and views.\n"
                     + record["compiler_guidance"] + "\nOperator: " + record["direction"]
-                    + "\nEditable source IDs: " + json.dumps(record["source_ids"])
-                    + "\nSources: " + json.dumps([{k: s[k] for k in ("source_id", "text")} for s in record["sources"]], ensure_ascii=False)
-                    + "\nCompiled prompts: " + json.dumps(record["compiled_views"], ensure_ascii=False))
+                    + "\nEditable source labels: " + json.dumps(list(source_labels))
+                    + "\nSources: " + json.dumps([{ "source_label": label, "text": next(s["text"] for s in record["sources"] if s["source_id"] == source_id)}
+                        for label, source_id in source_labels.items()], ensure_ascii=False)
+                    + "\nCompiled prompts: " + json.dumps([{"view": item.get("view", ""), "prompt": item.get("prompt", ""),
+                        "reference_roles": [{"role": str(ref.get("role", "")).replace("_", " "), "view": ref.get("view", "")}
+                            for ref in item.get("reference_inputs", []) if isinstance(ref, dict)]}
+                        for item in record["compiled_views"]], ensure_ascii=False))
                 if record["manual"]:
                     answer = {"summary": "Manual child revision; review and accept the compiled text.", "findings": []}
                 else:
@@ -337,6 +362,9 @@ class LocalTemplateRevisionService:
                         record["model"], "", prompt, schema, [], task_type="character_prompt_review", role="character_prompt_review", render_context={"operation": "mixed", "bindings_owned_by_zet": True},
                         workflow=pipeline, owner=record["owner"])
                     record["runtime"] = runtime
+                    for finding in answer.get("findings", []):
+                        finding["source_id"] = finding.pop("source_label", "")
+                    _map_source_labels(answer, source_labels, record["source_ids"])
                 record["answer"] = answer
             sources = {s["source_id"]: s for s in record["sources"]}
             findings = []
@@ -453,7 +481,9 @@ class LocalTemplateRevisionService:
 
     @staticmethod
     def _prompt(record):
-        evidence = [{**item, "image_path": "attached", "image_number": index} for index, item in enumerate(record["representatives"], 1)]
+        source_labels = _source_labels(record["source_ids"])
+        evidence = [{"view": item["view"], "image_number": index}
+                    for index, item in enumerate(record["representatives"], 1)]
         observations = {}
         for view, review in record["observations"].items():
             ai = review.get("ai_observations") or {}
@@ -465,13 +495,14 @@ class LocalTemplateRevisionService:
                 "do not claim to see their images. Do not generalize an isolated defect into a rule unless requested. "
                 "Separate view-specific prompt defects, consistency between views, stochastic failures, and bad reference conditioning. "
                 "Use current view tags for visibility; do not expose front details on rear surfaces or alter intended asymmetry. "
-                "Cite representative view/candidate IDs and changed sections in each rationale. Do not invent new design details. "
+                "Cite representative view and image number, plus changed sections in each rationale. Do not invent new design details. "
                 "If current source and submitted prompt disagree, state the uncertainty; do not silently reconstruct historical source text. "
                 "Do not modify non-editable sources. Preserve section markers, placeholders, mode/variant blocks and image order contracts. "
                 "No changes is valid: return an empty edits array and explain. Keep non-template recommendations separate.\n\n"
                 + record["compiler_guidance"] + "\nOperator direction:\n" + record["direction"]
-                + "\nEditable source IDs:\n" + json.dumps(record["source_ids"])
-                + "\nCurrent complete sources:\n" + json.dumps([{k: s[k] for k in ("source_id", "text")} for s in record["sources"]], ensure_ascii=False)
+                + "\nEditable source labels:\n" + json.dumps(list(source_labels))
+                + "\nCurrent complete sources:\n" + json.dumps([{ "source_label": label, "text": next(s["text"] for s in record["sources"] if s["source_id"] == source_id)}
+                    for label, source_id in source_labels.items()], ensure_ascii=False)
                 + "\nEvidence:\n" + json.dumps(evidence, ensure_ascii=False)
                 + "\nObservations:\n" + json.dumps(observations, ensure_ascii=False)
                 + "\nCurrent reference recipes:\n" + json.dumps(record["reference_recipes"])
@@ -522,17 +553,22 @@ class LocalTemplateRevisionService:
                     for item in record["representatives"]:
                         if hashlib.sha256(Path(item["image_path"]).read_bytes()).hexdigest() != item["sha256"]:
                             raise ValueError("Frozen representative evidence changed; start a new revision.")
+                    source_labels = _source_labels(record["source_ids"])
                     schema = {"type": "object", "properties": {
                         "summary": {"type": "string"}, "recommendations": {"type": "string"},
                         "edits": {"type": "array", "items": {"type": "object", "properties": {
-                            key: {"type": "string"} for key in ("source_id", "text", "rationale")},
-                            "required": ["source_id", "text", "rationale"], "additionalProperties": False}}},
+                            "source_label": {"type": "string", "enum": list(source_labels)},
+                            "text": {"type": "string"}, "rationale": {"type": "string"}},
+                            "required": ["source_label", "text", "rationale"], "additionalProperties": False}}},
                         "required": ["summary", "recommendations", "edits"], "additionalProperties": False}
                     answer, runtime = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
                         record["model"], "", self._prompt(record), schema,
                         [Path(item["image_path"]) for item in record["representatives"]], task_type="character_template_revision", role="template_revision", render_context={"operation": "mixed", "bindings_owned_by_zet": True},
                         workflow=pipeline, owner=record["owner"])
                     record["runtime"] = runtime
+                    for edit in answer.get("edits", []):
+                        edit["source_id"] = edit.pop("source_label", "")
+                    _map_source_labels(answer, source_labels, record["source_ids"])
                 record["answer"] = answer
                 self._write(path, record)
             answer = record["answer"]

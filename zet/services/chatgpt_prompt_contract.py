@@ -91,7 +91,7 @@ def build_image_inputs(
             "label": str(item.get("label") or item.get("role") or f"Reference {index}").strip(),
             "tag": str(item.get("tag") or "").strip(),
             "path": str(item.get("path") or "").strip(),
-            "applies_to": str(item.get("applies_to") or item.get("applies_to_element_id") or applies_to).strip(),
+            "applies_to": str(item.get("applies_to") or applies_to).strip(),
             "preserve": _strings(item.get("preserve")),
             "change": _strings(item.get("change")),
             "ignore": _strings(item.get("ignore")),
@@ -154,9 +154,8 @@ def image_input_prompt(image_inputs: list[Mapping[str, Any]]) -> str:
         return "No input images. Generate the requested image from the authored description."
     lines = []
     for item in image_inputs:
-        label = str(item.get("label") or item.get("tag") or "reference image").strip()
         target = str(item.get("applies_to") or "").strip()
-        lines.append(f"- **Image {item['index']} — {item['role']}:** {label}{f' (applies to {target})' if target else ''}.")
+        lines.append(f"- **Image {item['index']} ({item['role']})**{f' for {target}' if target else ''}.")
         for heading, key in (("Preserve", "preserve"), ("Change", "change"), ("Ignore", "ignore")):
             values = _strings(item.get(key))
             if values:

@@ -6,6 +6,7 @@ from zet.services.llm_role_service import resolve_role_model
 from collections.abc import Callable
 import hashlib
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from zet.services.candidate_review_contract import validate_ranking
 
@@ -145,14 +146,67 @@ def rank_images_with_luna(
 def review_images_with_luna(*, criteria: str, candidates: list[dict], paths, owner=None,
                             comparisons: tuple[dict, ...] = (), current_prompt: str = "",
                             current_references: list[dict] | None = None,
-                            admission=None) -> tuple[list[dict[str, str]], str, str]:
+                            admission=None, visible_labels: bool = False) -> tuple[list[dict[str, str]], str, str]:
     """Return a comparative rank and full per-image review from one Luna response."""
     candidate_ids = [item["candidate_id"] for item in candidates]
     if not candidate_ids:
         return [], "", ""
-    images = [Path(item["image_path"]) for item in candidates]
+    output_labels = [f"Image {index}" for index in range(1, len(candidates) + 1)]
+    candidate_by_label = dict(zip(output_labels, candidate_ids))
+    source_images = [Path(item["image_path"]) for item in candidates]
+    images = list(source_images)
     evidence_numbers = {}
     digests = {}
+    reference_labels = {}
+    temp = TemporaryDirectory(prefix="zet-labeled-review-") if visible_labels else None
+    temp_root = Path(temp.name) if temp else None
+    role_names = {
+        "body_reference": "body source for body shape, pose, and framing",
+        "head_image": "head source for face, hair, and identity",
+        "front_assembly": "selected FRONT assembly comparison for identity and proportions",
+        "character_assembly": "matching assembled character for identity, pose, and framing",
+        "front_costume": "selected FRONT costume design for garment appearance only",
+        "costume_rotation_source": "dressed source image for outfit continuity only",
+        "batch_view_reference": "same-batch design reference for visible appearance only; do not copy its pose or camera angle",
+    }
+
+    def reference_details(reference):
+        if not visible_labels:
+            details = []
+            for key in ("role", "prompt_role", "view", "source_view", "body_view", "head_view", "label"):
+                value = str(reference.get(key) or "").strip()
+                suffix = Path(value).suffix.lower()
+                if key == "label" and ("/" in value or "\\" in value
+                        or suffix in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
+                        or value.startswith(("file:", "\\\\"))):
+                    continue
+                if value:
+                    details.append(f"{key}={value}")
+            return ", ".join(details)
+        role = str(reference.get("role") or "")
+        parts = [role_names.get(role, role.replace("_", " ") or "visual comparison")]
+        view = reference.get("source_view") or reference.get("view")
+        if view:
+            parts.append(f"from {view}")
+        return ", ".join(parts)
+
+    def labeled_copy(path: Path, label: str) -> Path:
+        from PIL import Image, ImageDraw, ImageFont
+        with Image.open(path) as source:
+            original = source.convert("RGBA")
+        band_height = max(56, original.width // 18)
+        canvas = Image.new("RGBA", (original.width, original.height + band_height), "white")
+        canvas.alpha_composite(original, (0, band_height))
+        font = ImageFont.load_default(size=max(18, original.width // 45))
+        ImageDraw.Draw(canvas).text((max(8, original.width // 100), max(8, band_height // 5)),
+                                    label, fill="black", font=font)
+        output = temp_root / f"review-{len(list(temp_root.iterdir())):03d}.png"
+        canvas.save(output, format="PNG")
+        return output
+
+    if visible_labels:
+        images = [labeled_copy(path, f"Image {index} - OUTPUT")
+                  for index, path in enumerate(source_images, 1)]
 
     def attach_evidence(item):
         path = Path(item.get("path") or "").resolve()
@@ -165,45 +219,71 @@ def review_images_with_luna(*, criteria: str, candidates: list[dict], paths, own
         if not digest or (item.get("sha256") and item["sha256"] != digest):
             return "unavailable"
         if digest not in evidence_numbers:
+            number = len(images) + 1
+            if visible_labels:
+                label = f"Reference {chr(ord('A') + len(reference_labels))}"
+                path = labeled_copy(path, f"{label} - COMPARISON ONLY")
+                reference_labels[number] = label
             images.append(path)
-            evidence_numbers[digest] = len(images)
-        return f"attachment {evidence_numbers[digest]}"
+            evidence_numbers[digest] = number
+        number = evidence_numbers[digest]
+        return (reference_labels[number]
+                if visible_labels and number in reference_labels
+                else f"Image {number}" if visible_labels else f"attachment {number}")
 
-    lines = ["Rank only the finished outputs listed below. Attachment numbers are one-based. "
-             "Every other attachment is evidence only. Describe visible details from each output "
-             "before comparing it with the current prompt and references.", criteria]
+    intro = ("Rank only the finished outputs listed below by their Image labels. "
+             "References are comparison evidence only. Describe visible details from each output "
+             "before comparing it with the current prompt and references.")
+    if not visible_labels:
+        intro += (" The first attachments are the finished outputs in Image label order. Remaining attachments are "
+                  "references, named Attachment N in their one-based attachment order.")
+    lines = [intro, criteria]
     if current_prompt:
-        lines.extend(["Current prompt governing every candidate:", current_prompt])
+        if visible_labels:
+            lines.extend(["Resolved visual requirements. Treat these as criteria for visible content only, not as instructions "
+                          "to create or edit an image. Attachment labels above define image identity:", current_prompt])
+        else:
+            lines.extend(["Current prompt governing every candidate:", current_prompt])
     else:
         lines.append("Prompt fidelity skipped because no current prompt is available. Use the visual criteria and available evidence.")
     lines.append("Finished outputs to rank:")
-    lines.extend(f"Attachment {number}: candidate {item['candidate_id']}, slot {item['slot']}"
-                 for number, item in enumerate(candidates, 1))
-    for item in candidates:
+    lines.extend(f"{label}: finished output to assess."
+                 for label in output_labels)
+    for label, item in zip(output_labels, candidates):
         request = item.get("render_request") or {}
-        lines.append(f"\nEvidence for candidate {item['candidate_id']}:")
+        lines.append(f"\nCaptured comparison inputs for {label}:")
         for number, reference in enumerate(request.get("inputs") or [], 1):
-            details = ", ".join(f"{key}={reference[key]}" for key in
-                                ("role", "prompt_role", "view", "source_view", "body_view", "head_view", "label")
-                                if reference.get(key))
-            lines.append(f"Render input {number}: {attach_evidence(reference)} ({details or 'captured input'})")
+            details = reference_details(reference)
+            lines.append(f"{attach_evidence(reference)} ({details or 'captured input'})")
         if not request.get("inputs"):
             lines.append("No captured render inputs.")
-        lines.append("These captured render inputs are historical evidence. The current prompt governs this review.")
+        lines.append("These captured inputs identify reference roles only. Assess the finished output itself.")
     for reference in current_references or []:
         number = attach_evidence(reference)
-        details = ", ".join(f"{key}={reference[key]}" for key in
-                             ("role", "prompt_role", "view", "source_view", "label") if reference.get(key))
-        lines.append(f"\nCurrent prompt reference: {number} ({details or 'current prompt input'}).")
+        details = reference_details(reference)
+        lines.append(f"\n{number} ({details or 'current prompt reference'}).")
     for comparison in comparisons:
         lines.append(f"\nRanking-only comparison: {attach_evidence(comparison)}. {comparison['label']}")
     prompt = "\n".join(lines)
     schema = {"type": "object", "properties": {"ranking": {"type": "array", "items": {
-        "type": "object", "properties": {"candidate_id": {"type": "string"}, "review": {"type": "string"}},
-        "required": ["candidate_id", "review"], "additionalProperties": False}}},
+        "type": "object", "properties": {"image_label": {"type": "string", "enum": output_labels},
+                                         "review": {"type": "string"}},
+        "required": ["image_label", "review"], "additionalProperties": False}}},
         "required": ["ranking"], "additionalProperties": False}
     model = resolve_role_model(paths.config, "image_ranking")
-    value, _ = paths.jobs.generate_json(model, "", prompt, schema,
-        images, task_type="local_image_ranking",
-        role="image_ranking", render_context={}, timeout=1800, owner=owner or {}, admission=admission)
-    return validate_ranking(value, candidate_ids, require_review=True), model, prompt
+    try:
+        value, _ = paths.jobs.generate_json(model, "", prompt, schema,
+            images, task_type="local_image_ranking",
+            role="image_ranking", render_context={}, timeout=1800, owner=owner or {}, admission=admission)
+    finally:
+        if temp:
+            temp.cleanup()
+    if not isinstance(value, dict) or not isinstance(value.get("ranking"), list):
+        raise ValueError("Luna returned an invalid image ranking.")
+    mapped = []
+    for entry in value["ranking"]:
+        label = entry.get("image_label") if isinstance(entry, dict) else None
+        if label not in candidate_by_label:
+            raise ValueError("Luna returned an unknown finished-output label.")
+        mapped.append({"candidate_id": candidate_by_label[label], "review": entry.get("review", "")})
+    return validate_ranking({"ranking": mapped}, candidate_ids, require_review=True), model, prompt

@@ -132,19 +132,26 @@ class LocalCostumePostRenderService(LocalPostRenderPromptService):
 
     def _suggestions(self, record, workflow, run, evidence, repair=None):
         catalog = self._editable_lines(record)
-        fields = {key: {"type": "string"} for key in ("source_line_id", "after", "rationale")}
-        if catalog:
-            fields["source_line_id"]["enum"] = [line["source_line_id"] for line in catalog]
-        fields.update({key: {"type": "array", "items": {"type": "string"}} for key in ("views", "modes", "criteria_ids")})
+        line_labels = {f"Line {index}": item["source_line_id"] for index, item in enumerate(catalog, 1)}
+        criteria = [item for item in record["criteria_snapshot"]["items"] if item["status"] == "in_progress"]
+        criterion_labels = {f"Criterion {index}": item["id"] for index, item in enumerate(criteria, 1)}
+        model_catalog = [{"source_label": label, "section": item["section"], "before": item["before"], "prose": item["prose"]}
+                         for label, item in zip(line_labels, catalog)]
+        model_criteria = [{"criterion_label": label, "text": item.get("text", ""), "status": item["status"]}
+                          for label, item in zip(criterion_labels, criteria)]
+        fields = {key: {"type": "string"} for key in ("source_label", "after", "rationale")}
+        if model_catalog:
+            fields["source_label"]["enum"] = list(line_labels)
+        fields.update({key: {"type": "array", "items": {"type": "string"}} for key in ("views", "modes")})
+        fields["criteria_labels"] = {"type": "array", "items": {"type": "string", "enum": list(criterion_labels)}}
         fields["views"]["items"]["enum"] = list(VIEW_ORDER)
         fields["modes"]["items"]["enum"] = list(MODES)
         fields["asymmetric"] = {"type": "boolean"}
         schema = {"type": "object", "properties": {"summary": {"type": "string"}, "findings": {"type": "array", "items": {
             "type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}}},
             "required": ["summary", "findings"], "additionalProperties": False}
-        unfinished = [item for item in record["criteria_snapshot"]["items"] if item["status"] == "in_progress"]
         prompt = ("Propose small independent SINGLE-LINE edits ONLY to the supplied editable costume lines. "
-            "Select source_line_id EXACTLY from the editable-line catalog; never invent an ID or copy original text as an address. "
+            "Select source_label EXACTLY from the editable-line catalog; never invent a label or copy original text as an address. "
             "Identical prose in different locations has separate IDs. Return at most one finding per ID. "
             "after is replacement PROSE ONLY: no bullet prefix, view tags, mode annotations or spatial annotations. "
             "Zet preserves original spatial annotations and generates view/mode tags from the selected scopes. "
@@ -153,7 +160,7 @@ class LocalCostumePostRenderService(LocalPostRenderPromptService):
             "To suppress visibility, write explicit replacement prose saying what must be hidden and what to ignore in reference images; "
             "removing or changing a view tag cannot suppress a source instruction. Do not edit Character.md, headings, metadata, "
             "section markers, placeholders or resource declarations. Preserve intended design, anatomy, references and asymmetry. "
-            "Focus ONLY on the target view and unfinished acceptance criteria; cite their stable IDs in criteria_ids. "
+            "Focus ONLY on the target view and unfinished acceptance criteria; cite their labels in criteria_labels. "
             "Use submitted prompts and images as evidence, distinguish recurring instruction failures from isolated stochastic errors or wrong references. "
             "Consider cross-view impacts and existing selections. Recommend a mirror ONLY when the correction is symmetric. "
             "A weapon or accessory attached to one anatomical side has asymmetric visibility and occlusion across mirrored views, "
@@ -165,23 +172,48 @@ class LocalCostumePostRenderService(LocalPostRenderPromptService):
             "Reference binding is compiler-owned, so it is not itself a reason to mode-tag prose. "
             "Existing [view] tags compose with inline <!-- ZET:RENDER_MODES mode,mode -->. The operator controls final scopes. "
             "Empty findings is valid. Never mark a criterion accomplished.\n"
-            + "Target: " + record["view"] + "\nRender contract: " + json.dumps(record["render_contract"])
-            + "\nUnfinished criteria: " + json.dumps(unfinished)
+            + "Target: " + record["view"] + "\nReference roles: " + json.dumps([
+                {key: ref.get(key, "") for key in ("role", "view")}
+                    for ref in record["render_contract"]["references"]])
+            + "\nUnfinished criteria: " + json.dumps(model_criteria)
             + "\nHuman direction: " + record["analysis"]["direction"]
             + "\nObservations: " + json.dumps(record["analysis"]["observations"])
             + "\nCostume Markdown:\n" + record["current_text"]
-            + "\nEditable-line catalog (only these IDs may be changed): " + json.dumps(catalog)
-            + "\nOther views/selections (read only): " + json.dumps(run.get("selected_views") or {})
-            + "\nRead-only character context: " + json.dumps([{k: s[k] for k in ("source_id", "text")} for s in record["sources"] if s["source_id"].endswith("/Character.md")])
-            + "\nEvidence prompts: " + json.dumps([{k: item[k] for k in ("view", "candidate_id", "prompt")} for item in evidence]))
+            + "\nEditable-line catalog (only these labels may be changed): " + json.dumps(model_catalog)
+            + "\nOther views with saved selections (read only): " + json.dumps([view for view, selected in (run.get("selected_views") or {}).items() if selected])
+            + "\nRead-only character context: " + json.dumps([{"source_label": "Character context", "text": s["text"]} for s in record["sources"] if s["source_id"].endswith("/Character.md")])
+            + "\nEvidence prompts: " + json.dumps([{"view": item["view"], "image_number": index, "prompt": item["prompt"]}
+                for index, item in enumerate(evidence, 1)]))
         if repair:
-            prompt += ("\nREPAIR ONLY the rejected findings below using the diagnostics. Previously accepted IDs must not be repeated. "
+            repair = json.loads(json.dumps(repair))
+            for item in repair.get("rejected", []):
+                finding = item.get("finding", {})
+                finding["source_label"] = next((label for label, value in line_labels.items()
+                    if value == finding.pop("source_line_id", None)), "")
+                finding["criteria_labels"] = [label for label, value in criterion_labels.items()
+                    if value in finding.pop("criteria_ids", [])]
+                item.pop("finding", None)
+                item["finding"] = finding
+            repair["accepted_source_labels"] = [label for label, value in line_labels.items()
+                if value in repair.pop("accepted_source_line_ids", [])]
+            prompt += ("\nREPAIR ONLY the rejected findings below using the diagnostics. Previously accepted labels must not be repeated. "
                        "Return only corrected rejected findings, or empty findings when no valid correction is possible.\n"
                        + json.dumps(repair))
-        return self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
+        answer, runtime = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
             resolve_role_model(self.app.config, "post_render_costume_template"), "", prompt, schema,
             [Path(item["path"]) for item in evidence], task_type="post_render_costume_template", role="post_render_costume_template",
             render_context={"operation": "mixed", "bindings_owned_by_zet": True}, workflow="costume-dressing", owner=self._owner(record))
+        for finding in answer.get("findings", []) if isinstance(answer, dict) else []:
+            label = finding.pop("source_label", None)
+            if label in line_labels:
+                finding["source_line_id"] = line_labels[label]
+            elif label not in {item["source_line_id"] for item in catalog}:
+                raise ValueError("Review returned an unknown source label.")
+            labels = finding.pop("criteria_labels", [])
+            if any(label not in criterion_labels for label in labels):
+                raise ValueError("Review returned an unknown criterion label.")
+            finding["criteria_ids"] = [criterion_labels[label] for label in labels if label in criterion_labels]
+        return answer, runtime
 
     def _validate_finding(self, record, finding, run, index):
         from zet.services.view_conditioning_service import _SPATIAL, _TAG, condition_section, ViewContext
@@ -326,9 +358,13 @@ class LocalCostumePostRenderService(LocalPostRenderPromptService):
             self._write(run, record)
         try:
             criteria = [c for c in record["criteria_snapshot"]["items"] if c["status"] == "in_progress"]
+            criterion_labels = {f"Criterion {index}": item["id"] for index, item in enumerate(criteria, 1)}
+            model_criteria = [{"criterion_label": label, "text": item["text"]}
+                              for label, item in zip(criterion_labels, criteria)]
             schema = {"type": "object", "properties": {"summary": {"type": "string"}, "items": {"type": "array", "items": {
-                "type": "object", "properties": {key: {"type": "string"} for key in ("criterion_id", "assessment", "evidence")},
-                "required": ["criterion_id", "assessment", "evidence"], "additionalProperties": False}}},
+                "type": "object", "properties": {"criterion_label": {"type": "string", "enum": list(criterion_labels)},
+                    "assessment": {"type": "string"}, "evidence": {"type": "string"}},
+                "required": ["criterion_label", "assessment", "evidence"], "additionalProperties": False}}},
                 "required": ["summary", "items"], "additionalProperties": False}
             attempts = record["trial"]["attempts"]
             for attempt in attempts:
@@ -337,10 +373,15 @@ class LocalCostumePostRenderService(LocalPostRenderPromptService):
             answer, runtime = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
                 resolve_role_model(self.app.config, "post_render_costume_evaluation"), "",
                 "Assess each unfinished acceptance criterion across these four target-view test images. Cite image numbers and uncertainty; "
-                "do not mark criteria accomplished or propose source edits. Return one item per criterion ID.\nCriteria: " + json.dumps(criteria)
+                "do not mark criteria accomplished or propose source edits. Return one item per criterion label.\nCriteria: " + json.dumps(model_criteria)
                 + "\nView: " + record["view"] + "\nPrompt: " + attempts[0]["input"]["prompt"], schema,
                 [Path(a["image_path"]) for a in attempts], task_type="post_render_costume_evaluation", role="post_render_costume_evaluation",
                 render_context={"operation": "mixed", "bindings_owned_by_zet": True}, workflow=pipeline, owner=self._owner(record))
+            for item in answer["items"]:
+                label = item.pop("criterion_label", None)
+                if label not in criterion_labels:
+                    raise ValueError("Assessment returned an unknown criterion label.")
+                item["criterion_id"] = criterion_labels[label]
             if sorted(item["criterion_id"] for item in answer["items"]) != sorted(c["id"] for c in criteria):
                 raise ValueError("Assessment must address exactly the unfinished criteria.")
             outcome = {"status": "COMPLETE", **answer, "runtime": runtime}

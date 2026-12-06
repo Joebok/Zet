@@ -726,7 +726,7 @@ def compile_costume_dressing_job(
     }
     if qwen_edit:
         detail_guidance = " ".join(
-            f"Use {item['prompt_marker']} ({item['label']}) only for the specific design detail assigned to it below."
+            f"Use {item['prompt_marker']} as {item['role']} only for the specific design detail assigned to it below."
             for item in image_inputs
             if item["source_role"] not in _DRESSING_DESIGN_ROLES
             and item["role"] not in {"edit_base", "layout_reference"}

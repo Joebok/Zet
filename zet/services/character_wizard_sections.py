@@ -44,7 +44,7 @@ def section_body(value):
 
 def section_prompt(session, name, attempt, species_label):
     title, features = FACTS[name]
-    evidence = "\n".join(f"Image {index} (slot {item['slot']}): {item['caption']}"
+    evidence = "\n".join(f"Image {index}: {item['caption']}"
                          for index, item in enumerate(session["images"], 1))
     gender = session.get("gender", "").strip()
     context = [f"Character: {session['character']}", f"Phase: {session['phase']}"]

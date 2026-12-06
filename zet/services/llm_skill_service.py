@@ -12,6 +12,42 @@ from zet.services.character_template_layout_service import authoring_contract
 
 SKILL_ROOT = Path(__file__).resolve().parents[2] / "Config" / "LLM_Skills" / "qwen-image-2.1"
 
+_REFERENCE_FIELDS = ("index", "role", "prompt_role", "label", "tag", "view", "source_view",
+                     "body_view", "head_view", "applies_to", "preserve", "change", "ignore", "notes")
+
+
+def _task_label(value: object, index: int) -> str:
+    label = str(value or "").strip()
+    suffix = Path(label).suffix.lower()
+    if ("/" in label or "\\" in label
+            or suffix in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
+            or label.startswith(("file:", "\\\\"))):
+        return f"reference image {index}"
+    return label
+
+
+def _routing_context(context: dict) -> dict:
+    """Project render routing onto semantic instructions, omitting transport identity."""
+    result = {}
+    for key in ("operation", "template_contract", "template_constraints"):
+        value = context.get(key)
+        if isinstance(value, str) and value.strip():
+            result[key] = value
+    if context.get("bindings_owned_by_zet") is True:
+        result["bindings_owned_by_zet"] = True
+    references = context.get("render_references")
+    if isinstance(references, list):
+        result["render_references"] = []
+        for index, item in enumerate(references, 1):
+            if not isinstance(item, dict):
+                continue
+            projected = {key: item[key] for key in _REFERENCE_FIELDS if key in item}
+            for key in ("label", "tag"):
+                if key in projected:
+                    projected[key] = _task_label(projected[key], index)
+            result["render_references"].append(projected)
+    return result
+
 
 def compose_request(staging: Path, config=None, *, skill_root: Path | None = None) -> None:
     path = staging / "ai_request.json"
@@ -47,7 +83,8 @@ def compose_request(staging: Path, config=None, *, skill_root: Path | None = Non
         guidance = "\n\n".join(f"--- {name} ---\n{data.decode('utf-8-sig')}" for name, data in contents)
         guidance += ("\n\nZet task routing (authoritative application contract):\n"
                      + json.dumps({"role": role.key, "application": role.skill,
-                                   "prompt_fields": role.prompt_fields, **context}, ensure_ascii=False)
+                                   "prompt_fields": role.prompt_fields,
+                                   **_routing_context(context)}, ensure_ascii=False)
                      + "\nReturn the task's original response schema, not the source skill's example JSON. "
                        "Zet adapters override source presentation and routing rules only; the skill controls prompt writing.")
         request["system"] = request.get("system", "") + "\n\n" + guidance

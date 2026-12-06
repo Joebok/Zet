@@ -267,6 +267,14 @@ replacements, with conflict findings and up to two questions. A local override i
 replaces shared context; that difference alone is not a conflict. Text requests receive
 reference metadata, not images, and cannot verify visual anatomy, pose or height.
 
+New interview requests name assigned elements with request-local `Element N` labels and
+expose only semantic reference roles, not persistent element or asset IDs. The response
+schema restricts labels to assigned elements, and collection maps them back to saved IDs.
+Old frozen interview schemas keep their original `element_id` contract.
+Backdrop context retains an authored title when it is descriptive; file-like titles
+are replaced with the semantic `backdrop source` label. Source snapshots and asset
+identity remain in Zet's saved job basis.
+
 Subscene interviews may explicitly attach one completed candidate's original artwork
 for a single turn. The service validates a vision-capable model, freezes candidate
 bytes in the job snapshot, and sends them through AI_Proxy independently of render

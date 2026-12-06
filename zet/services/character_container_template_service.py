@@ -356,6 +356,15 @@ class CharacterContainerTemplateService:
                             "reference_inputs": request.get("inputs", [])}]
                 images = [Path(record["evidence_path"])]
             line_review = record.get("line_review_version") in {1, 2, self.HEAD_EDIT_LINE_REVIEW_VERSION}
+            source_labels = {f"Source {index}": source_id
+                             for index, source_id in enumerate(record["source_ids"], 1)}
+            prompt_views = [{"view": item.get("view", ""),
+                             "prompt": item.get("prompt", ""),
+                             "reference_roles": [{"role": str(ref.get("role", "")).replace("_", " "),
+                                                  "view": ref.get("view", "")}
+                                                 for ref in item.get("reference_inputs", [])
+                                                 if isinstance(ref, dict)]}
+                            for item in prompts]
             schema = ({"type": "object", "properties": {"summary": {"type": "string"},
                 "edits": {"type": "array", "maxItems": 12, "items": {"type": "object", "properties": {
                     "line_id": {"type": "string"}, "section": {"type": "string"},
@@ -366,10 +375,10 @@ class CharacterContainerTemplateService:
                 "required": ["summary", "edits"], "additionalProperties": False} if line_review else
                 {"type": "object", "properties": {"summary": {"type": "string"},
                 "findings": {"type": "array", "items": {"type": "object", "properties": {
-                    "source_id": {"type": "string"}, "before": {"type": "string"},
+                    "source_label": {"type": "string", "enum": list(source_labels)}, "before": {"type": "string"},
                     "after": {"type": "string"}, "rationale": {"type": "string"},
                     "views": {"type": "array", "items": {"type": "string", "enum": scope["views"]}}},
-                    "required": ["source_id", "before", "after", "rationale", "views"],
+                    "required": ["source_label", "before", "after", "rationale", "views"],
                     "additionalProperties": False}}}, "required": ["summary", "findings"],
                     "additionalProperties": False})
             if line_review:
@@ -409,10 +418,10 @@ class CharacterContainerTemplateService:
                 + ("For Head Image Edit, change only text inside HEAD_EDIT_* sections of Character.md. "
                    "Other Character.md sections are read-only context. "
                    if scope["pipeline"] == "head-image-edit" else "") + "\n"
-                f"Pipeline: {scope['pipeline']}; mode: {record['mode']}; direction: {record['direction']}\n"
-                f"Editable sources: {record['source_ids']}\n"
-                f"Sources: {[(s['source_id'], s['text']) for s in record['sources']]}\n"
-                f"Compiled prompts: {prompts}")
+                f"Task: {scope['pipeline'].replace('-', ' ').title()}; mode: {record['mode']}; direction: {record['direction']}\n"
+                f"Editable sources: {list(source_labels)}\n"
+                f"Sources: {[(label, next(s['text'] for s in record['sources'] if s['source_id'] == source_id)) for label, source_id in source_labels.items()]}\n"
+                f"Compiled prompts: {prompt_views}")
             role_key = "character_template_line_review" if line_review else "character_prompt_review"
             model = str(resolve_role_model(self.app.config, role_key, record["model"]))
             stage = "model response"
@@ -451,6 +460,14 @@ class CharacterContainerTemplateService:
             if line_review:
                 answer = self._head_edit_line_finding(answer, {**record, "app": self.app,
                     "project_root": self.project_root, "preview_directory": path.parent / proposal_id}, prompts)
+            elif isinstance(answer, dict) and isinstance(answer.get("findings"), list):
+                source_ids = set(record["source_ids"])
+                for finding in answer["findings"]:
+                    label = finding.pop("source_label", None) if isinstance(finding, dict) else None
+                    if label in source_labels:
+                        finding["source_id"] = source_labels[label]
+                    elif label not in source_ids:
+                        raise ValueError("Template review returned an unknown source label.")
             line_rejections = answer.get("rejected_findings", []) if line_review else []
             if not isinstance(answer, dict) or not isinstance(answer.get("summary"), str) or not isinstance(answer.get("findings"), list):
                 raise ValueError("Template analysis returned an invalid response.")

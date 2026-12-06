@@ -645,6 +645,16 @@ class NarrativeGenerationService:
 
     @staticmethod
     def _store_interview_review(record, job, result):
+        proposal_fields = ((job.get("schema") or {}).get("properties", {})
+                           .get("proposals", {}).get("items", {}).get("properties", {}))
+        if "element_label" in proposal_fields:
+            from zet.services.narrative_prompt_service import proposal_labels
+            ids_by_label = proposal_labels(job["detail"])
+            for proposal in result.get("proposals", []):
+                label = proposal.pop("element_label", "")
+                if label and label not in ids_by_label:
+                    raise ValueError("Interview returned an unknown element label.")
+                proposal["element_id"] = ids_by_label.get(label, "")
         review = interview_review(result, job["detail"], job["id"])
         findings = result.get("visual_findings", "")
         if job.get("interview_evidence") and not isinstance(findings, str):

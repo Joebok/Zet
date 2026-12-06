@@ -3,6 +3,7 @@ from zet.services.narrative_backdrop_policy import backdrop_reference
 import json
 import hashlib
 import re
+from copy import deepcopy
 
 from zet.services.narrative_interview_service import FIELD_PURPOSES, MOMENT_FIELDS, VISUAL_FIELDS
 
@@ -30,11 +31,29 @@ def object_schema(properties: dict) -> dict:
 
 
 TEXT = {"type": "string"}
+def _backdrop_title(source: dict) -> str:
+    title = str(source.get("title") or "").strip()
+    suffix = title.rpartition(".")[2].lower()
+    if ("/" in title or "\\" in title
+            or suffix in {"png", "jpg", "jpeg", "webp", "bmp", "gif"}
+            or title.startswith(("file:", "\\\\"))):
+        return "backdrop source"
+    return title
+
+
+def proposal_labels(detail: dict) -> dict[str, str]:
+    """Assign request-local element labels while keeping persistent IDs private."""
+    assigned = set(detail.get("element_ids", []))
+    return {f"Element {index}": item["id"]
+            for index, item in enumerate((item for item in detail.get("elements", [])
+                                          if item["id"] in assigned), 1)}
+
+
 INTERVIEW_SCHEMA = object_schema({
     "proposals": {"type": "array", "items": object_schema({
         "scope": {"type": "string", "enum": ["moment", "appearance", "visual"]},
         "field": {"type": "string", "enum": [*MOMENT_FIELDS, "appearance", *VISUAL_FIELDS]},
-        "element_id": TEXT, "text": TEXT, "reason": TEXT,
+        "element_label": TEXT, "text": TEXT, "reason": TEXT,
     })},
     "conflicts": {"type": "array", "items": TEXT},
     "questions": {"type": "array", "maxItems": 2, "items": TEXT},
@@ -71,11 +90,18 @@ def llm_request(detail: dict, kind: str, message: str = "", *, interview_evidenc
             context["context"] = {**detail["context"], "setting": "Transparent background; no visible scenery."}
             context["visual_sources"]["setting"] = "transparent_background"
     context["canvas"] = {"width": detail["width"], "height": detail["height"]}
-    context["elements"] = [{key: item.get(key, "") for key in ("id", "name", "kind", "appearance", "reference_role", "reference")}
+    labels = proposal_labels(detail)
+    label_by_id = {element_id: label for label, element_id in labels.items()}
+    context["elements"] = [{"label": label_by_id.get(item["id"], "Unassigned element"),
+                            "name": item["name"], "kind": item["kind"],
+                            "appearance": item.get("appearance", ""),
+                            "reference_role": item.get("reference_role", ""),
+                            "has_reference": bool(item.get("reference"))}
                            for item in detail["elements"]]
     backdrop_source = backdrop_reference(detail)
     source_asset_id = detail["source_snapshot"].get("asset_id") if backdrop_source else None
-    context["reference_images"] = [{"image_index": index, "name": item["name"], "role": item["reference_role"]}
+    context["reference_images"] = [{"image_index": index, "element_label": label_by_id.get(item["id"], ""),
+                                    "role": item["reference_role"]}
                                    for index, item in enumerate((el for el in detail["elements"] if el.get("reference")
                                        and (not source_asset_id or el["reference"].get("asset_id") != source_asset_id)), 1)]
     if backdrop_source:
@@ -83,22 +109,31 @@ def llm_request(detail: dict, kind: str, message: str = "", *, interview_evidenc
         cropped = detail.get("backdrop_adaptation", {}).get("crop_enabled", False)
         # Full-source prose describes objects that may be outside this crop. Text-only
         # prompt writers cannot determine which of those objects remain visible.
-        context["source_backdrop"] = ({"title": source.get("title")} if cropped else
-                                     {key: source.get(key) for key in ("title", "prompt", "generation_inputs", "current_inputs")})
+        source_context = {"title": _backdrop_title(source)}
+        if not cropped:
+            source_context["prompt"] = source.get("prompt", "")
+        context["source_backdrop"] = source_context
         context["backdrop_link_mode"] = "reference"
-        context["adaptation"] = detail.get("backdrop_adaptation", {})
+        adaptation = detail.get("backdrop_adaptation", {})
+        context["adaptation"] = {key: adaptation[key] for key in
+                                 ("operation", "direction", "crop_enabled", "expand_side")
+                                 if key in adaptation}
         context["source_region"] = "Only the selected crop is supplied" if context["adaptation"].get("crop_enabled") else "Full source image"
         context["canvas"] = {"width": detail["width"], "height": detail["height"]}
         for ref in context["reference_images"]:
             ref["image_index"] += 1
-        context["reference_images"].insert(0, {"image_index": 1, "name": source["title"], "role": "backdrop source"})
+        context["reference_images"].insert(0, {"image_index": 1, "role": "backdrop source"})
     if detail["kind"] == "assembly":
         context["elements"] = []
-        context["source_groups"] = detail.get("source_groups", [])
+        context["source_groups"] = [
+            {key: group[key] for key in ("name", "role", "narrative", "appearance")
+             if key in group}
+            for group in detail.get("source_groups", []) if isinstance(group, dict)
+        ]
         context["reference_images"] = [{"image_index": 1, "name": "Placed final scene", "role": "composition"}]
         if detail.get("assembly_mode") == "assemble_references":
-            context["reference_images"] = [{key: value for key, value in ref.items() if key != "path"}
-                                           for ref in detail.get("assembly_references", [])]
+            context["reference_images"] = [{"image_index": index, "role": ref.get("role", "source image")}
+                                           for index, ref in enumerate(detail.get("assembly_references", []), 1)]
             context["canvas"] = {"width": detail["width"], "height": detail["height"]}
     if kind == "interview":
         instructions = (
@@ -111,8 +146,15 @@ def llm_request(detail: dict, kind: str, message: str = "", *, interview_evidenc
             "Apply the user's latest direction and use interview history to avoid repeating answered questions. "
             "Return proposals, conflicts and questions as JSON."
         )
-        context["history"] = detail["interview"]
-        schema = object_schema({**INTERVIEW_SCHEMA["properties"], "visual_findings": TEXT}) if interview_evidence else INTERVIEW_SCHEMA
+        context["history"] = [{key: item.get(key, "") for key in ("role", "text")}
+                              for item in detail["interview"]]
+        schema = deepcopy(INTERVIEW_SCHEMA)
+        proposal_schema = schema["properties"]["proposals"]["items"]
+        proposal_schema["properties"]["element_label"] = {
+            "type": "string", "enum": [*labels, ""]}
+        if interview_evidence:
+            schema["properties"]["visual_findings"] = TEXT
+            schema["required"].append("visual_findings")
     else:
         instructions = (
             "Write a Qwen Image 2.1 illustration prompt as JSON with scene and rendering fields. "
@@ -203,8 +245,8 @@ def llm_request(detail: dict, kind: str, message: str = "", *, interview_evidenc
         instructions += (
             " Propose whole-field replacements only for moment fields (narrative, staging, physical_context, framing), "
             "assigned elements' appearance, or visual fields (setting, camera, perspective, lighting, style). "
-            "For appearance use scope='appearance', field='appearance' and the assigned element_id; for moment or visual "
-            "use the corresponding scope/field and an empty element_id. text is the complete replacement; reason briefly "
+            "For appearance use scope='appearance', field='appearance' and the assigned element_label; for moment or visual "
+            "use the corresponding scope/field and an empty element_label. text is the complete replacement; reason briefly "
             "explains the change. Omit unchanged fields. Keep identity, anatomy, clothing, intrinsic size and equipment "
             "changes in shared appearance notes; propose moving poses, expressions and interactions to moment fields. "
             "When moving information, propose both affected fields and explain the relationship. Analyze all supplied "

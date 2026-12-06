@@ -72,7 +72,14 @@ class PromptRewriteService:
                     raise ValueError("A frozen rewrite reference changed.")
             context = record["context"]
             operation = "generate" if context["mode"] == "txt2img" else "edit"
-            references = [{k: v for k, v in ref.items() if k != "file"} for ref in record["images"]]
+            references = [{"label": self._model_reference_label(ref, index),
+                           "image_index": ref.get("image_index", index)}
+                          for index, ref in enumerate(record["images"], 1)]
+            rewrite_context = {key: context[key] for key in
+                               ("mode", "prompt", "negative_prompt", "width", "height", "aspect_ratio")
+                               if key in context}
+            if context.get("render_mode"):
+                rewrite_context["render_mode"] = context["render_mode"]
             instructions = (
                 "Rewrite the current Qwen Image 2.1 positive prompt to apply the operator's latest instructions. "
                 "Return the complete replacement prompt as JSON, without commentary. Preserve unaffected details, "
@@ -80,7 +87,7 @@ class PromptRewriteService:
                 "Operator changes take precedence over reference appearance. Preserve reference labels, roles and order; "
                 "do not invent references. For one image refer to it naturally; for multiple images preserve numbered bindings. "
                 "The negative prompt and render settings are context only and must not be rewritten.\n"
-                + json.dumps({"context": context, "references": references,
+                + json.dumps({"context": rewrite_context, "references": references,
                               "instructions": record["instructions"]}, ensure_ascii=False))
             result, _ = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
                 record["model"], "You revise image prompts according to the supplied direction.",
@@ -94,3 +101,13 @@ class PromptRewriteService:
         except Exception as exc:
             record.update(status="FAILED", error=str(exc))
         write_json_atomic(self.folder(request_id) / "request.json", record)
+
+    @staticmethod
+    def _model_reference_label(reference, index):
+        label = str(reference.get("label") or "").strip()
+        suffix = Path(label).suffix.lower()
+        if ("/" in label or "\\" in label
+                or suffix in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
+                or label.startswith(("file:", "\\\\"))):
+            return f"reference image {index}"
+        return label or f"reference image {index}"

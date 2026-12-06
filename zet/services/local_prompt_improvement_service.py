@@ -307,8 +307,8 @@ class LocalPromptImprovementService:
 
     def _analysis_prompt(self, run: dict[str, Any], view: str,
                          images: list[tuple[dict[str, Any], Path]], missing: list[dict[str, str]]) -> str:
-        mapping = "\n".join(f"Image {index}: {item['candidate_id']} (status {item.get('status') or 'UNKNOWN'})"
-                            for index, (item, _) in enumerate(images, 1))
+        mapping = "\n".join(f"Image {index}" for index, _ in enumerate(images, 1))
+        missing_count = len(missing)
         if self.pipeline == "scene":
             return (f"Review all supplied scene candidates for target {view}. Describe significant variation in composition, "
                     "subject placement, continuity, lighting, reference preservation and prompt adherence. Use candidate IDs as evidence. "
@@ -317,9 +317,9 @@ class LocalPromptImprovementService:
         return (f"Review every supplied image from the {self.pipeline} batch's {view} view.\n"
                 "Report noticeable structural discrepancies and variations between images that a clearer prompt or template could mitigate. "
                 "Focus on silhouette, garment size and shape, head/body proportions, hair length and form, and equipment or weapon placement. "
-                "Use candidate IDs as evidence and distinguish a recurring variation from an isolated defect. "
+                "Refer to supplied images by image number and distinguish a recurring variation from an isolated defect. "
                 "Do not focus on minor decorative differences such as embroidery motifs. Review every supplied image on its visual merits. "
                 "For one image, compare major structures against the saved prompt and state that cross-image variation cannot be assessed. "
                 "Do not claim to inspect missing images. Return concise observations, not rewritten prompts.\n\n"
-                f"Image mapping:\n{mapping}\n\nMissing images and reasons:\n{json.dumps(missing, indent=2)}\n\n"
+                f"Image mapping:\n{mapping}\n\nUnavailable images: {missing_count}\n\n"
                 f"Saved image prompt:\n{self._saved_prompt(run, view)}")

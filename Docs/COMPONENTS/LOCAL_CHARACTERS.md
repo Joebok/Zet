@@ -339,6 +339,17 @@ existing quality criteria. Changed comparison evidence is available for explicit
 Re-evaluate refreshes the displayed mode on request. Single-candidate rankings remain
 deterministic.
 
+New shared visual-ranking requests label completed outputs consecutively as
+Image 1, Image 2, and so on. The model response uses these labels; Zet maps them
+back to candidate IDs before the existing ranking validator and persistence.
+Original board slots and candidate IDs remain private. Existing saved reviews keep
+their recorded prompt and entries. Dressing and Assembly reviews use temporary
+copies with visible output/reference labels and receive resolved compiler section
+requirements plus plain-language reference roles. Generated render-only attachment
+numbering is omitted from review criteria so it cannot conflict with the review's
+output/reference labels. Reviewer-only labels do not enter finished images or saved
+production inputs.
+
 ## Draft and Final rendering
 
 Identity Keys offer one source per available pipeline, costume and view. Preview, Create and Update resolve the current locked Final for that category, falling back to Draft. Update re-crops from the current preferred lock, and the saved record identifies the mode actually used.
@@ -421,6 +432,8 @@ Each view has a **Stage…** menu: **Stage in Image Generator** uses saved setti
 **Post Render Adjustments** opens `LocalCostumePostRenderService` through the existing post-render URL. `CostumeAdjustmentCriteriaService` saves stable criterion IDs/text and in_progress/accomplished status in the costume workspace, independently of batches and modes. Accomplished criteria remain visible and must be reopened and saved before text editing. Only unfinished criteria enter analysis.
 
 Analysis proposes independently selectable costume prose-line changes with criterion links and view/mode scopes. Target and symmetric mirror are favored; other selected views, including a selected mirror, default unchecked. Intentional asymmetry suppresses mirror defaults. The operator adjusts scopes and accepts a cumulative source diff before four private target-view renders. Session seeds, render profile and ordered inputs are frozen; advisory AI assessment never changes human accomplishment statuses. Further rounds use the private trials and unfinished criteria. Earlier rounds remain inspectable. Explicit save promotes only the reviewed costume source to the governing master. New asks in any batch compile it; existing frozen asks and images remain unchanged. Partial progress may be saved while criteria remain unfinished.
+
+New suggestion and four-image assessment requests use request-local `Line N` and `Criterion N` labels. Zet maps them back to the saved source-line and criterion identities before the existing validation and persistence steps; render seeds and reference hashes remain private.
 
 Suggestions now address an eligible-line catalog by section, line number and original-line digest, so repeated prose can be edited independently. Models replace prose only; Zet preserves spatial annotations and generates view/mode tags. The review shows each source section and line. Protected scene-only/head-domain/resource content is excluded. Invalid findings receive specific diagnostics and at most one repair request; valid findings remain reviewable when repair fails, with omissions explained in the summary. Side-specific visibility and occlusion require asymmetric treatment even for fixed equipment. Existing saved suggestions remain readable. See [ADR 0035](../DECISIONS/0035-costume-suggestion-source-binding.md).
 
@@ -642,13 +655,16 @@ change render eligibility.
 
 ### Head Edit Refine prompt context (2026-10-28)
 
-New Head-Image Edit refinement sessions retain the selected candidate's compiled
-prompt, SHA-256, view/candidate identity and template revision as `review_context`.
-An analysis copies that snapshot into its request record and includes the frozen
-prompt in the advisory task. Older sessions without a retained prompt state that
-authored criteria are unavailable instead of reading a potentially newer master.
-This is prompt provenance, not proof that an advisory or resulting image is
-artistically correct. See the [completed console remediation](../../plans/completed/console-error-remediation.md).
+New Head-Image Edit render inputs retain resolved operation, selected section,
+style and review criteria for later advisory analysis. Image references in those
+criteria are expressed by semantic source role, so render-time Image 1 bindings
+cannot conflict with the analysis candidate label. Those roles describe the
+original render bindings; they are not extra analysis attachments. The exact
+production prompt and ordered references remain frozen unchanged. Existing sessions without this
+projection report that authored criteria are unavailable; they do not append the
+full render prompt or load potentially newer masters. This is prompt provenance,
+not proof that an advisory or resulting image is artistically correct. See the
+[completed console remediation](../../plans/completed/console-error-remediation.md).
 
 Detail presentation uses the loaded run's progression and reference recipes;
 Body detail carries `character_progression` from `state.json` into that shared

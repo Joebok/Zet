@@ -316,11 +316,11 @@ class CharacterAssetContainerService:
             )
         elif pipeline == "costume-dressing":
             criteria += (
-                " Judge the visible costume against the current prompt and any captured dressed reference. "
-                "For doll dressing, use Character Assembly for identity, proportions and target framing. "
-                "Its fitment clothing and bare feet are not the target costume. A batch_view_reference guides "
-                "costume design. When a costume_rotation_source is supplied, use it for costume continuity "
-                "and use the Character Assembly layout reference for target orientation, stance and framing."
+                " Judge the visible costume against the resolved costume requirements and attached design references. "
+                "The matching assembled character guides identity, proportions, pose, and framing; its generic fitment "
+                "clothing and bare feet are not the target costume. A selected costume image guides only the visible "
+                "garment, jewelry, and equipment details it contains. For a rotated source, judge costume continuity "
+                "from the dressed image and target orientation, stance, and framing from the matching assembled character."
             )
         comparisons = ()
         current_prompt = ""
@@ -340,7 +340,9 @@ class CharacterAssetContainerService:
                     render_mode=candidates[0].get("render_mode", "draft"),
                     costume_settings=prompt_options.get("costume_settings") or sources.get("dressing_settings", {}).get(view),
                     output_directory=Path(directory))
-            current_prompt = compiled.get("prompt", "")
+            current_prompt = (compiled.get("review_requirements", "")
+                              if pipeline in {"character-assembly", "costume-dressing"}
+                              else compiled.get("prompt", ""))
             current_references = compiled.get("reference_inputs", [])
         except (OSError, ValueError, KeyError):
             current_prompt = ""
@@ -352,10 +354,16 @@ class CharacterAssetContainerService:
                 comparisons = ({"path": front["image_path"],
                                 "label": "Selected FRONT Assembly. Compare identity and head-to-body "
                                          f"proportions while judging the requested {view} view."},)
+        if (pipeline in {"character-assembly", "costume-dressing"}
+                and candidates and all((item.get("render_request") or {}).get("inputs") for item in candidates)):
+            # Each output already brings its own frozen reference roles into the review.
+            # Do not attach a second copy of the current compilation's references.
+            current_references = []
         try:
             entries, model, prompt = review_images_with_luna(criteria=criteria, candidates=candidates,
                 current_prompt=current_prompt, current_references=current_references,
                 comparisons=comparisons, paths=self.app.ai_proxy_service.ai_proxy_path_service,
+                visible_labels=pipeline in {"character-assembly", "costume-dressing"},
                 owner={"container_id": value["container_id"], "pipeline": pipeline, "view": view,
                        "luna_review_id": review_id})
             result = {"status": "COMPLETE", "active_id": "", "review_id": review_id,
