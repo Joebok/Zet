@@ -385,6 +385,10 @@ const settingZineWidth = document.querySelector("#setting-zine-width");
 const settingTurnaroundWidth = document.querySelector("#setting-turnaround-width");
 const settingAiHarvestAuto = document.querySelector("#setting-ai-harvest-auto");
 const settingAiHarvestInterval = document.querySelector("#setting-ai-harvest-interval");
+const settingDowntimeMorning = document.querySelector("#setting-downtime-morning");
+const settingDowntimeBedtime = document.querySelector("#setting-downtime-bedtime");
+const settingDowntimeRenderRuntime = document.querySelector("#setting-downtime-render-runtime");
+const settingDowntimeWakingMax = document.querySelector("#setting-downtime-waking-max");
 const settingAiPromptAnalysisAutoQueueOnRender = document.querySelector("#setting-ai-prompt-analysis-auto-queue-on-render");
 const settingAiAssetWorkflowModel = document.querySelector("#setting-ai-asset-workflow-model");
 const settingCodexDefaultModel = document.querySelector("#setting-codex-default-model");
@@ -10533,6 +10537,10 @@ function renderPipelineControls(payload) {
   settingTurnaroundWidth.value = automation.turnaround_width ?? 3960;
   settingAiHarvestAuto.checked = Boolean(automation.ai_harvest_auto_enabled);
   settingAiHarvestInterval.value = automation.ai_harvest_interval_seconds ?? 300;
+  settingDowntimeMorning.value = automation.downtime_morning ?? "05:00";
+  settingDowntimeBedtime.value = automation.downtime_bedtime ?? "21:00";
+  settingDowntimeRenderRuntime.value = automation.downtime_final_render_runtime_minutes ?? 6;
+  settingDowntimeWakingMax.value = automation.downtime_waking_max_minutes ?? 60;
   settingAiPromptAnalysisAutoQueueOnRender.checked = Boolean(automation.ai_prompt_analysis_auto_queue_on_render);
   setOllamaModelValue(settingAiAssetWorkflowModel, automation.ai_asset_workflow_model || "");
   setCodexDefaultModelValue(settingCodexDefaultModel, automation.codex_default_model || "gpt-6-luna");
@@ -10762,6 +10770,10 @@ function automationPayloadFromForm() {
     turnaround_width: Number(settingTurnaroundWidth.value || 0),
     ai_harvest_auto_enabled: settingAiHarvestAuto.checked,
     ai_harvest_interval_seconds: Number(settingAiHarvestInterval.value || 0),
+    downtime_morning: settingDowntimeMorning.value,
+    downtime_bedtime: settingDowntimeBedtime.value,
+    downtime_final_render_runtime_minutes: Number(settingDowntimeRenderRuntime.value),
+    downtime_waking_max_minutes: Number(settingDowntimeWakingMax.value),
     ai_prompt_analysis_auto_queue_on_render: settingAiPromptAnalysisAutoQueueOnRender.checked,
     llm_role_models: Object.fromEntries([...document.querySelectorAll("[data-llm-role-model]")].map(control => [control.dataset.llmRoleModel, control.value])),
     ai_narrative_scene_model: settingNarrativeDefaultModel.value,

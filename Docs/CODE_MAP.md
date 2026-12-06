@@ -39,17 +39,37 @@ own reviewed current-master report/apply/resume/restore. See
 
 ## Current maintenance routes
 
+Worktree dev staging and launch: [`dev_environment_service.py`](../zet/services/dev_environment_service.py)
+owns read-only source discovery, isolated session copies, copied-job activation,
+and the private AI_Proxy launch; [`dev_environment.py`](../zet/scripts/dev_environment.py)
+exposes the CLI. [`dev_environment_preparation.py`](../zet/services/dev_environment_preparation.py)
+rebases typed owner paths and cancels unselected copied execution state once
+before first launch. `ConfigService` validates all managed session destinations;
+`ZetApp.from_config` rejects unprepared sessions. The ordinary coordinator and
+domain readers retain their normal collection and recovery behavior. Downtime
+services reject development sessions. See [the dev guide](DEV_ENVIRONMENT.md).
+Pending proxy-job staging supports focused Character/Narrative selection and a
+full-universe fallback. Disposable checks verified private process lifecycle,
+continuation activation, source preservation and prepared-result placement;
+real provider replay remains a first-use operational check.
+
 Downtime filling: [DowntimeRenderService](../zet/services/downtime_render_service.py)
-owns cadence, activity gating, typed adapter dispatch and management navigation;
+owns cadence, activity gating, local-time allowances shared across universes,
+idle-episode fencing, typed adapter dispatch and management navigation;
 [DowntimeRenderRepository](../zet/repositories/downtime_render_repository.py) owns
 universe enrollment. Domain `fill_downtime` methods in Character containers, Minor
-Characters, Narrative generation and Image Generation own readiness and admission.
+Characters, Narrative generation and Image Generation own readiness and bounded
+admission; `fill_downtime_slots` accounts for durable slot reservations under their
+domain locks. `ConfigService.downtime_settings` owns validation shared by load and
+settings persistence; `load_downtime_settings` refreshes admission values without
+reconstructing apps. The Config page uses the existing automation save contract.
 The coordinator hosts the pass under its existing lease. The
 [router](../zet/web/downtime_render_router.py) and
 [shared UI](../zet/web/static/downtime_render.js) expose toggles and the Tools page.
 Disposable fixtures cover the new boundary; existing approved scenarios cover
 surrounding workflows without a new permanent scenario. See
-[ADR 0067](DECISIONS/0067-downtime-rendering.md).
+[ADR 0067](DECISIONS/0067-downtime-rendering.md) and
+[ADR 0074](DECISIONS/0074-downtime-render-budgets.md).
 
 Start here for active changes. Follow the owning component and named source, then
 inspect the relevant existing assertions. Dated notes below may record superseded

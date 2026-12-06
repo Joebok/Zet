@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0074 - Downtime render budgets](0074-downtime-render-budgets.md) records shared
+local-time image admission allowances, partial fills and the compact idle-episode fence.
+
 [0073 - LLM prompt context projections](0073-llm-prompt-context-projections.md) records task-specific model context, private provenance and request-local response mappings.
 
 [0072 - Animation export performance and downtime scheduling](0072-animation-export-performance-scheduling.md) records lossless streaming capture and web-owned latest-saved-version downtime exports.
@@ -173,3 +176,5 @@ explicitly authored body landmark, with frozen requests preserved.
 [0060 - Narrative assembly source eligibility](0060-narrative-assembly-source-eligibility.md) records initial membership and current-source skipping for new work, preserving frozen jobs and completed images.
 
 [0070 - Lyric transition synchronization](0070-lyric-transition-sync.md) records phrase completion anchors, positional ownership, invalid drafts and duration recovery.
+
+[0075 - Worktree dev staging and explicit activation](0075-worktree-dev-staging.md) records source isolation, focused staging with universe fallback, held pending jobs, and explicit activation into a private dev transport. Implementation remains in progress.

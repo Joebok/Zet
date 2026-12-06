@@ -12,6 +12,7 @@ The V5 history recovery on 2026-10-11 restored the approved fast E2E suite and r
 
 | Task/question | Read first | Follow with |
 | --- | --- | --- |
+| Stage saved work and run a worktree against dev data | [Dev environment](DEV_ENVIRONMENT.md) | [Data model](DATA_MODEL.md), [queues](COMPONENTS/QUEUES.md), [invariants](INVARIANTS.md) |
 | Understand the system or add a subsystem | [Architecture](ARCHITECTURE.md) | [Code map](CODE_MAP.md), relevant component |
 | Find a feature, its callers, and regression tests | [Code map](CODE_MAP.md) | Matching component and source |
 | Maintain the active Character, Narrative or queue/recovery path | [Current maintenance routes](CODE_MAP.md#current-maintenance-routes) | Owning component, source and mapped existing scenario |

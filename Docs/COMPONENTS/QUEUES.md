@@ -6,9 +6,39 @@ running. This feature adds no process or browser timer, and never scans proxy lo
 Downtime jobs are ordinary render requests after admission. See
 [ADR 0067](../DECISIONS/0067-downtime-rendering.md) for the compact status and single-use enrollment policy.
 
+Final image admission shares a time-based slot allowance across all enrolled
+universes. Domains reserve only the empty slots that fit and report their actual
+reservation count. Incomplete boards remain enrolled; already-full boards are
+consumed even when the allowance is zero. A partial or uncertain submission error
+stops further image admission in that pass. The compact queue-local marker fences
+repeated admission for the same proxy idle episode. MP4 dispatch remains separate
+and budget-free. Configuration and timing rules are owned by
+[Data model](../DATA_MODEL.md#downtime-rendering) and
+[ADR 0074](../DECISIONS/0074-downtime-render-budgets.md).
+
 Slot render collection checks pending candidates at 30-second intervals. Queue age alone does not fail a slot; terminal worker errors remain failures and collection errors retain the pending request. Timeout recovery reuses only current slot identities and never submits a replacement request.
 
 Zet is a **producer/subscriber** of a separate AI Proxy system. Queue payloads may be shared across machines; consumer routes and completion state may be local. This document owns transport/recovery flow; per-workflow state semantics belong to [LOCAL_CHARACTERS](LOCAL_CHARACTERS.md), [SCENE_BUILDER](SCENE_BUILDER.md), or [NARRATIVE](NARRATIVE.md).
+
+## Worktree dev queue staging
+
+The dev stager reads a source Ask/Running bundle only after verifying its
+`job.json` inventory. It copies the listed input files and `job.json` into
+session evidence; it omits unlisted worker locks and transient files. Producer
+records and routes are separate evidence files. Nothing reaches the active dev
+queue until explicit activation, which rebases typed output routes and publishes
+the verified bundle under the private queue's Ask root. Source Answer bundles
+are never copied. See [the dev guide](../DEV_ENVIRONMENT.md) and
+[ADR 0075](../DECISIONS/0075-worktree-dev-staging.md).
+
+Before first launch, copied execution state is cancelled once unless explicitly
+activated. Changed original owners remain in session evidence. Unselected
+continuations receive persistent cancellation markers in the bound universe's
+private recovery directory. Selection closes at preparation; restarts do not
+recheck source eligibility. The regular coordinator, collection, and recovery
+paths serve selected and newly submitted Dev work. No ordinary source Ask is
+withdrawn or cancelled. Activation and preparation failures mark the session
+incomplete before publication, preventing accidental dispatch of partial work.
 
 ## Interfaces and storage boundaries
 

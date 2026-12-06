@@ -56,7 +56,9 @@ class AdHocImageGenerationService:
         self.presets_path = zet_app.config.state_file(self.project_root, "Local_Render_Presets.json")
         self.proxy_paths = zet_app.ai_proxy_service.ai_proxy_path_service
         self.proxy_client = self.proxy_paths.file_proxy_client
-        self.workspace_root = Path(tempfile.gettempdir()) / "zet-ad-hoc-image-generation"
+        self.workspace_root = (Path(zet_app.config.runtime_root) / "image-workspaces"
+                               if getattr(zet_app.config, "dev_hold_copied_jobs", False) else
+                               Path(tempfile.gettempdir()) / "zet-ad-hoc-image-generation")
         self.results_root = Path(zet_app.config.base_library_path) / "_state" / "ImageGeneration"
         self._lock = threading.RLock()
         self._jobs: dict[str, dict[str, Any]] = {}

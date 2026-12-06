@@ -778,6 +778,10 @@ def _automation_settings_from_payload(payload: dict[str, Any], defaults: Automat
         local_render_checkpoint=stable_checkpoint,
         ai_harvest_auto_enabled=bool(payload.get("ai_harvest_auto_enabled", defaults.ai_harvest_auto_enabled)),
         ai_harvest_interval_seconds=int(payload.get("ai_harvest_interval_seconds", defaults.ai_harvest_interval_seconds)),
+        downtime_morning=payload.get("downtime_morning", defaults.downtime_morning),
+        downtime_bedtime=payload.get("downtime_bedtime", defaults.downtime_bedtime),
+        downtime_final_render_runtime_minutes=payload.get("downtime_final_render_runtime_minutes", defaults.downtime_final_render_runtime_minutes),
+        downtime_waking_max_minutes=payload.get("downtime_waking_max_minutes", defaults.downtime_waking_max_minutes),
         render_backend=str(payload.get("render_backend", defaults.render_backend)),
         draft_target_pixels=int(payload.get("draft_target_pixels", defaults.draft_target_pixels)),
         final_target_pixels=int(payload.get("final_target_pixels", defaults.final_target_pixels)),
@@ -945,7 +949,9 @@ def _create_available_app(
                 zet_app.library_index_reconciler.start()
                 _schedule_recovery(zet_app)
             application.state.ai_job_coordinator.start()
-            application.state.video_downtime.start()
+            if (getattr(config, "runtime_role", "local") != "development"
+                    and not getattr(config, "dev_hold_copied_jobs", False)):
+                application.state.video_downtime.start()
             yield
         finally:
             application.state.video_downtime.stop()

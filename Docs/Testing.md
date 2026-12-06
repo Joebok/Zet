@@ -1,5 +1,64 @@
 # Local testing
 
+## Dev environment isolation review (2026-12-06)
+
+`npm.cmd run test:e2e` passed all 20 approved scenarios (2.2 minutes) after the
+Dev review changes, including normal Character recovery and stale-answer fencing.
+No maintained scenario, dependency, or live-provider check was added.
+
+Disposable Python checks staged full-universe, Narrative, and Character copies
+under the fixed Dev session root. They verified final config/manifest paths,
+Windows long paths, required universe descriptors and bound character masters,
+catalog foreign keys, asset-owned descriptors, extension-named blobs and locked
+candidate files, one-time cancellation/idempotence, and preservation of completed
+locked-image bytes. Config/switch bypass, external/traversing output paths,
+unprepared app startup, and incomplete activation were rejected.
+
+The checks activated a selected source-fixture request into a private queue,
+rebuilt producer state, loaded its rebound route, and placed a prepared result
+only in Dev. Source library and queue file hashes remained unchanged. A selected
+deterministic continuation was discovered and installed in the bound universe's
+recovery namespace. New Dev Image Generation resumed an undispatched saved child.
+Real private Zet and installed AI_Proxy processes launched, stopped and restarted
+with no queued provider work; restart retained the original preparation decision.
+Created Dev sessions and runtime folders were reset afterward.
+
+Two disposable harness setup issues were corrected: worker mode rejected loading
+its synthetic local source config, and an unclosed fixture SQLite connection
+initially blocked cleanup on Windows. The final harness run passed. Actual
+provider replay against copied real-world jobs remains untested. See
+[the review record](../plans/completed/dev-environment-isolation-review.md).
+
+## Downtime image admission budgets (2026-12-06)
+
+`npm.cmd run test:e2e` passed all twenty approved scenarios in the shared checkout
+(2.3 minutes). The same suite also passed in a temporary detached checkout of
+`a24035da` plus only the downtime feature (2.3 minutes). Initial isolation was
+needed while separate development-environment edits were unfinished; final
+shared-checkout validation passed after those edits corrected their syntax.
+
+Disposable checks passed local midnight and boundary times, reversed Morning and
+Bedtime, both daylight saving transitions through OS rules and ZoneInfo, declining
+overnight capacity, cross-universe eight-plus-two admission, repeated-heartbeat
+fencing, later episodes, zero-budget full-board cleanup, busy/stale deferral,
+fresh config with a cached app, malformed config, prerequisite skips and uncertain
+partial-publication fencing. The existing MP4 dispatcher admitted eligible work
+with zero image allowance.
+
+Private fixture services passed bounded fills for Character, Minor Character,
+Narrative and Image Generation. Character retained a selected/locked completed
+image; a real transport-publication failure charged retained slot reservations.
+Config load/save checks passed defaults, fractional minutes, omitted fields and
+invalid-save byte preservation. The disposable service checks passed in both the
+isolated and shared checkouts. A disposable Playwright check passed the four
+Config controls, save/reload, dirty navigation, API rejection and error feedback
+(one scenario, 9.1 seconds). Python/JavaScript syntax for the feature and
+`git diff --check` passed. No permanent tests, dependencies, live AI calls,
+production creative-data changes or deployment were added.
+
+See [ADR 0074](DECISIONS/0074-downtime-render-budgets.md) for the shared allowance
+and conservative idle-episode crash fence.
+
 ## MP4 download universe and filename (2026-12-05)
 
 `npm.cmd run test:e2e -- workflow-narrative-animation.spec.mjs` passed

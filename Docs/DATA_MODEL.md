@@ -1,14 +1,58 @@
 # Data, configuration, and ownership
 
+## Worktree development sessions
+
+Agent-owned sessions live beneath `E:/Zet/Zet_Library_Dev/sessions/<id>/`.
+`session.json` records source universe, copied file hashes, runtime/proxy roots,
+and worktree launch identity. Each session has a private library container,
+transport queue, and machine storage directory. Recovery journals, process logs,
+and proxy runtime state are under the matching C: `LOCALAPPDATA/Zet/Dev/<id>/`.
+`Runtime.DevHoldCopiedJobs` identifies managed staged sessions and requires
+one-time owner preparation before application startup. `dev-activation.json`
+records selected request and continuation IDs before first launch. Preparation
+cancels other copied executable owner state, keeps changed originals in
+`evidence/owners/`, and records `prepared_at`, `cancelled_state_count`, and
+`prepared_owner_count` in `session.json`. Restart uses the persisted terminal
+states, without recurring copied-job filters in domain readers or the coordinator.
+
+Selected pending queue bundles, producer records, and routes remain inert evidence;
+activation installs the selected bundle, rebases typed paths and creates fresh
+producer metadata with its current private inventory. Source harvest/retry state
+is not reused. Continuations and cancellation markers use the bound universe's
+recovery namespace. Config validation fixes library, queue, storage and runtime
+write roots to the matching session; the switch cannot be disabled there.
+Image Generation scratch work lives in that runtime's `image-workspaces/`.
+Source IDs are safe inside the separate transport namespace; new Dev jobs keep
+normal collection and recovery. Source answers are never copied into Dev. See
+[the dev guide](DEV_ENVIRONMENT.md).
+
 ## Downtime rendering
 
 `AIHarvest.DowntimeIdleMinutes` is a positive integer, default 30. Set it in the
 active config and reload/restart the hosting application to apply it. The fixed
 check cadence is 60 seconds; it does not change `AIHarvest.IntervalSeconds`.
+
+The Config page's Background work group and `[AIHarvest]` also expose `Morning`
+(default `"05:00"`), `Bedtime` (`"21:00"`), `FinalRenderRuntimeMinutes` (`6`), and
+`WakingMaxDowntimeMinutes` (`60`). Times are distinct local `HH:MM` values;
+durations are finite positive numbers of minutes. Missing settings use defaults.
+These four admission settings are read from the active config on each eligible
+pass, including passes hosted by the standalone collector.
+
+One allowance covers all enrolled boards across universes: whole Final image
+slots that fit before the next Morning during bedtime hours, or within the waking
+budget during waking hours. Bedtime is inclusive; Morning begins waking hours.
+Local calendar dates and daylight saving offsets determine the next Morning.
+Partially filled boards remain enabled. MP4 exports use their separate dispatcher
+and do not debit this allowance. See [ADR 0074](DECISIONS/0074-downtime-render-budgets.md).
 Universe-owned `_state/DowntimeRendering/boards.json` is a versioned registry of
 enabled typed board identities, labels, and enrollment tokens. It stores no
 prompts or jobs and defaults to empty without a migration. The queue-local
-`downtime-check.json` holds only shared cadence bookkeeping. See
+`downtime-check.json` holds shared cadence and the admitted `idle_since` timestamp
+to prevent another pass or coordinator host granting the same idle episode a
+second allowance. The coordinator lease fences these writes. A successful pass
+with no reservations releases its claim; a crash or uncertain reservation failure
+retains it until a new proxy idle episode. See
 [registry](../zet/repositories/downtime_render_repository.py) and
 [ADR 0067](DECISIONS/0067-downtime-rendering.md) for ownership and consumption rules.
 

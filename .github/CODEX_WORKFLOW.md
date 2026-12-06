@@ -8,8 +8,10 @@ navigation context and selected public screenshots. Start Codex work adds
 
 Joe's `codex-ready` authorization permits scoped investigation/implementation,
 GitHub issue comments and workflow labels, issue-branch pushes, and draft/ready
-PR delivery. It does not authorize merge, deployment, real-library edits, live
-model/render checks, dependencies, permanent tests, or unrelated cleanup.
+PR delivery. It does not authorize merge, deployment, live/test source edits,
+live production model/render checks, dependencies, permanent tests, or unrelated
+cleanup. Agents may use the isolated dev environment and real AI_Proxy processing
+there under [the dev guide](../Docs/DEV_ENVIRONMENT.md).
 Read AGENTS.md and the relevant Docs/INDEX.md entries. Do not delegate.
 
 ## Scheduled pickup
@@ -59,11 +61,13 @@ link is a human navigation aid, not access to the live production library.
 Prepare an inspection fixture with `python3 -B -m
 zet.scripts.prepare_issue_workspace`. It restores declared main-branch Python
 dependencies into this worktree's .venv when needed; validation selects that verified
-interpreter. Changed dependency declarations require Joe's separate approval. Use only the existing fixture server and
-prepared answers for browser checks. Never load repository-root config.toml or
-launch production. Worker mode rejects non-development configuration. Production
-releases, creative libraries, shared queues and machine indexes are not writable
-worker roots. Keep tests serial across worktrees.
+interpreter. Changed dependency declarations require Joe's separate approval. Use
+the existing fixture server and prepared answers for fast regression checks. For
+a dev reproduction, follow [the dev guide](../Docs/DEV_ENVIRONMENT.md) from this
+worktree, keep ZET_WORKER_MODE=1, and use only the isolated dev config and roots.
+Never load repository-root config.toml or launch production. Worker mode rejects
+non-development configuration. Live/test source libraries remain read-only.
+Keep tests serial across worktrees.
 
 Write a Luna-sized active plan for substantial issue work. Keep Joe's report and
 screenshots as acceptance inputs throughout planning, implementation and review.

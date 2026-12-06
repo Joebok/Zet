@@ -1,12 +1,86 @@
 """Low-frequency admission of ordinary Final renders for enrolled boards."""
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import datetime, time, timedelta, timezone
 import json
 import logging
+import math
 from pathlib import Path
 from urllib.parse import urlencode
 
 from zet.repositories.downtime_render_repository import DowntimeRenderRepository
 from zet.services.atomic_file_service import write_json_atomic
+from zet.services.config_service import ConfigService, ConfigServiceError
+
+
+@dataclass(frozen=True)
+class DowntimeFillResult:
+    full: bool
+    reserved: int
+
+
+class DowntimeAdmissionError(Exception):
+    """A failed fill may have reserved work; stop further admission this pass."""
+
+
+def fill_downtime_slots(limit, slots, read_slots, stage):
+    """Called under the domain lock; account for durable image-slot reservations."""
+    if type(limit) is not int or limit < 0:
+        raise ValueError("Downtime slot limit must be a non-negative integer.")
+    empty = slots.count(None)
+    count = min(empty, limit)
+    if count:
+        try:
+            stage(count)
+        except (ValueError, KeyError, FileNotFoundError) as exc:
+            try:
+                unchanged = read_slots().count(None) == empty
+            except Exception as read_error:
+                raise DowntimeAdmissionError("Could not reconcile downtime reservations.") from read_error
+            if not unchanged:
+                raise DowntimeAdmissionError("Downtime admission failed after reserving slots.") from exc
+            raise
+    try:
+        remaining = read_slots().count(None) if count else empty
+    except Exception as exc:
+        raise DowntimeAdmissionError("Could not reconcile downtime reservations.") from exc
+    reserved = empty - remaining
+    if not 0 <= reserved <= count:
+        raise DowntimeAdmissionError("Downtime reservation count changed unexpectedly.")
+    return DowntimeFillResult(remaining == 0, reserved)
+
+
+@dataclass
+class DowntimeAllowance:
+    slots: int
+    runtime_seconds: float
+    morning_timestamp: float | None = None
+    reserved: int = 0
+
+    @classmethod
+    def at(cls, settings, now, local_zone=None):
+        """Use OS local calendar rules by default, including future DST offsets."""
+        local = datetime.fromtimestamp(now.timestamp(), local_zone)
+        morning = time.fromisoformat(settings["downtime_morning"])
+        bedtime = time.fromisoformat(settings["downtime_bedtime"])
+        clock = local.time().replace(tzinfo=None)
+        waking = (morning <= clock < bedtime if morning < bedtime
+                  else clock >= morning or clock < bedtime)
+        runtime = settings["downtime_final_render_runtime_minutes"] * 60
+        deadline = None
+        seconds = settings["downtime_waking_max_minutes"] * 60
+        if not waking:
+            day = local.date() + timedelta(days=clock >= morning)
+            # A naive timestamp uses the OS timezone for that date, rather than
+            # carrying today's fixed UTC offset across a daylight saving change.
+            deadline = datetime.combine(day, morning, tzinfo=local_zone).timestamp()
+            seconds = max(0, deadline - now.timestamp())
+        return cls(math.floor(seconds / runtime), runtime, deadline)
+
+    def remaining(self, now):
+        slots = self.slots
+        if self.morning_timestamp is not None:
+            slots = min(slots, math.floor(max(0, self.morning_timestamp - now.timestamp()) / self.runtime_seconds))
+        return max(0, slots - self.reserved)
 
 
 class DowntimeRenderService:
@@ -16,6 +90,12 @@ class DowntimeRenderService:
         "narrative": ("story", "scene", "target"),
         "image": ("asset_id",),
     }
+
+    @staticmethod
+    def enabled_for_app(app) -> bool:
+        config = app.config
+        return (getattr(config, "runtime_role", "local") != "development"
+                and not getattr(config, "dev_hold_copied_jobs", False))
 
     def __init__(self, app):
         self.app = app
@@ -39,6 +119,8 @@ class DowntimeRenderService:
     def set(self, identity, enabled, label=""):
         if type(enabled) is not bool or not isinstance(label, str) or len(label) > 500:
             raise ValueError("Choose whether to fill this board in downtime.")
+        if enabled and not self.enabled_for_app(self.app):
+            raise ValueError("Downtime scheduling is disabled in a development session.")
         return self.repository.set(self.identity(identity), enabled, label)
 
     def listing(self):
@@ -81,34 +163,42 @@ class DowntimeRenderService:
         except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
             return False
 
-    def fill(self, identity):
+    def fill(self, identity, limit):
+        if not self.enabled_for_app(self.app):
+            raise ValueError("Downtime processing is disabled in a development session.")
         kind = identity["kind"]
         args = {k: identity[k] for k in self.FIELDS[kind]}
         if kind == "character":
             from zet.services.character_asset_container_service import CharacterAssetContainerService
-            return CharacterAssetContainerService(self.app).fill_downtime(**args)
+            return CharacterAssetContainerService(self.app).fill_downtime(**args, limit=limit)
         if kind == "minor":
-            return self.app.minor_character_service.fill_downtime(**args)
+            return self.app.minor_character_service.fill_downtime(**args, limit=limit)
         if kind == "narrative":
-            return self.app.narrative_generation_service.fill_downtime(**args)
+            return self.app.narrative_generation_service.fill_downtime(**args, limit=limit)
         from zet.services.image_service_runtime import image_services
         from zet.services.image_generation_workspace_service import ImageGenerationWorkspace
-        return ImageGenerationWorkspace(image_services(self.app)[0]).asset(args["asset_id"]).fill_downtime()
+        return ImageGenerationWorkspace(image_services(self.app)[0]).asset(args["asset_id"]).fill_downtime(limit=limit)
 
     @classmethod
     def sweep(cls, coordinator):
         """Called only with the common coordinator lease held."""
         app = coordinator.app
+        if not cls.enabled_for_app(app):
+            return
         marker = coordinator.root / "downtime-check.json"
         now = datetime.now(timezone.utc)
+        previous = {}
         try:
             previous = json.loads(marker.read_text(encoding="utf-8"))
+            if not isinstance(previous, dict):
+                previous = {}
             elapsed = now.timestamp() - float(previous["checked_at"])
             if 0 <= elapsed < 60:
                 return
         except (OSError, ValueError, KeyError, TypeError):
             pass
-        write_json_atomic(marker, {"checked_at": now.timestamp()})
+        previous["checked_at"] = now.timestamp()
+        write_json_atomic(marker, previous)
         enrolled = []
         for descriptor in app.universe_service.list_universes():
             root = Path(descriptor["root"]) / "_state/DowntimeRendering/boards.json"
@@ -131,6 +221,17 @@ class DowntimeRenderService:
             return
         if not cls.idle(status, app.config.ai_harvest_downtime_idle_minutes, now):
             return
+        try:
+            settings = ConfigService.load_downtime_settings(app.config_path)
+            allowance = DowntimeAllowance.at(settings, now)
+        except (OSError, ValueError, OverflowError, ConfigServiceError):
+            logging.getLogger(__name__).exception("Invalid downtime configuration; image admission deferred")
+            return
+        episode = datetime.fromisoformat(status["idle_since"].replace("Z", "+00:00")).timestamp()
+        claimed = previous.get("admitted_idle_since") == episode
+        if claimed:
+            allowance.slots = 0
+        attempted = False
         for service in enrolled:
             repository = service.repository
             with repository.locked():
@@ -142,7 +243,17 @@ class DowntimeRenderService:
                         if boards.get(key, {}).get("enrollment_id") != enrollment_id:
                             continue
                         identity = cls.identity(boards[key]["identity"])
-                        if service.fill(identity):
+                        limit = allowance.remaining(datetime.now(timezone.utc))
+                        if limit and not claimed:
+                            # Fence a crash or another host observing the same idle
+                            # heartbeat before any durable domain reservations.
+                            previous["admitted_idle_since"] = episode
+                            write_json_atomic(marker, previous)
+                            claimed = True
+                        attempted = attempted or limit > 0
+                        result = service.fill(identity, limit)
+                        allowance.reserved += result.reserved
+                        if result.full:
                             boards.pop(key)
                             repository.write(boards)
                 except (ValueError, KeyError, FileNotFoundError):
@@ -150,3 +261,9 @@ class DowntimeRenderService:
                     continue
                 except Exception:
                     logging.getLogger(__name__).exception("Downtime fill failed for %s", service.app.universe_id)
+                    return
+        if attempted and not allowance.reserved:
+            # Prerequisites can become ready while the proxy stays idle. Successful
+            # zero-reservation passes can safely release their episode claim.
+            previous.pop("admitted_idle_since", None)
+            write_json_atomic(marker, previous)

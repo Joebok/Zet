@@ -299,6 +299,12 @@ class ZetApp:
     @classmethod
     def from_config(cls, config_path: str | Path, *, validate_catalog: bool = True, universe_id: str | None = None) -> "ZetApp":
         container_config = ConfigService.load(config_path)
+        if container_config.dev_hold_copied_jobs:
+            from zet.services.dev_environment_service import DevEnvironmentError, _read_json
+            session = Path(config_path).resolve().parent
+            manifest = _read_json(session / "session.json")
+            if not manifest.get("prepared_at") or manifest.get("status") not in {"ready", "running"}:
+                raise DevEnvironmentError("Launch this Dev session through zet.scripts.dev_environment before opening Zet.")
         from zet.services.storage_health_service import storage_health
         storage_health(container_config).require()
         universe_service = UniverseService(container_config.base_library_path, container_config.state_file(Path(config_path).resolve().parent, "universe-selection.json"))

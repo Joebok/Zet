@@ -452,14 +452,14 @@ class MinorCharacterService(QuickCharacterWizardService):
                                   random.SystemRandom().randrange(2**63 - 1),
                                   {"view": view, "source": str(path)}).to_dict()
 
-    def fill_downtime(self, session_id, view):
+    def fill_downtime(self, session_id, view, *, limit):
+        from zet.services.downtime_render_service import fill_downtime_slots
         with self._lock(session_id):
             value = self._read(session_id)
-            count = self._board(value, view)["slots"].count(None)
-            if count:
-                self.generate(session_id, view, {"revision": value["revision"],
-                    "template_hash": self._template(session_id)[1], "render_mode": "final", "count": count})
-            return None not in self._board(self._read(session_id), view)["slots"]
+            return fill_downtime_slots(limit, self._board(value, view)["slots"],
+                lambda: self._board(self._read(session_id), view)["slots"],
+                lambda count: self.generate(session_id, view, {"revision": value["revision"],
+                    "template_hash": self._template(session_id)[1], "render_mode": "final", "count": count}))
 
     def generate(self, sid, view, data):
         with self._lock(sid):

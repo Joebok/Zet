@@ -33,6 +33,8 @@ class StoryAnimationVideoScheduleService:
     def set(self, story, animation, enabled, expected_token=None, enrollment_id=None):
         if type(enabled) is not bool:
             raise ValueError("Choose whether to schedule the export.")
+        if enabled and not DowntimeRenderService.enabled_for_app(self.app):
+            raise ValueError("Downtime video scheduling is disabled in a development session.")
         video = self.app.story_animation_video_service
         # Same ordering as immediate admission; do not invert repository locks.
         with type(video)._admission, self.repository.locked():
@@ -80,6 +82,8 @@ class StoryAnimationVideoScheduleService:
         return [row for service in self.pending_services(self.app, resolve_app, show_nsfw) for row in service.listing()]
 
     def admit_one(self):
+        if not DowntimeRenderService.enabled_for_app(self.app):
+            return False
         video = self.app.story_animation_video_service
         with type(video)._admission, self.repository.locked():
             if type(video)._active is not None:
@@ -110,6 +114,8 @@ class VideoDowntimeDispatcher:
         self.thread = None
 
     def start(self):
+        if not DowntimeRenderService.enabled_for_app(self.app):
+            return
         self.thread = threading.Thread(target=self._loop, name="zet-video-downtime", daemon=True)
         self.thread.start()
 
@@ -127,6 +133,8 @@ class VideoDowntimeDispatcher:
             self.stop_event.wait(60)
 
     def sweep(self):
+        if not DowntimeRenderService.enabled_for_app(self.app):
+            return
         services = [service for service in StoryAnimationVideoScheduleService.pending_services(self.app, self.resolve_app)
                     if service.listing()]
         if not services:

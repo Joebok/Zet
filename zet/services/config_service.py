@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+import math
 import os
 import platform
 from pathlib import Path
@@ -63,6 +64,10 @@ class Config:
     ai_harvest_auto_enabled: bool = True
     ai_harvest_interval_seconds: int = 2
     ai_harvest_downtime_idle_minutes: int = 30
+    downtime_morning: str = "05:00"
+    downtime_bedtime: str = "21:00"
+    downtime_final_render_runtime_minutes: float = 6
+    downtime_waking_max_minutes: float = 60
     ai_harvest_archive_path: str = ""
     ai_queue_debug: bool = False
     ai_queue_debug_retention_days: int = 7
@@ -89,6 +94,7 @@ class Config:
     runtime_state_path: str = ""
     runtime_root: str = ""
     runtime_role: str = "local"
+    dev_hold_copied_jobs: bool = False
     codex_usage_reserve_percent: float = 10.0
     codex_trusted_users: tuple[str, ...] = ("Joebok",)
     storage_root: str = ""
@@ -163,7 +169,9 @@ class ConfigService:
     @staticmethod
     def _ai_harvest_config(payload: dict) -> dict:
         ai_harvest = payload.get("AIHarvest", {})
-        return ai_harvest if isinstance(ai_harvest, dict) else {}
+        if not isinstance(ai_harvest, dict):
+            raise ConfigServiceError("AIHarvest settings must be a TOML table.")
+        return ai_harvest
 
     @staticmethod
     def _downtime_minutes(settings):
@@ -171,6 +179,43 @@ class ConfigService:
         if type(value) is not int or value <= 0:
             raise ConfigServiceError("AIHarvest.DowntimeIdleMinutes must be a positive integer.")
         return value
+
+    @staticmethod
+    def downtime_settings(settings):
+        """Validate the common file and Config-page downtime contract."""
+        if not isinstance(settings, dict):
+            raise ConfigServiceError("AIHarvest settings must be a TOML table.")
+        values = {}
+        for key, field, default in (
+            ("Morning", "downtime_morning", "05:00"),
+            ("Bedtime", "downtime_bedtime", "21:00"),
+        ):
+            value = settings.get(key, default)
+            if not isinstance(value, str) or not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value):
+                raise ConfigServiceError(f"AIHarvest.{key} must be a time in HH:MM format.")
+            values[field] = value
+        if values["downtime_morning"] == values["downtime_bedtime"]:
+            raise ConfigServiceError("Morning and Bedtime must be different times.")
+        for key, field, default in (
+            ("FinalRenderRuntimeMinutes", "downtime_final_render_runtime_minutes", 6),
+            ("WakingMaxDowntimeMinutes", "downtime_waking_max_minutes", 60),
+        ):
+            value = settings.get(key, default)
+            try:
+                valid = (type(value) in (int, float) and math.isfinite(value)
+                         and value > 0 and math.isfinite(value * 60))
+            except OverflowError:
+                valid = False
+            if not valid:
+                raise ConfigServiceError(f"AIHarvest.{key} must be a finite positive number of minutes.")
+            values[field] = value
+        return values
+
+    @staticmethod
+    def load_downtime_settings(path):
+        """Read current admission settings without constructing or rebinding an app."""
+        with Path(path).open("rb") as handle:
+            return ConfigService.downtime_settings(tomllib.load(handle).get("AIHarvest", {}))
 
     @staticmethod
     def _storage_config(payload: dict) -> dict:
@@ -376,6 +421,7 @@ class ConfigService:
                 ai_harvest_auto_enabled=bool(ai_harvest.get("AutoEnabled", True)),
                 ai_harvest_interval_seconds=int(ai_harvest.get("IntervalSeconds", 2)),
                 ai_harvest_downtime_idle_minutes=ConfigService._downtime_minutes(ai_harvest),
+                **ConfigService.downtime_settings(ai_harvest),
                 ai_harvest_archive_path=ConfigService._normalize_path_value(
                     ai_harvest.get("ArchivePath", "Zet_File_Proxy_State/Archive/Harvested")
                 ),
@@ -405,6 +451,7 @@ class ConfigService:
                 runtime_state_path=ConfigService._normalize_path_value(runtime.get("StatePath", "")),
                 runtime_root=ConfigService._normalize_path_value(runtime.get("Root", "")),
                 runtime_role=role,
+                dev_hold_copied_jobs=bool(runtime.get("DevHoldCopiedJobs", False)),
                 codex_usage_reserve_percent=reserve,
                 codex_trusted_users=tuple(trusted),
                 storage_root=str(storage_root.resolve()),
@@ -424,6 +471,12 @@ class ConfigService:
                 raise ConfigServiceError(str(exc)) from exc
             if paths.root == Path(config.base_library_path).expanduser().resolve():
                 raise ConfigServiceError("Machine-local storage must be outside the creative library.")
+            from zet.services.dev_environment_service import DevEnvironmentError, SESSION_ROOT, validate_session_config
+            if config.dev_hold_copied_jobs or path.resolve().is_relative_to(SESSION_ROOT.resolve()):
+                try:
+                    validate_session_config(config, path.resolve().parent)
+                except DevEnvironmentError as exc:
+                    raise ConfigServiceError(str(exc)) from exc
             return config
         except ConfigServiceError:
             raise

@@ -116,6 +116,8 @@ class AIWorkflowService:
         if target.__name__ not in self.METHODS[service]:
             raise ValueError("Unregistered AI workflow continuation")
         task_id = key or work_id("workflow")
+        if self._cancelled(task_id):
+            return task_id
         path = self.root / (task_id + ".json")
         owner = owner or {"session_id": str(args[0]) if args else ""}
         with file_lock(path.with_suffix(".lock")):

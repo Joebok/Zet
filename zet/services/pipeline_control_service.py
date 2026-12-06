@@ -26,6 +26,10 @@ class AutomationSettings:
     ai_harvest_auto_enabled: bool
     ai_harvest_interval_seconds: int
     render_backend: str
+    downtime_morning: str = "05:00"
+    downtime_bedtime: str = "21:00"
+    downtime_final_render_runtime_minutes: float = 6
+    downtime_waking_max_minutes: float = 60
     draft_target_pixels: int = 1048576
     final_target_pixels: int = 4194304
     local_render_backend: str = "comfyui"
@@ -181,6 +185,10 @@ class PipelineControlService:
             local_render_checkpoint=str(self.config.local_render_checkpoint),
             ai_harvest_auto_enabled=bool(self.config.ai_harvest_auto_enabled),
             ai_harvest_interval_seconds=int(self.config.ai_harvest_interval_seconds),
+            downtime_morning=self.config.downtime_morning,
+            downtime_bedtime=self.config.downtime_bedtime,
+            downtime_final_render_runtime_minutes=self.config.downtime_final_render_runtime_minutes,
+            downtime_waking_max_minutes=self.config.downtime_waking_max_minutes,
             render_backend=str(self.config.render_backend),
             draft_target_pixels=self.config.draft_target_pixels,
             final_target_pixels=self.config.final_target_pixels,
@@ -277,6 +285,10 @@ class PipelineControlService:
             ("Turnaround", "Width"): settings.turnaround_width,
             ("AIHarvest", "AutoEnabled"): settings.ai_harvest_auto_enabled,
             ("AIHarvest", "IntervalSeconds"): settings.ai_harvest_interval_seconds,
+            ("AIHarvest", "Morning"): settings.downtime_morning,
+            ("AIHarvest", "Bedtime"): settings.downtime_bedtime,
+            ("AIHarvest", "FinalRenderRuntimeMinutes"): settings.downtime_final_render_runtime_minutes,
+            ("AIHarvest", "WakingMaxDowntimeMinutes"): settings.downtime_waking_max_minutes,
             ("Render", "Backend"): settings.render_backend,
             ("Render", "DraftTargetPixels"): settings.draft_target_pixels,
             ("Render", "FinalTargetPixels"): settings.final_target_pixels,
@@ -301,6 +313,11 @@ class PipelineControlService:
         ConfigService.load(self.config_path)
 
     def _validate_settings(self, settings: AutomationSettings) -> None:
+        ConfigService.downtime_settings({
+            "Morning": settings.downtime_morning, "Bedtime": settings.downtime_bedtime,
+            "FinalRenderRuntimeMinutes": settings.downtime_final_render_runtime_minutes,
+            "WakingMaxDowntimeMinutes": settings.downtime_waking_max_minutes,
+        })
         from zet.services.llm_role_service import validate_overrides, get_role
         from zet.services.ai_model_catalog_service import AIModelCatalogService
         values = validate_overrides(settings.llm_role_models)

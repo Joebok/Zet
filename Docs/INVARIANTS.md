@@ -1,5 +1,16 @@
 # System contracts
 
+## Dev sessions contain execution and settle copied work once
+
+Dev staging reads live/test sources without starting Zet against them. Session
+library, queue, storage, scratch work, recovery runtime, and AI_Proxy runtime are
+separate and validated before use. Before first launch, copied execution owners
+are cancelled except work explicitly activated beforehand. Originals remain in
+evidence; source jobs are never cancelled. Restarts use persisted terminal state
+and normal recovery, without recurring copied-job eligibility filters. Never
+copy source queue answers into the Dev transport. Agent deletion authority
+applies only inside the marked Dev roots. See [the dev guide](DEV_ENVIRONMENT.md).
+
 Grouped template roles retain independent view/domain/mode state and the original
 logical compiler inputs. Moving prose cannot change ordered image bindings or make
 saved prompts/retries depend on the new master layout. Current-master migration is

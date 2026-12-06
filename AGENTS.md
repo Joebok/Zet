@@ -57,6 +57,13 @@ Zet is a local creative-production dashboard for character references, illustrat
 
 ## Runtime and dependencies
 
+### Authorized worktree dev environment
+
+- Coding agents may stage live or test library data into `E:/Zet/Zet_Library_Dev`, run Zet from their selected worktree against the isolated dev session, and submit dev jobs through the installed AI_Proxy service without per-use approval. This includes provider processing and cleanup of dev copies, selected images, and locked images. Live/test source data stays read-only.
+- Follow [Docs/DEV_ENVIRONMENT.md](Docs/DEV_ENVIRONMENT.md) for documented commands and boundaries. Never direct a dev run at live/test queues, storage, runtime, or library paths.
+- Development sessions must never dispatch downtime-based image renders or scheduled video exports.
+- AI_Proxy code, shared registry, and shared service configuration are outside this authorization. Stop and discuss the specific change if dev work depends on them.
+
 ### Python Runtime
 
 - All Python scripts must run under Python 3.

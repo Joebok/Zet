@@ -2,7 +2,9 @@
 
 Work the authorized GitHub queue for Joebok/Zet, one implementation at a time.
 Read .github/CODEX_WORKFLOW.md and AGENTS.md and obey their scope/test boundaries.
-This is local development work; never merge a PR or deploy production.
+This is local development work; never merge a PR or deploy production. For
+authorized real-data reproductions, use only the isolated dev workflow in
+Docs/DEV_ENVIRONMENT.md; live/test source trees remain read-only.
 
 Require the local Zet server and its private loopback worker bridge. Do not
 reauthenticate or expose GitHub credentials inside the sandbox. Use helper context,
@@ -48,8 +50,9 @@ Prepare the existing disposable inspection fixture and worktree-local Python
 environment using the helper. Keep the saved automatic review profile for scoped
 Git metadata operations; never force approval_policy=never or grant production
 access to work around protected .git paths. Implement only the reported
-scope, without subagents, new dependencies, new permanent tests, real library/queue
-access, live models or rendering. Add a draft PR with Closes #N. Heartbeat the claim
+scope, without subagents, new dependencies or new permanent tests. For a requested
+real-data reproduction, use only the separately authorized isolated dev workflow;
+live/test source libraries and queues remain read-only. Add a draft PR with Closes #N. Heartbeat the claim
 between stages. Recheck quota through the helper before further model-heavy work;
 at exhaustion checkpoint usage-wait with a quota explanation and retain all work.
 

@@ -173,13 +173,14 @@ class NarrativeGenerationService:
             with _LUNA_REVIEW_ACTIVE_LOCK:
                 _LUNA_REVIEW_ACTIVE.discard(review_id)
 
-    def fill_downtime(self, story, scene, target):
+    def fill_downtime(self, story, scene, target, *, limit):
+        from zet.services.downtime_render_service import fill_downtime_slots
         with self.repository.lock():
             record = self.repository.read(story, scene, target)
-            count = record["slots"].count(None)
-            if count:
-                self.start(story, scene, target, {"action": "render", "render_mode": "final", "count": count})
-            return None not in self.repository.read(story, scene, target)["slots"]
+            return fill_downtime_slots(limit, record["slots"],
+                lambda: self.repository.read(story, scene, target)["slots"],
+                lambda count: self.start(story, scene, target,
+                    {"action": "render", "render_mode": "final", "count": count}))
 
     def start(self, story: str, scene: str, target: str, data: dict) -> dict:
         with self.repository.lock():
