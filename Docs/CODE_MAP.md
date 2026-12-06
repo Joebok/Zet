@@ -44,7 +44,10 @@ owns read-only source discovery, isolated session copies, copied-job activation,
 and the private AI_Proxy launch; [`dev_environment.py`](../zet/scripts/dev_environment.py)
 exposes the CLI. [`dev_environment_preparation.py`](../zet/services/dev_environment_preparation.py)
 rebases typed owner paths and cancels unselected copied execution state once
-before first launch. `ConfigService` validates all managed session destinations;
+before first launch. It retains external compiler-source provenance as inert
+Dev evidence and recognizes saved local Wizard image URLs. Full-universe staging
+can explicitly omit archived deletions with `--exclude-deleted`.
+`ConfigService` validates all managed session destinations;
 `ZetApp.from_config` rejects unprepared sessions. The ordinary coordinator and
 domain readers retain their normal collection and recovery behavior. Downtime
 services reject development sessions. See [the dev guide](DEV_ENVIRONMENT.md).

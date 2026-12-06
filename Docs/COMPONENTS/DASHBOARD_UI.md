@@ -1,5 +1,9 @@
 # Dashboard presentation and image input
 
+At compact widths, context selectors fill their allocated header columns without
+the desktop 260px cap. Desktop sizing remains capped. This keeps long Story and
+Scene names visible at the 1133x610 landscape review size.
+
 Inventory pickers require the owning workspace's universe. Shared image inputs
 pass it to the picker; `inventory_client.js` retains it through image reads and
 imports. Dialogs and bridge callbacks check their captured owner before applying

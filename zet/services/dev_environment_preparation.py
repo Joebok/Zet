@@ -4,6 +4,8 @@ from __future__ import annotations
 from pathlib import Path
 import json
 import tempfile
+import re
+import sys
 
 from zet.services.library_reference_service import _PATH_FIELDS
 
@@ -21,17 +23,36 @@ _REASON = "Cancelled copied work before Dev launch. Source work was not changed.
 _STATE_OWNERS = {"CharacterWizard", "CostumeWizard", "QuickCharacterWizard",
                  "MinorCharacterCollections", "CharacterAssetContainers", "ImageGeneration",
                  "ImageReconstruction", "ImagePromptJobs", "PromptRewriteJobs", "LocalAssets"}
+_COMPILER_SOURCES = {"static_prompt_template", "global_prompt_section",
+                     "config_view_instruction", "config_rule",
+                     "config_background_instruction", "task_template_section"}
 
 
 def rebase_document(value, source: Path, destination: Path, runtime: Path, *, key=""):
     """Rebind typed paths, including missing output files, without touching prose."""
     from zet.services.dev_environment_service import DevEnvironmentError
     if isinstance(value, dict):
+        # Historical compiler source maps/hashes identify inputs, not output
+        # destinations. Keep unavailable external sources as inert evidence;
+        # fresh compilation uses the selected worktree's current templates.
+        field = ("source_path" if value.get("source_kind") in _COMPILER_SOURCES else
+                 "path" if set(value) == {"path", "sha256"} else None)
+        reference = value.get(field) if field else None
+        if isinstance(reference, str) and Path(reference).is_absolute():
+            if ".." in Path(reference).parts:
+                raise DevEnvironmentError(f"Copied {field} contains path traversal: {reference}")
+            resolved = Path(reference).resolve()
+            if not any(resolved.is_relative_to(root) for root in (source, destination, runtime)):
+                value = {**value, field: "", "dev_source_reference": reference}
+                if "editable" in value:
+                    value["editable"] = False
         return {name: rebase_document(child, source, destination, runtime, key=name)
                 for name, child in value.items()}
     if isinstance(value, list):
         return [rebase_document(child, source, destination, runtime, key=key) for child in value]
     if not isinstance(value, str) or key not in _PATH_FIELDS or not value.strip():
+        return value
+    if key == "path" and re.fullmatch(r"/api/costume-wizard/[a-zA-Z0-9_-]+/images/[1-3]", value):
         return value
     path = Path(value).expanduser()
     if ".." in path.parts or (path.anchor and not path.is_absolute()):
@@ -108,6 +129,7 @@ def prepare_copied_work(session: Path, config, manifest: dict) -> None:
     # JSON path rebasing is needed even for completed records: a missing former
     # output must not fall back to an absolute source-library destination.
     changes = []
+    print("Validating copied JSON paths and execution state...", file=sys.stderr, flush=True)
     for item in manifest["files"]:
         path = Path(item["destination"])
         if path.suffix.lower() != ".json" or not path.is_relative_to(universe):
@@ -135,9 +157,13 @@ def prepare_copied_work(session: Path, config, manifest: dict) -> None:
     # leaves an incomplete session, never a partially prepared launch candidate.
     manifest["status"] = "incomplete"
     write_json_atomic(session / "session.json", manifest)
-    for path, original, value in changes:
+    print(f"Preparing {len(changes)} copied documents; originals retained in session evidence...",
+          file=sys.stderr, flush=True)
+    for index, (path, original, value) in enumerate(changes, 1):
         _write_json(session / "evidence" / "owners" / path.relative_to(universe), original)
         _write_json(path, value)
+        if index % 250 == 0 or index == len(changes):
+            print(f"Prepared {index}/{len(changes)} copied documents", file=sys.stderr, flush=True)
     from dataclasses import replace
     cancelled_root = recovery_root(replace(config, base_library_path=str(universe))) / "Workflows" / "Cancelled"
     for workflow_id in set(manifest.get("held_workflows", [])) - active_work_ids(config):

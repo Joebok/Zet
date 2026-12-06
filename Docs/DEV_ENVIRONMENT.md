@@ -20,6 +20,26 @@ Stop if the work requires either change and discuss that concrete need with Joe.
 
 ## Stage, launch, and use
 
+Session library copies live at `E:/Zet/Zet_Library_Dev/sessions/<id>/lib/<universe>`.
+Staging first uses a hidden `.<id>.staging` directory under the same sessions root.
+The code worktree is separate, and process logs/runtime live beneath
+`%LOCALAPPDATA%/Zet/Dev/<id>`. Session IDs contain 1 to 24 ASCII letters or digits;
+omit the ID to generate one.
+
+For active workflow review, `stage-universe --exclude-deleted` omits the source
+universe's top-level archived `deleted` directory. The omission is recorded in
+`excluded_entries`; the source archive is untouched. The default still copies
+archives. Prefer focused stagers when their dependency scope fits the task.
+
+Preparation recognizes saved local Costume Wizard image URLs separately from
+filesystem destinations. External compiler template references and source-hash
+records become inert evidence: their original text remains in
+`dev_source_reference`, their active source field is empty, and compiler fragments
+are noneditable. Original JSON documents remain in `evidence/owners`. Fresh
+compilation uses worktree templates. Other external filesystem destinations and
+path traversal remain errors. Preparation prints validation and publication
+progress for large copies.
+
 Run from the selected Zet worktree with its verified Python 3 environment:
 
 ```powershell

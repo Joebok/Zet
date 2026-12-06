@@ -1,5 +1,11 @@
 # UI evidence and implementation review
 
+The [2026-12-06 Dev completion record](../ui-consolidation-dev-completion.md)
+supersedes pending UI-23/UI-24 status in the historical entries below. Recent
+Renders route labels passed fresh Dev checks; the compact header selector cap
+was corrected and verified with long names. The record includes first-use Dev
+fixes and explicit remaining evidence limits.
+
 This document supports the [UI consolidation brief](../ui-consolidation-and-workflow-alignment.md). Findings below come from captured pixels, captured UI structure, and focused source inspection. Prior reports are leads to investigate, rather than final defect diagnoses.
 
 ## Review boundary

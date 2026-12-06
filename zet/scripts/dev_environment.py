@@ -36,6 +36,8 @@ def main(argv=None):
     stage.add_argument("--source-config", type=Path, required=True)
     stage.add_argument("--universe", required=True)
     stage.add_argument("--session-id")
+    stage.add_argument("--exclude-deleted", action="store_true",
+                       help="Omit archived deletions when only active workflows are needed")
     job = commands.add_parser("stage-job", help="Copy a universe and one pending source queue job as held evidence")
     job.add_argument("--source-config", type=Path, required=True)
     job.add_argument("--universe", required=True)
@@ -81,7 +83,7 @@ def main(argv=None):
         if args.command == "stage-universe":
             progress = CopyProgress()
             session = stage_universe(args.source_config, args.universe, session_id=args.session_id,
-                                     on_copy=progress)
+                                     on_copy=progress, exclude_deleted=args.exclude_deleted)
             progress.finish()
             print(json.dumps({"session": str(session),
                               "config": str(session / "config.toml"),

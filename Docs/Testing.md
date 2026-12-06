@@ -1,5 +1,48 @@
 # Local testing
 
+## First populated Dev session and UI completion (2026-12-06)
+
+Worktree `Zet-ui-completion` at `980f3dc2` plus the recorded local diff staged
+10,547 Test-universe files (3631.9 MiB) into Dev session `uicompletion20261206`.
+Preparation initially rejected external historical compiler sources and saved
+Wizard `/api/.../images/...` URLs. The corrected preparation retained originals,
+settled 116 copied active states, and published 1,727 rebound documents. No copied
+job was activated. Private Zet and AI_Proxy launched on loopback port 51990.
+
+Disposable checks passed compiler provenance retention, local Wizard URL handling,
+Dev output rebasing, and rejection of external output/image destinations and
+invalid URL traversal. Full and `--exclude-deleted` staging both passed with a
+small descriptor-backed fixture, omission-manifest checks and unchanged source
+hashes. Omitting archives would avoid 3,291 files / 859 MiB in this source copy.
+No permanent scenarios or dependencies were added.
+
+The approved `npm.cmd run test:e2e` suite passed all 20 scenarios (2.4 minutes).
+After the tablet CSS change, the focused existing Narrative interview/render
+scenario passed (25.9 seconds). The change removes the 260px selector cap at
+compact widths; Story/Scene selectors measured 400px at 1133x610 and showed the
+full selected names, with no document overflow. Desktop dimensions were unchanged.
+Recent Renders selected labels, direct entry, return, and refresh passed at
+desktop and landscape sizes. The copied Recent Renders view had no reviewable
+latest-image buttons; those specific row actions were not exercised in this pass.
+
+Dev evidence uses the unchanged Zet_Tester `evidence.mjs` collector through a
+disposable Playwright driver because `run.mjs` still requires deployed Test
+identity. Captures explicitly record Dev session, worktree revision/diff, health
+instance and boot `499f675419ee4407bc6169141f90eeb4`. Evidence is retained under
+`C:/Users/Joe/Projects/Zet/.codex_tmp/ui-completion/` in `verified`, `header-fixed`
+and `completed-scene`. Initial harness import/instance-prefix and menu-choice
+errors were corrected; they did not submit application mutations. Physical
+tablet hardware and real provider inference were not exercised in this pass.
+
+The final `final-tasks` run additionally opened an existing selected scene image,
+used zoom/reset/close, and retained the scene route at desktop and landscape.
+Its first draft used case-sensitive zoom names and did not wait for scene detail
+settlement; both harness issues were corrected. Existing approved Character
+board safety, Costume Wizard, and Narrative journeys cover selection/locking,
+proposal acceptance and render queueing with isolated prepared results. Those
+mutations were not repeated against the copied real-world draft. The historical
+Reconstruction report warning was not reproduced or classified as fixed.
+
 ## Dev environment isolation review (2026-12-06)
 
 `npm.cmd run test:e2e` passed all 20 approved scenarios (2.2 minutes) after the

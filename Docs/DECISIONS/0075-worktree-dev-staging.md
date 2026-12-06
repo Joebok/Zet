@@ -45,6 +45,16 @@ service configuration requires a separate discussion.
 
 ## Consequences
 
+First populated use (2026-12-06) distinguishes compiler source provenance from
+executable paths. External paths in known compiler fragments and source-hash
+records are retained as `dev_source_reference` with an empty active path and
+noneditable fragments; original records remain under session evidence. They do
+not grant access to edit former release files. Fresh compilation uses the selected
+worktree. Saved local Wizard image URLs are URL references, while other external
+filesystem destinations and traversal remain rejected. An explicit
+`stage-universe --exclude-deleted` option avoids copying archived deletions for
+active UI work; full-copy behavior remains the default.
+
 - Disposable checks cover staging, cancellation, activation, output placement,
   source preservation, and private launch/stop/restart. Real provider replay
   remains operational follow-up. The 20 approved fast E2E scenarios pass.

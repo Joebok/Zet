@@ -967,14 +967,15 @@ def _copy_catalog_images(catalog: Path, source: Path, destination: Path, missing
 
 
 def stage_universe(source_config: Path, universe_id: str, *, session_id: str | None = None,
-                   on_copy=None) -> Path:
+                   on_copy=None, exclude_deleted: bool = False) -> Path:
     session_id = session_id or uuid.uuid4().hex[:12]
     with _session_operation_lock(session_id):
-        return _stage_universe(source_config, universe_id, session_id=session_id, on_copy=on_copy)
+        return _stage_universe(source_config, universe_id, session_id=session_id, on_copy=on_copy,
+                               exclude_deleted=exclude_deleted)
 
 
 def _stage_universe(source_config: Path, universe_id: str, *, session_id: str,
-                    on_copy=None) -> Path:
+                    on_copy=None, exclude_deleted: bool = False) -> Path:
     """Copy one selected universe into an isolated persistent dev session.
 
     Source discovery reads TOML directly and never constructs ZetApp or runs a
@@ -1024,6 +1025,9 @@ def _stage_universe(source_config: Path, universe_id: str, *, session_id: str,
             safe_dirs = []
             for name in dirs:
                 item = base_path / name
+                if exclude_deleted and base_path == candidate and name.casefold() == "deleted":
+                    excluded_entries.append({"path": name, "reason": "archived deletions omitted by request"})
+                    continue
                 if name.casefold() in _EXCLUDED_DIRS:
                     excluded_entries.append({"path": item.relative_to(candidate).as_posix(),
                                              "reason": "known derived cache directory"})
