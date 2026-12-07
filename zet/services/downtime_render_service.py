@@ -130,7 +130,28 @@ class DowntimeRenderService:
     def listing(self):
         with self.repository.locked():
             rows = list(self.repository.read().values())
-        return [{**row, "universe_id": self.app.universe_id, "url": self.board_url(row["identity"])} for row in rows]
+        costume_service = None
+        result = []
+        for row in rows:
+            identity = row["identity"]
+            display_label = row.get("label") or ""
+            if (identity.get("kind") == "character"
+                    and identity.get("pipeline") == "costume-dressing"):
+                if costume_service is None:
+                    from zet.services.costume_service import CostumeService
+                    costume_service = CostumeService(self.app.asset_repository, self.app.path_service)
+                costume_name = costume_service.costume_name_from_slug(identity.get("costume", ""))
+                parts = [identity.get("character"), identity.get("phase"), "Costume Dressing",
+                         f"Costume: {costume_name}"]
+                outerwear = identity.get("outerwear")
+                if outerwear:
+                    outerwear_name = costume_service.costume_name_from_slug(outerwear)
+                    parts.append(f"Outerwear: {outerwear_name}")
+                parts.append(identity.get("view"))
+                display_label = " · ".join(str(part) for part in parts if part)
+            result.append({**row, "display_label": display_label,
+                           "universe_id": self.app.universe_id, "url": self.board_url(identity)})
+        return result
 
     def list_all(self, resolve_app, show_nsfw=True):
         rows = []
