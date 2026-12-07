@@ -25,9 +25,16 @@ Reports, original/proposed bytes and diffs are under
 `C:/Users/Joe/Projects/Zet_Runtime/template-migrations/issue-156/review5-live/`
 and `.../review5-test/`.
 
-Neither library has been modified. Applying reports requires compatible code
-deployed to Test, verified runtime/queue lock paths and quiesced writers; deployment
-and merge await Joe's approval. No live model or render was used and no permanent
+The code is deployed to Test at revision `5f648fdb7b8be39d06632ad31c638837f1068228`.
+After verifying its runtime and queue paths and quiescing writers, the approved
+migration applied to all 11 Test Character masters using manifest
+`7389add568aa80f080b6f3c0065664dd97aa7884e7101005e072b79cac891181`.
+The migration journal lists all 11 expected targets. A fresh report found all 11
+unchanged and zero blocked rows. The deployed compiler produced non-renderable
+analysis previews for all eight configured head views from the migrated Syn Adult
+template. Test restarted healthy with boot `df1d35eb2cdd492fba9bcf41629ae1f3`;
+Production remained healthy at its prior revision. Live remains unchanged and
+pending its own approved rollout. No live model or render was used and no permanent
 scenario was added. See [ADR 0077](DECISIONS/0077-head-edit-description-tags.md)
 and the [active plan](../plans/active/issue-156-head-edit-view-tags.md).
 

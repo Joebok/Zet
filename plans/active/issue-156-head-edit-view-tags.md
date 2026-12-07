@@ -1,6 +1,6 @@
 # Head Image Edit description naming, view tags and master migration
 
-Status: active - code and validation complete; current-master migration awaits compatible Test deployment.
+Status: active - Test deployment and migration verified; Live migration remains.
 Related issue: [Zet #156](https://github.com/Joebok/Zet/issues/156)
 Review copy: [plan and approval request](https://github.com/Joebok/Zet/issues/156#issuecomment-7493285105).
 
@@ -297,8 +297,9 @@ Exclude unrelated Body/Costume restructuring.
 - Validation: migration verification, independent read-only inventory, all-view
   equivalence, deterministic compilation and idempotence. Record counts, hashes,
   evidence paths and blockers. Complete/archive only after both rollouts finish.
-- Status: pending compatible Test deployment and Joe's authorization to deploy.
-  Reports are ready but neither live nor test library has been mutated.
+- Status: Test deployment and migration complete; Live deployment and migration
+  remain. Test's 11 reviewed masters were migrated and verified. Live's 8 reviewed
+  masters remain unchanged pending the next rollout decision.
 
 ## Validation to run during implementation
 
@@ -346,18 +347,21 @@ Exclude unrelated Body/Costume restructuring.
   `d4106eba75877f3f93a72158254d0bf65bc901d340973b86a43318b2b92de40e`.
   Test digest:
   `7389add568aa80f080b6f3c0065664dd97aa7884e7101005e072b79cac891181`.
-- Source libraries remain byte-for-byte unchanged. WP6 is pending compatible code
-  deployed to Test, verified runtime and queue lock paths, quiesced writers and
-  Joe's deployment approval. Once authorized, apply Test first, verify, then apply
-  Live with its separate digest. Do not close or archive this plan before both.
-- Commit `bf3876aa` is pushed on
-  `codex/issue-156-head-image-edit-not-using-view-tags`; draft PR
-  [#158](https://github.com/Joebok/Zet/pull/158) is open. The issue remains open.
+- Test deployed revision `5f648fdb7b8be39d06632ad31c638837f1068228` through the
+  documented updater. Test runtime and queue paths were verified; writers were
+  quiesced before apply. The reviewed Test migration completed all 11 targets
+  using digest `7389add568aa80f080b6f3c0065664dd97aa7884e7101005e072b79cac891181`.
+  Test is running healthy on port 8082. Production remains on its previous revision;
+  the Live library is unchanged. Live migration remains to be run after the next
+  rollout decision.
+- PR [#158](https://github.com/Joebok/Zet/pull/158) merged as
+  `5f648fdb7b8be39d06632ad31c638837f1068228`; it references rather than closes #156.
+  The issue remains open.
 - Board synchronization Action
   [run 47904456543](https://github.com/Joebok/Zet/actions/runs/47904456543)
-  completed successfully. Saved issue fields were verified as Status `In Progress`,
-  Horizon `Now`, Attention `None`, with label `in-progress` and no plan-approval
-  labels. Keep the issue at this stage while WP6 awaits Joe's decision.
+  completed successfully. After Test deployment, Status was moved to `On Test`.
+  Saved board values were verified as Status `On Test`, Horizon `Now`, Attention
+  `None`, with label `in-progress`.
 
 ## Observed validation and final results
 
@@ -386,6 +390,16 @@ Observed validation:
 - Issue-worker revision validation passed on `bf3876aa` and recorded its
   `git diff --check` result.
 
+- Test deployment E2E passed the approved twenty-scenario release baseline.
+  Migration applied to all 11 reviewed Test masters; an immediate read-only report
+  found all 11 `unchanged` with zero blocked rows. The migration journal records
+  action `apply`, the approved digest and the exact 11 completed paths.
+- Using deployed code and the migrated Test Syn Adult master, all eight configured
+  head views compiled in non-renderable analysis-preview mode. No render was
+  dispatched. Test restarted healthy on revision `5f648fdb7b8be39d06632ad31c638837f1068228`
+  with boot `df1d35eb2cdd492fba9bcf41629ae1f3`; Production remained healthy on its
+  prior revision. Live remains untouched.
+
 The first full-suite run exposed two failures because its already-running server
 had imported the old required-section tuple. Retained error context showed the
 canonical section in the template but the old key in the validation error. The
@@ -393,5 +407,5 @@ required-name fix made focused scenarios pass. Disposable legacy Wizard probes
 then found and fixed old-master availability and marker placement during conversion.
 The focused Wizard and template editor scenarios and all 20 approved baseline
 scenarios passed after both fixes. Fresh all-view reports again contain zero
-blocked rows. Commit, push, draft PR and board verification are complete. WP6,
-merge and deployment await Joe's next decision.
+blocked rows. Code delivery and the Test stage are complete; WP6 remains active for
+the separately reviewed Live rollout and migration.
