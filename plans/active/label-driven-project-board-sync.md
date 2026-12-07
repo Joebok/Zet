@@ -336,7 +336,7 @@ contract in WP1 before other packets consume it.
 - Validation: check Actions run results and independent gh project reads. Exercise
   cleanup on the authorized disposable issue and record resulting values. No live
   AI calls, normal-library edits, scheduled jobs, or unrelated issue changes.
-- Status: in progress. Label and visible board fields configured. Real disposable-issue lifecycle verified and cleaned up. Initial repair reached all 86 issues; 26 guarded partial writes are being retried after the timestamp-guard fix. Dedicated Actions secret, default-branch activation, and hosted event verification remain pending.
+- Status: partially complete. Label, visible board fields, initial repair, and direct real-API lifecycle verification are complete. All 26 guarded partial writes were repaired successfully. Dedicated Actions secret, default-branch activation, and hosted event verification remain pending.
 
 ## Validation and completion
 
@@ -370,8 +370,14 @@ Observed implementation checks on 2026-12-07:
 - The live check exposed a timestamp guard that treated the service's own
   project-membership writes as conflicting issue changes. It was corrected to
   fence current state and labels. The original repair had 60 successes and 26
-  guarded partial writes; the partial writes retained their fields and are being
-  repaired through the same service. Evidence remains in `initial-apply.jsonl`.
+  guarded partial writes; the partial writes retained their fields and were
+  repaired through the same service. All 26 retries passed without errors;
+  evidence remains in `initial-apply.jsonl` and `initial-retry.jsonl`.
+- Independent batched read-back verified all 86 nonarchived project issues with
+  zero mismatches and no writes (`verified-saved.json`). A service preview of
+  #144 was a no-op with no stale labels. The 12 open issues without workflow
+  labels retain their existing planning fields; the repair does not guess that
+  unmarked historical work has started.
 - Native status-writing project workflows are disabled; only automatic sub-issue
   addition is enabled. No existing workflow settings were changed.
 - No repository Actions secrets were listed. `ZET_PROJECT_TOKEN` must be
@@ -389,6 +395,16 @@ ownership decision. Hosted activation and event validation remain unverified.
 Delivery: draft [PR #151](https://github.com/Joebok/Zet/pull/151) on
 `codex/label-driven-board-sync`. Joe owns merge. No repository secret has been
 provisioned; the shared host credential remains local.
+
+## Remaining rollout work
+
+1. Joe provisions `ZET_PROJECT_TOKEN` in repository Actions secrets. A request
+   for this setup was sent in this chat; its value must stay out of chat.
+2. Joe reviews and merges PR #151 to activate the default-branch workflow.
+3. Verify an actual issue-label-triggered Action run, its saved project fields,
+   and a manually dispatched preview. The direct service checks above establish
+   API behavior but do not establish hosted event delivery or token permissions.
+4. Record those results and complete/archive this plan only after they pass.
 
 Implementation is complete when the code and affected guidance agree, disposable
 and approved checks pass, and the authorized live rollout verifies saved project
