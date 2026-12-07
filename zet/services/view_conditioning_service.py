@@ -237,6 +237,35 @@ def _prune_empty_headings(lines: list[tuple[str, int]]) -> list[tuple[str, int]]
 
 
 def condition_section(text: str, section: str, source: dict, context: ViewContext) -> tuple[str, dict, bool]:
+    fragments = source.get("source_fragments") if isinstance(source, dict) else None
+    if fragments:
+        rendered_fragments = []
+        line_sources = []
+        source_fragments = []
+        any_removed = False
+        for fragment in fragments:
+            fragment_text = str(fragment.get("text") or "")
+            fragment_source = {key: value for key, value in fragment.items() if key != "text"}
+            value, updated, removed = condition_section(fragment_text, str(fragment_source.get("section_name") or section), fragment_source, context)
+            any_removed = any_removed or removed
+            if not value.strip():
+                continue
+            if rendered_fragments:
+                rendered_fragments.append("")
+                line_sources.append({})
+            rendered_fragments.append(value)
+            retained_lines = list(updated.get("retained_lines") or [])
+            for line_number in retained_lines:
+                line_sources.append({key: updated.get(key) for key in
+                    ("source_kind", "source_path", "source_label", "section_name", "editable")} |
+                    {"source_line": line_number})
+            source_fragments.append({key: updated.get(key) for key in
+                ("source_kind", "source_path", "source_label", "section_name", "start_line", "end_line", "retained_lines")})
+        rendered = "\n".join(rendered_fragments)
+        updated_source = dict(source, section_name=section, retained_lines=[
+            number for fragment in source_fragments for number in fragment.get("retained_lines", [])],
+            source_fragments=source_fragments, line_sources=line_sources)
+        return rendered, updated_source, any_removed and not bool(rendered.strip())
     path = str(source.get("source_path") or "<template>")
     start_line = int(source.get("start_line") or 1)
     section_domain = _inferred_domain(section)

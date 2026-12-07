@@ -50,10 +50,10 @@ Keep facial details hidden in direct rear views.
 
 # Head-Image Edit
 
-<!-- ZET:BEGIN HEAD_EDIT_FRONT_DESCRIPTION -->
+<!-- ZET:BEGIN HEAD_EDIT_DESCRIPTION -->
 Face shape: oval. Eyes: brown. Hair: short dark hair. Expression: calm and neutral.
 Hair color: dark brown. Hair length: short. Keep a simple consistent silhouette.
-<!-- ZET:END HEAD_EDIT_FRONT_DESCRIPTION -->
+<!-- ZET:END HEAD_EDIT_DESCRIPTION -->
 
 <!-- ZET:BEGIN HEAD_EDIT_PRESERVE -->
 Face shape: oval. Eyes: brown. Hair: short dark hair. Expression: calm and neutral.

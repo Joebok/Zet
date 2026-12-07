@@ -143,13 +143,14 @@ Verify that metadata is filled, every required section contains useful content, 
 
 ## Independent Head-Image Edit authoring
 
-Head-Image Edit uses the HEAD_EDIT_* sections. FRONT description, preservation and review criteria are required. FRONT_DESCRIPTION establishes identity from text; PRESERVE contains concise geometry, hair attachment/length and material constraints that also reach source-backed edits. VIEW_OVERRIDES uses the existing head-domain view tags for anatomical sides and intentional visibility. REFERENCE_GUIDANCE binds only applicable universe LIB:REF images and explains the feature transferred and excluded material, identity, camera and background. Never assume a tag name proves anatomy is correct. EXPRESSION_GUIDANCE applies only to visible features. PHASE_CHANGES is opt-in for uploaded FRONT inputs. REVIEW_CRITERIA describes visible acceptance, including intentional eye concealment.
+Head-Image Edit uses the HEAD_EDIT_* sections. DESCRIPTION, PRESERVE and REVIEW_CRITERIA are required. DESCRIPTION holds head and hair facts for all requested views; bracket tags scope individual lines. Untagged lines apply to every view. PRESERVE contains concise geometry, hair attachment/length and material constraints for source-backed edits. REFERENCE_GUIDANCE binds applicable universe LIB:REF images and explains the transferred feature and excluded material, identity, camera and background. Never assume a tag name proves anatomy is correct. EXPRESSION_GUIDANCE applies only to visible features. PHASE_CHANGES is opt-in for uploaded FRONT inputs. REVIEW_CRITERIA describes visible acceptance, including intentional occlusion.
 
-Put the shared crop boundary in an untagged bullet in `HEAD_EDIT_VIEW_OVERRIDES`
-so it reaches FRONT and derived renders. Use head-domain tags for view-specific
-adjustments, and word the shared crop so those adjustments can refine it. Keep
-FRONT identity in `HEAD_EDIT_FRONT_DESCRIPTION`. In `HEAD_EDIT_REVIEW_CRITERIA`,
+Put head and hair facts, including view-specific visibility, in
+`HEAD_EDIT_DESCRIPTION`. Tag FRONT-only details `[f]` and other scoped facts with
+the applicable head-view tags. Each tag scopes only its own line; it does not
+cancel a separate untagged fact elsewhere. Keep camera and crop policy in the
+compiler-owned instructions. In `HEAD_EDIT_REVIEW_CRITERIA`,
 state the visible framing checks, such as a complete crown and a lower edge at
 the base of the neck for short hair.
 
-Use one primary edit canvas, zero for text-only FRONT, followed by optional scoped guides. FRONT independently anchors every base side/rear view. Selected BACK can guide a separate rear-quarter hair finishing attempt; do not combine this with initial rotation or automatically adopt it. Do not prepend FRONT prose to edits, mirror the opposite side, force hidden eyes into view, or substitute shoulder-length framing for authored hair length. The Character Wizard fills FRONT_DESCRIPTION, PRESERVE, VIEW_OVERRIDES, and REVIEW_CRITERIA on creation so Head-Image Edit can compile. Other pipelines do not require those four sections.
+Use one primary edit canvas, zero for text-only FRONT, followed by optional scoped guides. FRONT independently anchors every base side/rear view. Selected BACK can guide a separate rear-quarter hair finishing attempt; do not combine this with initial rotation or automatically adopt it. Do not mirror the opposite side, force hidden eyes into view, or substitute shoulder-length framing for authored hair length. The Character Wizard fills DESCRIPTION, PRESERVE, and REVIEW_CRITERIA on creation so Head-Image Edit can compile. Other pipelines do not require those sections.

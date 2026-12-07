@@ -1,5 +1,36 @@
 # Local testing
 
+## Head Edit description rollout (issue 156, 2026-12-07)
+
+`npm.cmd run test:e2e` passed the approved isolated baseline (20 scenarios, 2.3
+minutes). The existing Wizard and template editor scenarios also passed together
+(2 tests, 11.7 seconds).
+The focused existing Head upstream and Character Wizard scenarios passed after
+the required-authoring compatibility fix. A private fixture copied the unchanged
+old-format Syn master and compiled generation and analysis for all eight views;
+the BACK ear rule appeared only in its scoped views, and prompt source maps retained
+the original legacy section names and line numbers.
+
+Disposable migration checks passed empty and nonempty section conversion,
+override-only and canonical-empty layouts, idempotence, unsupported default-scope
+blocking, and report/apply/replay/restore with changed-master fencing. A disposable
+apply/restore pass retained a UTF-8 BOM and CRLF line endings. Reports left source
+bytes and unrelated Costume files unchanged. Disposable legacy Wizard probes
+confirmed old masters remain editable and retain canonical section boundaries
+after conversion. Read-only reports contain
+8 Live and 11 Test Character masters, with zero blocked rows. Manifest SHA-256:
+Live `d4106eba75877f3f93a72158254d0bf65bc901d340973b86a43318b2b92de40e`,
+Test `7389add568aa80f080b6f3c0065664dd97aa7884e7101005e072b79cac891181`.
+Reports, original/proposed bytes and diffs are under
+`C:/Users/Joe/Projects/Zet_Runtime/template-migrations/issue-156/review5-live/`
+and `.../review5-test/`.
+
+Neither library has been modified. Applying reports requires compatible code
+deployed to Test, verified runtime/queue lock paths and quiesced writers; deployment
+and merge await Joe's approval. No live model or render was used and no permanent
+scenario was added. See [ADR 0077](DECISIONS/0077-head-edit-description-tags.md)
+and the [active plan](../plans/active/issue-156-head-edit-view-tags.md).
+
 ## Character Overview Fill in Downtime (2026-12-07)
 
 For [issue #144](https://github.com/Joebok/Zet/issues/144), the approved focused

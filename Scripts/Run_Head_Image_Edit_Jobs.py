@@ -17,17 +17,23 @@ from zet.services.view_conditioning_service import ViewContext, condition_sectio
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SECTIONS = (
-    "HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_PRESERVE", "HEAD_EDIT_VIEW_OVERRIDES",
+    "HEAD_EDIT_DESCRIPTION", "HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_PRESERVE", "HEAD_EDIT_VIEW_OVERRIDES",
     "HEAD_EDIT_REFERENCE_GUIDANCE", "HEAD_EDIT_EXPRESSION_GUIDANCE", "HEAD_EDIT_PHASE_CHANGES",
     "HEAD_EDIT_REVIEW_CRITERIA",
 )
-REQUIRED = (SECTIONS[0], SECTIONS[1], SECTIONS[-1])
+REQUIRED = ("HEAD_EDIT_DESCRIPTION", "HEAD_EDIT_PRESERVE", "HEAD_EDIT_REVIEW_CRITERIA")
 RECIPE_VERSION = 1
 
 
 def validate_authoring(path):
     sections = load_template_sections(path)
+    from zet.services.character_template_layout_service import head_edit_description_sections
+    try:
+        description, _ = head_edit_description_sections(sections, {})
+    except ValueError as exc:
+        raise TemplateCompileError("HEAD_EDIT_DESCRIPTION_CONFLICT", str(exc)) from exc
     visible = {name: re.sub(r"<!--.*?-->", "", sections.get(name, ""), flags=re.S).strip() for name in REQUIRED}
+    visible["HEAD_EDIT_DESCRIPTION"] = re.sub(r"<!--.*?-->", "", description, flags=re.S).strip()
     missing = [name for name in REQUIRED if not visible[name] or visible[name].startswith("[Describe")]
     if missing:
         raise TemplateCompileError("MISSING_HEAD_EDIT_AUTHORING", "Head-Image Edit requires its separate authoring sections: " + ", ".join(missing))
@@ -61,8 +67,16 @@ def compile_head_image_edit_job(job, project_root=PROJECT_ROOT, *, prompt_varian
         raise TemplateCompileError("MISSING_REFERENCE", "Phase change requires a FRONT source image.")
     if apply_phase and not re.sub(r"<!--.*?-->", "", sections.get("HEAD_EDIT_PHASE_CHANGES", ""), flags=re.S).strip():
         raise TemplateCompileError("MISSING_PHASE_CHANGES", "Author one Head-Image Edit phase-change section before applying it.")
-    if view != "FRONT":
+    from zet.services.character_template_layout_service import HEAD_EDIT_DESCRIPTION_KEYS, head_edit_description_sections
+    try:
+        description, description_source = head_edit_description_sections(sections, sources)
+    except ValueError as exc:
+        raise TemplateCompileError("HEAD_EDIT_DESCRIPTION_CONFLICT", str(exc)) from exc
+    if description:
+        sections["HEAD_EDIT_DESCRIPTION"] = description
+        sources["HEAD_EDIT_DESCRIPTION"] = description_source
         sections["HEAD_EDIT_FRONT_DESCRIPTION"] = ""
+        sections["HEAD_EDIT_VIEW_OVERRIDES"] = ""
     if view == "FRONT" and (not bases or apply_phase):
         sections["HEAD_EDIT_PRESERVE"] = ""
     if not apply_phase:

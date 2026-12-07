@@ -46,12 +46,14 @@ def _render_lines_with_sources(pieces: list[dict]) -> tuple[str, list[dict]]:
         text = str(piece.get("text", ""))
         if not text:
             continue
-        source = {key: value for key, value in piece.items() if key != "text"}
+        source = {key: value for key, value in piece.items() if key not in {"text", "line_sources"}}
+        line_sources = piece.get("line_sources") or []
         parts = text.split("\n")
         for index, part in enumerate(parts):
             current_text += part
             if part.strip():
-                current_sources.append(source)
+                mapped_source = line_sources[index] if index < len(line_sources) and line_sources[index] else source
+                current_sources.append({**mapped_source, **({"placeholder": piece["placeholder"]} if "placeholder" in piece else {})})
             if index < len(parts) - 1:
                 line_items.append({"text": current_text, "sources": list(current_sources)})
                 current_text = ""

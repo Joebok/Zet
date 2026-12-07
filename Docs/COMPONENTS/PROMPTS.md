@@ -29,7 +29,16 @@ restore refuses later human edits. Only current masters are discovered. See
 [ADR 0062](../DECISIONS/0062-character-template-role-headings.md) and the
 [implementation/rollout record](../../plans/completed/character-costume-template-organization.md).
 
-Character masters use HEAD_EDIT_FRONT_DESCRIPTION, HEAD_EDIT_PRESERVE and HEAD_EDIT_REVIEW_CRITERIA for required head authoring. View and reference guidance are optional. Phase Change requires HEAD_EDIT_PHASE_CHANGES. See [ADR 0054](../DECISIONS/0054-edit-only-head-images.md).
+Head Image Edit uses `HEAD_EDIT_DESCRIPTION`, `HEAD_EDIT_PRESERVE` and
+`HEAD_EDIT_REVIEW_CRITERIA` for required authoring. The description is conditioned
+for every requested head view by the shared view-tag service. Untagged facts apply
+to all views; leading head-view tags scope individual lines. Optional reference
+and expression guidance remain separate. Phase Change requires
+`HEAD_EDIT_PHASE_CHANGES`. Existing masters with `HEAD_EDIT_FRONT_DESCRIPTION`
+and `HEAD_EDIT_VIEW_OVERRIDES` are read through the shared layout adapter; the
+reviewed one-time migration merges them into the canonical description. New
+authoring writes only the canonical section. See [ADR 0054](../DECISIONS/0054-edit-only-head-images.md)
+and the issue 156 rollout record in [Testing](../Testing.md).
 
 Character Assembly accepts optional `CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS` and `CHARACTER_ASSEMBLY_VIEW_INSTRUCTIONS` in `Character.md`. The latter uses body-view tags. Both compile under Subject Details after legacy assembly requirements; blank sections add no prose. Youth Tsaeytte uses these for the lower-hair silhouette, leaving head and body images authoritative for the rest of assembly.
 
@@ -62,25 +71,28 @@ Prompt Generator Pilot drafting/packet services are retired; historical adopted-
 [Run_Head_Image_Edit_Jobs.py](../../Scripts/Run_Head_Image_Edit_Jobs.py) compiles
 [head_image_edit_v2.md](../../Config/Prompt_Templates/head_image_edit_v2.md), with
 source-mapped operation wording in [head_image_edit_operations.md](../../Config/Prompt_Templates/head_image_edit_operations.md).
-It does not merge legacy Head-Image view/gaze instructions or head/hair sections.
+It requires authored `HEAD_EDIT_DESCRIPTION`, `HEAD_EDIT_PRESERVE`, and
+`HEAD_EDIT_REVIEW_CRITERIA`. Description lines use the shared head-view tag
+grammar; untagged facts apply to every view. The Character Wizard emits the
+canonical description. Reference, expression, and phase-change guidance retain
+their separate optional sections.
 
-HEAD_EDIT_* sections are optional for existing onboarding; the new compiler
-requires authored FRONT_DESCRIPTION, PRESERVE, and REVIEW_CRITERIA.
-VIEW_OVERRIDES can start empty. The Character Wizard seeds general head and hair
-facts for the first render and leaves view authoring to later refinement.
-Reference, expression and opt-in FRONT phase guidance remain optional.
-Existing head-domain tags, supplemental-image resolution and schema-2 contracts
-apply. Source-backed FRONT edits retain `FRONT_DESCRIPTION` so authored crop and
-exclusion criteria survive the source-edit path; derived views omit that section.
-Source-backed edits attach one primary canvas first, then scoped guides. Same-phase
-edits retain concise preservation and matching view notes.
-The compiler chooses one FRONT instruction mode: FRONT_DESCRIPTION for generation,
-PRESERVE for a same-phase source edit, or the single nonempty PHASE_CHANGES section
-for an enabled phase change. The phase-change operation names no specific source
-phase. Other views omit phase rules and edit the target batch's selected FRONT.
-Governing-template revisions may edit only `HEAD_EDIT_*` sections in the current
-`Character.md`. Both task templates remain read-only compilation context, together
-with legacy sections and global sources.
+During rollout, the compiler reads old `HEAD_EDIT_FRONT_DESCRIPTION` and
+`HEAD_EDIT_VIEW_OVERRIDES` as separate physical fragments. The shared conditioning
+service applies each fragment's own directive state and preserves original source
+lines in the prompt map before combining emitted text. Mixed nonempty canonical
+and legacy sections fail with a clear conflict. The report/apply migration is
+owned by the existing [template migration CLI](../../zet/scripts/migrate_character_templates.py)
+and targets current Character masters only. It rejects default and canonical-only
+scopes that need explicit review. Old sessions, captured prompts, retry requests,
+and published assets are not rewritten. See [ADR 0077](../DECISIONS/0077-head-edit-description-tags.md)
+and the [issue 156 rollout record](../Testing.md#head-edit-description-rollout-issue-156-2026-12-07).
+
+Prompt selection keeps the primary edit canvas first and scoped guides afterwards.
+FRONT text-only suppresses PRESERVE; a reference edit keeps it unless applying a
+phase change, which uses PHASE_CHANGES instead. Non-FRONT views omit phase rules
+and edit the target batch's selected FRONT. These compile-time choices are frozen
+into each request; later master edits do not rewrite saved production records.
 
 `ZET:PROMPT_PACKET` declarations in operation substitutions are analysis metadata.
 The static renderer removes them before final marker validation and source-map

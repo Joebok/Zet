@@ -392,9 +392,13 @@ class CharacterContainerTemplateService:
                     lines = [{**item, "line_id": f"L{index:02d}"} for index, item in enumerate(
                         (item for item in lines if source["text"].count(item["text"]) == 1), 1)]
                 if record.get("line_review_version") == 3:
-                    sections = (("HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_PRESERVE", "HEAD_EDIT_VIEW_OVERRIDES")
-                        if scope["pipeline"] == "head-image-edit" else
-                        ("BODY_DESCRIPTION_FACTS", "BODY_DESCRIPTION_VIEW_OVERRIDES"))
+                    if scope["pipeline"] == "head-image-edit":
+                        from zet.services.character_template_layout_service import HEAD_EDIT_DESCRIPTION_KEYS
+                        present = {line["section"] for line in lines}
+                        sections = tuple(name for name in HEAD_EDIT_DESCRIPTION_KEYS + ("HEAD_EDIT_PRESERVE",)
+                                         if name in present)
+                    else:
+                        sections = ("BODY_DESCRIPTION_FACTS", "BODY_DESCRIPTION_VIEW_OVERRIDES")
                     section_requests = [(section, [line for line in lines if line["section"] == section])
                         for section in sections]
                     section_requests = [(section, section_lines) for section, section_lines in section_requests if section_lines]
@@ -713,6 +717,13 @@ class CharacterContainerTemplateService:
                 replacement = format_template(replacement)
                 LocalTemplateRevisionService._validate_text(source["text"], replacement)
                 LocalTemplateRevisionService._validate_owned(record["pipeline"], source, source["text"], replacement)
+                if (record["pipeline"] == "head-image-edit" and
+                        Path(source["source_path"]).name == "Character.md"):
+                    from zet.services.character_template_layout_service import migrate_head_edit_description
+                    try:
+                        replacement = migrate_head_edit_description(replacement)
+                    except ValueError as exc:
+                        raise CharacterContainerTemplateError(str(exc)) from exc
                 diagnostics = TemplateValidationService(self.app).analyze(
                     Path(source["source_path"]), replacement, source["kind"])["diagnostics"]
                 if diagnostics:

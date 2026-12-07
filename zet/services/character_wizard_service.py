@@ -298,8 +298,12 @@ class CharacterWizardService(CharacterWizardSections):
         try:
             current = parse_template_sections_with_sources(markdown, "Character.md")[0]
             original = parse_template_sections_with_sources(baseline, "Character.md")[0]
-            if (not original.keys() <= current.keys()
-                    or any(value.strip() for name, value in current.items() if name not in original)):
+            expected = set(original)
+            if expected & {"HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_VIEW_OVERRIDES"}:
+                expected.difference_update({"HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_VIEW_OVERRIDES"})
+                expected.add("HEAD_EDIT_DESCRIPTION")
+            if (not expected <= current.keys()
+                    or any(value.strip() for name, value in current.items() if name not in expected)):
                 errors.append("Keep the original logical template sections.")
         except TemplateCompileError as exc:
             errors.append(str(exc))
@@ -353,11 +357,11 @@ class CharacterWizardService(CharacterWizardSections):
                   "and degree of idealization on the operator's direction and character evidence. If an unresolved "
                   "appearance choice would materially change the result, ask one focused appearance question, "
                   "then use the answer without asking again. Record build and silhouette in BODY_DESCRIPTION_FACTS "
-                  "and eye size and shape in HEAD_EDIT_FRONT_DESCRIPTION and IDENTITY_PRESERVATION_EYES. Carry essential "
-                  "visible features into the applicable existing HEAD_EDIT_FRONT_DESCRIPTION and HEAD_EDIT_PRESERVE "
+                  "and eye size and shape in HEAD_EDIT_DESCRIPTION and IDENTITY_PRESERVATION_EYES. Carry essential "
+                  "visible features into the applicable existing HEAD_EDIT_DESCRIPTION and HEAD_EDIT_PRESERVE "
                   "sections. Keep view tags and natural occlusion. In edit mode use only the sections present. "
-                  "For head framing, put the shared crop and tagged exceptions in HEAD_EDIT_VIEW_OVERRIDES, keep FRONT identity in HEAD_EDIT_FRONT_DESCRIPTION, "
-                  "and add visible crop checks in HEAD_EDIT_REVIEW_CRITERIA. Let the pipeline supply camera "
+                  "Put head facts and tagged visibility in HEAD_EDIT_DESCRIPTION. Keep shared framing checks and "
+                  "visible crop checks in HEAD_EDIT_REVIEW_CRITERIA. Let the pipeline supply camera "
                   "direction, preserve its requested head alignment, and omit incidental costume, scenery, "
                   "and body pose. If an unclear hair endpoint would materially change the crop, ask about "
                   "it once and accept unknown without inventing a length. "
