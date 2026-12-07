@@ -25,11 +25,23 @@ Reports, original/proposed bytes and diffs are under
 `C:/Users/Joe/Projects/Zet_Runtime/template-migrations/issue-156/review5-live/`
 and `.../review5-test/`.
 
-Neither library has been modified. Applying reports requires compatible code
-deployed to Test, verified runtime/queue lock paths and quiesced writers; deployment
-and merge await Joe's approval. No live model or render was used and no permanent
-scenario was added. See [ADR 0077](DECISIONS/0077-head-edit-description-tags.md)
-and the [active plan](../plans/active/issue-156-head-edit-view-tags.md).
+The code is deployed to Test and Production at revision
+`5f648fdb7b8be39d06632ad31c638837f1068228`. The approved migration applied to all
+11 Test Character masters using manifest
+`7389add568aa80f080b6f3c0065664dd97aa7884e7101005e072b79cac891181`, and all 8
+Live masters using manifest
+`d4106eba75877f3f93a72158254d0bf65bc901d340973b86a43318b2b92de40e`. Writers
+were stopped during each apply. Fresh reports found all 19 targets unchanged on
+replay and zero blocked rows; both migration journals list the exact completed
+targets.
+
+The deployed compiler produced non-renderable analysis previews for all eight
+configured head views from Test Syn Adult and Live Syn Adult. Live prompts include
+the migrated ear-visibility rule for BACK and exclude it for FRONT. Test restarted
+healthy with boot `df1d35eb2cdd492fba9bcf41629ae1f3`; Production restarted healthy
+with boot `2d682830430642588f4290d622986d8e`. No live model or render was used and
+no permanent scenario was added. See [ADR 0077](DECISIONS/0077-head-edit-description-tags.md)
+and the [completed plan](../plans/completed/issue-156-head-edit-view-tags.md).
 
 ## Character Overview Fill in Downtime (2026-12-07)
 
