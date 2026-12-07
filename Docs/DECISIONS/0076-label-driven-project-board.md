@@ -1,6 +1,6 @@
 # 0076 - Label-driven project board synchronization
 
-Accepted: 2026-12-07. Implementation approved; hosted activation requires rollout.
+Accepted and implemented: 2026-12-07. Hosted activation and event updates verified.
 
 ## Context
 
@@ -33,5 +33,5 @@ in the actual saved view in addition to checking the API values.
 
 [Workflow instructions](../../.github/CODEX_WORKFLOW.md#issue-progress-and-plan-review)
 own operating rules and setup. The
-[active plan](../../plans/active/label-driven-project-board-sync.md) records rollout
-progress and observed validation until completion.
+[completed plan](../../plans/completed/label-driven-project-board-sync.md) records
+the initial repair, credential correction, and successful hosted lifecycle checks.

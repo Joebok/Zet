@@ -7,10 +7,10 @@ Action will use issue labels to maintain the corresponding project fields.
 ## Plan acceptance
 
 Joe accepted this plan as a whole on 2026-12-07 and explicitly requested
-implementation. WP1-WP3 are implemented and locally validated; the Actions secret
-is now provisioned. Rollout remains pending token-permission verification,
-default-branch delivery, and live verification. Keep this file in `plans/active/`
-until implementation and authorized rollout are complete.
+implementation. Implementation and rollout are complete. PR #151 is merged,
+the corrected Actions secret passed hosted read/write checks, and all 14
+issue-triggered verification runs succeeded. This plan is archived with the
+observed results below.
 
 ## Required user outcomes
 
@@ -81,7 +81,8 @@ provide or authorize the credential setup during implementation.
 [GitHub's Actions guide](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/automating-projects-using-actions)
 documents this authentication path. Credential provisioning is a required
 setup step. Joe created `ZET_PROJECT_TOKEN`; its presence was verified through
-secret metadata. Its value was not read and its permissions await a hosted run.
+secret metadata. Its value was not read; successful hosted project reads and
+writes verified the corrected secret's permissions.
 
 ## Recovery
 
@@ -309,7 +310,7 @@ contract in WP1 before other packets consume it.
 - Validation: inspect workflow syntax using existing tools or a disposable check;
   exercise event inputs through the command with fake transport; inspect secrets
   handling, changed links, final diff, and `git diff --check`.
-- Status: complete. Workflow and operating guidance implemented; YAML structure checked locally. GitHub execution awaits activation.
+- Status: complete. Workflow and operating guidance implemented; YAML structure checked locally and hosted GitHub execution verified.
 
 ### WP4 - Credential setup, one-time repair, and rollout verification
 
@@ -338,7 +339,7 @@ contract in WP1 before other packets consume it.
 - Validation: check Actions run results and independent gh project reads. Exercise
   cleanup on the authorized disposable issue and record resulting values. No live
   AI calls, normal-library edits, scheduled jobs, or unrelated issue changes.
-- Status: partially complete. Label, visible board fields, initial repair, and direct real-API lifecycle verification are complete. All 26 guarded partial writes were repaired successfully. Joe provisioned the dedicated Actions secret and its presence was verified. Default-branch activation, token permissions, and hosted event verification remain pending.
+- Status: complete. Visible board fields, initial repair, direct API checks, hosted preview, and all 14 issue-triggered runs verified. The initial rejected secret was corrected by Joe. Both disposable issues are closed, unlabeled, and archived from the project.
 
 ## Validation and completion
 
@@ -385,7 +386,9 @@ Observed implementation checks on 2026-12-07:
 - Initially no repository Actions secrets were listed. Joe subsequently created
   `ZET_PROJECT_TOKEN`, and `gh secret list --repo Joebok/Zet` confirmed its presence
   (updated 2026-12-07T17:00:54Z). The token value was not read and its project
-  permissions remain unverified until a hosted run. The host credential was not copied.
+  permissions were unverified at that point. Joe corrected the secret at
+  2026-12-07T17:12:17Z; the hosted checks below subsequently passed. The host
+  credential was not copied.
 - `git diff --check` passed. The unrelated untracked character-overview plan is
   preserved and excluded from delivery.
 
@@ -394,28 +397,70 @@ the queue holds at most 100 pending runs. Overflow requires manual repair. The
 Action deliberately has no scheduled reconciliation, as Joe requested.
 
 See [ADR 0076](../../Docs/DECISIONS/0076-label-driven-project-board.md) for the durable
-ownership decision. Hosted activation and event validation remain unverified.
+ownership decision. Hosted registration, authentication, and event-driven field
+updates are verified.
 
 Delivery: draft [PR #151](https://github.com/Joebok/Zet/pull/151) on
-`codex/label-driven-board-sync`. Joe owns merge. The repository secret has been
-provisioned by Joe; the shared host credential remains local. PR #151 remains
-open as a draft, and no hosted workflow is registered on the default branch yet.
+`codex/label-driven-board-sync`. Joe merged it on 2026-12-07 at 17:05:00Z as
+`f47921c57317ff652027a566ded019d91c122652`. The repository secret was provisioned by
+Joe; the shared host credential remains local. The Sync project board workflow
+is registered and active (workflow ID 444450862).
 
-## Remaining rollout work
+### Hosted authentication failure
 
-1. Complete: Joe provisioned `ZET_PROJECT_TOKEN`; repository secret metadata was
-   verified without reading its value.
-2. Joe reviews and merges PR #151 to activate the default-branch workflow.
-3. Verify an actual issue-label-triggered Action run, its saved project fields,
-   and a manually dispatched preview. The direct service checks above establish
-   API behavior but do not establish hosted event delivery or token permissions.
-4. Record those results and complete/archive this plan only after they pass.
+Manual read-only preview of issue #144:
+[run 47874529526](https://github.com/Joebok/Zet/actions/runs/47874529526).
+Checkout and Python setup succeeded. The first project-discovery query failed
+with the client's authentication error (401 classification). No board writes
+were requested or attempted. Failure log is retained in ignored
+`test-results/project-board-sync/hosted-preview-failure.log`; the watch result is
+in `hosted-preview-watch.log`.
 
-Implementation is complete when the code and affected guidance agree, disposable
-and approved checks pass, and the authorized live rollout verifies saved project
-values. Record deferred credential/merge/rollout work as incomplete, not success.
-Keep this plan active until those results are recorded, then move it to completed
-under the repository plan convention.
+The initial secret was present but rejected. Its value could not be read back,
+and the host's working credential was not substituted. Joe corrected the secret
+before the successful retry below. The initial run's generic "sign in on the Zet
+host" message came from the shared transport's 401 wording; this run used the
+Actions secret, so signing in locally would not have repaired it.
+
+## Final rollout results
+
+Joe merged PR #151 and corrected `ZET_PROJECT_TOKEN`. Manual read-only preview
+[47875970803](https://github.com/Joebok/Zet/actions/runs/47875970803) succeeded on
+the default branch using the hosted credentials.
+
+Disposable issue #153 exercised actual issue events. No local synchronization
+was used to set its lifecycle fields; local project writes were limited to the
+two manual stage choices and archiving the fixture after the checks.
+
+| Trigger | Verified Status | Verified Horizon | Verified Attention |
+| --- | --- | --- | --- |
+| `needs-input` plus `plan-ready` | In Progress | Now | Needs Joe |
+| Resume with `in-progress` | In Progress | Now | None |
+| Manual Ready to ship, then `needs-review` | Ready to ship | Now | Needs Joe |
+| Manual On Test, then `in-progress` | On Test | Now | None |
+| Close as not planned | Done | Done | None |
+| Reopen for later pickup | Todo | Next | None |
+| Final cleanup closure | Done | Done | None |
+
+All 14 issue-triggered runs completed successfully, including the final cleanup
+[47877492039](https://github.com/Joebok/Zet/actions/runs/47877492039). The initial
+plan-ready run was
+[47876353716](https://github.com/Joebok/Zet/actions/runs/47876353716); reopening was
+[47877349042](https://github.com/Joebok/Zet/actions/runs/47877349042). Saved fields
+and issue labels were read independently after the relevant runs settled.
+
+A premature reopening observation still saw Done while its run was in progress.
+Waiting for that actual run and rereading confirmed Todo/Next. The disposable
+wait helper was tightened to require settled runs and the expected saved fields,
+rather than relying on event counts alone. No application change was required.
+
+The fixture is closed with no workflow labels and its project item is archived.
+A final independent batched read verified all 86 nonarchived project issues with
+zero mismatches and no writes. Evidence is retained under ignored
+`test-results/project-board-sync/`: `hosted-final-runs.json`,
+`hosted-lifecycle.jsonl`, `hosted-cleanup.json`, `verified-after-hosted.json`, and
+the preview/plan-ready/resumption logs. No periodic repair or permanent test
+scenario was added. Implementation and rollout have no outstanding blockers.
 
 ## Planning boundaries
 
