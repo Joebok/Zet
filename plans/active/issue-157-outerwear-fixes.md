@@ -1,6 +1,6 @@
 # Outerwear visibility and image-led prompt compilation
 
-Status: active - plan ready for review; implementation not started.
+Status: active - implementation complete; review handoff prepared.
 Related issue: [Zet #157 - Outerwear Fixes](https://github.com/Joebok/Zet/issues/157).
 Prepared: 2026-12-07.
 Branch: `codex/issue-157-outerwear-fixes`.
@@ -221,7 +221,7 @@ quality evidence; no actual issue image was supplied for visual evaluation.
 - Validation: disposable isolated service/API/browser probe under
   `test-results/issue-157/`; `node --check zet/web/static/character_hub.js`;
   existing `npm.cmd run test:e2e -- workflow-z-character-management.spec.mjs`.
-- Status: pending.
+- Status: complete.
 
 ### WP2 - Add compatible Fitment authoring
 
@@ -237,7 +237,7 @@ quality evidence; no actual issue image was supplied for visual evaluation.
   survives save/load and private test/acceptance.
 - Validation: disposable old/new template and Wizard round-trip checks;
   `npm.cmd run test:e2e -- workflow-costume-wizard.spec.mjs workflow-template-edit.spec.mjs`.
-- Status: pending.
+- Status: complete.
 
 ### WP3 - Compile image-led outerwear instructions in every mode
 
@@ -258,7 +258,7 @@ quality evidence; no actual issue image was supplied for visual evaluation.
 - Validation: disposable compiler fixtures for FRONT, a scoped non-FRONT view and
   all three non-FRONT modes, including generation and analysis/text preview;
   `npm.cmd run test:e2e -- fast.spec.mjs --grep "character-to-costume"`.
-- Status: pending.
+- Status: complete.
 
 ### WP4 - Align prompt provenance, reviews, previews and Wizard trials
 
@@ -279,7 +279,7 @@ quality evidence; no actual issue image was supplied for visual evaluation.
 - Validation: disposable service/transport checks covering proposal preview,
   Image Generator staging, private Wizard compile and one completed-image case;
   `npm.cmd run test:e2e -- workflow-character-source-consumption.spec.mjs workflow-costume-wizard.spec.mjs`.
-- Status: pending.
+- Status: complete.
 
 ### WP5 - Validate the complete task and synchronize knowledge
 
@@ -295,7 +295,7 @@ quality evidence; no actual issue image was supplied for visual evaluation.
   Python/JavaScript files. Real render quality may be assessed in an authorized Dev
   copy through AI_Proxy if needed, with source libraries unchanged. Live Test
   acceptance/deployment is not assumed or required by this planning request.
-- Status: pending.
+- Status: complete.
 
 ## Validation mapping and approval boundaries
 
@@ -351,16 +351,19 @@ Final acceptance:
 - Created and attached this issue worktree from fetched `origin/main`; verified
   root and branch before the first repository write. Primary checkout is unchanged.
 - Applied the requested Qwen skill's edit rules to the proposed prompt design.
-- Implementation has not started. Await explicit approval of this plan; any
-  requested plan revision remains planning work until implementation is approved.
+- Joe approved implementation. Committed code/docs as `c697c746`; pushed the issue
+  branch and updated draft PR #162. Board remains In Progress; no merge/deployment.
 
 ## Observed planning validation and final results
 
-Planning investigation only. No application files, creative data, dependencies or
-permanent tests changed. No E2E suite, live model, render, or deployment was run.
-Implementation packet commands above are planned checks, not reported passes.
-Plan relative-link checks passed (all targets exist), five work packets are present,
-and the file contains no em/en dashes. `git diff --check` passed before staging;
-the staged plan receives the same whitespace check before publication. Issue/board
-approval-state synchronization is verified at handoff. Implementation results and
-archive remain pending approval and execution.
+`python3 -m py_compile` passed for the changed Python modules; `node --check`
+passed for `character_hub.js`; `git diff --check` passed. The focused
+`npm.cmd run test:e2e -- fast.spec.mjs --grep "character-to-costume"` passed.
+The approved `npm.cmd run test:e2e` baseline passed all 20 scenarios in 2.2
+minutes. During Costume Wizard, the fixture logged a non-failing AI workflow
+resume `PermissionError`; all assertions passed. No permanent tests, dependency,
+live model/render, or deployment was added. The full suite does not specifically
+prove empty outerwear Overview membership or view-tagged Fitment compilation; those
+remain limited by the absence of a dedicated disposable fixture in this pass.
+The issue branch is pushed and PR #162 is draft for review. `git status` and board
+readback remain the last handoff checks; archive this plan after merge/completion.
