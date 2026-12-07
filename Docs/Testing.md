@@ -1,5 +1,16 @@
 # Local testing
 
+## Downtime next-run estimate (2026-12-07)
+
+For [issue #146](https://github.com/Joebok/Zet/issues/146),
+`npm.cmd run test:e2e` passed all 20 approved scenarios (2.4 minutes) in the
+isolated fixture. Disposable Python checks passed shared idle-threshold behavior,
+busy and unavailable states, an estimated waiting timestamp, and unchanged
+cadence-marker bytes after reads. `node --check zet/web/static/downtime_render.js`
+and `git diff --check` passed. No permanent tests or live AI calls were added.
+The page's new browser presentation states were not separately exercised in a
+disposable browser check.
+
 ## Candidate Board retained-image deletion guard (2026-12-06)
 
 For [issue #143](https://github.com/Joebok/Zet/issues/143), `npm.cmd run test:e2e`
