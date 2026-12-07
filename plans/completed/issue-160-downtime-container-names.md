@@ -171,7 +171,7 @@ The maintained E2E inventory and coverage rules live in
   renames succeed.
 - Validation passed as recorded above. No permanent scenario, live downtime
   dispatch, production data edit, dependency, or merge/deployment was performed.
-- Draft PR #161 is open at commit `4aa080b6`. The issue is labeled `needs-input`;
+- Draft PR #161 includes implementation commit `4aa080b6`. The issue is labeled `needs-input`;
   sync Action [47940117384](https://github.com/Joebok/Zet/actions/runs/47940117384)
   succeeded. Board preview verified Status `In Progress`, Horizon `Now`, and
   Attention `Needs Joe`.
