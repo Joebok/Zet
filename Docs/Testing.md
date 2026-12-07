@@ -1,5 +1,19 @@
 # Local testing
 
+## Ear-neutral Head Image Edit orientation (issue 163, 2026-12-07)
+
+Shared front and rear three-quarter operations now orient by anatomical head
+side and screen direction without using ears as landmarks. The targeted existing
+Head upstream-image scenario passed (1/1), followed by the approved fast baseline
+(20/20, 2.4 minutes). A pre-change disposable compiler replay passed 16/16 for
+Syn's hidden-ear master. Dev staging and launch succeeded, but the configured
+`comfyui-qwen-head-image-edit-v1` render profile was unavailable through AI_Proxy,
+so no visual samples were produced. A post-change 32-case visibility probe also
+needs correction because its assumption about which views emit the ear text was
+unverified. See the [active issue 163 plan](../plans/active/issue-163-head-ear-visibility.md)
+for the recorded limitation and required follow-up. These results do not establish
+real image quality.
+
 ## Head Edit description rollout (issue 156, 2026-12-07)
 
 `npm.cmd run test:e2e` passed the approved isolated baseline (20 scenarios, 2.3

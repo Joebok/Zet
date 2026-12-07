@@ -1,6 +1,6 @@
 # Ear-visibility-neutral Head Image Edit operations
 
-Status: plan ready for review; implementation not started
+Status: implementation ready for review; isolated image-quality acceptance blocked
 Related issue: [Zet #163 - Head Image Ears](https://github.com/Joebok/Zet/issues/163)
 Planning base: `b243f654` (`origin/main`, fetched 2026-12-07)
 Branch: `codex/issue-163-head-ear-visibility`
@@ -109,7 +109,8 @@ or live/test rendering is authorized by plan approval.
   landmark or forced visibility. Camera and whole-head reprojection remain clear.
 - Validation: `git diff --check`; inspect the complete operation-file diff and
   parse it with the existing `load_template_sections_with_sources` function.
-- Status: pending approval.
+- Status: complete. The four shared operation bodies were revised; their section
+  markers and prompt-packet declarations were preserved.
 
 ### WP2 - Verify compiled behavior, render acceptance and document results
 
@@ -117,7 +118,7 @@ or live/test rendering is authorized by plan approval.
 - Files/interfaces: ignored disposable checks/artifacts under
   `test-results/issue-163/`; `Docs/COMPONENTS/PROMPTS.md`, `Docs/Testing.md`, and
   this plan. No permanent test changes.
-- Work: create a disposable check using the existing compiler and an explicit
+- Work: created a disposable check using the existing compiler and an explicit
   development fixture config via `ZET_CONFIG_PATH`. Use a private Syn copy and
   a private authored visible-ear fixture. Compile all eight views for generation
   and analysis. Compare authored visibility and reference ordering, confirm
@@ -125,17 +126,27 @@ or live/test rendering is authorized by plan approval.
   do not leak into emitted prompts. Compare untouched operation bodies and metadata
   against the planning base. Check one representative completed candidate remains
   unchanged and selectable/lockable under existing publication rules.
-- Acceptance: all 32 non-renderable fixture compiles pass; neither visibility
-  case receives contradictory shared ear instructions; mappings and attachments
-  remain intact. Existing completed-image behavior does not acquire a source
-  freshness blocker.
+- Acceptance: 16/16 baseline non-renderable fixture compiles passed before the
+  wording change. The targeted E2E and full approved baseline passed after the
+  change. A second 32-case visibility assertion did not pass because the test
+  assumption that the selected text appears verbatim in every compiled view was
+  false; that probe did not finish. Inspect its saved prompt fragments or
+  conditioning behavior and rerun a corrected disposable check before claiming
+  the proposed all-view visibility assertion. The representative existing S2,
+  source-consumption and upstream-image assertions passed; no new freshness gate
+  or persistent behavior was added.
 - Visual acceptance: stage read-only source copies into isolated Dev, then render
   one candidate for each rear three-quarter side with Syn's hidden-ear description
   and with an existing visible-ear character, four outputs total. Inspect rear
   orientation, anatomical side, coherent head/hair attachments, and authored ear
   visibility. Use normal generation through AI_Proxy, never downtime admission.
   Record inputs, prompts and observed output, including any remaining model failure.
-  Refine the same operation prose if needed and rerun affected checks; material
+  This remains blocked: Dev staging succeeded and the isolated Zet/AI_Proxy
+  session launched, but candidate preparation failed with `Render profile is
+  unavailable: comfyui-qwen-head-image-edit-v1`. No image was rendered or
+  visually assessed. ComfyUI/profile configuration is shared AI_Proxy state,
+  outside this issue's authorization. Do not change it; Joe must restore/approve
+  the required profile or decide whether to accept a text-only handoff. Refine the same operation prose if needed and rerun affected checks; material
   changes in approach require review. Deterministic checks alone cannot establish
   image quality, and four samples cannot establish universal model reliability.
 - Validation commands: run the disposable Python 3 check; run
@@ -145,7 +156,10 @@ or live/test rendering is authorized by plan approval.
 - Documentation: record actual results and limitations, complete this plan and move
   it to `plans/completed/` only when acceptance is met. Follow the normal issue
   delivery workflow. Test deployment is not required unless Joe requests it.
-- Status: pending.
+- Status: partial. Targeted upstream-image E2E passed (1/1); approved fast
+  baseline passed (20/20 in 2.4 minutes); `git diff --check` passed. Real-image
+  acceptance remains blocked as recorded above; corrected 32-case probe remains
+  to be rerun.
 
 ## Validation coverage and alternatives
 
@@ -173,9 +187,19 @@ visibility policy and are unnecessary for this issue.
 - Initial disposable compilation was stopped by the worker's production-config
   guard. Repeated with an explicit temporary development config; all 16 baseline
   compiles passed without loading the production config or starting a server.
-- Implementation and real rendering have not started. Awaiting plan approval.
+- Joe approved implementation. WP1 complete. Targeted scenario and approved E2E
+  baseline passed. Dev session staged and launched, but the configured image
+  profile was unavailable through the authorized AI_Proxy path.
+- One disposable visibility assertion failed on an unverified expectation about
+  per-view conditioning. Inspect its retained output and correct the probe before
+  using it as evidence; no product failure was established by that assertion.
+- The E2E helper installed pinned npm dependencies in the issue worktree as part
+  of its approved setup. No dependency manifests changed.
 
 ## Final results
 
-Planning complete. Implementation, revised-prompt checks, Dev image acceptance,
-the E2E baseline and final implementation delivery remain pending approval.
+WP1 is implemented and the branch is ready for review. Prompt-provenance and
+corrected all-view visibility checks, plus real image-quality acceptance, remain
+unfinished. The image-render blocker requires Joe's decision on the shared
+AI_Proxy profile. Keep this plan active until those checks are resolved or Joe
+accepts the documented limitation.

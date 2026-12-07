@@ -77,6 +77,14 @@ grammar; untagged facts apply to every view. The Character Wizard emits the
 canonical description. Reference, expression, and phase-change guidance retain
 their separate optional sections.
 
+The shared three-quarter operations orient by anatomical side of the head and
+screen direction. They do not use ears as camera landmarks or imply that ears
+must be visible; authored ear visibility and natural hair occlusion remain
+character-specific. Rear three-quarter operations identify the back of the head
+as the dominant surface and reproject the hairstyle and attached features
+together. See [issue 163](../../plans/completed/issue-163-head-ear-visibility.md)
+for verification and limits.
+
 During rollout, the compiler reads old `HEAD_EDIT_FRONT_DESCRIPTION` and
 `HEAD_EDIT_VIEW_OVERRIDES` as separate physical fragments. The shared conditioning
 service applies each fragment's own directive state and preserves original source
