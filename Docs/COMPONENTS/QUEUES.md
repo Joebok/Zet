@@ -5,6 +5,9 @@ or standalone autoharvester can host the same leased sweep; one must remain
 running. This feature adds no process or browser timer, and never scans proxy logs.
 Downtime jobs are ordinary render requests after admission. See
 [ADR 0067](../DECISIONS/0067-downtime-rendering.md) for the compact status and single-use enrollment policy.
+The Downtime rendering overview shows the shared proxy idle readiness estimate
+and refreshes it on entry, manual refresh, and tab return. It is an estimate of
+the next eligible check; new activity and domain prerequisites can defer admission.
 
 Final image admission shares a time-based slot allowance across all enrolled
 universes. Domains reserve only the empty slots that fit and report their actual

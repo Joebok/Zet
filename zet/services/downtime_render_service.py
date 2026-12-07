@@ -152,16 +152,73 @@ class DowntimeRenderService:
         return "/?" + urlencode(params)
 
     @staticmethod
-    def idle(status, minutes, now):
+    def activity(status, minutes, now):
+        if isinstance(status, dict) and status.get("jobs_busy") is True:
+            return {"state": "busy", "idle_since": None, "ready_at": None}
         try:
-            if status.get("jobs_busy") is not False or status.get("local_execution_blocked"):
-                return False
+            if not isinstance(status, dict) or status.get("jobs_busy") is not False:
+                return {"state": "unavailable", "idle_since": None, "ready_at": None}
+            if status.get("local_execution_blocked"):
+                return {"state": "blocked", "idle_since": None, "ready_at": None}
             observed = datetime.fromisoformat(status["observed_at"].replace("Z", "+00:00"))
             since = datetime.fromisoformat(status["idle_since"].replace("Z", "+00:00"))
-            return (0 <= (now - observed).total_seconds() <= 90 and since <= observed
-                    and (now - since).total_seconds() >= minutes * 60)
+            if observed.tzinfo is None or since.tzinfo is None:
+                raise ValueError("Proxy timestamps require a timezone.")
+            if not (0 <= (now - observed).total_seconds() <= 90 and since <= observed):
+                return {"state": "unavailable", "idle_since": None, "ready_at": None}
+            ready_at = since + timedelta(minutes=minutes)
+            return {"state": "eligible" if now >= ready_at else "waiting",
+                    "idle_since": since, "ready_at": ready_at}
         except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
-            return False
+            return {"state": "unavailable", "idle_since": None, "ready_at": None}
+
+    @staticmethod
+    def idle(status, minutes, now):
+        return DowntimeRenderService.activity(status, minutes, now)["state"] == "eligible"
+
+    def next_run(self, has_images, has_exports):
+        """Read current activity and estimate the next eligible admission check."""
+        if not has_images and not has_exports:
+            return {"state": "empty", "at": None}
+        if not self.enabled_for_app(self.app):
+            return {"state": "disabled", "at": None}
+        try:
+            path = self.app.ai_proxy_service.ai_proxy_path_service.file_proxy_client.root / "Control/execution_status.json"
+            status = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"state": "unavailable", "at": None}
+        now = datetime.now(timezone.utc)
+        activity = self.activity(status, self.app.config.ai_harvest_downtime_idle_minutes, now)
+        if activity["state"] in {"busy", "blocked", "unavailable"}:
+            return {"state": activity["state"], "at": None}
+        estimate = activity["ready_at"]
+        if has_images:
+            marker = self.app.ai_proxy_service.ai_proxy_path_service.lifecycle.root / "downtime-check.json"
+            try:
+                previous = json.loads(marker.read_text(encoding="utf-8"))
+                checked_at = datetime.fromtimestamp(float(previous["checked_at"]), timezone.utc)
+                estimate = max(estimate, checked_at + timedelta(seconds=60))
+                if previous.get("admitted_idle_since") == activity["idle_since"].timestamp():
+                    estimate = activity["ready_at"]
+                    if has_exports:
+                        has_images = False
+                    else:
+                        return {"state": "episode_claimed", "at": None}
+            except FileNotFoundError:
+                pass
+            except (OSError, ValueError, TypeError, KeyError, OverflowError):
+                return {"state": "unavailable", "at": None}
+        if has_images and not has_exports:
+            try:
+                settings = ConfigService.load_downtime_settings(self.app.config_path)
+                allowance = DowntimeAllowance.at(settings, max(now, estimate))
+                if allowance.remaining(max(now, estimate)) <= 0:
+                    return {"state": "outside_budget", "at": None}
+            except (OSError, ValueError, OverflowError, ConfigServiceError):
+                return {"state": "unavailable", "at": None}
+        if estimate <= now:
+            return {"state": "eligible", "at": None}
+        return {"state": "waiting", "at": estimate.isoformat()}
 
     def fill(self, identity, limit):
         if not self.enabled_for_app(self.app):

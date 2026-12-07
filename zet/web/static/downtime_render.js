@@ -76,15 +76,31 @@ let listSequence = 0;
 export async function loadDowntimeBoards() {
   const token = ++listSequence;
   const host = document.querySelector("#downtime-rendering-page");
-  const status = host.querySelector('[role="status"]');
+  const status = host.querySelector("#downtime-list-status");
+  const nextRun = host.querySelector("#downtime-next-run");
   const list = host.querySelector("ul");
   status.textContent = "Loading enabled boards...";
+  nextRun.textContent = "Next Downtime Run: Loading...";
   try {
     const response = await fetch("/api/downtime-boards?" + new URLSearchParams({show_nsfw:window.ZetUniverseVisibility.enabled}));
     const data = await response.json();
     if (token !== listSequence) return;
     if (!response.ok) throw new Error(data.detail || "Could not load enabled boards.");
     list.replaceChildren();
+    const estimate = data.next_run || {state:"unavailable"};
+    const estimateText = {
+      busy:"Images running...",
+      blocked:"Local execution is blocked.",
+      unavailable:"Status unavailable.",
+      disabled:"Downtime scheduling is disabled in this session.",
+      empty:"No downtime work is queued.",
+      episode_claimed:"This idle period has already been used.",
+      outside_budget:"No image slots fit the current downtime budget.",
+      waiting:"Waiting for downtime.",
+      eligible:"Ready for the next downtime check.",
+    }[estimate.state] || "Status unavailable.";
+    const localTime = estimate.at ? new Intl.DateTimeFormat(undefined, {dateStyle:"medium", timeStyle:"short"}).format(new Date(estimate.at)) : estimateText;
+    nextRun.textContent = `Next Downtime Run: ${estimate.at ? `${localTime} (estimated, assuming no new jobs)` : localTime}`;
     const workflows = {character:'Character', minor:'Minor Character', narrative:'Narrative', image:'Image Generation'};
     for (const row of data.boards) {
       const item = document.createElement("li"), link = document.createElement("a"), off = document.createElement("button");
@@ -109,7 +125,12 @@ export async function loadDowntimeBoards() {
       item.append(link,' ',off);list.append(item);
     }
     status.textContent = `${data.boards.length} board(s), ${(data.exports||[]).length} scheduled MP4 export(s).`;
-  } catch (error) { if (token === listSequence) status.textContent = error.message; }
+  } catch (error) {
+    if (token === listSequence) {
+      status.textContent = error.message;
+      nextRun.textContent = "Next Downtime Run: Status unavailable.";
+    }
+  }
 }
 
 document.querySelector('#downtime-refresh')?.addEventListener('click', () => void loadDowntimeBoards());
