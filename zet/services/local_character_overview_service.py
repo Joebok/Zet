@@ -47,13 +47,19 @@ class LocalCharacterOverviewService:
                 continue
             groups.append({"pipeline": "costume-dressing", "label": costume.name,
                            "costume": costume.slug, "template_path": costume.path, "views": []})
-        seen = set()
-        for row in source_rows:
-            if row.get("outerwear") and (row.get("base_costume"), row["outerwear"]) not in seen:
-                seen.add((row.get("base_costume"), row["outerwear"]))
-                groups.append({"pipeline": "costume-dressing", "label": row["costume"], "costume": row["base_costume"], "outerwear": row["outerwear"], "views": []})
+        from zet.services.character_asset_container_service import CharacterAssetContainerService
+        costumes_by_slug = {item.slug: item for item in costumes}
+        for scope in CharacterAssetContainerService(self.app).saved_scopes(character, phase):
+            base = costumes_by_slug.get(scope["costume"])
+            layer = costumes_by_slug.get(scope["outerwear"])
+            groups.append({"pipeline": "costume-dressing",
+                           "label": f"{base.name if base else scope['costume'].replace('_', ' ')} + {layer.name if layer else scope['outerwear'].replace('_', ' ')}",
+                           "costume": scope["costume"], "outerwear": scope["outerwear"],
+                           "template_path": layer.path if layer else "",
+                           "template_label": f"Outerwear template: {layer.name}" if layer else "",
+                           "views": []})
         lookup = {(str(row.get("pipeline") or "").casefold(),
-                   str(row.get("base_costume", row.get("costume")) or "").replace("_", " ").casefold(),
+                   str(row.get("base_costume", row.get("costume")) or "").casefold(),
                    str(row.get("outerwear") or ""), str(row.get("view") or "").upper()): row for row in source_rows}
         for group in groups:
             for view in self.views:
@@ -128,7 +134,7 @@ class LocalCharacterOverviewService:
         row = next((item for item in self.sources.list_sources(character, phase, pipeline=pipeline)
                     if str(item.get("view") or "").upper() == view.upper()
                     and item.get("outerwear", "") == outerwear
-                    and str(item.get("base_costume", item.get("costume")) or "").replace("_", " ").casefold() == costume.replace("_", " ").casefold()), None)
+                      and str(item.get("base_costume", item.get("costume")) or "").casefold() == costume.casefold()), None)
         if not row:
             raise LocalCharacterOverviewError("No locked image exists for this view.")
         image = Path(row["image_path"]).resolve()
@@ -143,7 +149,7 @@ class LocalCharacterOverviewService:
         row = next((item for item in self.sources.list_sources(character, phase, pipeline=pipeline)
                     if str(item.get("view") or "").upper() == view.upper()
                     and item.get("outerwear", "") == outerwear
-                    and str(item.get("base_costume", item.get("costume")) or "").replace("_", " ").casefold() == costume.replace("_", " ").casefold()), None)
+                      and str(item.get("base_costume", item.get("costume")) or "").casefold() == costume.casefold()), None)
         if not row:
             raise LocalCharacterOverviewError("No locked image exists for this view.")
         image = Path(row["image_path"]).resolve()

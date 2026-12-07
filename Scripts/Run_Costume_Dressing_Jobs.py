@@ -367,6 +367,7 @@ def load_costume_dressing_section_data(
     project_root: Path,
     character_template_path: Path,
     costume_path: Path,
+    *, layered: bool = False,
 ) -> tuple[dict[str, str], dict[str, dict]]:
     sections, sources = load_body_reference_section_data(project_root, character_template_path)
     for name in list(sections):
@@ -374,7 +375,7 @@ def load_costume_dressing_section_data(
             sections.pop(name, None)
             sources.pop(name, None)
     costume_sections, costume_sources = PromptTemplateService(project_root).load_marked_sections([
-        (costume_path, "costume_template_section", f"Costume template: {costume_path.name}"),
+        (costume_path, "costume_template_section", f"{'Outerwear' if layered else 'Costume'} template: {costume_path.name}"),
     ])
     for name, text in costume_sections.items():
         if name.startswith("COSTUME_") or name.startswith("EQUIPMENT_JEWELRY_PROPS_"):
@@ -503,14 +504,14 @@ def _dressing_edit_task(
         f"with {costume_name}, including only the garments, jewelry, equipment, and footwear specified below.",
     ]
     if layered:
-        instructions = [f"Add the authored outerwear to the dressed person in {canvas}. Preserve the existing outfit, footwear and equipment except natural occlusion and explicit fitting adjustments. Preserve identity, anatomy, pose, {body_view.lower()} body view, {head_view.lower()} head view, camera and framing."]
+        instructions = [f"Add the authored outerwear described below to the dressed person in {canvas}. Use {canvas} as the canvas. Preserve the person's identity, anatomy, underlying outfit, footwear, equipment, pose, {body_view.lower()} body view, {head_view.lower()} head view, camera, framing, background and rendering style, except where the outerwear naturally occludes them or Outerwear Fitment instructions explicitly adjust garment placement. Fit the added garments to the existing body and clothing with the specified cut, ease and drape."]
     for item in image_inputs:
         if item["source_role"] in _DRESSING_DESIGN_ROLES:
             instructions.append(
                 f"Use {item['prompt_marker']} only for garment construction, colors, materials, and trim. "
                 f"Fit those details to the person in {canvas} and show only the surfaces visible from that angle."
             )
-    if detail_guidance:
+    if detail_guidance and not layered:
         instructions.append(detail_guidance)
     instructions.append(
         "Return exactly one finished studio frame with one dressed figure, fully visible from the top of the hair "
@@ -587,23 +588,25 @@ def compile_costume_dressing_job(
             validate_reference(reference, "batch_view_reference", project_root)
     has_front_costume_reference = any(item.get("role") == "front_costume" for item in references)
 
-    all_sections, section_sources = load_costume_dressing_section_data(project_root, character_template_path, costume_path)
-    all_sections.pop("COSTUME_OUTERWEAR", None)
-    section_sources.pop("COSTUME_OUTERWEAR", None)
+    layer_path = Path(outerwear_path).resolve() if layered else None
     if layered:
-        layer_path = Path(outerwear_path).resolve()
         if extract_template_field(layer_path, ["Costume Type"]).casefold() != "outerwear":
             raise ValueError("Choose an outerwear template for the added layer.")
         if universe_root is None or not layer_path.is_relative_to(Path(universe_root).resolve()):
             raise ValueError("Outerwear template is outside this universe.")
-        layer_sections, layer_sources = PromptTemplateService(project_root).load_marked_sections([
-            (layer_path, "costume_template_section", f"Outerwear: {layer_path.name}")])
-        for key in ("COSTUME_OUTERWEAR",):
-            all_sections[key] = layer_sections.get(key, "")
-            section_sources[key] = layer_sources.get(key, {})
-        for logical, alias in (("EQUIPMENT_JEWELRY_PROPS_FACTS", "COSTUME_OUTERWEAR_EQUIPMENT_FACTS"), ("EQUIPMENT_JEWELRY_PROPS_VIEW_OVERRIDES", "COSTUME_OUTERWEAR_EQUIPMENT_VIEW_OVERRIDES")):
-            all_sections[alias] = layer_sections.get(logical, "")
-            section_sources[alias] = layer_sources.get(logical, {})
+        effective_path = layer_path
+    else:
+        effective_path = costume_path
+    all_sections, section_sources = load_costume_dressing_section_data(
+        project_root, character_template_path, effective_path, layered=layered)
+    if not layered:
+        all_sections.pop("COSTUME_OUTERWEAR", None)
+        section_sources.pop("COSTUME_OUTERWEAR", None)
+    if layered:
+        fitment = all_sections.pop("COSTUME_OUTERWEAR_FITMENT", "")
+        fitment_source = section_sources.pop("COSTUME_OUTERWEAR_FITMENT", {})
+        all_sections["COSTUME_OUTERWEAR_FITMENT"] = fitment
+        section_sources["COSTUME_OUTERWEAR_FITMENT"] = fitment_source
         if not all_sections["COSTUME_OUTERWEAR"].strip():
             raise ValueError("Outerwear instructions are required.")
     from zet.services.costume_mode_conditioning_service import condition_mode_sections
@@ -665,7 +668,7 @@ def compile_costume_dressing_job(
         "phase": phase,
         "body_view_token": body_view_token,
         "head_view_token": head_view_token,
-        "costume_name": costume_name,
+        "costume_name": (extract_template_field(layer_path, ["Costume Name", "Name"]) if layered else costume_name),
         "suppressed_sections": suppressed_sections,
     }
     orientation_metadata = costume_dressing_orientation_metadata(
@@ -689,6 +692,8 @@ def compile_costume_dressing_job(
         ) else "# Jewelry"
     universe_style, universe_sources = universe_art_style(universe_root, job=job) if pipeline_mode == "local" else ("", {})
     metadata_values = {
+        "DRESSING_OPENING": ("Add the authored outerwear to the dressed person in the supplied image. Use the image as the canvas and preserve identity, anatomy, underlying outfit, footwear, equipment, pose, camera, framing, background and rendering style, allowing only natural occlusion and explicit Outerwear Fitment adjustments." if layered else f"Edit the supplied assembled character into one finished full-body costume reference of {character}, {phase}, wearing {costume_name}."),
+        "DRESSING_FINISH_GUIDANCE": ("Preserve the supplied image's visual treatment. Apply authored outerwear construction to the existing outfit." if layered else "Preserve the assembled character's dimensional facial planes, skin variation and hair detail at the output scale. Render the new costume in the same visual treatment, distinguishing woven cloth and seams, weighted folds, leather grain and creases, metal highlights and gemstone reflections. Do not simplify the face or exposed body while adding the costume. Supporting design images control their assigned visible details."),
         "CHARACTER_NAME": character,
         "CHARACTER_PHASE": phase,
         "BODY_VIEW_TOKEN": body_view_token,
@@ -720,7 +725,7 @@ def compile_costume_dressing_job(
         **contract_values,
         **orientation_metadata,
         **template_metadata(character_template_path),
-        **costume_metadata(costume_path),
+        **costume_metadata(effective_path),
     }
     if rotation:
         metadata_values["ROTATION_SOURCE_VIEW"] = normalize_view(project_root, source["view"])
@@ -732,7 +737,7 @@ def compile_costume_dressing_job(
            if universe_style else {}),
         **metadata_source_map(project_root, character_template_path, body_view_token, task, "body"),
         **background_treatment_source_map(project_root),
-        **costume_metadata_sources(costume_path),
+        **costume_metadata_sources(effective_path),
         "BODY_VIEW_TOKEN": {"source_kind": "runtime_generated", "source_path": "", "source_label": "Body view token", "editable": False},
         "BODY_VIEW_LABEL": {"source_kind": "config_view_instruction", "source_path": str(project_root / "Config" / "Prompt_View_Text.json"), "source_label": "Body view label", "json_pointer": f"/views/{body_view_token}/label", "editable": True},
         "BODY_VIEW_DISPLAY": {"source_kind": "runtime_generated", "source_path": "", "source_label": "Normalized body view display", "editable": False},

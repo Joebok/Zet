@@ -17,6 +17,11 @@ Prompts add outerwear while preserving the existing outfit. Wizard uses the same
 source admission with private captures and a temporary test-base choice; accepted
 templates have no base pairing. Existing Inventory IDs remain stable.
 
+The layered compiler takes garment and fitment instructions from the Outerwear
+master; the published base Dressing image carries the base outfit. Character
+Overview enumerates saved combination containers whether or not an image is locked.
+Optional Fitment content uses the normal body view and render-mode conditioning.
+
 ## Consequences
 
 All source grouping, navigation, lifecycle and downtime consumers carry the full

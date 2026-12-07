@@ -5,7 +5,7 @@
 {{DRESSING_EDIT_TASK}}
 <!-- ZET:END LOCAL_PIPELINE_ONLY -->
 <!-- ZET:BEGIN TRADITIONAL_PIPELINE_ONLY -->
-Edit the supplied assembled character into one finished full-body costume reference of {{CHARACTER_NAME}}, {{CHARACTER_PHASE}}, wearing {{COSTUME_NAME}}.
+{{DRESSING_OPENING}}
 
 Requested body view: {{BODY_VIEW_DISPLAY}}.
 Requested head view: {{HEAD_VIEW_DISPLAY}}.
@@ -42,13 +42,15 @@ Judge the candidate image against the visible requirements below and the supplie
 
 {{DRESSING_WARDROBE_CONTRACT}}
 
-Preserve the assembled character's dimensional facial planes, skin variation and hair detail at the output scale. Render the new costume in the same visual treatment, distinguishing woven cloth and seams, weighted folds, leather grain and creases, metal highlights and gemstone reflections. Do not simplify the face or exposed body while adding the costume. Supporting design images control their assigned visible details.
+{{DRESSING_FINISH_GUIDANCE}}
 
 # Costume
 
 {{COSTUME_DESCRIPTION_FACTS}}
 
 {{COSTUME_OUTERWEAR}}
+
+{{COSTUME_OUTERWEAR_FITMENT}}
 
 {{COSTUME_OUTERWEAR_EQUIPMENT_FACTS}}
 

@@ -1210,6 +1210,11 @@ The line-selection path was exercised through an isolated Asset Container API an
 
 ## Reusable outerwear (issue #147)
 
+Character Overview also enumerates saved Costume-Dressing combination scopes
+independently of approved image sources. Empty boards therefore remain visible;
+locked images alone populate thumbnails. Combination template editing targets the
+Outerwear master, and labels retain both current template names.
+
 A Dressing board can combine an ordinary costume with one optional outerwear
 template. `CharacterAssetContainerService.dressing_base_reference` resolves the
 matching approved published base-only Dressing view for outerwear, and Assembly

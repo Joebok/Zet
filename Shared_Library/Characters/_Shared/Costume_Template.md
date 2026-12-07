@@ -114,3 +114,9 @@ Costume preservation rules:
 <!-- ZET:BEGIN COSTUME_OUTERWEAR -->
 
 <!-- ZET:END COSTUME_OUTERWEAR -->
+
+## Outerwear Fitment
+
+<!-- ZET:BEGIN COSTUME_OUTERWEAR_FITMENT -->
+
+<!-- ZET:END COSTUME_OUTERWEAR_FITMENT -->

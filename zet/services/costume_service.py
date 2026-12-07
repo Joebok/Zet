@@ -537,13 +537,15 @@ class CostumeService:
         except ViewConditioningError as exc:
             raise CostumeServiceError(str(exc)) from exc
         kind = self.costume_type(markdown)
-        missing = sorted(expected - actual - {"COSTUME_OUTERWEAR"})
+        missing = sorted(expected - actual - {"COSTUME_OUTERWEAR", "COSTUME_OUTERWEAR_FITMENT"})
         if kind == "costume" and uploaded_sections.get("COSTUME_OUTERWEAR", "").strip():
             raise CostumeServiceError("Choose Costume Type outerwear for Outerwear instructions.")
         if kind == "outerwear":
             body = uploaded_sections.get("COSTUME_OUTERWEAR", "").strip()
             if not body or body == shared_sections.get("COSTUME_OUTERWEAR", "").strip():
                 raise CostumeServiceError("Fill in the Outerwear garments and fitting instructions.")
+        if kind == "costume" and uploaded_sections.get("COSTUME_OUTERWEAR_FITMENT", "").strip():
+            raise CostumeServiceError("Outerwear Fitment is only valid for Costume Type outerwear.")
         extra = sorted(actual - expected)
         legacy = sorted(name for name in extra if re.match(r"^(?:(?:BODY|HEAD|HAIR)_DESCRIPTION|COSTUME|EQUIPMENT_JEWELRY_PROPS)_VIEW_(?:FRONT|BACK|LEFT_PROFILE|RIGHT_PROFILE|.*_3_4)$", name))
         if legacy:

@@ -25,6 +25,7 @@
     "COSTUME_OUTERWEAR_EQUIPMENT_FACTS": {"label": "Outerwear equipment", "required_content": false},
     "COSTUME_OUTERWEAR_EQUIPMENT_VIEW_OVERRIDES": {"label": "Outerwear equipment view notes", "required_content": false},
     "COSTUME_OUTERWEAR": {"label": "Outerwear", "description": "Added garments and reusable fitting instructions.", "required_content": false},
+    "COSTUME_OUTERWEAR_FITMENT": {"label": "Outerwear Fitment", "description": "View-specific placement and fit adjustments for the added outerwear.", "required_content": false},
     "COSTUME_DESCRIPTION_FACTS": {"label": "Costume Description", "description": "Stable garment design, materials, colors, fit, footwear, and silhouette.", "required_content": true},
     "COSTUME_DESCRIPTION_VIEW_OVERRIDES": {"label": "Costume Description — Requested View", "description": "View-specific garment visibility and behavior.", "required_content": false},
     "COSTUME_DESCRIPTION_VIEW_SUPPRESSION": {"label": "Costume Description — View Suppression", "description": "Costume orientation and view drift prevention.", "required_content": false},

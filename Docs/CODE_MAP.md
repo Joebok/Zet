@@ -811,6 +811,14 @@ resolves source snapshots; `ImageGenerationWorkspace.publish` serves the fenced
 
 ## Outerwear composition (issue #147)
 
+`CharacterAssetContainerService.saved_scopes` lists validated saved combinations
+without creating boards or requiring locked images; `LocalCharacterOverviewService`
+uses it to show empty combination workspaces. `character_hub.js` edits the
+Outerwear source for layered groups. Layered prompt compilation selects only the
+Outerwear master for garment content; optional Fitment uses the standard costume
+view/mode conditioning path. See [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md#reusable-outerwear-issue-147)
+and [Prompts](COMPONENTS/PROMPTS.md#outerwear-composition-issue-147).
+
 `character_container_identity.py` owns normalized combination identities, paths,
 bounded enumeration and category serialization. CostumeService owns type-aware
 master validation and template lifecycle. CharacterAssetContainerService owns
