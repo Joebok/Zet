@@ -280,6 +280,10 @@ character template editor. Base Images and each costume show eight view cards fo
 current published locks in front, front left/right 3/4, left/right profile, back
 left/right 3/4, back order; cards link directly to their Asset Container view and
 show an empty state when no lock exists. Thumbnails are bounded cached JPEGs.
+Each group with a missing lock has a **Fill in Downtime** action. It enables the
+existing per-view enrollments for currently unlocked views and shows local save
+feedback. The server refreshes lock state and initializes unopened containers;
+ordinary downtime admission handles render prerequisites later.
 Base Images starts collapsed and remembers its open or closed state per universe,
 character and phase, like the other disclosures. Data refreshes
 on entry/context change without recurring or tab visibility polling. The former

@@ -62,6 +62,12 @@ FRONT as the reference view; the selector follows the same display order.
 The card title links to its owning Asset Container; a locked image opens the shared
 fullscreen viewer through a universe-confined original-image endpoint. The Base
 Images summary keeps the Character.md editor action available while collapsed.
+Each group with an unlocked view offers **Fill in Downtime**. It enables the
+existing per-view enrollment for all currently unlocked views, including views
+with missing render prerequisites; ordinary downtime admission evaluates those
+prerequisites later. Fully locked groups omit the action. The service rechecks
+current published locks and initializes unopened containers through the normal
+container path. Enrollment remains per view in the shared downtime registry.
 Overview management renames a character or phase and archives a phase or the whole
 character. Rename preserves catalog identities and rewrites structured workflow
 paths. Interrupted renames leave a recovery journal under universe state. Character

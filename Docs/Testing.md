@@ -1,5 +1,16 @@
 # Local testing
 
+## Character Overview Fill in Downtime (2026-12-07)
+
+For [issue #144](https://github.com/Joebok/Zet/issues/144), the approved focused
+Character workflows passed (2 tests, 18.6 seconds), and the issue-worker full
+baseline passed with `git diff --check` (20 scenarios, exact result recorded by
+the helper). A disposable endpoint probe confirmed that the isolated development
+fixture correctly rejects downtime enrollment with the development-session
+guard; successful enrollment and the corresponding browser acknowledgement were
+not exercised in that fixture. No permanent scenario, live render, or library
+mutation was added.
+
 ## Downtime next-run estimate (2026-12-07)
 
 For [issue #146](https://github.com/Joebok/Zet/issues/146),
