@@ -336,7 +336,7 @@ contract in WP1 before other packets consume it.
 - Validation: check Actions run results and independent gh project reads. Exercise
   cleanup on the authorized disposable issue and record resulting values. No live
   AI calls, normal-library edits, scheduled jobs, or unrelated issue changes.
-- Status: in progress. Label created and Status board card fields updated and verified through API and browser. Initial repair is running. Dedicated Actions secret, default-branch activation, and hosted event verification remain pending.
+- Status: in progress. Label and visible board fields configured. Real disposable-issue lifecycle verified and cleaned up. Initial repair reached all 86 issues; 26 guarded partial writes are being retried after the timestamp-guard fix. Dedicated Actions secret, default-branch activation, and hosted event verification remain pending.
 
 ## Validation and completion
 
@@ -349,7 +349,7 @@ Observed implementation checks on 2026-12-07:
 
 - `npm.cmd run test:e2e`: all 20 approved scenarios passed in 2.2 minutes.
 - `python3 -B test-results/project-board-sync/check_sync.py` with repository
-  PYTHONPATH: 46 disposable checks passed, including partial-write repair,
+  PYTHONPATH: 47 disposable checks passed, including partial-write repair,
   plan checkpoints, manual-stage races, pagination, and stale reopen events.
 - Python syntax checks and YAML parsing/structure checks passed. These do not
   replace GitHub's hosted workflow validation.
@@ -359,6 +359,19 @@ Observed implementation checks on 2026-12-07:
   ignored `test-results/project-board-sync/initial-preview.jsonl`.
 - Created `plan-ready`. Saved Status board now shows Title, Assignees, Attention,
   and Labels; API read-back and browser screenshot/AX confirmed both fields.
+- Updated the In Progress and Done column descriptions to match the accepted
+  planning and all-closures policy, preserving every option ID and manual stage.
+- Disposable issue #152 verified real API plan wait, resumption, both manual
+  stages with Horizon `Now`, cancellation, reopening to Todo/Next, and a no-op
+  rerun. The actual board visibly showed `Needs Joe`, `needs-input`, and
+  `plan-ready` on its card. The issue is closed with no workflow labels and its
+  project item is archived. These were direct service checks, not hosted Action
+  event checks.
+- The live check exposed a timestamp guard that treated the service's own
+  project-membership writes as conflicting issue changes. It was corrected to
+  fence current state and labels. The original repair had 60 successes and 26
+  guarded partial writes; the partial writes retained their fields and are being
+  repaired through the same service. Evidence remains in `initial-apply.jsonl`.
 - Native status-writing project workflows are disabled; only automatic sub-issue
   addition is enabled. No existing workflow settings were changed.
 - No repository Actions secrets were listed. `ZET_PROJECT_TOKEN` must be
@@ -372,6 +385,10 @@ Action deliberately has no scheduled reconciliation, as Joe requested.
 
 See [ADR 0076](../../Docs/DECISIONS/0076-label-driven-project-board.md) for the durable
 ownership decision. Hosted activation and event validation remain unverified.
+
+Delivery: draft [PR #151](https://github.com/Joebok/Zet/pull/151) on
+`codex/label-driven-board-sync`. Joe owns merge. No repository secret has been
+provisioned; the shared host credential remains local.
 
 Implementation is complete when the code and affected guidance agree, disposable
 and approved checks pass, and the authorized live rollout verifies saved project

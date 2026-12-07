@@ -212,7 +212,9 @@ class ProjectBoardSyncService:
         if any(saved.get(name) != value for name, value in result["changes"].items()):
             raise TaskServiceError(f"Issue #{number}: project fields did not retain the requested values. Rerun repair.")
         issue = self.github.repo_api(f"/issues/{number}")
-        if (issue["updated_at"] != result["issue_updated_at"] or issue["state"] != result["state"]
+        # Adding project membership or native status sync can update updated_at.
+        # Fence the actual rule inputs, not timestamps changed by our own writes.
+        if (issue["state"] != result["state"]
                 or sorted(label["name"] for label in issue["labels"]) != result["labels"]):
             raise TaskServiceError(f"Issue #{number} changed during project writes. Rerun repair.", 409)
         for name in result["remove_labels"]:
