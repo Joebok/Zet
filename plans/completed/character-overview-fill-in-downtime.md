@@ -1,6 +1,6 @@
 # Character Overview Fill in Downtime
 
-Status: active - implementation complete; final delivery validation pending
+Status: complete
 Related issue: [Zet #144](https://github.com/Joebok/Zet/issues/144)
 Prepared: 2026-12-07
 
@@ -202,13 +202,12 @@ current overview/source/container/enrollment owners and callers, and map existin
 E2E assertions. The working tree was clean before adding this plan.
 
 Implementation checks: the approved focused Character scenarios passed (2 tests,
-18.6 seconds); issue-worker full E2E validation passed (20 scenarios) at its
-recorded base revision before commit; JavaScript syntax, Python compilation, and
-`git diff --check` passed. A disposable successful-enrollment endpoint probe was
-blocked by the expected development-session guard, which prevents downtime writes
-in the isolated fixture. This gap is recorded explicitly; no live or Test
-enrollment was attempted. Final helper validation must run against the committed
-revision before delivery.
+18.6 seconds); issue-worker full E2E validation passed (20 scenarios) on commit
+`052caba848207e17dcdbee2cf58b24ab1c9e7db2`, with `git diff --check`. JavaScript
+syntax and Python compilation passed. A disposable successful-enrollment endpoint
+probe was blocked by the expected development-session guard, which prevents
+downtime writes in the isolated fixture. This gap is recorded explicitly; no live
+or Test enrollment was attempted.
 
 ## Risks and alternatives
 
@@ -231,5 +230,6 @@ revision before delivery.
 
 ## Final results
 
-Implementation complete; final committed-revision validation and draft PR handoff
-remain. Merge and Test deployment require Joe's approval.
+Implementation and validation complete. Draft PR:
+[Joebok/Zet#150](https://github.com/Joebok/Zet/pull/150). It is ready for Joe's
+review. Merge and Test deployment require Joe's approval.
