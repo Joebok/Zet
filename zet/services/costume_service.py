@@ -629,36 +629,52 @@ class CostumeService:
 
         new_slug = self.safe_costume_slug(cleaned_name)
         display_name = self.costume_name_from_slug(new_slug)
-        with ExitStack() as locks:
-            paths = {path for path, _ in template_containers(self.path_service.config.base_library_path, character, phase, existing.slug)}
-            for path in sorted(paths):
-                locks.enter_context(file_lock(path.with_suffix(".lock")))
-            old_path = self.path_service.resolve_path(existing.path)
-            new_path = self.path_service.costume_template_path(character, phase, display_name)
-            if old_path != new_path and new_path.exists():
-                raise CostumeServiceError(f"Costume template already exists: {new_path.name}")
+        from zet.repositories.downtime_render_repository import DowntimeRenderRepository
 
-            old_path_existed = old_path.exists()
-            contents = old_path.read_text(encoding="utf-8") if old_path_existed else self._default_costume_markdown()
-            updated_contents = self._sync_costume_name(contents, display_name)
-            self._check_local_rename(character, phase, existing.name, display_name)
+        config = self.path_service.config
+        downtime = DowntimeRenderRepository.for_library(config.universe_id, config.base_library_path)
+        with downtime.locked():
+            boards = downtime.read()
+            try:
+                updated_boards = downtime.renamed_template_identities(
+                    boards, character, phase, existing.slug, new_slug)
+            except ValueError as exc:
+                raise CostumeServiceError(str(exc)) from exc
 
-            from zet.services.image_usage_service import usage_mutation
-            with usage_mutation(self.path_service, old_path):
-                if old_path != new_path:
-                    self._write_text_atomic(new_path, updated_contents)
-                    try:
-                        old_path.unlink(missing_ok=True)
-                    except Exception:
-                        new_path.unlink(missing_ok=True)
-                        raise
-                else:
-                    self._write_text_atomic(old_path, updated_contents)
-            self._rename_local_costume_data(character, phase, existing.name, display_name)
-            self._rename_character_container(character, phase, existing.slug, new_slug)
-            self._rename_turnaround_data(character, phase, existing.name, display_name)
+            with ExitStack() as locks:
+                paths = {path for path, _ in template_containers(
+                    config.base_library_path, character, phase, existing.slug)}
+                for path in sorted(paths):
+                    locks.enter_context(file_lock(path.with_suffix(".lock")))
+                old_path = self.path_service.resolve_path(existing.path)
+                new_path = self.path_service.costume_template_path(character, phase, display_name)
+                if old_path != new_path and new_path.exists():
+                    raise CostumeServiceError(f"Costume template already exists: {new_path.name}")
 
-            return CostumeUpdateResult(
-                costume=self._costume_from_path(character, phase, new_path),
-                assets=[],
-            )
+                old_path_existed = old_path.exists()
+                contents = old_path.read_text(encoding="utf-8") if old_path_existed else self._default_costume_markdown()
+                updated_contents = self._sync_costume_name(contents, display_name)
+                self._check_local_rename(character, phase, existing.name, display_name)
+
+                from zet.services.image_usage_service import usage_mutation
+                with usage_mutation(self.path_service, old_path):
+                    if old_path != new_path:
+                        self._write_text_atomic(new_path, updated_contents)
+                        try:
+                            old_path.unlink(missing_ok=True)
+                        except Exception:
+                            new_path.unlink(missing_ok=True)
+                            raise
+                    else:
+                        self._write_text_atomic(old_path, updated_contents)
+                self._rename_local_costume_data(character, phase, existing.name, display_name)
+                self._rename_character_container(character, phase, existing.slug, new_slug)
+                self._rename_turnaround_data(character, phase, existing.name, display_name)
+
+            if updated_boards != boards:
+                downtime.write(updated_boards)
+
+        return CostumeUpdateResult(
+            costume=self._costume_from_path(character, phase, new_path),
+            assets=[],
+        )

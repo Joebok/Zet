@@ -65,6 +65,23 @@ and `git diff --check` passed. No permanent tests or live AI calls were added.
 The page's new browser presentation states were not separately exercised in a
 disposable browser check.
 
+## Costume and outerwear names in Downtime Rendering (2026-12-07)
+
+For [issue #160](https://github.com/Joebok/Zet/issues/160), the approved fast
+E2E baseline passed all 20 scenarios (2.2 minutes). Disposable service and
+Downtime API-handler checks passed for base-only Costume names, layered Costume
+and Outerwear names, legacy base-only identities, unchanged Narrative labels,
+and exact layered board URLs. Disposable rename repository checks passed base
+and Outerwear identity changes, legacy and unrelated row preservation, enrollment
+ID retention, and collision rejection. A CostumeService integration check passed
+the template rename and both base/layered enrollment rebinding; a collision
+preflight left both the original template and enrollment file unchanged. A
+prepared Chromium check passed the displayed base/layered/non-Dressing row
+labels and links. `node --check zet/web/static/downtime_render.js`, Python AST
+parsing, and `git diff --check` passed. No permanent scenario, live downtime
+dispatch, or production data change was added. See the
+[completed plan](../plans/completed/issue-160-downtime-container-names.md).
+
 ## Candidate Board retained-image deletion guard (2026-12-06)
 
 For [issue #143](https://github.com/Joebok/Zet/issues/143), `npm.cmd run test:e2e`

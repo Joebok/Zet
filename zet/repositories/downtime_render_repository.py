@@ -9,8 +9,18 @@ from zet.services.workflow_storage import file_lock
 
 class DowntimeRenderRepository:
     def __init__(self, app):
-        self.universe = app.universe_id
-        self.path = Path(app.config.base_library_path) / "_state/DowntimeRendering/boards.json"
+        self._bind(app.universe_id, app.config.base_library_path)
+
+    @classmethod
+    def for_library(cls, universe_id, base_library_path):
+        """Bind the repository to an explicit universe and library root."""
+        repository = cls.__new__(cls)
+        repository._bind(universe_id, base_library_path)
+        return repository
+
+    def _bind(self, universe_id, base_library_path):
+        self.universe = str(universe_id)
+        self.path = Path(base_library_path) / "_state/DowntimeRendering/boards.json"
 
     def locked(self):
         return file_lock(self.path.with_suffix(".lock"))
@@ -30,6 +40,41 @@ class DowntimeRenderRepository:
     @staticmethod
     def key(identity):
         return json.dumps(identity, sort_keys=True, separators=(",", ":"))
+
+    def renamed_template_identities(self, boards, character, phase, old_slug, new_slug):
+        """Return enrollment rows rebound to a renamed base or outerwear template."""
+        moves = {}
+        destinations = set()
+        for old_key, row in boards.items():
+            identity = row.get("identity") if isinstance(row, dict) else None
+            if (not isinstance(identity, dict) or identity.get("kind") != "character"
+                    or identity.get("pipeline") != "costume-dressing"
+                    or identity.get("character") != character or identity.get("phase") != phase):
+                continue
+            updated = dict(identity)
+            changed = False
+            for field in ("costume", "outerwear"):
+                if updated.get(field) == old_slug:
+                    updated[field] = new_slug
+                    changed = True
+            if changed:
+                new_key = self.key(updated)
+                if new_key != old_key:
+                    moves[old_key] = (new_key, {**row, "identity": updated})
+                    destinations.add(new_key)
+
+        if len(destinations) != len(moves):
+            raise ValueError("The rename would combine Downtime enrollments for different Dressing boards.")
+        sources = set(moves)
+        if any(key in boards and key not in sources for key in destinations):
+            raise ValueError("A conflicting Downtime enrollment already exists for the renamed Dressing board.")
+
+        updated_boards = dict(boards)
+        for old_key in moves:
+            updated_boards.pop(old_key)
+        for new_key, row in moves.values():
+            updated_boards[new_key] = row
+        return updated_boards
 
     def set(self, identity, enabled, label=""):
         key = self.key(identity)

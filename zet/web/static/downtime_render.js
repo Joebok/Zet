@@ -105,7 +105,7 @@ export async function loadDowntimeBoards() {
     for (const row of data.boards) {
       const item = document.createElement("li"), link = document.createElement("a"), off = document.createElement("button");
       link.href = row.url;
-      link.textContent = `${row.universe_id} · ${workflows[row.identity.kind] || row.identity.kind} · ${row.label || ''} · Open board`;
+      link.textContent = `${row.universe_id} · ${workflows[row.identity.kind] || row.identity.kind} · ${row.display_label || row.label || ''} · Open board`;
       off.type = "button"; off.textContent = "Turn off";
       off.addEventListener("click", async () => {
         off.disabled = true;
