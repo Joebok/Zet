@@ -39,6 +39,13 @@ own reviewed current-master report/apply/resume/restore. See
 
 ## Current maintenance routes
 
+Authorized deployment from coding shells: `Update_Release.ps1` and
+`Update_Test.ps1` accept `-AuthorizedDeployment` and share the fixed-target
+[`authorized_deployment.py`](../zet/scripts/authorized_deployment.py) child launcher.
+It removes `ZET_WORKER_MODE` only from the selected deployment manager child's
+environment. `ConfigService` retains ordinary development protection. Authorization
+and handoff policy is in [the workflow](../.github/CODEX_WORKFLOW.md#authorized-deployment-from-a-coding-shell).
+
 Issue board synchronization: `issue_workflow_labels.py` owns shared workflow
 labels; `IssueWorkerService.checkpoint` and the `issue_worker` CLI pair plan-ready
 with needs-input. [`ProjectBoardSyncService`](../zet/services/project_board_sync_service.py)

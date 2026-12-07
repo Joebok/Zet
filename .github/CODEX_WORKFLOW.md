@@ -253,6 +253,35 @@ usual. Joe alone chooses `On Test` or `Ready to ship`. A trusted reply resumes t
 same branch; inspect the reply and Test results before proceeding. Waiting for
 Test does not require a placeholder PR or block independent ready issues.
 
+### Authorized deployment from a coding shell
+
+Keep `ZET_WORKER_MODE=1` in coding shells. When Joe explicitly requests the
+specific deployment or Test operation, invoke the matching wrapper with
+`-AuthorizedDeployment`:
+
+```powershell
+./Update_Release.ps1 -AuthorizedDeployment
+./Update_Test.ps1 -Action Deploy -SourcePath <candidate-worktree> -Revision <commit> -AuthorizedDeployment
+```
+
+Use the wrapper from a checkout containing this entry point and its prepared
+Python environment. The switch launches only the selected existing deployment
+manager in a child without the worker marker; it leaves the calling shell and
+ordinary config guard intact. Production still stages merged `origin/main`;
+Test still stages the selected committed candidate. Existing identity, root,
+template, compatibility, validation and recovery checks continue to apply.
+
+Joe's explicit request is sufficient authorization; do not ask again merely
+because the shell is marked as a worker. Without that request, retain the Test
+handoff above. `codex-ready`, plan approval, PR delivery and merge alone do not
+authorize deployment. Do not clear the marker globally, change `.codex/config.toml`,
+or bypass `ConfigService` to finish a deployment. The switch is an explicit
+operator opt-in, not an authentication mechanism or a filesystem permission
+grant. A restricted worker that lacks runtime write access must hand off the
+authorized command rather than expand its sandbox or route around the bridge.
+See [Production command details](../Docs/GitHub_Task_Workflow.md#command-line-update)
+and [Test command details](../Docs/DEVELOPMENT.md#isolated-test-release).
+
 ### Validation failures and escalation
 
 A failed test is work to investigate, not a reason to end the run. Keep the claim

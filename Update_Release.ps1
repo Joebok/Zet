@@ -12,6 +12,9 @@ Stage and start a compatible release with the dashboard and harvester stopped.
 Run release validation without stopping or promoting production.
 .PARAMETER SkipTests
 Skip the E2E suite and stop every process listening on TCP port 8765.
+.PARAMETER AuthorizedDeployment
+Use only after Joe authorizes this deployment. Run the deployment manager in a
+child process without ZET_WORKER_MODE; keep the calling shell protected.
 .EXAMPLE
 .\Update_Release.ps1
 .EXAMPLE
@@ -22,10 +25,14 @@ param(
     [string]$RuntimeRoot,
     [switch]$StageOnly,
     [switch]$Offline,
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [switch]$AuthorizedDeployment
 )
 
 $ErrorActionPreference = "Stop"
+if ($env:ZET_WORKER_MODE -eq '1' -and -not $AuthorizedDeployment) {
+    throw 'This coding shell is protected. After Joe authorizes this production update, rerun Update_Release.ps1 with -AuthorizedDeployment. Keep ZET_WORKER_MODE set in the calling shell.'
+}
 $pythonPath = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
 if (-not (Test-Path -LiteralPath $pythonPath -PathType Leaf)) {
     throw "Zet Python environment not found at '$pythonPath'. Run setup_venv.bat first."
@@ -36,6 +43,9 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $updateArguments = @("-B", "-u", "-m", "zet.scripts.update_release")
+if ($AuthorizedDeployment) {
+    $updateArguments = @("-B", "-u", "-m", "zet.scripts.authorized_deployment", "production")
+}
 if ($RuntimeRoot) { $updateArguments += @("--runtime-root", $RuntimeRoot) }
 if ($Offline) { $updateArguments += "--offline" }
 if ($StageOnly) { $updateArguments += "--stage-only" }

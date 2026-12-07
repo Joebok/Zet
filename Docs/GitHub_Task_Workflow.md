@@ -169,6 +169,18 @@ Other release, Python and compatibility checks still run. This option also
 applies with `-StageOnly` and `-Offline`.
 The script can also be invoked by absolute path from another working directory.
 
+In a coding shell with `ZET_WORKER_MODE=1`, use
+`./Update_Release.ps1 -AuthorizedDeployment` after Joe explicitly authorizes the
+update. Other options, including `-StageOnly` and `-Offline`, retain their existing
+meaning. Without the switch, the wrapper refuses before loading production
+configuration and explains the supported command. The switch calls the shared
+`zet.scripts.authorized_deployment` launcher, which can select only the Production
+or Test manager and removes the marker only from the manager child's environment.
+The calling shell remains protected. It does not grant standing deployment
+authority, filesystem permissions, or an exception for other production commands.
+Do not unset the marker globally. Follow
+[the authorization workflow](../.github/CODEX_WORKFLOW.md#authorized-deployment-from-a-coding-shell).
+
 The wrapper requires the project's Python 3 virtual environment and an already
 running managed production release. First adoption still uses the dashboard.
 It uses this checkout's deployment service/controller and the terminal environment,
