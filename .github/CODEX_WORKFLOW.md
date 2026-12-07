@@ -169,19 +169,58 @@ Keep the claim token private to local worker state. Heartbeat with:
 python3 -B -m zet.scripts.issue_worker --state-root C:/Users/Joe/Projects/Zet_Runtime/state checkpoint --token <token> --state in-progress
 ```
 
-Open a draft PR early with `Closes #<number>` through the helper
-`deliver --token <token> --title <title> --body-file <path>`. This transfers a
-scoped Git bundle through the private loopback bridge; GitHub credentials stay
-on the normal Zet host, outside the worker sandbox. Commit the scoped change, then run:
+Keep implementation on the issue branch. A PR is not a prerequisite for Test
+deployment, and an early draft PR is optional. Commit a reproducible candidate,
+then run:
 
 ```powershell
 python3 -B -m zet.scripts.issue_worker --state-root C:/Users/Joe/Projects/Zet_Runtime/state validate --token <token>
 ```
 
-The helper runs the existing three fast E2E scenarios and `git diff --check` under
+The helper runs the approved `npm run test:e2e` baseline and `git diff --check` under
 a fixed-port check lock, saving revision-bound results in `test-results`. No new
 maintained scenarios or live check are implied. Passing these scenarios does not
 prove every task contract.
+
+### Branch testing before PR delivery
+
+The intended sequence is implementation, isolated validation, any requested Test
+acceptance and fixes, plan/documentation completion, final commits and validation,
+then PR review and merge. Test acceptance is required when the plan or Joe calls
+for it; do not introduce a live Test run for every issue. Production deployment
+follows merge. Creating or marking a PR ready does not close the issue.
+
+For Test, use the issue worktree's committed candidate, without requiring it to
+be pushed, reviewed, merged, or present in `main`. Record the worktree, branch and
+full commit SHA, relevant validation, and required acceptance task. Stage an
+immutable release from that SHA with Test's existing config, runtime and process
+guards. Do not run the mutable worktree directly against the Test library.
+
+Before selecting the candidate, fetch `origin/main` and inspect divergence and
+overlapping changes. Report a failed fetch rather than claiming the candidate is
+current. Integrate main when needed for compatibility or meaningful acceptance;
+being behind main alone does not block Test. Do not automatically pull, rebase,
+or rewrite a published branch. Prefer a merge for shared/published work; rebase
+local unpublished commits when useful. After integration, conflict resolution or
+any later change, commit and validate the new candidate and repeat affected Test
+acceptance. Earlier results remain evidence only for their recorded revision.
+
+The Test updater accepts a selected local worktree and commit as documented in
+[Development](../Docs/DEVELOPMENT.md#isolated-test-release). Production remains
+main-only. Do not merge unfinished work merely to get it onto Test or claim branch
+acceptance using a main-only deployment. The implementation and boundaries are
+recorded in [the Test deployment plan](../plans/active/zet-test-deployment.md#branch-deployment-follow-up-2026-12-07).
+
+Deployment and live Test execution still need Joe's authorization; `codex-ready`
+alone does not grant them. The restricted worker bridge does not deploy. For a
+required Test handoff, publish the candidate SHA, evidence, acceptance steps and
+the exact action/results needed, retaining the worktree and claim. If waiting on
+Joe, use `checkpoint --state needs-input --message-file <path>` with the retained
+token, without `--plan-ready`; reserve
+`needs-review` for a validated ready PR. Verify the Action and saved attention as
+usual. Joe alone chooses `On Test` or `Ready to ship`. A trusted reply resumes the
+same branch; inspect the reply and Test results before proceeding. Waiting for
+Test does not require a placeholder PR or block independent ready issues.
 
 ### Validation failures and escalation
 
@@ -230,16 +269,39 @@ result; never claim completion while required validation is failing.
 ### Delivery after validation
 
 Perform final review against the original problem: show the concrete before/after
-behavior and visual evidence when appropriate. Deliver the validated commit with the same helper, then run
+behavior and visual evidence when appropriate. Resolve required Test feedback,
+finish affected documentation, and complete/archive the implementation plan with
+observed validation and any remaining rollout steps stated explicitly. Do not
+mark unmet acceptance criteria complete. Commit the final scoped changes and run
+helper `validate` at that exact clean revision before final delivery.
+
+Create the PR now, or update an optional existing draft, using
+`deliver --token <token> --title <title> --body-file <path>`. The helper transfers a
+scoped Git bundle through the private loopback bridge; GitHub credentials stay
+on the normal Zet host, outside the worker sandbox. Include `Closes #<number>`,
+the result, final validation, any Test candidate SHA/results, and rollout caveats.
+Then run
 `ready --token <token> --pr-number <N>` to mark the PR ready, then checkpoint `needs-review --pr-number <N> --message-file <path>`.
 The helper requires a clean, validated current revision and a ready issue-branch PR.
 Escalations use the state and diagnostic message required above; retained work is
 never deleted automatically.
 
-Joe owns review and merge. `Closes #N` closes the issue when merged. Closing an
-unmerged PR does not automatically authorize another implementation; inspect and
-explicitly requeue the retained work. Use the production dashboard's Update and
-restart action after merging. Code and deployment failures never erase authored data.
+Joe owns review and merge. `Closes #N` closes the issue when the PR merges into
+the default branch, after implementation and required acceptance are complete.
+Keep automatic closing; no GitHub setting change is needed for branch testing.
+If review changes the candidate, repeat affected checks and update the final
+validation before readiness. Closing an unmerged PR does not complete the issue
+or automatically authorize another implementation; inspect and explicitly requeue
+the retained work.
+
+After merge, use the production dashboard's Update and restart action or
+`Update_Release.ps1` with deployment authorization. Production continues to stage
+validated merged `origin/main`, never an unmerged workspace branch. Record the
+actual promoted SHA and health result separately from PR completion; merge alone
+does not prove deployment. If main has advanced, identify the complete revision
+being promoted rather than describing it as only this issue. A deployment failure
+requires a visible recovery/follow-up report, not a successful deployment claim.
+Code and deployment failures never erase authored data.
 
 ### Issue completion
 

@@ -77,6 +77,15 @@ repair loop, checkpoint selection, and blocker report are owned by
 and applied by the saved pickup prompt. These are worker instructions; the helper
 does not mechanically verify diagnosis or repair attempts.
 
+[Branch testing before PR delivery](../.github/CODEX_WORKFLOW.md#branch-testing-before-pr-delivery)
+owns the delivery sequence: a committed issue branch can be a Test candidate
+without an early PR or merge; required Test feedback is resolved before plan
+completion and final validated PR delivery. A Test handoff awaiting Joe uses
+`needs-input` without `plan-ready`; `needs-review` remains a ready-PR state.
+The Test updater stages the selected local committed candidate. Production stays main-only:
+Joe reviews/merges the completed PR, which closes the issue, then authorizes
+production update. PR completion and successful deployment are separate facts.
+
 The coordinator runs from the development checkout with an explicit isolated
 `claim --worktree` target; coding/tests use the returned worktree. `reconcile`
 reads retained ready PRs and records validated merged deliveries as completed

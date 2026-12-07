@@ -20,6 +20,7 @@ Zet is a local creative-production dashboard for character references, illustrat
 - Do not use subagents unless the user explicitly requests them.
 - When starting authorized issue work, including investigation or plan preparation, apply `in-progress`; the board Action owns Status/Horizon synchronization. Verify the Action and saved fields, not just the label or local claim. For required plan approval, link the reviewable plan and apply `needs-input` plus `plan-ready` (helper checkpoint `--plan-ready`). Follow [issue progress and plan review](.github/CODEX_WORKFLOW.md#issue-progress-and-plan-review), including approval, resumption, visible attention, and synchronization failure rules. Joe's `Ready to ship` and `On Test` stage decisions remain manual.
 - When working issues, setting a GitHub project item's Status to `Done` also requires setting its Horizon to `Done` as part of normal completion processing. Follow [issue completion](.github/CODEX_WORKFLOW.md#issue-completion) and verify both saved values.
+- Follow [branch testing and delivery](.github/CODEX_WORKFLOW.md#branch-testing-before-pr-delivery): requested Test acceptance precedes final PR delivery and does not require merging the issue branch. Complete the implementation plan and final validation before delivery; production uses merged main. That workflow records the current Test updater limitation and deployment authority.
 
 ## Testing
 

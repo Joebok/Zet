@@ -1,6 +1,8 @@
 [CmdletBinding()]
 param(
-    [string]$Action = 'Deploy'
+    [string]$Action = 'Deploy',
+    [string]$SourcePath = $PSScriptRoot,
+    [string]$Revision
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,7 +21,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Zet Test requires Python 3.' }
 Push-Location $root
 try {
     Write-Host "Update_Test action: $Action"
-    & $pythonPath -B -u -m zet.scripts.manage_test_release $Action
+    $arguments = @('-B', '-u', '-m', 'zet.scripts.manage_test_release', $Action, '--source', $SourcePath)
+    if ($Revision) { $arguments += @('--revision', $Revision) }
+    & $pythonPath @arguments
     exit $LASTEXITCODE
 }
 finally { Pop-Location }

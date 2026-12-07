@@ -378,10 +378,17 @@ def stage(request, update):
         update(state, step=message, **values)
         progress(message)
 
-    step("staging", "Fetching merged origin/main")
-    run(["git", "-C", str(source), "fetch", "origin", "main"], timeout=120,
-        stream_output=True, label="Fetch origin/main")
-    revision = run(["git", "-C", str(source), "rev-parse", "FETCH_HEAD"])
+    requested_revision = request.get("source_revision")
+    if requested_revision:
+        revision = run(["git", "-C", str(source), "rev-parse", "--verify", f"{requested_revision}^{{commit}}"])
+        if revision != requested_revision:
+            raise RuntimeError("The selected source revision changed while preparing the release.")
+        step("staging", f"Staging selected local commit {revision}", target_revision=revision)
+    else:
+        step("staging", "Fetching merged origin/main")
+        run(["git", "-C", str(source), "fetch", "origin", "main"], timeout=120,
+            stream_output=True, label="Fetch origin/main")
+        revision = run(["git", "-C", str(source), "rev-parse", "FETCH_HEAD"])
     release = root / "releases" / revision
     releases = (root / "releases").resolve()
     if release.resolve().parent != releases:

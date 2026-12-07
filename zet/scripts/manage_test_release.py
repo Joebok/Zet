@@ -119,7 +119,25 @@ def start_release_checked(release: Path, old_boot: str | None) -> dict:
         raise
 
 
-def deploy() -> None:
+def selected_candidate(source_path: Path, revision: str | None) -> tuple[Path, str, str, list[str]]:
+    source = source_path.resolve()
+    if subprocess.run(["git", "-C", str(source), "rev-parse", "--show-toplevel"],
+                      capture_output=True, text=True).returncode:
+        raise ValueError(f"Test source is not a Git checkout: {source}")
+    branch = subprocess.run(["git", "-C", str(source), "branch", "--show-current"],
+                            capture_output=True, text=True, check=True).stdout.strip() or "(detached HEAD)"
+    selected = subprocess.run(["git", "-C", str(source), "rev-parse", "--verify",
+                               f"{revision or 'HEAD'}^{{commit}}"], capture_output=True, text=True, check=True).stdout.strip()
+    status = subprocess.run(["git", "-C", str(source), "status", "--porcelain", "--untracked-files=all"],
+                            capture_output=True, text=True, check=True).stdout.splitlines()
+    tracked = [line for line in status if not line.startswith("??")]
+    untracked = [line[3:] for line in status if line.startswith("??")]
+    if tracked:
+        raise ValueError("Test candidate checkout has tracked changes; commit or discard them before deployment:\n" + "\n".join(tracked))
+    return source, selected, branch, untracked
+
+
+def deploy(source_path: Path = REPOSITORY, revision: str | None = None) -> None:
     progress(f"Checking isolated Test configuration: {CONFIG_SOURCE}")
     if not CONFIG_SOURCE.is_file():
         raise ValueError(f"Test config is missing: {CONFIG_SOURCE}")
@@ -128,6 +146,10 @@ def deploy() -> None:
             or Path(config.base_ai_queue_path).resolve() != Path(r"D:\Zet\AI_Queue")
             or config.ai_proxy_subscriber_id != "zet_test"):
         raise ValueError("Test config paths differ from the provisioned Test library and queue.")
+    source, candidate_revision, candidate_branch, untracked = selected_candidate(source_path, revision)
+    progress(f"Selected Test source: {source} ({candidate_branch}) at {candidate_revision}")
+    if untracked:
+        progress("Untracked files are excluded from the committed Test release: " + ", ".join(untracked))
     if (STATE / "active-release.json").is_file():
         progress("Checking current Test release and serving identity")
         previous, previous_release = read_active(allow_previous_queue=True)
@@ -143,7 +165,8 @@ def deploy() -> None:
         previous = previous_release = previous_health = None
     STATE.mkdir(parents=True, exist_ok=True)
     request_id = uuid4().hex
-    request = {"id": request_id, "runtime_root": str(RUNTIME), "source_root": str(REPOSITORY),
+    request = {"id": request_id, "runtime_root": str(RUNTIME), "source_root": str(source),
+               "source_revision": candidate_revision,
                "workflow_state_root": str(config.runtime_state_path and Path(config.runtime_state_path) or STATE),
                "config_path": str(CONFIG_SOURCE), "mutable_state_root": str(STATE),
                "library_root": str(LIBRARY), "library_container": str(LIBRARY),
@@ -168,6 +191,7 @@ def deploy() -> None:
         health = start_release_checked(release, old_boot)
         progress("Recording healthy Test release identity")
         atomic_json(STATE / "active-release.json", {"release": str(release), "revision": revision,
+                    "source_root": str(source), "source_branch": candidate_branch,
                     "host": HOST, "port": PORT, "config_path": str(release / "config.runtime.toml"),
                     "boot_id": health["boot_id"]})
         print(f"Test release {revision} is running at http://{HOST}:{PORT}")
@@ -188,19 +212,23 @@ def deploy() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("Deploy", "Start", "Stop"), nargs="?", default="Deploy")
-    action = parser.parse_args().action
+    parser.add_argument("--source", type=Path, default=REPOSITORY,
+                        help="Git worktree containing the Test candidate (default: this checkout).")
+    parser.add_argument("--revision", help="Commit to deploy from --source (default: its HEAD).")
+    arguments = parser.parse_args()
+    action = arguments.action
     with update_log(STATE / f"test-update-{uuid4().hex}.log"):
-        return manage(action)
+        return manage(action, source=arguments.source, revision=arguments.revision)
 
 
-def manage(action: str) -> int:
+def manage(action: str, *, source: Path = REPOSITORY, revision: str | None = None) -> int:
     print(f"Test release manager action: {action} ({Path(__file__).resolve()})", flush=True)
     try:
         if action == "Deploy":
-            deploy()
+            deploy(source, revision)
         elif action == "Start" and not (STATE / "active-release.json").is_file():
-            print("No Test release exists yet. Deploying merged origin/main.", flush=True)
-            deploy()
+            print("No Test release exists yet. Deploying the selected local commit.", flush=True)
+            deploy(source, revision)
         else:
             active, release = read_active()
             if action == "Stop":

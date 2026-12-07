@@ -11,6 +11,9 @@ Production releases are staged under Zet_Runtime/releases and run on 8081. Zet_T
 ## Desired behavior
 Update_Test.ps1 deploys merged origin/main, starts the last Test release, and stops only Test processes. Test config, data, state and AI_Proxy queue are isolated. Zet_Tester validates exact active release identity before a live run.
 
+The original main-only source selection above is superseded by the
+[branch-deployment follow-up](#branch-deployment-follow-up-2026-12-07).
+
 ## Implementation steps
 ### WP1 - Isolated Test data and config
 - Dependencies: none.
@@ -62,3 +65,47 @@ The active Test release now lists only ZetTester. The one existing AI_Proxy proc
 Active: reconcile residual operational acceptance; initial rollout is delivered.
 
 Development.md documents the shared-queue zet_test setup, later Test releases have exercised real Wizard/reconstruction work, and the read-only active-release record now identifies aa175c8a2f6a0897b0f2981fe7cbe47427c3ba46 on port 8082. October claims that Test is still on 662a386 or awaits its first shared-queue rollout are obsolete. Remaining packets: inspect retained evidence for startup-failure rollback and listener ownership rejection, validate any uncovered path with disposable processes, and determine the disposition of the two historical isolated-queue asks without resubmitting them. The active-release file is not a fresh health check; this survey did not start/stop/deploy Test or touch AI_Proxy configuration.
+
+## Branch deployment follow-up (2026-12-07)
+
+Status: implemented; deployment and live Test run not performed. The owning
+[delivery workflow](../../.github/CODEX_WORKFLOW.md#branch-testing-before-pr-delivery)
+defines acceptance ordering, branch freshness and authority.
+
+### Architecture and constraints
+
+`Update_Test.ps1` calls `zet.scripts.manage_test_release`; its `deploy` builds a
+request for the same `zet.scripts.deploy_release.stage` used by online/offline
+production. That shared stage currently fetches main unconditionally. Extend
+this owner with explicit source selection rather than creating another release
+stager. Test should default to the invoking worktree's committed HEAD, resolving
+it once to a full SHA. It must also support an explicitly selected worktree or
+commit without requiring a remote push. Reject uncommitted candidate changes
+using the existing tracked-edit/config policy; clearly report excluded untracked
+files so operators do not mistake them for deployed source. Stage a separate
+immutable release and retain existing dependency, validation, compatibility,
+process identity, health and rollback checks.
+
+Production entry points must continue to select fetched `origin/main` and reject
+branch overrides. Record source worktree/branch when available and the resolved
+SHA in Test diagnostics and the active-release receipt. Existing health revision
+and config identity must match that SHA and the Test runtime. No new persistence
+owner, worker state, GitHub closing setting, proxy configuration or dependency
+is needed. Fetch/divergence review belongs to candidate preparation; deployment
+must not silently pull, merge or rebase the source worktree.
+
+### WP5 - Shared release source selection and Test entry point
+- Dependencies: existing WP2 staging; implementation authorization.
+- Files/interfaces: `Update_Test.ps1`, `zet/scripts/manage_test_release.py`, shared `zet/scripts/deploy_release.py:stage`; inspect `zet/scripts/update_release.py` and `zet/services/deployment_service.py` production callers before extending the request contract.
+- Work: choose and resolve the local committed Test candidate, materialize it through the shared staging owner, print/store exact source identity, and keep production main-only. Preserve Start/Stop behavior and Test config isolation. Document the actual CLI options once implemented.
+- Acceptance: a local unpushed issue commit can be staged without a PR; running from its worktree selects that commit rather than main; candidate guards explain omitted/dirty content; production cannot select an issue branch; no source checkout or branch history is changed.
+- Validation: disposable local Git repositories with divergent main/issue commits, dirty content and untracked files; focused source-selection and production-caller checks without starting Test/production or contacting live providers.
+- Status: complete. Test accepts a local committed HEAD or selected revision/worktree. No live deployment performed.
+
+### WP6 - Candidate receipt, acceptance and operator documentation
+- Dependencies: WP5.
+- Files/interfaces: Test active-release receipt and health checks in `manage_test_release.py`; `Docs/DEVELOPMENT.md`, `Docs/GitHub_Task_Workflow.md`, `.github/CODEX_WORKFLOW.md`, and this plan.
+- Work: verify selected SHA/config/boot identity, retained logs and rollback; map any receipt additions to existing Zet_Tester consumers before changing them. Replace the documented tooling gap with verified commands and results.
+- Acceptance: receipt and serving revision identify the selected candidate; wrong runtime/revision is rejected; failed startup retains/restores the prior Test release; production remains untouched. Any real Test deployment or provider check is separately authorized and recorded rather than implied by disposable checks.
+- Validation: disposable process/health checks for candidate identity and rollback, the existing `npm run test:e2e` baseline and `git diff --check`; no new permanent tests. Use the current baseline in `Docs/Testing.md`, not the historical four-scenario count above.
+- Status: complete. Operator and issue workflow docs now describe the local source selection and its limits. No live deployment performed.

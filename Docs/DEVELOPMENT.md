@@ -12,7 +12,8 @@ not a production deployment or fresh deployed-health report.
 ## Isolated Test release
 
 `Update_Test.ps1` manages Zet Test separately from the production updater. Run
-`./Update_Test.ps1 -Action Deploy` to stage and launch the latest merged release
+`./Update_Test.ps1 -Action Deploy` to stage and launch the current checkout's
+committed `HEAD`,
 on `127.0.0.1:8082`, `-Action Start` to restart its active release, and
 `-Action Stop` to stop only its dashboard and harvester. Test runtime state and
 logs are under `C:/Users/Joe/Projects/Zet_Runtime_Test/state`; its authored
@@ -23,6 +24,16 @@ harvesting separate from production. The private AI_Proxy runtime journal is on 
 `C:/Users/Joe/Projects/Zet_Runtime_Test/ai-proxy-runtime` so proxy recovery does
 not depend on the D: queue volume. Both proxy instances share Ollama and
 ComfyUI, so schedule Test inference while production inference is idle.
+
+The Test updater accepts `-SourcePath <worktree>` and optional `-Revision <commit>`.
+For example, from the issue worktree use `./Update_Test.ps1 -Action Deploy`; from
+another checkout select it with `./Update_Test.ps1 -Action Deploy -SourcePath
+C:\work\Zet-issue`, optionally adding `-Revision <commit>`. It stages that local
+commit without pushing or merging. The candidate checkout must have no tracked
+edits; untracked files are listed and excluded. The source is not pulled, rebased
+or changed. Fetch `origin/main` and inspect divergence before choosing whether to
+integrate it. `Start` and `Stop` continue to manage the recorded Test release.
+Production updater behavior remains main-only.
 
 ### Update diagnostics
 
@@ -54,10 +65,10 @@ Each invocation prints its retained log path. Test uses
 `Runtime.Root/state/deployment-<id>.log` and its matching status JSON; offline
 production uses `Runtime.Root/state/offline-update-<id>.log`. Failed E2E artifacts
 remain under the printed `state/validation/<operation-id>/test-results` path.
-Updates still stage merged `origin/main`: local updater changes apply when the
-wrapper is run from this checkout, while scenario repairs must also reach merged
-main to be included in the staged release. Existing tracked-edit guards still
-require the source checkout to be clean before staging can proceed.
+Production updates still stage merged `origin/main`. The Test updater stages the
+selected local committed revision; scenario repairs are included when committed
+in the selected source. Existing production tracked-edit guards still require
+the source checkout to be clean before staging can proceed.
 
 ## Minor Character view true-ups (2026-10-27)
 
