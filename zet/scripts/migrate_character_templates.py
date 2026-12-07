@@ -11,6 +11,7 @@ def main():
     parser.add_argument("action", choices=("report", "apply", "resume", "restore"))
     parser.add_argument("--library-root", required=True)
     parser.add_argument("--evidence", required=True)
+    parser.add_argument("--migration", choices=("grouped-roles", "head-edit-description"), default="grouped-roles")
     parser.add_argument("--approved-manifest-sha256")
     parser.add_argument("--runtime-state")
     parser.add_argument("--queue-root")
@@ -18,7 +19,7 @@ def main():
     parser.add_argument("--writers-quiesced", action="store_true")
     args = parser.parse_args()
     if args.action == "report":
-        result = report(args.library_root, args.evidence)
+        result = report(args.library_root, args.evidence, args.migration)
         print(json.dumps({"root": result["root"], "files": len(result["files"]),
                           "blocked": [r for r in result["files"] if r["status"] == "blocked"],
                           "manifest_sha256": digest((Path(args.evidence) / "manifest.json").read_bytes())}, indent=2))

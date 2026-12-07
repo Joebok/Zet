@@ -13,7 +13,7 @@ from zet.services.workflow_storage import file_lock
 
 FACTS = {
     "BODY_DESCRIPTION_FACTS": ("Body", "Describe build and silhouette. Consider apparent stature, limb-to-torso proportions, shoulders, torso and waist, hips and legs, arms and hands, feet, skin tone when clear, and habitual posture where supported. Describe relative proportions without guessing measurements. Omit unclear or hidden details."),
-    "HEAD_EDIT_FRONT_DESCRIPTION": ("Head and hair", "Describe recognizable facial features. Consider face shape, jaw and chin, cheekbones, nose, lips, eye size and shape relative to the face, eye color if clear, brows, skin tone when clear, ear shape, and neck. For hair, describe color, texture, volume, hairline, part, fringe, and overall shape. Describe length using a visible body landmark. Include supported anatomical asymmetry. Omit the endpoint if the reference crops it out."),
+    "HEAD_EDIT_DESCRIPTION": ("Head and hair", "Describe recognizable facial features. Consider face shape, jaw and chin, cheekbones, nose, lips, eye size and shape relative to the face, eye color if clear, brows, skin tone when clear, ear shape, and neck. For hair, describe color, texture, volume, hairline, part, fringe, and overall shape. Describe length using a visible body landmark. Include supported anatomical asymmetry. Omit the endpoint if the reference crops it out."),
 }
 HEAD_SECTIONS = {
     "HEAD_EDIT_PRESERVE": "Head-Image Edit preservation",
@@ -132,8 +132,10 @@ class CharacterWizardSections:
         requested = set(fields.get("sections", ",".join(FACTS)).split(","))
         entries = {}
         for name, (label, _) in FACTS.items():
-            original = section_body(sections.get(name, ""))
-            blocked = not creating and (name not in sections or CONTROL.search(original))
+            legacy_names = ("HEAD_EDIT_FRONT_DESCRIPTION",) if name == "HEAD_EDIT_DESCRIPTION" else ()
+            original = section_body(sections.get(name, "") or next((sections.get(key, "") for key in legacy_names if sections.get(key)), ""))
+            available = name in sections or any(sections.get(key) for key in legacy_names)
+            blocked = not creating and (not available or CONTROL.search(original))
             selected = not blocked and (creating or name in requested)
             entries[name] = {"label": label, "selected": selected, "blocked": bool(blocked),
                              "status": "WAITING" if selected else "SKIPPED",
@@ -274,7 +276,8 @@ class CharacterWizardSections:
 
     def _head_sections(self, session):
         entries = session["entries"]
-        facts = entries["HEAD_EDIT_FRONT_DESCRIPTION"]["text"].strip()
+        facts = (entries.get("HEAD_EDIT_DESCRIPTION") or
+                 entries.get("HEAD_EDIT_FRONT_DESCRIPTION", {"text": ""}))["text"].strip()
         values = {"HEAD_EDIT_PRESERVE": facts}
         values["HEAD_EDIT_REVIEW_CRITERIA"] = REVIEW
         return {name: {"label": label, "text": session["overrides"].get(name, values[name])}
@@ -290,10 +293,24 @@ class CharacterWizardSections:
         from Scripts.Compile_Character_Template import parse_template_sections_with_sources
         from .character_template_layout_service import replace_roles, consolidate
         baseline = session["baseline"]
+        if not creating:
+            original_sections, _ = parse_template_sections_with_sources(baseline, "Character.md")
+            legacy_replacement = replacements.pop("HEAD_EDIT_FRONT_DESCRIPTION", None)
+            if legacy_replacement is not None:
+                directives = [line.strip() for line in original_sections.get("HEAD_EDIT_FRONT_DESCRIPTION", "").splitlines()
+                              if DIRECTIVE.fullmatch(line)]
+                overrides = original_sections.get("HEAD_EDIT_VIEW_OVERRIDES", "")
+                replacements["HEAD_EDIT_DESCRIPTION"] = "\n".join(
+                    [*directives, legacy_replacement, overrides]).strip()
+            from .character_template_layout_service import migrate_head_edit_description
+            baseline = migrate_head_edit_description(baseline)
         sections, _ = parse_template_sections_with_sources(baseline, "Character.md")
         changes = {}
         for name, content in sections.items():
             if name not in replacements and not creating:
+                continue
+            if name == "HEAD_EDIT_DESCRIPTION" and not creating:
+                changes[name] = replacements.get(name, content)
                 continue
             directives = [line.strip() for line in content.splitlines()
                           if DIRECTIVE.fullmatch(line)]

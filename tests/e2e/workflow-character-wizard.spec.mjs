@@ -76,14 +76,14 @@ test("Character Wizard resumes a prepared interview and publishes only after acc
       return detail.sections?.BODY_DESCRIPTION_FACTS.status;
     }).toBe("READY");
 
-    const headAttempt = await waitForWizardAttempt(page, sessionId, "HEAD_EDIT_FRONT_DESCRIPTION");
+    const headAttempt = await waitForWizardAttempt(page, sessionId, "HEAD_EDIT_DESCRIPTION");
     await deliverWizardText(context.queue, headAttempt.id,
       "* Adult traveler has an oval face, clear eyes, and dark wavy hair ending at the shoulders.\n* The brows are gently arched.");
     await expect.poll(async () => (await (await fixtureRequest(page.request).get(`/api/character-wizard/${sessionId}`)).json()).status)
       .toBe("DRAFT");
     let draft = await (await fixtureRequest(page.request).get(`/api/character-wizard/${sessionId}`)).json();
     expect(draft.sections.BODY_DESCRIPTION_FACTS.text).toContain("balanced build");
-    expect(draft.sections.HEAD_EDIT_FRONT_DESCRIPTION.text).toContain("dark wavy hair");
+    expect(draft.sections.HEAD_EDIT_DESCRIPTION.text).toContain("dark wavy hair");
     expect(draft.errors).toEqual([]);
     await expect.poll(async () => {
       try { await readFile(characterPath); return true; } catch { return false; }

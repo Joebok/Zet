@@ -34,12 +34,17 @@ class LocalHeadImageEditService(LocalHeadImageService):
             raise
 
     def _ranking_guidance(self, run, view):
-        from Scripts.Compile_Character_Template import load_template_sections
+        from Scripts.Compile_Character_Template import load_template_sections_with_sources
+        from zet.services.character_template_layout_service import head_edit_description_sections
         from zet.services.view_conditioning_service import ViewContext, condition_section
         path = Path(self.app.config.base_character_path) / run["character"] / run["phase"] / "Character.md"
-        sections = load_template_sections(path)
-        return "\n\n" + "\n\n".join(condition_section(sections.get(name, ""), name, {}, ViewContext(head_view=view))[0]
-                           for name in ("HEAD_EDIT_VIEW_OVERRIDES", "HEAD_EDIT_REVIEW_CRITERIA"))
+        sections, sources = load_template_sections_with_sources(path)
+        description, description_source = head_edit_description_sections(sections, sources)
+        return "\n\n" + "\n\n".join((
+            condition_section(description, "HEAD_EDIT_DESCRIPTION", description_source, ViewContext(head_view=view))[0],
+            condition_section(sections.get("HEAD_EDIT_REVIEW_CRITERIA", ""), "HEAD_EDIT_REVIEW_CRITERIA",
+                              sources.get("HEAD_EDIT_REVIEW_CRITERIA", {}), ViewContext(head_view=view))[0],
+        ))
 
     def preview(self, payload):
         from Scripts.Run_Head_Image_Edit_Jobs import validate_authoring

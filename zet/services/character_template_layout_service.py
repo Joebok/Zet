@@ -10,6 +10,119 @@ GROUPS = {
     "EQUIPMENT_JEWELRY_PROPS": (("General", "EQUIPMENT_JEWELRY_PROPS_FACTS"), ("View notes", "EQUIPMENT_JEWELRY_PROPS_VIEW_OVERRIDES")),
     "CHARACTER_ASSEMBLY_INSTRUCTIONS": (("Requirements", "CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS"), ("General", "CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS"), ("View notes", "CHARACTER_ASSEMBLY_VIEW_INSTRUCTIONS")),
 }
+
+HEAD_EDIT_DESCRIPTION_KEYS = ("HEAD_EDIT_DESCRIPTION", "HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_VIEW_OVERRIDES")
+
+
+def head_edit_description_sections(sections, sources):
+    """Expose one logical description while retaining every physical legacy span."""
+    description = [name for name in HEAD_EDIT_DESCRIPTION_KEYS if sections.get(name, "").strip()]
+    if len(description) > 1 and sections.get("HEAD_EDIT_DESCRIPTION", "").strip():
+        raise ValueError("Canonical and legacy Head Edit description sections conflict.")
+    if not description:
+        return "", {}
+    fragments = [{"text": sections[name], **sources.get(name, {"section_name": name})}
+                 for name in HEAD_EDIT_DESCRIPTION_KEYS if sections.get(name, "").strip()]
+    return "\n\n".join(item["text"] for item in fragments), {
+        "source_kind": "character_template_section",
+        "source_path": next((item.get("source_path") for item in fragments if item.get("source_path")), ""),
+        "source_label": "Head Edit description sections",
+        "section_name": "HEAD_EDIT_DESCRIPTION",
+        "editable": True,
+        "source_fragments": fragments,
+    }
+
+
+def migrate_head_edit_description(text: str) -> str:
+    """Rename and merge legacy Head Edit sections while retaining authored text."""
+    from Scripts.Compile_Character_Template import parse_template_sections_with_sources
+    sections, sources = parse_template_sections_with_sources(text, "Character.md")
+    canonical = sections.get("HEAD_EDIT_DESCRIPTION", "")
+    has_canonical = "HEAD_EDIT_DESCRIPTION" in sections
+    legacy_description = sections.get("HEAD_EDIT_FRONT_DESCRIPTION", "")
+    overrides = sections.get("HEAD_EDIT_VIEW_OVERRIDES", "")
+    has_front = "HEAD_EDIT_FRONT_DESCRIPTION" in sections
+    has_overrides = "HEAD_EDIT_VIEW_OVERRIDES" in sections
+    renamed_override = False
+    if not has_front and not has_overrides:
+        return text
+    if canonical.strip() and (legacy_description.strip() or overrides.strip()):
+        raise ValueError("Canonical and legacy Head Edit description sections conflict.")
+    legacy = "\n".join((legacy_description, overrides))
+    if re.search(r"ZET:(?:VIEW_DEFAULT|CANON_ONLY)\b", legacy):
+        raise ValueError("Head description default or canonical-only scope requires manual migration review.")
+    merged = "\n\n".join(value.strip() for value in (legacy_description, overrides) if value.strip())
+    def wrapped_description(value):
+        return f"<!-- ZET:BEGIN HEAD_EDIT_DESCRIPTION -->\n{value}\n<!-- ZET:END HEAD_EDIT_DESCRIPTION -->"
+
+    description_pattern = re.compile(
+        r"<!--\s*ZET:BEGIN HEAD_EDIT_FRONT_DESCRIPTION\s*-->(.*?)<!--\s*ZET:END HEAD_EDIT_FRONT_DESCRIPTION\s*-->",
+        re.S,
+    )
+    match = description_pattern.search(text)
+    if match and not has_canonical:
+        replacement = wrapped_description(merged)
+        text = text[:match.start()] + replacement + text[match.end():]
+        text = re.sub(r"(?m)^## Front Description\s*$", "## Description", text, count=1)
+    elif match and has_canonical:
+        if canonical.strip():
+            text = text[:match.start()] + text[match.end():]
+        else:
+            canonical_pattern = re.compile(
+                r"<!--\s*ZET:BEGIN HEAD_EDIT_DESCRIPTION\s*-->(.*?)<!--\s*ZET:END HEAD_EDIT_DESCRIPTION\s*-->", re.S)
+            canonical_match = canonical_pattern.search(text)
+            if not canonical_match:
+                raise ValueError("Canonical Head Edit description markers cannot be located safely.")
+            text = text[:canonical_match.start()] + wrapped_description(merged) + text[canonical_match.end():]
+            match = re.search(r"<!--\s*ZET:BEGIN HEAD_EDIT_FRONT_DESCRIPTION\s*-->.*?<!--\s*ZET:END HEAD_EDIT_FRONT_DESCRIPTION\s*-->", text, re.S)
+            if match:
+                text = text[:match.start()] + text[match.end():]
+        text = re.sub(r"(?m)^## Front Description\s*\n", "", text, count=1)
+    elif not has_canonical and has_overrides:
+        override_pattern = re.compile(
+            r"<!--\s*ZET:BEGIN HEAD_EDIT_VIEW_OVERRIDES\s*-->(.*?)<!--\s*ZET:END HEAD_EDIT_VIEW_OVERRIDES\s*-->", re.S)
+        override_match = override_pattern.search(text)
+        if not override_match:
+            raise ValueError("Legacy Head Edit view notes have no source marker span.")
+        replacement = wrapped_description(merged)
+        text = text[:override_match.start()] + replacement + text[override_match.end():]
+        text = re.sub(r"(?m)^## View Overrides\s*$", "## Description", text, count=1)
+        renamed_override = True
+    elif has_canonical and not canonical.strip() and has_overrides:
+        canonical_pattern = re.compile(
+            r"<!--\s*ZET:BEGIN HEAD_EDIT_DESCRIPTION\s*-->(.*?)<!--\s*ZET:END HEAD_EDIT_DESCRIPTION\s*-->", re.S)
+        canonical_match = canonical_pattern.search(text)
+        if not canonical_match:
+            raise ValueError("Canonical Head Edit description markers cannot be located safely.")
+        text = text[:canonical_match.start()] + wrapped_description(merged) + text[canonical_match.end():]
+    elif has_front:
+        raise ValueError("Legacy Head Edit description markers cannot be located safely.")
+    if has_overrides and not renamed_override:
+        view_pattern = re.compile(
+            r"(?m)^## View Overrides\s*\n\s*<!--\s*ZET:BEGIN HEAD_EDIT_VIEW_OVERRIDES\s*-->.*?<!--\s*ZET:END HEAD_EDIT_VIEW_OVERRIDES\s*-->\s*",
+            re.S,
+        )
+        text, removed = view_pattern.subn("", text, count=1)
+        if not removed:
+            raise ValueError("Could not locate the Head Edit view-override heading safely.")
+    updated, updated_sources = parse_template_sections_with_sources(text, "Character.md")
+    affected = set(HEAD_EDIT_DESCRIPTION_KEYS)
+    if ({key: value for key, value in sections.items() if key not in affected}
+            != {key: value for key, value in updated.items() if key not in affected}):
+        raise ValueError("Head Edit migration changed an unrelated template section.")
+    from zet.services.view_conditioning_service import VIEW_ORDER, ViewContext, condition_section
+    normalize = lambda value: re.sub(r"\n{3,}", "\n\n", value.replace("\r\n", "\n")).strip()
+    for view in VIEW_ORDER:
+        old = []
+        for key in ("HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_VIEW_OVERRIDES"):
+            value, _, _ = condition_section(sections.get(key, ""), key, sources.get(key, {}), ViewContext(head_view=view))
+            if value.strip():
+                old.append(value.strip())
+        current, _, _ = condition_section(updated.get("HEAD_EDIT_DESCRIPTION", ""), "HEAD_EDIT_DESCRIPTION",
+                                          updated_sources.get("HEAD_EDIT_DESCRIPTION", {}), ViewContext(head_view=view))
+        if normalize("\n\n".join(old)) != normalize(current):
+            raise ValueError(f"Head description applicability changed for {view}.")
+    return text
 GUIDE = """## Editing this template
 
 Keep section boundary comments and role subheadings unchanged. Inside a grouped
@@ -63,7 +176,7 @@ def authoring_contract(kind: str, provider: str) -> str:
             "Defaults and body/head domains are independent in each role. Preserve effective view, "
             "mode, spatial and canonical-only scopes; do not move text between roles to broaden it. "
             "Use level-four headings for additional content headings. Preserve Head Edit's separate "
-            "front, preserve, phase-change, reference, expression and review responsibilities. "
+            "description, preserve, phase-change, reference, expression and review responsibilities. "
             "Preserve metadata, placeholders, resource tokens, ordered image meanings and unrelated "
             "source text. Camera, pose, alignment and reference binding remain compiler-owned. "
             "The editing guide and role headings are authoring controls, not render instructions. "

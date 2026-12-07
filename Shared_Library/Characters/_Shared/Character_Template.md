@@ -86,14 +86,14 @@ Suggested fields:
 
 These sections are optional for existing pipelines. Author them before using Head-Image Edit.
 
-## Front Description
+## Description
 
-<!-- ZET:BEGIN HEAD_EDIT_FRONT_DESCRIPTION -->
+<!-- ZET:BEGIN HEAD_EDIT_DESCRIPTION -->
 <!-- ZET:VIEW_DOMAIN head -->
 
-[Describe front description for this character; use head-domain view tags where appropriate.]
+[Describe head and hair across views. Use head-domain view tags for details that apply only to some views. Untagged facts apply to all views.]
 
-<!-- ZET:END HEAD_EDIT_FRONT_DESCRIPTION -->
+<!-- ZET:END HEAD_EDIT_DESCRIPTION -->
 
 ## Preserve
 
@@ -103,15 +103,6 @@ These sections are optional for existing pipelines. Author them before using Hea
 [Describe preserve for this character; use head-domain view tags where appropriate.]
 
 <!-- ZET:END HEAD_EDIT_PRESERVE -->
-
-## View Overrides
-
-<!-- ZET:BEGIN HEAD_EDIT_VIEW_OVERRIDES -->
-<!-- ZET:VIEW_DOMAIN head -->
-
-[Describe view overrides for this character; use head-domain view tags where appropriate.]
-
-<!-- ZET:END HEAD_EDIT_VIEW_OVERRIDES -->
 
 ## Reference Guidance
 

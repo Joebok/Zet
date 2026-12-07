@@ -34,10 +34,16 @@ def masters(root):
                         yield path
 
 
-def proposed_bytes(raw):
+def proposed_bytes(raw, migration="grouped-roles"):
     bom = raw.startswith(b"\xef\xbb\xbf")
     text = raw.decode("utf-8-sig").replace("\r\n", "\n")
-    updated = consolidate(text)
+    if migration == "head-edit-description":
+        from zet.services.character_template_layout_service import migrate_head_edit_description
+        updated = migrate_head_edit_description(text)
+    elif migration == "grouped-roles":
+        updated = consolidate(text)
+    else:
+        raise ValueError(f"Unsupported character-template migration: {migration}")
     newline = "\r\n" if b"\r\n" in raw else "\n"
     result = updated.replace("\n", newline).encode("utf-8")
     return (b"\xef\xbb\xbf" if bom else b"") + result
@@ -59,19 +65,21 @@ def compare_roles(before, after):
                 raise ValueError(f"Instruction applicability changed for {view}/{mode}")
 
 
-def report(root, directory):
+def report(root, directory, migration="grouped-roles"):
     root, directory = Path(root).resolve(strict=True), Path(directory).resolve()
     if directory.is_relative_to(root):
         raise ValueError("Store migration evidence outside the target library")
     directory.mkdir(parents=True, exist_ok=False)
     rows = []
-    for path in masters(root):
+    targets = (path for path in masters(root) if migration == "grouped-roles" or path.name == "Character.md")
+    for path in targets:
         raw = path.read_bytes()
         relative = path.relative_to(root).as_posix()
         row = {"path": relative, "before": digest(raw)}
         try:
-            proposed = proposed_bytes(raw)
-            compare_roles(raw.decode("utf-8-sig").replace("\r\n", "\n"), proposed.decode("utf-8-sig").replace("\r\n", "\n"))
+            proposed = proposed_bytes(raw, migration)
+            if migration == "grouped-roles":
+                compare_roles(raw.decode("utf-8-sig").replace("\r\n", "\n"), proposed.decode("utf-8-sig").replace("\r\n", "\n"))
             row.update(after=digest(proposed), status="unchanged" if raw == proposed else "ready")
             for folder, contents in (("backup", raw), ("proposed", proposed)):
                 destination = directory / folder / relative
@@ -85,7 +93,8 @@ def report(root, directory):
         except (ValueError, OSError, TemplateCompileError) as exc:
             row.update(status="blocked", error=str(exc))
         rows.append(row)
-    record = {"version": 1, "root": str(root), "files": rows}
+    record = {"version": 1, "migration": migration, "migration_version": 1,
+              "root": str(root), "files": rows}
     write_json_atomic(directory / "manifest.json", record)
     return record
 
@@ -99,6 +108,9 @@ def apply(directory, *, root, approved_hash, runtime_state, queue_root, compatib
     record = json.loads(raw)
     if record.get("version") != 1 or record["root"] != str(root) or not compatible_runtime or not writers_quiesced or not runtime_state or not queue_root:
         raise ValueError("Confirm the target root, compatible runtime, quiesced writers and template writer lock paths")
+    migration = record.get("migration", "grouped-roles")
+    if migration not in {"grouped-roles", "head-edit-description"} or record.get("migration_version", 1) != 1:
+        raise ValueError("Unsupported or mismatched character-template migration version")
     if any(row["status"] == "blocked" for row in record["files"]):
         raise ValueError("Resolve all blocked masters before applying")
     from contextlib import ExitStack
@@ -107,7 +119,9 @@ def apply(directory, *, root, approved_hash, runtime_state, queue_root, compatib
         stack.enter_context(change_lock(Path(runtime_state)))
         stack.enter_context(file_lock(Path(queue_root) / "template_promotion.lock"))
         rows = record["files"]
-        if {p.relative_to(root).as_posix() for p in masters(root)} != {r["path"] for r in rows}:
+        current = {p.relative_to(root).as_posix() for p in masters(root)
+                   if record.get("migration", "grouped-roles") == "grouped-roles" or p.name == "Character.md"}
+        if current != {r["path"] for r in rows}:
             raise ValueError("Current-master inventory changed; prepare a new report")
         staged = []
         for row in rows:

@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0077 - Head Edit description tags](0077-head-edit-description-tags.md) records
+one all-view authoring section, fragment-aware legacy reads and the current-master migration boundary.
+
 [0076 - Label-driven project board](0076-label-driven-project-board.md) records
 Action-owned project writes, plan-ready approval labeling, manual release stages,
 and event-based synchronization with manually requested repair.

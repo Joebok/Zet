@@ -63,6 +63,13 @@ from code rollout using reviewed manifests and verified byte backups. Historical
 inputs, saved evidence and completed prompts remain unchanged. See
 [ADR 0062](DECISIONS/0062-character-template-role-headings.md).
 
+Head Image Edit authors all-view facts in `HEAD_EDIT_DESCRIPTION`; line tags scope
+view-specific details. Existing current masters may still carry the retired FRONT
+description and view-override markers until the reviewed issue 156 migration runs.
+The compiler reads those as independent source fragments during rollout. Wizard
+session files and frozen production requests are not part of the master migration.
+See [ADR 0077](DECISIONS/0077-head-edit-description-tags.md).
+
 New Character Assembly requests always use the Edit container for their published head input. Cross-phase head source settings store a phase without a pipeline choice. Historical Construct candidates and publications remain stored under their original identities. See [ADR 0054](DECISIONS/0054-edit-only-head-images.md).
 
 ## Character Asset Containers (2026-11-06)
