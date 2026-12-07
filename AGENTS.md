@@ -10,10 +10,12 @@ Zet is a local creative-production dashboard for character references, illustrat
 
 ## Scope
 
-- Treat the request's goal, relevant context, constraints, and success criteria as the scope boundary.
+- Apply the global Coding Ethos and working agreements. Zet-specific requirements establish additional architectural, operational, and approval boundaries.
+- Treat the request's intended outcome, relevant context, constraints, and success criteria as the scope boundary.
 - Codex owns technical investigation, implementation choices within the authorized scope, validation, and affected documentation. Resolve routine engineering decisions from repository evidence. Ask Joe for product intent, creative judgment, or decisions that cross an established approval boundary.
-- Make the smallest coherent change. Exclude unrelated cleanup, modernization, renaming, reformatting, warning fixes, and refactoring.
-- Search for symbols and read only the files needed to act safely. Do not summarize unrelated code.
+- Related refactoring, consolidation, and supporting changes are authorized when they directly contribute to a durable solution and remain proportionate to the requested work.
+- Exclude unrelated cleanup, modernization, renaming, reformatting, warning fixes, and refactoring.
+- Use the code map, symbol searches, and authoritative callers to investigate implementation ownership, existing capabilities, and related workflows. Expand investigation when evidence warrants it; do not read or summarize unrelated code.
 - Ask one concise question only when a material ambiguity or blocker cannot be resolved from the repository. Do not invent APIs or add unapproved placeholders.
 - Do not use subagents unless the user explicitly requests them.
 
@@ -40,6 +42,9 @@ Zet is a local creative-production dashboard for character references, illustrat
 - Traditional character generation is retired. Active local character workflows reuse compilers but have independent run/selection storage. Narrative scenes are independent of Scene Builder. Follow the relevant component document before crossing these boundaries.
 - The entity library's `catalog.sqlite3` is authoritative; the machine-local library index is derived. Never treat their rebuild or migration procedures as interchangeable.
 - Do not infer that code is unused from its filename, age, or an unmounted route. Before retirement, trace direct and dynamic callers, startup/recovery, browser entry points, migration tools, and saved-record consumers. Record what will be removed, what must remain, and why. Keep compatibility adapters narrow and document their surviving consumers.
+- Before creating a new service, helper, workflow handler, validator, or persistence mechanism, investigate equivalent or substantially similar behavior elsewhere in Zet. Reuse or extend its authoritative implementation when appropriate.
+- When implementing behavior that applies to multiple workspaces or workflows, consider shared ownership and consistent behavior across those consumers. Do not create independent implementations solely because the current request names only one workspace.
+- Distinguish genuinely shared behavior from superficially similar behavior with different domain contracts. Consolidate the former without erasing the legitimate distinctions of the latter.
 
 ## Pipeline guards and polling
 
@@ -81,9 +86,11 @@ Zet is a local creative-production dashboard for character references, illustrat
 
 ## Changes and validation
 
-- Preserve existing style and behavior outside the requested change.
-- Prefer localized edits to rewrites; never duplicate unchanged code.
-- Run the smallest relevant existing tests or checks after editing. Report the command and result; if none can run, state why.
+- Preserve existing style, unrelated behavior, architectural invariants, and established domain boundaries.
+- Prefer focused, durable changes over narrow patches or unnecessary rewrites.
+- Avoid introducing parallel implementations of existing behavior. Consolidate relevant duplication when doing so is proportionate and supports the requested outcome.
+- When modifying shared behavior, identify affected consumers and account for their contracts and expected behavior.
+- Run the smallest sufficient set of relevant existing tests or checks under the Testing rules. Report the commands and results; if none can run, state why.
 
 ## Planning and knowledge maintenance
 
@@ -93,8 +100,14 @@ Zet is a local creative-production dashboard for character references, illustrat
 - After implementation, update only affected knowledge. Update the code map when responsibilities or significant entry points move; add a short ADR for significant durable design choices using [Docs/DECISIONS/README.md](Docs/DECISIONS/README.md). Record observed validation, complete the plan, and move it to `plans/completed/` when done.
 - Documentation maintenance is part of significant code changes. Prefer source links and one primary owner per concept; mark uncertainty and untested commands explicitly. Do not duplicate complete schemas or invent historical rationale. Report any documentation that could not be verified or updated.
 - Keep AGENTS.md focused on working agreements and durable constraints. Link to the owning documentation for changing inventories, commands, and compatibility details.
+- During planning, investigate existing capabilities, implementation ownership, shared behavior, related workflows, and the underlying problem before selecting an implementation approach. Consider whether a modestly broader solution would avoid duplication or foreseeable rework.
+- Establish architectural decisions and shared interfaces at the plan level before dividing work into implementation packets. Assign responsibility for shared functionality explicitly so that separate packets do not independently implement equivalent behavior.
 
 ## Review and refactoring authority
+
+Routine, task-related refactoring does not require a separate refactoring request or approval when it is a proportionate part of authorized implementation work. This includes extracting reusable behavior, extending existing shared services, consolidating relevant duplication, and correcting implementation ownership.
+
+Broad architectural changes, independent cleanup initiatives, migrations, and substantial refactoring beyond the needs of the current task remain subject to the planning and approval requirements below. All existing project-specific approval boundaries continue to apply.
 
 - `architecture_reviewer`: when the user explicitly requests a deep review, cleanup assessment, architectural review, or refactoring plan, it may inspect broadly; identify dead or duplicate code; compare data models; and propose deletions, migrations, abstractions, or staged refactoring. This is analysis only unless implementation is explicitly authorized.
 - `refactoring_implementer`: approval to implement a written plan authorizes its stated implementation scope unless Joe limits approval to particular phases. Plans must identify any required approval gates before implementation. Treat other phase boundaries as progress checkpoints. Request approval for material scope changes and actions outside existing authorization. Keep each phase testable, use relevant validation under the Testing rules, and exclude unrelated cleanup.
