@@ -111,9 +111,7 @@ class CharacterContainerPromptService:
         import hashlib
         template_paths = [character_template]
         if pipeline == "costume-dressing":
-            template_paths.append(Path(job["Costume Path"]))
-            if job.get("Outerwear Path"):
-                template_paths.append(Path(job["Outerwear Path"]))
+            template_paths.append(Path(job["Outerwear Path"] if job.get("Outerwear Path") else job["Costume Path"]))
         template_sources = [{"source_path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()} for path in template_paths]
         return {"view": view, "prompt": prompt, "template_sources": template_sources,
                 "review_requirements": review_requirements,

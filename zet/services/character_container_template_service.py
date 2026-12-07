@@ -71,11 +71,12 @@ class CharacterContainerTemplateService:
         if scope["pipeline"] == "costume-dressing":
             costume = next(item for item in self.app.costume_service.list_costumes(
                 scope["character"], scope["phase"]) if item.slug == scope["costume"])
-            paths.append(Path(costume.path).resolve())
             if scope.get("outerwear"):
                 layer = next(item for item in self.app.costume_service.list_costumes(
                     scope["character"], scope["phase"]) if item.slug == scope["outerwear"])
                 paths.append(Path(layer.path).resolve())
+            else:
+                paths.append(Path(costume.path).resolve())
         root = Path(self.app.config.base_character_path).resolve()
         if any(not path.is_relative_to(root) or not path.is_file() for path in paths):
             raise CharacterContainerTemplateError("A governing template is unavailable in this universe.")

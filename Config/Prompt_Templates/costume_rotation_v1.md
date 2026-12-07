@@ -26,6 +26,8 @@ Measure hem length against the character's body landmarks, not image pixels. Ret
 
 {{COSTUME_OUTERWEAR}}
 
+{{COSTUME_OUTERWEAR_FITMENT}}
+
 {{COSTUME_OUTERWEAR_EQUIPMENT_FACTS}}
 
 {{COSTUME_OUTERWEAR_EQUIPMENT_VIEW_OVERRIDES}}

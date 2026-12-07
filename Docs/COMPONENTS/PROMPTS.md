@@ -402,6 +402,13 @@ Jobs survive reload/restart through `AIWorkflowService`; the shared service coll
 
 ## Outerwear composition (issue #147)
 
+Layered requests load renderable garment, equipment and optional
+`COSTUME_OUTERWEAR_FITMENT` sections from the Outerwear master. The matched base
+Costume master establishes identity eligibility, while the approved base Dressing
+image supplies the existing outfit. Base Costume prose and metadata do not enter
+the layered prompt. Older masters may omit Fitment. Its bullets use normal body
+view tags and render-mode annotations. Ordinary Dressing retains its Costume master.
+
 The existing Dressing compiler accepts an explicit Outerwear Path in addition to
 the base Costume Path. It requires a `base_costume` image for layered requests;
 ordinary requests retain `character_assembly`. Both map to the existing edit-base

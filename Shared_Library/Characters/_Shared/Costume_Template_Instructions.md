@@ -87,3 +87,7 @@ closures, drape and any permitted adjustments. Preserve the existing base outfit
 and footwear except natural occlusion or explicitly authored changes. Do not name
 a required base costume. The same template can be used with different base costumes
 in its character/phase. Ordinary templates may omit Costume Type and Outerwear.
+
+Use optional `COSTUME_OUTERWEAR_FITMENT` for specific garment placement or fit
+adjustments. Use the existing body view tags, such as `[f]` or `[rearish]`, and
+keep adjustments limited to garment fit and placement.

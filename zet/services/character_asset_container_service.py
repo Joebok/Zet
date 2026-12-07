@@ -14,7 +14,7 @@ _LUNA_REVIEW_WORKERS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="zet
 _LUNA_REVIEW_ACTIVE = set()
 _LUNA_REVIEW_ACTIVE_LOCK = threading.Lock()
 
-from zet.services.character_container_identity import normalized, container_path
+from zet.services.character_container_identity import normalized, container_path, container_paths
 
 from zet.services.atomic_file_service import write_json_atomic
 from zet.services.local_image_pipeline_policy import local_image_pipeline_config
@@ -119,6 +119,32 @@ class CharacterAssetContainerService:
 
     def _path(self, scope: dict) -> Path:
         return container_path(self.library_root, scope)
+
+    def saved_scopes(self, character: str, phase: str) -> list[dict]:
+        """List existing Dressing identities without creating/recovering boards."""
+        root = self.library_root / "_state" / "CharacterAssetContainers"
+        pipeline_dir = root / quote(character, safe="-_.") / quote(phase, safe="-_.") / "costume-dressing"
+        if not pipeline_dir.is_dir() or pipeline_dir.resolve().parent != (root / quote(character, safe="-_.") / quote(phase, safe="-_.")).resolve():
+            return []
+        import json
+        found = {}
+        for path in container_paths(pipeline_dir):
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+                scope = record.get("scope")
+                if (record.get("schema_version") not in {1, 2} or not isinstance(scope, dict)
+                        or scope.get("universe_id") != str(self.app.universe_id)
+                        or scope.get("character") != character or scope.get("phase") != phase
+                        or scope.get("pipeline") != "costume-dressing"
+                        or not scope.get("costume") or not scope.get("outerwear")
+                        or not self._same_scope(scope, self._scope(character, phase, "costume-dressing", scope["costume"], outerwear=scope["outerwear"]))
+                        or self._path(scope).resolve() != path.resolve()):
+                    continue
+                key = (scope["costume"], scope["outerwear"])
+                found[key] = {"pipeline": "costume-dressing", "costume": scope["costume"], "outerwear": scope["outerwear"]}
+            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                continue
+        return list(found.values())
 
     def detail(self, character: str, phase: str, pipeline: str, costume: str = "", *, outerwear: str = "") -> dict:
         scope = self._scope(character, phase, pipeline, costume, outerwear=outerwear)

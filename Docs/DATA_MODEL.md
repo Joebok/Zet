@@ -701,3 +701,5 @@ Costume Type metadata accepts `costume` or `outerwear`; omission means `costume`
 content for outerwear. Existing masters require no bulk migration. Wizard sessions
 retain type and a temporary test-base choice, while accepted templates contain no
 base pairing. See [ADR 0077](DECISIONS/0077-layered-outerwear.md).
+`COSTUME_OUTERWEAR_FITMENT` is an optional marked section. Old Costume and Outerwear
+masters remain readable; authored content is valid only on Outerwear masters.
