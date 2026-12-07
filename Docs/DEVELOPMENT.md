@@ -35,6 +35,22 @@ or changed. Fetch `origin/main` and inspect divergence before choosing whether t
 integrate it. `Start` and `Stop` continue to manage the recorded Test release.
 Production updater behavior remains main-only.
 
+For a Joe-authorized Test deployment from a coding shell, append
+`-AuthorizedDeployment`, for example:
+
+```powershell
+./Update_Test.ps1 -Action Deploy -SourcePath C:\work\Zet-issue -Revision <commit> -AuthorizedDeployment
+```
+
+The same switch supports explicitly authorized `Start` and `Stop` operations.
+It runs only the Test manager child without `ZET_WORKER_MODE`; the calling shell
+keeps its marker and ordinary development protection. Without the switch,
+protected shells refuse with this guidance before loading Test configuration.
+Production uses `./Update_Release.ps1 -AuthorizedDeployment`. Ordinary terminals
+without the marker can continue using the existing commands. The switch does not
+grant authority or filesystem access; follow
+[the deployment authorization workflow](../.github/CODEX_WORKFLOW.md#authorized-deployment-from-a-coding-shell).
+
 ### Update diagnostics
 
 FastAPI is pinned to `0.141.1` in `requirements.txt`. The 2026-12-04 deployment
