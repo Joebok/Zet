@@ -7,7 +7,8 @@ Action will use issue labels to maintain the corresponding project fields.
 ## Plan acceptance
 
 Joe accepted this plan as a whole on 2026-12-07 and explicitly requested
-implementation. WP1-WP3 are implemented and locally validated; rollout remains pending credentials,
+implementation. WP1-WP3 are implemented and locally validated; the Actions secret
+is now provisioned. Rollout remains pending token-permission verification,
 default-branch delivery, and live verification. Keep this file in `plans/active/`
 until implementation and authorized rollout are complete.
 
@@ -79,7 +80,8 @@ provide or authorize the credential setup during implementation.
 
 [GitHub's Actions guide](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/automating-projects-using-actions)
 documents this authentication path. Credential provisioning is a required
-setup step; no secret has been created or inspected.
+setup step. Joe created `ZET_PROJECT_TOKEN`; its presence was verified through
+secret metadata. Its value was not read and its permissions await a hosted run.
 
 ## Recovery
 
@@ -336,7 +338,7 @@ contract in WP1 before other packets consume it.
 - Validation: check Actions run results and independent gh project reads. Exercise
   cleanup on the authorized disposable issue and record resulting values. No live
   AI calls, normal-library edits, scheduled jobs, or unrelated issue changes.
-- Status: partially complete. Label, visible board fields, initial repair, and direct real-API lifecycle verification are complete. All 26 guarded partial writes were repaired successfully. Dedicated Actions secret, default-branch activation, and hosted event verification remain pending.
+- Status: partially complete. Label, visible board fields, initial repair, and direct real-API lifecycle verification are complete. All 26 guarded partial writes were repaired successfully. Joe provisioned the dedicated Actions secret and its presence was verified. Default-branch activation, token permissions, and hosted event verification remain pending.
 
 ## Validation and completion
 
@@ -380,8 +382,10 @@ Observed implementation checks on 2026-12-07:
   unmarked historical work has started.
 - Native status-writing project workflows are disabled; only automatic sub-issue
   addition is enabled. No existing workflow settings were changed.
-- No repository Actions secrets were listed. `ZET_PROJECT_TOKEN` must be
-  provisioned as a dedicated token; the shared host credential was not copied.
+- Initially no repository Actions secrets were listed. Joe subsequently created
+  `ZET_PROJECT_TOKEN`, and `gh secret list --repo Joebok/Zet` confirmed its presence
+  (updated 2026-12-07T17:00:54Z). The token value was not read and its project
+  permissions remain unverified until a hosted run. The host credential was not copied.
 - `git diff --check` passed. The unrelated untracked character-overview plan is
   preserved and excluded from delivery.
 
@@ -393,13 +397,14 @@ See [ADR 0076](../../Docs/DECISIONS/0076-label-driven-project-board.md) for the 
 ownership decision. Hosted activation and event validation remain unverified.
 
 Delivery: draft [PR #151](https://github.com/Joebok/Zet/pull/151) on
-`codex/label-driven-board-sync`. Joe owns merge. No repository secret has been
-provisioned; the shared host credential remains local.
+`codex/label-driven-board-sync`. Joe owns merge. The repository secret has been
+provisioned by Joe; the shared host credential remains local. PR #151 remains
+open as a draft, and no hosted workflow is registered on the default branch yet.
 
 ## Remaining rollout work
 
-1. Joe provisions `ZET_PROJECT_TOKEN` in repository Actions secrets. A request
-   for this setup was sent in this chat; its value must stay out of chat.
+1. Complete: Joe provisioned `ZET_PROJECT_TOKEN`; repository secret metadata was
+   verified without reading its value.
 2. Joe reviews and merges PR #151 to activate the default-branch workflow.
 3. Verify an actual issue-label-triggered Action run, its saved project fields,
    and a manually dispatched preview. The direct service checks above establish
