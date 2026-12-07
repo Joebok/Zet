@@ -10,9 +10,7 @@ import time
 from uuid import uuid4
 
 from zet.services.github_client import TaskServiceError
-
-
-WORKFLOW_LABELS = {"codex-ready", "in-progress", "needs-input", "needs-review"}
+from zet.services.issue_workflow_labels import WORKFLOW_LABELS
 
 
 def labels(issue):
@@ -31,9 +29,11 @@ class IssueWorkerService:
         self.github, self.store, self.usage = github, store, usage
         self.trusted = {user.casefold() for user in trusted_users}
 
-    def transition(self, number, state):
+    def transition(self, number, state, *, plan_ready=False):
         issue = self.github.repo_api(f"/issues/{number}")
-        desired = sorted((labels(issue) - WORKFLOW_LABELS) | {state})
+        if issue.get("state") == "closed":
+            raise TaskServiceError("This issue is closed; active work labels cannot be applied.", 409)
+        desired = sorted((labels(issue) - WORKFLOW_LABELS) | {state} | ({"plan-ready"} if plan_ready else set()))
         self.github.repo_api(f"/issues/{number}/labels", method="PUT", payload={"labels": desired})
 
     def reconcile(self):
@@ -135,9 +135,11 @@ class IssueWorkerService:
             self.transition(issue["number"], "in-progress")
             return {"state": "claimed", "claim": claim, "issue": issue}
 
-    def checkpoint(self, token, state, message="", pr_number=None):
+    def checkpoint(self, token, state, message="", pr_number=None, *, plan_ready=False):
         if state not in {"in-progress", "needs-input", "needs-review", "stopped", "usage-wait"}:
             raise TaskServiceError("Unsupported worker checkpoint.", 422)
+        if plan_ready and (state != "needs-input" or not message.strip()):
+            raise TaskServiceError("Plan-ready requires needs-input and a message containing the plan and approval request.", 422)
         with self.store.transaction() as db:
             claim = self.store.read(db, "worker", self.github.repository)
             if not claim or claim["token"] != token:
@@ -160,7 +162,7 @@ class IssueWorkerService:
                 if state == "needs-input" and comment.get("id"):
                     claim["question_comment_id"] = comment["id"]
             if state in WORKFLOW_LABELS:
-                self.transition(claim["issue_number"], state)
+                self.transition(claim["issue_number"], state, plan_ready=plan_ready)
             claim.update(state=state, updated_at=time.time(), pr_number=pr_number or claim.get("pr_number"))
             self.store.write(db, "worker", self.github.repository, claim)
             self.store.write(db, "issue-work", f"{self.github.repository}#{claim['issue_number']}", claim)

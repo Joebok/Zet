@@ -51,8 +51,12 @@ is the saved prompt. [Issue progress and plan review](../.github/CODEX_WORKFLOW.
 requires verified project Status `In Progress` from the start of investigation or
 planning, including directly requested planning-only work. Plans awaiting Joe's
 approval retain that Status and use Attention `Needs Joe`, with a reviewable plan
-link and approval request on the issue. Labels and helper state do not synchronize
-these board fields; workers must update and verify them separately.
+link and approval request on the issue. The `plan-ready` label distinguishes plans
+from other questions. The board Action synchronizes fields from labels and current
+issue state; workers check its result and saved values. The saved Status board
+must show Attention and Labels so Joe can see pending decisions without opening
+each issue. The owning workflow document covers setup, token renewal, manual
+repair, and lifecycle mappings. No scheduled board reconciliation is used.
 
 A local project task polls every 30 minutes in isolated
 worktrees; the PC/app and local Zet server must run. A private loopback bridge

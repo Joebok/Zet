@@ -39,6 +39,18 @@ own reviewed current-master report/apply/resume/restore. See
 
 ## Current maintenance routes
 
+Issue board synchronization: `issue_workflow_labels.py` owns shared workflow
+labels; `IssueWorkerService.checkpoint` and the `issue_worker` CLI pair plan-ready
+with needs-input. [`ProjectBoardSyncService`](../zet/services/project_board_sync_service.py)
+owns lifecycle mapping, personal-project discovery, preview, and verified writes;
+[`sync_project_board.py`](../zet/scripts/sync_project_board.py) runs it without
+ZetApp or runtime state. [The Action](../.github/workflows/sync-project-board.yml)
+serializes issue events and manually requested repairs. See
+[workflow setup and repair](../.github/CODEX_WORKFLOW.md#project-synchronization-setup-and-repair).
+Use disposable contract checks plus the existing E2E baseline; no maintained
+board-automation scenario is added. Activation requires project credentials and
+verification of Attention/Labels in the actual saved Status board.
+
 Worktree dev staging and launch: [`dev_environment_service.py`](../zet/services/dev_environment_service.py)
 owns read-only source discovery, isolated session copies, copied-job activation,
 and the private AI_Proxy launch; [`dev_environment.py`](../zet/scripts/dev_environment.py)

@@ -1,0 +1,59 @@
+name: Sync project board
+
+on:
+  issues:
+    types: [opened, labeled, unlabeled, closed, reopened]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number (blank for the bounded repair inventory)
+        type: string
+      apply:
+        description: Apply and verify changes (otherwise preview only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+# Events and repairs share a queue. Do not replace pending runs for other issues.
+# GitHub's queue is bounded at 100; overflow requires a manual repair.
+concurrency:
+  group: zet-project-board
+  queue: max
+
+jobs:
+  sync:
+    if: github.repository == 'Joebok/Zet'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Synchronize or preview project fields
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZET_PROJECT_TOKEN: ${{ secrets.ZET_PROJECT_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          ISSUE: ${{ inputs.issue }}
+          APPLY: ${{ inputs.apply }}
+        shell: bash
+        run: |
+          if [ "$EVENT_NAME" = "issues" ]; then
+            python3 -B -m zet.scripts.sync_project_board --event-file "$GITHUB_EVENT_PATH" --apply
+          else
+            args=(--all)
+            if [ -n "$ISSUE" ]; then
+              args=(--issue "$ISSUE")
+            fi
+            if [ "$APPLY" = "true" ]; then
+              args+=(--apply)
+            fi
+            python3 -B -m zet.scripts.sync_project_board "${args[@]}"
+          fi

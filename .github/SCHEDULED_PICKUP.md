@@ -39,14 +39,15 @@ quota failure with allowed=true. Fresh host readings expire after five minutes.
 For an interrupted claim, report the retained work and needed recovery once.
 
 After the helper grants ownership, follow CODEX_WORKFLOW.md's "Issue progress and
-plan review" rules: set the issue's project Status to In Progress before starting
-investigation or planning and verify the saved field. A claim or in-progress label
-does not update the board. When a plan requires Joe's approval, link the reviewable
-plan on the issue, retain Status In Progress, set Attention to Needs Joe, verify
-both fields, and checkpoint needs-input with the approval request. Do not use
-needs-review for a plan or implement before required approval. Clear Attention
-after approval when no other question needs Joe. Report inaccessible project
-updates explicitly; never bypass the bridge's credential boundary.
+plan review" rules. The in-progress label triggers the board Action: verify saved
+Status In Progress and Horizon Now. For plan approval, link the reviewable plan
+and checkpoint needs-input with --plan-ready and a message file containing the
+approval request. Verify Attention Needs Joe and the plan-ready label on the board.
+Use needs-review only for validated implementation review. Require actual approval
+before implementation; restore the plan wait if a trusted reply only asks a
+question. On resumption the helper clears plan-ready; the Action clears workflow
+attention. Check Action results and report unsaved project updates explicitly.
+Never obtain project credentials through or around the restricted worker bridge.
 
 For new work, fetch origin/main and create the returned branch in the isolated
 worktree. For resumption, inspect and use the retained worktree/branch. Read the

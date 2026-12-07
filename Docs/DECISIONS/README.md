@@ -1,5 +1,9 @@
 # Architectural decision records
 
+[0076 - Label-driven project board](0076-label-driven-project-board.md) records
+Action-owned project writes, plan-ready approval labeling, manual release stages,
+and event-based synchronization with manually requested repair.
+
 [0074 - Downtime render budgets](0074-downtime-render-budgets.md) records shared
 local-time image admission allowances, partial fills and the compact idle-episode fence.
 
