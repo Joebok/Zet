@@ -198,3 +198,10 @@ Joe locked the FRONT character image and regenerated the group assembly. Final a
 The local `Style Unification Part 1` commit was rebased onto the published fixes through PR #71. The two add/add plan conflicts were resolved by preserving completed local rollout/image-review evidence and the published work-packet/publication notes. The separately committed portable-path/process changes are retained. Original commit `a8bed1d` is preserved on `codex/style-unification-part1-backup`.
 
 Reconciliation validation: tracked code, prompt templates and shared authoring templates match original commit `a8bed1d` exactly. Published style/recovery/handoff/gallery fixes are retained as ancestors. Python syntax checks passed for the four additional code files, and `git diff --check` passed. The first baseline run passed S1/S3 but the character scenario hit a Windows permission error reading fixture state.json, followed by a locked runner file during failure capture; the trace is retained in ignored test-results/reconciliation-file-lock-trace.zip. A clean rerun passed all three approved scenarios (28.4s). No code or permanent tests were changed to resolve the documentation conflicts.
+
+
+## Current survey checkpoint (2026-12-06)
+
+Active: remaining cast/artistic scope needs Joe's review.
+
+The last recorded decision accepts the universe/Tsaeytte direction and names Rin, Peri, Galen and Snarlspark for a subsequent reconstruction pass. Software, rollout and the initial 64-image trial are delivered; gates and old batch entry points are retired. Remaining packet: confirm which named characters still need style alignment from current images, then use the current reconstruction/container workflow for the accepted subset. Rear-view orientation and any Narrative frozen-layer refresh need explicit image review. This survey did not infer artistic acceptance from later software changes.

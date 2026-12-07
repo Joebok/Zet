@@ -82,3 +82,10 @@ Multiple named animations per story, each with a versioned output-neutral shot/c
 
 ## Final results
 Incomplete: foundational authoring, storage, resolution, compiler and API are present, but the approved optional LLM interview and full timeline editing requirements remain unimplemented. Keep this plan active.
+
+
+## Current survey checkpoint (2026-12-06)
+
+Active: reconcile delivered editor work; optional AI interview remains absent.
+
+Later completed animation-editor-enhancements, animation-timing-transitions-refresh, story-animation-playback and export plans deliver much of WP2-WP5/WP7: source refresh, ordering, target zoom, timed text, playback and browser/export checks. Current StoryAnimationService supports list and revision-fenced refresh; animation routes live in narrative_router.py and UI in narrative.js, not the proposed standalone router/controller. The saved interviews list has no animation interview workflow. Remaining packets: (1) reconcile residual history/diagnostics, duplicate/scrub and subject-mark requirements with current controls; (2) implement the optional schema-validated, revision-bound interview with explicit apply/reject through shared AI services; (3) verify with prepared responses and current animation scenarios, update affected documentation and close. Do not rebuild the already delivered player/editor.

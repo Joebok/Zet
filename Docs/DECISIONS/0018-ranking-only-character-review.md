@@ -44,5 +44,5 @@ the cutover.
 
 [Local character services](../COMPONENTS/LOCAL_CHARACTERS.md),
 [review invariants](../INVARIANTS.md),
-[retirement plan](../../plans/active/remove-character-gates.md),
+[retirement plan](../../plans/completed/remove-character-gates.md),
 [retirement CLI](../../zet/scripts/retire_local_gates.py).

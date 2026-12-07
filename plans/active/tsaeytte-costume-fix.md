@@ -82,3 +82,10 @@ I think it is also worth trying rewriting the prompts with the Qwen Image 2.1 sk
 ## Remaining completion gate
 
 The approved BACK_LEFT_3_4 image is a private diagnostic, not a managed batch candidate. A safe path is needed to create a managed candidate from a reviewed dressed edit canvas, then render and review BACK and BACK_RIGHT_3_4 from accepted predecessors. The final BACK cuff wording needs a live check. This work requires an additional diagnostic render budget beyond the completed 36 and Joe's review before any selection or lock publication. Preserve the current accepted FRONT and LEFT_PROFILE through that chain.
+
+
+## Current survey checkpoint (2026-12-06)
+
+Active: artistic repair unresolved; diagnostic budget exhausted.
+
+All 36 approved diagnostics are recorded complete. Later generic Costume Wizard/Dressing fixes do not establish acceptance of this specific Canonical Adventure Gear rear set. Remaining packet: review the accepted private edit canvas and current assets, propose a managed Edit/container candidate path and a bounded additional budget, then address BACK cuff coverage and the remaining rear quarter. Further renders and selection/lock publication need Joe's approval; do not resume the old batch chain blindly.

@@ -116,7 +116,7 @@ Inputs are character/costume Markdown, job metadata/views/references, [Prompt_Ta
 1. [Compile_Character_Template.py](../../Scripts/Compile_Character_Template.py) `load_template_sections_with_sources` parses section markers with source provenance; `select_sections_for_prompt` resolves template-requested required/optional sections. Unknown/missing/invalid markers are compiler errors, not invitations to fabricate text.
 2. [PromptTemplateService](../../zet/services/prompt_template_service.py) conditions sections through [view_conditioning_service.py](../../zet/services/view_conditioning_service.py), filters generation/analysis variants and local/traditional mode blocks, and passes selected text/metadata to the static renderer.
 3. [Build_Static_Final_Prompt.py](../../Scripts/Build_Static_Final_Prompt.py) `render_static_prompt_with_source_map` resolves placeholders, metadata tokens and referenced-image citations. [Job_File_Utils.py](../../Scripts/Job_File_Utils.py) and [pipeline_compiler_support.py](../../zet/services/pipeline_compiler_support.py) centralize job/bundle/reference support.
-4. `compile_*_job` functions in [Run_Body_Reference_Jobs.py](../../Scripts/Run_Body_Reference_Jobs.py), [Run_Head_Image_Jobs.py](../../Scripts/Run_Head_Image_Jobs.py), [Run_Character_Assembly_Jobs.py](../../Scripts/Run_Character_Assembly_Jobs.py), and [Run_Costume_Dressing_Jobs.py](../../Scripts/Run_Costume_Dressing_Jobs.py) produce artifacts used by active local services. [Run_Expression_Jobs.py](../../Scripts/Run_Expression_Jobs.py) and [Run_Scene_Appearance_Jobs.py](../../Scripts/Run_Scene_Appearance_Jobs.py) compiler files remain present; traditional generation retirement still applies.
+4. `compile_*_job` functions in [Run_Body_Reference_Jobs.py](../../Scripts/Run_Body_Reference_Jobs.py), [Run_Head_Image_Edit_Jobs.py](../../Scripts/Run_Head_Image_Edit_Jobs.py), [Run_Character_Assembly_Jobs.py](../../Scripts/Run_Character_Assembly_Jobs.py), and [Run_Costume_Dressing_Jobs.py](../../Scripts/Run_Costume_Dressing_Jobs.py) produce artifacts used by active local services. [Run_Expression_Jobs.py](../../Scripts/Run_Expression_Jobs.py) and [Run_Scene_Appearance_Jobs.py](../../Scripts/Run_Scene_Appearance_Jobs.py) compiler files remain present; traditional generation retirement still applies.
 
 Outputs include `Compiled_Sections.md`, final/analysis prompt variants where supported, `Prompt_Source_Map.json`, diagnostics, dependency manifests, and ordered image bindings. Source maps are the first tool for tracing unwanted text; edit canonical sources/templates rather than patching generated output as a lasting fix.
 
@@ -205,6 +205,12 @@ size instead of scaling it to the output canvas. Output latent dimensions remain
 separate. Pending submissions recover their saved graph and prepared-image hashes;
 they do not pick up changed settings. See [NARRATIVE](NARRATIVE.md) and
 [DATA_MODEL](../DATA_MODEL.md) for settings and recovery details.
+The registered Qwen Head-Image-Text and Local Character Edit compilers append
+configured positive and negative prompt globals to the native text encoder,
+unless prompt globals are explicitly disabled. The shared compiler records the
+effective text in compilation metadata; changing the compiler affects only new
+requests, while queued jobs keep their frozen workflow. See
+[`comfyui_workflow_registry.py`](../../zet/services/comfyui_workflow_registry.py).
 The same machine table configures the Qwen prefix cache (`cache_device` accepts
 `auto`, `cpu`, `gpu`, or `off`; `cache_dtype` accepts `default`, `int8`, or
 `int4`). Metadata records configured placement/precision separately from whether

@@ -170,3 +170,10 @@ Human merge/production adoption and three-delivery final cutover remain open.
   visible history, closed #42 and unchanged Luna/High scheduling. Disposable
   coordination checks and all three E2E scenarios passed (23.3s). #44 remains
   queued; its next scheduled delivery and the three-delivery cutover are unverified.
+
+
+## Current survey checkpoint (2026-12-06)
+
+Active: final cutover evidence remains unconfirmed.
+
+WP8 pilot and schedule were completed, and the repair plan records merged delivery reconciliation. Do not repeat those packets. Remaining packet: reconcile the three-successful-delivery gate with retained issue/delivery records and identify any unfinished Kanban migration before closing WP11. This quick survey did not inspect current GitHub issues or automation state; no external writes were made.

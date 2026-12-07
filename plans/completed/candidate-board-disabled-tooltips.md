@@ -1,5 +1,13 @@
 # Candidate Board disabled-button tooltips
 
+Status: complete (2026-12-06 plan survey).
+
+## Survey disposition (2026-12-06)
+
+Both packets and the documented result are delivered; current candidate_board_component.js retains the shared disabled-action tooltip. The original result records syntax/diff checks only, not the planned automated run. That historical validation limit is preserved.
+
+The implementation and acceptance notes below are historical. This disposition supersedes their active-state instructions.
+
 Make disabled-button reasons easy to inspect without repeating them under every
 button. Joe identified the disabled Delete Drafts and Delete Non-Selected
 tooltips as the existing behavior to reuse.

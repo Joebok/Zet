@@ -70,7 +70,7 @@ behavior and limits. No production state or live AI service was changed.
 
 Implemented compact navigation, viewport-anchored image review, shared card/action
 styles, and touch image input; see [Dashboard UI](COMPONENTS/DASHBOARD_UI.md) and
-the [active acceptance plan](../plans/active/ipad-responsive-ui-and-style-consistency.md).
+the [historical responsive plan](../plans/completed/ipad-responsive-ui-and-style-consistency.md).
 Verified Python 3.14 through `python3` before fixture runs. The existing
 `npm.cmd run test:e2e` four-scenario suite passed in 41.1 seconds. Changed browser
 scripts and the capture script passed `node --check`; `git diff --check` passed.

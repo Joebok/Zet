@@ -1,6 +1,12 @@
 # Dashboard UI compliance review and alignment
 
-Status: active. Authorized 2026-10-27.
+Status: superseded (2026-12-06 plan survey).
+
+## Survey disposition (2026-12-06)
+
+The later [UI consolidation](ui-consolidation/implementation.md), its [review register](ui-consolidation/review.md), and [Dev completion](ui-consolidation-dev-completion.md) replace the old page/controller inventory and close the agreed UI scope with explicit evidence limits. Historical populated-state, keyboard/contrast and physical-device gaps are not newly verified by this archive; the current register owns any future targeted review rather than this obsolete broad checklist.
+
+The implementation and acceptance notes below are historical. This disposition supersedes their active-state instructions.
 Specification: Docs/UI_STYLE_GUIDE.md; user-approved plan in this chat.
 
 ## Goal and constraints

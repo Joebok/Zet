@@ -1,6 +1,6 @@
 # Luna review image identity
 
-Status: bounded experiment complete; implementation is in progress under [LLM prompt review WP04](llm-prompt-review.md#wp04---integrate-dressing-and-assembly-review-attribution).
+Status: complete. The approved implementation is documented under [LLM prompt review WP04](llm-prompt-review.md#wp04---integrate-dressing-and-assembly-review-attribution); final Dev evidence is recorded in the parent plan.
 
 ## Goal
 
@@ -11,7 +11,7 @@ Find why Luna sometimes describes or ranks a reference image as if it were the f
 - Investigate Costume Dressing and Character Assembly reviews, including Draft and Final candidates and later slots.
 - Inspect saved board reviews, submitted prompts, ordered image attachments, response mapping, and the AI_Proxy transport.
 - Distinguish prompt ambiguity, attachment or result mapping errors, and context effects using saved evidence where available.
-- Propose bounded experiments and Luna sized implementation packets with explicit acceptance checks. Implementation remains pending a separate request.
+- Propose bounded experiments and Luna sized implementation packets with explicit acceptance checks. Implementation proceeded under the approved parent prompt-review plan.
 - Joe chose Dressing and Assembly on 2026-12-05. Narrative and Minor Character reviews are outside this investigation; shared code changes must preserve their existing behavior.
 - A review must describe the finished image belonging to its candidate ID, including when board slots have gaps. References inform comparisons without acquiring candidate reviews or ranks.
 - Preserve mixed Draft/Final comparison and fidelity to the current intended result. Include a historical source or selected FRONT comparison only when it serves an explicit visible comparison criterion. Review remains advisory to human selection and locking.
@@ -182,7 +182,7 @@ An arm is a promising pilot if all four calls in that arm describe the correct c
 - Work: integrate the measured minimal brief and selected labeling variant behind the scoped option, including strict output-label validation and conversion to candidate IDs. Keep saved prompts/reviews readable, original image hashes authoritative, board response shape compatible, temporary artifact lifetime explicit, and retries tied to frozen evidence. Persist the private label manifest with review evidence for later diagnosis without sending it to Luna. Add no queue-wide prompt rewriting or new workflow calls.
 - Acceptance: future Dressing/Assembly review requests use the selected binding; Narrative and Minor Character request capture is unchanged; selection, locks and publication remain independent of advice.
 - Validation: repeat disposable transport and completed-image checks from WP2 against the production function. Run `npm.cmd run test:e2e -- fast.spec.mjs --grep character-to-costume`; run `git diff --check` and review the final diff.
-- Status: in progress under the approved LLM prompt review plan. Current implementation adds scoped output/reference aliases, temporary visible labels, compiler-selected review requirements and deterministic response mapping. The E1 and Character board-safety scenarios passed as part of the 20-scenario approved baseline. A synthetic capture verified mapping and header readability; disposable replay against saved Vess/Syn cases, a later-slot Draft and real-image scale inspection remain. The sixteen-call experiment is not being repeated.
+- Status: complete under the approved LLM prompt review plan. Current implementation adds scoped output/reference aliases, temporary visible labels, compiler-selected review requirements and deterministic response mapping. E1 and Character board-safety passed in the approved baseline. Four current-worktree Dev reviews covered Vess/Syn, FRONT/non-FRONT and later Draft cases; visual attribution and header readability passed for these inspected images. The original sixteen-call experiment was not repeated.
 
 ### WP5 - Record behavior and validation
 
@@ -191,33 +191,30 @@ An arm is a promising pilot if all four calls in that arm describe the correct c
 - Work: document measured results, retained limitations and selected behavior without inventing a proven failure rate. Keep findings in this plan if no implementation follows. Archive the plan only after its accepted goal is complete.
 - Acceptance: readers can distinguish inspected evidence, actual live results, proposed work and unverified hypotheses.
 - Validation: relative-link check, documentation diff review and `git diff --check`.
-- Status: in progress with the parent LLM prompt review plan. Its WP18 packet owns the final documentation reconciliation; this investigation remains the evidence record and does not duplicate implementation work.
+- Status: complete. Parent WP18 reconciled the implementation, Dev results and limitations; this plan remains the evidence record and does not duplicate implementation detail.
 
 ## Constraints
 
-- The original experiment was read-only. The parent LLM prompt review plan now authorizes the bounded implementation packet; do not modify saved creative data, selections, locks or board reviews.
+- The original experiment preserved saved creative data. The parent LLM prompt review plan owns implementation and the completed Dev wrap-up. The 2026-12-06 AGENTS authorization permitted provider calls, replacement reviews and cleanup of selected/locked Dev copies; Live/Test source libraries and queues remained read-only.
 - Run investigation with one agent, following repository instructions.
-- Any later live experiment must use AI_Proxy and preserve original evidence. Permanent tests or coverage expansion require Joe's approval; disposable checks are allowed.
-- No new dependencies, model-default changes, permanent test additions, replacement of existing saved reviews, image regeneration or external publication is authorized. The implementation changes only future review request preparation.
+- Dev provider checks used AI_Proxy under the parent plan's approved eight-submission cap. Permanent tests or coverage expansion require Joe's approval; disposable checks are allowed.
+- No new dependencies, model-default changes, permanent test additions or external publication are included. Replacement reviews and rendering in Dev use copied data under the new authorization. Historical source production records remain preserved.
 - Preserve universe isolation, captured input order, candidate ownership, image availability checks, late-result fencing, locked-image integrity and exact production prompts. Reviewer-only labels never replace production images or governing masters.
 
 ## Remaining uncertainty
 
 - Joe accepted the plan on 2026-12-05. The approved sixteen-call replay is complete; the parent LLM prompt review plan authorizes the bounded production integration.
-- A later-slot Draft was not tested. Include it in a scoped implementation check before rollout.
-- Syn's Assembly error was not reproduced. Whether labels help on other characters, views, candidate counts, qualities or scales is unmeasured.
-- Production implementation has started under the parent LLM prompt review plan; future model adherence and header readability remain unverified.
+- A later-slot Draft was included in the current-worktree Dev review. Other characters, views, candidate counts, quality mixes and scales remain unmeasured.
+- Syn's Assembly error did not reproduce in the original sixteen-call experiment. A later authorized deployed-build review on `1d1ee591` reproduced the mannequin description for slot 6, visibly a pink-haired figure with a face. The Vess review also reproduced the costume-reference substitution. Neither run exercised the current implementation. General reliability across other characters, views, counts, qualities or scales remains unmeasured.
+- The current implementation was validated on the recorded copied boards and images. Future model adherence and broad reliability remain unverified; no deployment was performed.
 
 ## Validation observed during planning
 
-- Read the two production container JSON files directly, avoiding service methods that can recover or save state. Viewed Vess slot 8 and its Assembly reference, and Syn's affected Assembly output. Temporary thumbnails were created only for inspection.
-- Vess: all eight candidate hashes match queued inventory and saved review; the reference hash matches queue attachment 9; saved/queued prompts match; all eight collected response entries match saved board entries exactly.
-- Syn FRONT: all five candidate hashes match queued inventory and saved review; saved/queued prompts match; the affected last submitted output is slot 6, not attachment 6.
-- Inspected request construction, queue naming, worker invocation, candidate-ID validation and browser result joining. These checks found no staging or result-assignment defect in the verified cases.
-- The public web fetch could not access the LAN dashboard URL. Local authoritative saved evidence supplied the investigation; no dashboard mutation was attempted.
-- The accepted experiment submitted sixteen fresh Luna inference requests through Zet's shared AI_Proxy queue. It did not run an application test suite or render images.
-- Original Vess Dressing and Syn Assembly container JSON hashes were rechecked after all calls and remained unchanged. No production review, selection, lock or creative image was modified.
-- Only this plan is changed in the repository. Local-link validation passed with zero broken links; whitespace checks found no trailing whitespace. `git diff --check` passed. The untracked-plan `git diff --no-index --check -- NUL plans/active/luna-review-image-identity.md` reported no whitespace errors; its exit code 1 indicates the new-file difference. Git also reported its normal LF-to-CRLF conversion notice.
+- The original Vess Dressing and Syn Assembly source board hashes and queued candidate/reference hashes matched at the time of the sixteen-call experiment. No production review, selection, lock or creative image was modified by that experiment.
+- The later Dev reviews ran against copied boards. Vess/Syn candidate mappings, original artwork, board selections and locks were preserved; temporary reviewer headers remained copies. The parent plan records prompts, schemas, submitted images and provider answers.
+- E1 and Character board-safety passed in the 20-scenario approved E2E suite. The parent plan records the full E4 result after final implementation and renderer changes.
+- Focused Dev source manifests for Vess and Syn rechecked 105 files against current source hashes before cleanup. All remained present and matched except each SQLite catalog backup, for which backup reserialization changes the database byte hash as expected.
+- Task-owned Dev sessions and runtime copies were reset after retaining captures and the summary report. No deployment or Live/Test application write occurred.
 
 ## Progress and decisions
 

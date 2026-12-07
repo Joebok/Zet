@@ -1,5 +1,11 @@
 # Head-Image rear-view quality pilot
-Status: active — 32-image pilot exhausted; rear-quarter recipe rejected in human review.
+Status: superseded; pilot unsuccessful (2026-12-06 plan survey).
+
+## Survey disposition (2026-12-06)
+
+The 32-image pilot ended with human rejection and no production recipe promotion. [Construct retirement](retire-head-image-construct.md) removed the old compiler being investigated, and [Head ear references](head-view-ear-references.md) records later Edit work. Do not resume WP5 or the exhausted budget. Any remaining ear/orientation quality work needs a new current-Edit proposal and Joe's image review; this archive does not claim the artistic goal was met.
+
+The implementation and acceptance notes below are historical. This disposition supersedes their active-state instructions.
 Related specification: Joe's approved controlled-trial plan in this chat (2026-10-19).
 
 ## Goal and constraints

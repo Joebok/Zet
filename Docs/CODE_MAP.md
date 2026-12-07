@@ -333,7 +333,7 @@ selected rear-quarter ears as camera-facing; prior agent quarter passes are
 withdrawn. The full recipe is not validated and production integration did not
 proceed. The pilot budget is exhausted. Disposable resume/transfer
 checks and approved S2 passed. See the
-[active plan](../plans/active/head-reference-quality.md); this adds no maintained
+[closed pilot](../plans/completed/head-reference-quality.md); this adds no maintained
 scenario or production recipe default.
 
 AI collection/recovery additions (2026-10-16):

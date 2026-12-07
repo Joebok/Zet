@@ -1,5 +1,11 @@
 # Prompt Generator Dashboard Pilot
-Status: retired by [Costume-Dressing adjustments](../completed/costume-post-render-adjustments.md) (2026-10-26), following [Guided Prompt Generator Pilot](../completed/guided-prompt-generator.md). Historical implementation/validation below describes the original pilot, not the current workflow or authorization policy.
+Status: retired (2026-12-06 plan survey).
+
+## Survey disposition (2026-12-06)
+
+The plan already records retirement by [Costume post-render adjustments](costume-post-render-adjustments.md). Its original remaining live-evaluation packet does not apply to the retired pilot. Preserve its historical implementation and spending evidence; do not resume its budget.
+
+The implementation and acceptance notes below are historical. This disposition supersedes their active-state instructions.
 Related specification: [Prompt Generator Pilot Overview](../../Docs-Joe/Prompt_Generator_Pilot_Overview.md)
 
 ## Goal

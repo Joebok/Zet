@@ -573,6 +573,9 @@ class ImageGenerationWorkspace:
             board = self._load()
             detail = self._detail(board)
             selected = board["selected_slot"]
+            if operation == "delete-non-selected" and (
+                    selected not in range(len(board["slots"])) or not board["slots"][selected]):
+                raise RenderSlotConflict("Select or lock an image to keep first.")
             slots = [i for i, item in enumerate(board["slots"]) if item and (
                 operation == "delete-asset" or
                 operation == "delete-drafts" and item["quality"] == "draft" or

@@ -708,6 +708,8 @@ def _qwen_body_reference_prompt_compiler(
     output_prefix: str,
     reference_files: list[dict[str, Any]] | None = None,
     available_node_types: set[str] | None = None,
+    positive_prompt_globals: str = "",
+    negative_prompt_globals: str = "",
     workflow_kind: str,
     **_kwargs: Any,
 ) -> ComfyUICompilation:
@@ -727,14 +729,16 @@ def _qwen_body_reference_prompt_compiler(
         raise LocalRenderError("Qwen Body-Reference workflow requires unavailable ComfyUI nodes: " + ", ".join(missing))
     if not checkpoint or not profile.get("text_encoder") or not profile.get("vae"):
         raise LocalRenderError("Qwen Body-Reference workflow requires diffusion model, text encoder, and VAE.")
+    positive = append_prompt_globals(positive_prompt, positive_prompt_globals)
+    negative = append_prompt_globals(negative_prompt, negative_prompt_globals)
     workflow: dict[str, Any] = {
         "1": {"class_type": "UNETLoader", "inputs": {"unet_name": checkpoint, "weight_dtype": "default"}},
         "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": profile["text_encoder"], "type": "qwen_image"}},
         "3": {"class_type": "VAELoader", "inputs": {"vae_name": profile["vae"]}},
     }
     encode: dict[str, Any] = {
-        "clip": ["2", 0], "vae": ["3", 0], "prompt": positive_prompt,
-        "negative_prompt": negative_prompt,
+        "clip": ["2", 0], "vae": ["3", 0], "prompt": positive,
+        "negative_prompt": negative,
         "resolution": 0 if refs and profile.get("qwen_reference_resize_enabled") else max(width, height),
     }
     bindings = []
@@ -755,7 +759,7 @@ def _qwen_body_reference_prompt_compiler(
     workflow["7"] = {"class_type": "VAEDecode", "inputs": {"samples": ["6", 0], "vae": ["3", 0]}}
     workflow["8"] = {"class_type": "PreviewImage", "inputs": {"images": ["7", 0]}}
     cache = _apply_qwen_reference_cache(workflow, profile, len(bindings), available_node_types)
-    return ComfyUICompilation(workflow=workflow, prompts={"global": positive_prompt, "negative": negative_prompt},
+    return ComfyUICompilation(workflow=workflow, prompts={"global": positive, "negative": negative},
                               seed=seed, width=width, height=height, workflow_kind=workflow_kind,
                               debug={"references_used": bindings, "qwen_reference_cache": cache})
 

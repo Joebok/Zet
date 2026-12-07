@@ -37,3 +37,10 @@ Fix Narrative Scene form labels and make repeated elements, targets, and assembl
 ## Progress
 S1 and S3 locators were updated after accessible names changed. A follow-up E2E suite passed 4/4. Earlier full-suite attempts timed out and showed Windows file sharing noise. No live inference was used.
 
+
+
+## Current survey checkpoint (2026-12-06)
+
+Active: narrow locator/integration verification remains.
+
+Later Narrative/shared UI consolidation supersedes the old four-scenario regression narrative; it does not specifically settle duplicate target titles, source-element mapping or all sibling Tester ambiguity guards. Remaining packet: inspect those current names/guards and run one disposable duplicate-record and scoped-dialog helper journey, then reconcile WP2-WP4. Do not reimplement already delivered labeling.

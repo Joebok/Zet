@@ -1,6 +1,8 @@
 # LLM and image-generation prompt review
 
-Status: implementation in progress; approved on 2026-12-05.
+Status: complete; local implementation and authorized Dev review completed on 2026-12-06.
+
+Wrap-up revision: approved by Joe on 2026-12-06. R01-R09 record the isolated Dev execution and closure; WP01-WP18 retain the original implementation scope and evidence.
 
 Related evidence: [Dressing and Assembly image-identity investigation](luna-review-image-identity.md).
 
@@ -18,7 +20,7 @@ Improve task clarity and image attribution while preserving creative intent, ref
 - Review a compatibility producer only when a current workflow or supported saved continuation reaches it. Exclude processes Joe identifies as no longer used, even if scripts, role cards or configuration remain. Do not revive retired processes.
 - Apply changes to newly prepared requests. Preserve saved prompts, captured inputs, pending jobs, frozen retries and creative source files.
 
-Joe approved this plan and explicitly asked for implementation on 2026-12-05. That authorizes the bounded source and documentation changes in these packets. It does not authorize live model calls, production-data edits or publication. Work packets are sequential units for one agent.
+Joe approved this plan and explicitly asked for implementation on 2026-12-05. The 2026-12-06 AGENTS instructions additionally authorize staging Live/Test data into isolated dev sessions, running the selected checkout there, provider processing through AI_Proxy, and cleanup of dev copies including selected/locked images. Live/Test source data remains read-only. Joe approved implementation on 2026-12-05 and the Dev wrap-up on 2026-12-06. Work packets are sequential units for one agent; merging, publication and Live/Test deployment remain separate actions.
 
 ## Out of scope
 
@@ -29,7 +31,7 @@ Joe approved this plan and explicitly asked for implementation on 2026-12-05. Th
 
 ### Dressing and Assembly reviews
 
-The linked investigation completed sixteen fresh AI_Proxy calls. Visible image headers plus distinct text labels gave a positive pilot signal on Vess Dressing; text-only changes still produced a reference substitution. Syn Assembly's earlier error did not reproduce. Production integration remains pending, and a later-slot Draft remains untested.
+The linked investigation completed sixteen fresh AI_Proxy calls. Visible image headers plus distinct text labels gave a positive pilot signal on Vess Dressing; text-only changes still produced a reference substitution. Subsequent deployed-build reviews reproduced both attribution errors on build `1d1ee591`, before these prompt changes. The authorized Dev review in R02 validated four copied-board cases against the current worktree, including later Draft candidates. Results are scoped to those cases, not a broad reliability claim.
 
 [`review_images_with_luna`](../../zet/services/local_image_ranking_service.py) currently puts candidate IDs and slots in the prompt, embeds the current generation prompt, and appends captured and current reference evidence. Its response schema requests candidate IDs. These are verified construction paths, not proof that every field caused the observed errors.
 
@@ -103,7 +105,7 @@ Validation references below point to the command table and disposable-check cont
 - Work: build a field-by-field inventory in this plan or a linked support file. Record role/caller, lifecycle, model-visible fields, guidance modules, schema, attachments, final wrapper, private metadata and response consumers. Trace dynamic callers and saved continuations for compatibility paths.
 - Acceptance: every active role and active final-render entry has an owner and packet; each retained field/image has a task reason. Identify clean paths, concrete leaks, contradictions and gaps. Add bounded packets for uncovered active owners before changing them.
 - Validation: read-only call tracing and isolated prepared-request captures with fake collaborators; confirm nothing publishes to a live queue. `git diff --check`.
-- Status: reachable producer-to-packet ownership is inventoried below and in WP02-WP17. Static request-field decisions are recorded with each packet; actual composed-request captures remain pending there.
+- Status: complete. Active producers and dispositions are mapped below. Final composed-request, native renderer, board-review and render evidence is summarized in R01-R09 and ignored disposable captures.
 
 | Active request family | Current owners | Packet | Initial finding or disposition |
 | --- | --- | --- | --- |
@@ -127,7 +129,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: select only semantic routing context for composed instructions; retain full provenance privately. Resolve overlapping/conflicting adapter rules and unnecessary instruction-file labels while preserving applicable authoring guidance and response contracts.
 - Acceptance: hashes, paths and source IDs do not return through system instructions. Codex/Ollama and native/manifest request paths retain their supported behavior. Existing frozen guidance is unchanged.
 - Validation: D1/D3 captures for an authoring role and skill-free template role; check existing frozen versus new requests. Run E4 because this is a shared publication change.
-- Status: in progress; new requests now receive a semantic projection of routing context. Publication captures and workflow regressions remain.
+- Status: complete. Final composed authoring and skill-free review captures preserved task instructions while excluding sentinel IDs, paths and hashes; approved E4 passed after the shared compiler fix.
 
 ### WP03 - Clean Image Generation rewrite context
 
@@ -136,16 +138,16 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: separate the complete private rewrite snapshot/basis from explicit model context and semantic reference labels. Remove hashes, seeds and unrelated settings from instructions without changing apply/discard/Undo admission.
 - Acceptance: txt2img and img2img captures retain the existing prompt, relevant intent and ordered bindings; stale-input conflict checks still use full private state. Retries use frozen inputs.
 - Validation: D1/D3 for both modes, prepared replacement and Undo, stale-basis rejection; E3.
-- Status: in progress; model context now omits reference hashes, copied board fields and unrelated render settings. Workflow verification remains.
+- Status: complete. Text/image rewrite context retains prompt, mode, operator direction and ordered semantic references while filename labels are projected; surrounding E3 passed.
 
 ### WP04 - Integrate Dressing and Assembly review attribution
 
 - Dependencies: WP01-WP02; implement before changing their generation compilers in WP16 so the initial comparison remains interpretable.
 - Files/interfaces: `local_image_ranking_service.py`, `character_asset_container_service.py`, `character_container_prompt_service.py`; focused review-brief/header helpers if needed.
-- Work: implement the linked identity plan's pending WP4 once under this packet: resolved stand-alone criteria, short labels, private mapping, visible headers and strict response conversion. Preserve other shared-ranking callers until their own audit. Trace Assembly/Dressing resolved compiler sections rather than inventing a review-brief API.
+- Work: implement the linked identity plan's WP4 under this packet: resolved stand-alone criteria, short labels, private mapping, visible headers and strict response conversion. Preserve other shared-ranking callers until their own audit. Trace Assembly/Dressing resolved compiler sections rather than inventing a review-brief API.
 - Acceptance: no UUID, slot, filename, hash, batch history or competing image numbering in model instructions/schema. Complete custom criteria survive. Sparse slots, mixed quality, non-FRONT comparisons and unavailable evidence have defined behavior; late-slot Draft is checked. UI/saved entries keep existing candidate identities.
 - Validation: D1-D3 with saved Vess/Syn evidence in disposable copies, one later-slot Draft and one non-FRONT case; inspect header readability and scale. E1 plus Character board-safety. No repeat of the completed sixteen-call experiment is authorized.
-- Status: in progress; Dressing and Assembly now receive temporary, header-labeled copies with distinct output/reference labels. The review receives compiler-selected section requirements with generated render-only Image 1/Image 2 binding sections removed, plus plain-language reference roles. Original images remain authoritative for hashes and saved evidence. Synthetic request capture/mapping and header readability passed; saved Vess/Syn request checks and real-image scale inspection remain.
+- Status: complete for the scoped pilot. Four copied-board reviews covered Vess and Syn, FRONT and non-FRONT, and later Draft entries. Exact labels mapped to candidates; visible outfit/face details matched outputs; selections and locks stayed unchanged. Submitted header copies were visually inspected.
 
 ### WP05 - Review remaining Character candidate assessments
 
@@ -154,7 +156,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: audit Body/Head review instructions, comparison roles and schemas for the same unnecessary identifiers, conflicting generation commands and irrelevant evidence. Preserve each task's legitimate criteria; apply aliases where response correlation requires them.
 - Acceptance: both Body provider paths retain anatomy, requested view and uncertainty rules. Shared ranking consumers keep correct image ownership; no automatic visual-header rollout based only on the Dressing pilot.
 - Validation: D1-D3 using one representative completed candidate per changed contract and prepared response mappings; E1 and Character upstream-images.
-- Status: in progress; shared Luna ranking now uses consecutive Image labels and privately maps responses to candidate IDs, removing IDs and board slots from its generated mapping text/schema. Non-header callers receive an explicit output/attachment order contract, and file-like reference labels are not copied into review text. Visible headers and specialized review-context minimization remain scoped to Dressing/Assembly.
+- Status: complete. Four Dev reviews verified candidate mappings and visible attribution; shared label projection was also checked locally. Header processing remains scoped to Dressing/Assembly.
 
 ### WP06 - Review Character Wizard requests
 
@@ -163,7 +165,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: audit section creation/refinement, manual instructions and legacy interview context. Send only relevant facts, reference roles, current section intent and necessary prior decisions.
 - Acceptance: Body/Head/Hair authoring retains source authority and grouped-template semantics; plain-text and saved legacy structured responses still resolve correctly.
 - Validation: D1/D3 for a new section and a legacy continuation; Character Wizard scenario.
-- Status: audited current and legacy section creation/refinement paths. Requests use selected images in attachment order, captions, current section intent, and saved direction/history; no image slot is included in the model context. Prepared captures remain.
+- Status: complete. Current and legacy contracts were source-audited; the approved Character Wizard E2E passed. Captions, attachment order and direction/history remain task-visible while slots and file identity stay private.
 
 ### WP07 - Review Costume Wizard requests
 
@@ -172,7 +174,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: audit observations, section interviews, legacy drafting, evidence review and private-render correction. Remove repeated snapshots and operational fields; retain selected source contributions and latest revision intent.
 - Acceptance: captions match attachment order, private test renders remain comparisons, costume facts and protected template structure survive, and human criteria/acceptance remain unchanged.
 - Validation: D1-D3 for one section refinement and prepared evidence/render review; Costume Wizard scenario. Split legacy whole-template adaptation if its contracts require separate changes.
-- Status: audited current section interviews, legacy drafting/review, test-render review and refinement. Requests contain ordered image captions, design facts, explicit user notes and current section/draft direction; saved filenames, paths and hashes stay private. No additional prompt change identified. Prepared captures remain.
+- Status: complete. Current and legacy contracts were source-audited; the approved Costume Wizard E2E passed. No additional prompt change was identified.
 
 ### WP08 - Review governing-template edits
 
@@ -181,7 +183,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: replace unnecessary operational source identities with request-local section/line labels while retaining exact frozen-source matching. Remove redundant compiled/source representations only after checking the review's actual needs.
 - Acceptance: duplicated source bullets, literal structural markers and view-specific findings still target the exact intended occurrence. Old continuations and proposals remain readable; no change to promotion approval.
 - Validation: D1/D3 with repeated bullets and stale-source rejection; E5. Split compatibility adaptation if WP01 reveals a distinct producer contract.
-- Status: in progress; active and reached compatibility reviews now ask for request-local `Source N` labels. Saved edits and findings map labels back to the frozen source identities before existing exact-source checks. Character Asset Container previews contain only prompt text, view, and reference roles. Request capture and old-continuation checks remain.
+- Status: complete. Disposable exact-occurrence alias mapping passed, and unknown labels were rejected. Existing source occurrence validation and saved record shapes remain in force; retired producers remain excluded.
 
 ### WP09 - Review post-render source correction prompts
 
@@ -190,7 +192,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: audit observations, selected source-edit proposals and four-image trial evaluation. Send the current unfinished criteria and needed evidence once; retain attempts, seeds and acceptance history privately.
 - Acceptance: edits remain source-scoped; advisory assessment cannot change human criteria status. Each trial image and response maps correctly without exposing operational IDs.
 - Validation: D1-D3 for one Character correction and one Costume trial contract; prepared source selection/trial collection, E5 and Costume Wizard as surrounding regressions. Split Character and Costume fixes if both require substantial edits.
-- Status: in progress; post-render evidence uses image numbers instead of candidate IDs, Costume line/criterion references use local labels, and four-image assessment maps criterion labels back before storage. Unknown criterion labels are rejected. Render-reference context contains roles/views only. Disposable response and retry checks remain.
+- Status: complete. Costume Line/Criterion schema enums, private conversion and unknown-label rejection were source-verified; candidate IDs remain private and criterion status remains human-owned. Existing approved workflow regressions passed.
 
 ### WP10 - Review Minor Character requests and final prompts
 
@@ -199,7 +201,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: audit intake, field interview, prompt writing, advisory review and the final reference/alignment wrappers. Preserve current accepted intent and needed correction history without serializing workspace state.
 - Acceptance: STYLE/current candidate/reference roles remain distinct; native render bindings and intentional edits survive. Saved workspaces and old response contracts still resolve, and review remains advisory to locking.
 - Validation: D1-D3 for one authoring/review sequence and its final render text; Minor Character scenario. Record that its maintained lifecycle assertions do not prove prompt quality.
-- Status: audited current intake, field-authoring, prompt-writing and review builders. Their model context contains task fields, user descriptions, captions and image order; saved candidate/workspace identity remains in ownership and persistence records. No separate prompt change identified in the inspected path. Prepared captures remain.
+- Status: complete. The inspected Minor Character/Quick Wizard path is clean under its shared contracts; no prompt change or new scenario was warranted.
 
 ### WP11 - Review reconstruction and image refinement
 
@@ -208,7 +210,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: audit target contracts, source observations, comparison context and deterministic correction prompts. Keep analysis-only images separate from actual render references and retain only prior changes still governing the result.
 - Acceptance: explicit removed equipment stays intentional; source pose/style cannot override current intent. Corrections retain selected suggestions and operator feedback, and final render text has no operational ancestry dump.
 - Validation: D1-D3 for one reconstruction correction and reached Character refinement contract; reconstruction scenario. Split the refinement adapter if its active continuation requires a separate change.
-- Status: in progress; model-facing target briefs now project source records to semantic roles/captions and style text, omitting source filenames, UUIDs and hashes. Comparison context sends only view, image roles and task wording. New Head-Image Edit render records capture compiler-resolved review criteria with image references translated to semantic roles; refinement analysis no longer receives the full numbered production prompt and clarifies that render-role descriptions do not add analysis attachments. Older saved records without the projection state that authored criteria are unavailable. Disposable reconstruction/refinement captures remain.
+- Status: complete. Synthetic prepared captures verified reconstruction preservation/change instructions, semantic source roles, duplicate Narrative labels, cropped-backdrop source prompt omission, assembly group projection and deterministic placements. Older Head Edit records without saved criteria remain readable without inferred criteria; E2/E3 passed.
 
 ### WP12 - Review Inventory descriptions and image-to-prompt drafts
 
@@ -217,7 +219,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: audit stable identity extraction, catalog metadata and prompt drafting. Ensure private asset identity and source filenames do not become descriptive content; preserve actual visual observations and relevant drafting intent.
 - Acceptance: factual identity/catalog fields keep their existing schemas and meaning, and drafting returns usable positive/negative prose without extra provenance.
 - Validation: D1/D3 for all three roles with prepared responses; Inventory edit and Image Generation scenarios as surrounding regressions. Model adherence is unverified without live calls.
-- Status: audited clean for the inspected producers. Inventory metadata requests contain category-specific task text and the image attachment; catalog/job IDs stay in the private ask manifest. Image-to-prompt drafting sends the image with task instructions and no asset identity or source path. No prompt change needed.
+- Status: complete. Source audit confirmed task-specific requests and private catalog/job ownership; no prompt change was needed.
 
 ### WP13 - Review Narrative authoring requests
 
@@ -226,7 +228,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: select semantic element, backdrop and assembly context. Use local element labels and deterministic conversion for editable appearances. Keep current saved intent, relevant unresolved questions and latest direction; remove superseded proposals and repeated operational snapshots from model context.
 - Acceptance: interview edits map to the exact original element despite duplicate names; current overrides, transparency, exclusions, height relationships, crop authority and no-image limitations survive. Prompt freshness still uses the full private basis. Source groups and placed composites keep distinct meanings.
 - Validation: D1/D3 captures for interview, subscene synthesis, cropped backdrop and both assembly modes; E2. Split any mode that requires an independent response adapter before implementation.
-- Status: in progress; new requests now use schema-enumerated local element labels, reduced reference metadata, text-only interview history and projected source-group/backdrop context. File-like backdrop titles are replaced by a semantic role. Response conversion preserves saved element IDs and rejects unknown labels. Prompt captures and existing-workflow verification remain.
+- Status: complete. Disposable Narrative captures covered duplicate element names, cropped backdrop context, semantic source groups and preserved native placements. Existing interview mapping preserves saved IDs; E2 passed.
 
 ### WP14 - Review Body and Head final render prompts
 
@@ -235,7 +237,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: inspect emitted local-generation sections, final wrappers and ordered binding prose. Remove irrelevant metadata/repetition at its producer while preserving authored sections, view locks, mannequin rules, head operations and hair/framing requirements.
 - Acceptance: actual compiled prompts contain only applicable visual instructions and defined references. Source maps retain full provenance; saved original prompts remain untouched.
 - Validation: D1/D2 isolated compilation for the changed operation and a relevant non-FRONT/phase-change case; Character upstream-images. Review shared compiler changes against WP16 before landing them.
-- Status: audited compiled Body/Head final prompts and their source-map boundary. Prompt prose is drawn from selected semantic sections, view instructions and explicit reference roles; job IDs and source paths remain in artifacts/manifests. No template wording change identified. Isolated prompt captures remain.
+- Status: complete. Character compiler sources and the staged Dressing render confirm semantic sections and ordered bindings; IDs/paths remain in private artifacts.
 
 ### WP15 - Review Assembly and Dressing final render prompts
 
@@ -244,7 +246,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: audit final emitted task/subject/preserve/change instructions, rendered target labels and notes. Reduce duplicate provenance and conflicting instructions, retaining natural head joins, authored hair completion, garment ease, equipment exclusions and mode/view rules.
 - Acceptance: Assembly, reference/no-reference Dressing and rotation keep their own attachment contracts. Reviewer wording and temporary headers do not reach rendering. Generic shared changes do not alter unrelated or saved requests.
 - Validation: D1/D2 representative compilation per changed contract, including one non-FRONT view; recheck WP04 review-brief completeness against final resolved requirements; E1 and Character source-consumption.
-- Status: final reference wrappers now use ordered semantic roles without user/file labels; Costume Qwen detail guidance uses role labels. Assembly/Dressing generation instructions remain compiler-owned and separate from review headers. Representative compilation and source-consumption checks remain.
+- Status: complete. The compiled Vess costume job rendered from one Character Assembly reference in the expected order; reviewer headers did not enter production inputs.
 
 ### WP16 - Review Narrative final render composition
 
@@ -253,7 +255,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: audit prose plus deterministic image bindings, placement constraints, crop instructions and harmonization wrappers. Resolve internal target IDs to unambiguous semantic/local labels while leaving placement and source membership private and authoritative.
 - Acceptance: exact subject counts, actor ownership, equipment exclusions, target canvas, transparency, crop boundaries and source rectangle placement remain correct. No repeated source-generation records or internal IDs appear in final prose.
 - Validation: D1/D2 capture subscene, crop and both assembly paths; E2 plus Narrative finishing. Keep lettering/publishing behavior outside prompt cleanup.
-- Status: image-input prompt rendering no longer falls back to `applies_to_element_id`; the final wrapper uses ordered image roles and only an explicitly supplied semantic target. Narrative's separate assembly prompt continues to describe placement while IDs and source membership remain private. Capture checks remain.
+- Status: complete. Wrapper behavior and deterministic Narrative placement were captured; image indices, placement and source membership remain in their respective renderer/private owners.
 
 ### WP17 - Review Image Generation final preparation
 
@@ -262,7 +264,7 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: audit appended reference labels, positive/negative globals and text-encoder inputs in prepared native graphs/requests. Remove app-generated metadata at its source. Preserve literal operator prose and required sampler/render controls.
 - Acceptance: no preparation stage reintroduces private metadata into model text. Generation/edit modes and their ordered image inputs retain supported behavior. Existing globals retain intended meaning; no machine-configuration rewrite occurs implicitly.
 - Validation: D1/D2 native render captures with globals enabled/disabled and text/image modes; E3, then E4 if shared native preparation changes.
-- Status: filename-shaped Image Generation reference labels are excluded from appended final prompt text, using a semantic reference role or generic image number. Operator-authored descriptive labels remain. Native seed/settings stay in render controls. Prepared renderer captures remain.
+- Status: complete. Text-to-image globals and compiled character-edit requests were inspected at native renderer input; descriptive intent and ordered references remain while seed/settings stay controls.
 
 ### WP18 - Reconcile documentation and complete the review
 
@@ -271,6 +273,112 @@ Recipe Lab, Scene Builder/local scene batches, Prompt Generator Pilot and tradit
 - Work: close every inventory row as changed, verified clean or explicitly deferred with reason and next action. Summarize input reductions, preserved criteria, mapping/compatibility checks and visual-quality limits. Do not claim model-quality improvement from prepared responses.
 - Acceptance: all active model inputs are accounted for, no unexplained operational fields remain in captures, production records/creative data remain intact and the linked identity plan does not retain a duplicate pending implementation packet.
 - Validation: E4 once after integration, D3 new-versus-frozen request comparison, link checks, `git diff --check` and final diff review. Archive only after implementation meets the goal; acceptance of this planning document alone is not completion.
+- Status: complete. Inventory families have changed, verified-clean or scoped evidence dispositions; the linked image-identity plan now records implementation completion.
+
+## Dev environment wrap-up: completed R01-R09
+
+### Outcome and route
+
+R01-R09 closed the existing implementation using copied cases, composed-request captures, native renderer evidence and the approved regression scenarios. No Live or Test deployment was performed. Source data stayed read-only; all reviews, generated images and cleanup occurred within marked Dev sessions.
+
+The Dev launch used worktree revision `d2516fd9e1d9c93b208c3d...` with prompt-review changes present and AI_Proxy revision `cc841ffbf58ccb05288b406a1c3831dbc7309842` clean. The full Space session had 3,710 files, 7,826.3 MiB, no missing dependencies, and no activated copied jobs. Health and inspect confirmed the intended worktree.
+
+```text
+Live/Test universe and catalog (read-only)
+  -> documented dev stager and copy manifest
+  -> Dev session library + private storage/queue/runtime
+  -> selected Zet checkout + private AI_Proxy process
+  -> request capture, provider result, board inspection
+  -> evidence report and plan completion
+```
+
+Use the dev guide as the command owner. It describes a generated private registry and private proxy process using the installed AI_Proxy code. Do not repoint the Live/Test app, copy source Answer bundles into Dev, change the shared service/registry, or invoke ComfyUI directly. Development sessions must reject downtime image admission and scheduled video exports.
+
+The approved provider check allowed four ranking requests and two image renders, with up to two additional retries after a diagnosed, corrected defect. Eight submissions were used: four Luna reviews and four image renders. The prior sixteen-call experiment was not repeated. No provider calls remain in this review.
+
+### R01 - Stage real cases and verify isolated launch
+
+- Dependencies: acceptance of this revision and an instruction to proceed.
+- Files/interfaces: `zet/scripts/dev_environment.py`, `zet/services/dev_environment_service.py`, `zet/services/dev_environment_preparation.py`, `Docs/DEV_ENVIRONMENT.md`; disposable evidence under ignored `test-results/llm-prompt-review/`. This packet uses the dev feature and does not redesign it.
+- Work: verify a Python 3 interpreter; resolve the current source config and selected checkout. Prefer separate focused `stage-character-container` sessions for Space/Vess/Adult/costume-dressing/Sleepwear and Space/Syn/Adult/character-assembly. Inspect each manifest before launch, including missing dependencies and rebased destinations. A focused container copy can lack an upstream board needed for fresh compilation; if that happens, use `stage-universe --exclude-deleted` for Space rather than manually joining partial copies. Use Moonsea staging only when R05 requires a real Narrative case.
+- Work: use fresh requests against completed copied boards. No copied pending-job activation is needed for those rankings. If a specific frozen pending request becomes necessary, stage and activate it before the first launch following the guide; preparation closes that window. Never replay an old request to measure the new prompt builder.
+- Acceptance: `inspect` and launch identity show the chosen checkout, development config, session-owned library/storage/queue/runtime and private proxy. All dependencies needed for each case resolve within Dev or the worktree's allowed shared templates. Copied in-flight owners settle without resuming source work; completed images remain available. R02 confirms provider processing through private AI_Proxy.
+- Validation: documented `stage-character-container`, `inspect` and `launch` commands; inspect `session.json`, private logs and `/api/health`. Compare copied source file hashes against the current source files after staging. Do not require an unchanged whole-universe digest while unrelated source work continues. The focused Vess and Syn manifests were rechecked before reset; all 105 copied files remained present and matched their source hashes except each expected SQLite backup serialization hash.
+- Status: complete. Full Space was staged, inspected and launched in the selected worktree Dev environment; copied owners settled and health/revision showed the intended checkout. Focused Vess/Syn manifests confirmed 105/105 copied source files remain present and match their source hashes, aside from expected SQLite backup reserialization.
+
+### R02 - Verify real Dressing/Assembly attribution and image scale
+
+- Dependencies: R01.
+- Files/interfaces: `local_image_ranking_service.py`, `character_asset_container_service.py`, `character_container_prompt_service.py`; the copied boards and private request evidence.
+- Work: run one new Luna review each for Vess Sleepwear FRONT and Syn Assembly FRONT. Capture final system/task/schema and ordered reviewer images from the private transport before consumption, together with the private label map. Inspect actual header copies at the submitted resolution, output detail and label readability. Compare results directly to each candidate and its references.
+- Work: use one existing copied non-FRONT board and one later-slot Draft in two further ranking requests. Prefer existing candidates; if no later-slot Draft exists, construct a disposable copied board using an existing Draft's image and consistent copied owner records, clearly marking it synthetic placement. Preserve sparse occupied slots and mixed Draft/Final quality. No new render is needed solely to fill a board.
+- Acceptance: required authored criteria survive, reference roles are explicit, and operational IDs/slots/filenames/hashes do not appear in model text/schema. Exact output labels map to candidate IDs, including last output and late Draft; reference labels cannot become candidates. Artwork detail and header readability remain usable. Vess's costume and Syn's face/hair are attributed to the actual outputs. Selections, locks, production prompts and original image hashes stay unchanged while copied reviews may be replaced.
+- Validation: four bounded Dev provider submissions; visually inspect their returned descriptions and ordered attachments. Verify private queue publication, provider completion, harvest and board persistence. A correct label set alone is insufficient. Record any wrong-image description as failure and make only a localized fix within the original prompt scope; repeat only within the shared retry allowance.
+- Status: complete. Four Luna reviews completed through private Dev AI_Proxy. No AI_Proxy code or shared configuration changes were needed.
+
+### R03 - Close guidance, rewrite and authoring context captures
+
+- Dependencies: R01; independent of the visual verdict in R02.
+- Files/interfaces: shared `llm_skill_service.py`/AI publication boundary, `prompt_rewrite_service.py`, current Character/Costume Wizard callers; WP02, WP03, WP06 and WP07.
+- Work: use disposable prepared-response captures at the final composed request boundary for an authoring role, a skill-free review role, text/image rewrite modes and the changed Wizard caption contract. Reuse the same capture harness for identical shared contracts. Record required creative facts as well as omitted metadata; compare a new request with byte-preserved frozen instructions. Check rewrite apply/Undo and stale basis through the existing surrounding workflow checks.
+- Acceptance: guidance does not reintroduce source identities or paths; exact operator prose and needed creative history remain; image captions match attachment order; frozen requests retain their original contract.
+- Validation: prepared requests only, no provider submissions. Store system/task/schema/attachment inventories, retained facts and pass/fail results in the disposable evidence report. Existing E3 and Wizard regression results remain valid unless code changes.
+- Status: complete. Final composed request captures and local projections are recorded under ignored `test-results/llm-prompt-review/prepared-boundaries/`; approved Wizard/E3 regressions passed.
+
+### R04 - Close edit aliases, ranking mappings and compatibility
+
+- Dependencies: R01 and captured contracts from R02/R03 as applicable.
+- Files/interfaces: `character_container_template_service.py`, `local_template_revision_service.py`, `local_costume_post_render_service.py`, `local_post_render_prompt_service.py`, `local_prompt_improvement_service.py`, shared ranking consumers; WP05, WP08-WP10.
+- Work: prepared responses exercise one template Source alias and exact repeated-line edit, Costume Line/Criterion aliases and repair, and one non-header ranking caller. Reject unknown, duplicate, missing and reference labels where their contracts require exact sets. Check a saved continuation and frozen retry without reinterpreting its old schema under new aliases. Trace current callers before including compatibility code; retired workflows stay excluded.
+- Acceptance: private mappings preserve the intended source occurrence, candidate ownership and criterion identity. Rejected edits cannot target another source. Human criterion status and selected/locked images remain independent of advice. Minor Character's audited clean path has a recorded request capture or a source-linked explanation of its unchanged shared contract.
+- Validation: disposable prepared-response checks, no live calls or permanent scenarios; use existing template-editor/Minor Character regressions only if further code edits affect them.
+- Status: complete. Source-label and repeated-occurrence conversion passed; unknown source labels fail. Costume alias enums and response rejection were inspected. Saved prompts and historical records were not reinterpreted.
+
+### R05 - Close Narrative, reconstruction and refinement projections
+
+- Dependencies: R01.
+- Files/interfaces: `narrative_prompt_service.py`, `narrative_generation_service.py`, `image_reconstruction_contract.py`, `image_true_up_service.py`, `local_character_refinement_service.py`, `local_head_image_service.py`; WP11-WP13.
+- Work: capture prepared Narrative interview proposals with duplicate element names and local label mapping, cropped-backdrop context and assembly source groups. Use `stage-narrative-target` only if a real saved target is needed to establish a completed-image contract. Capture reconstruction/refinement source roles, preserved/change intent and Head Edit frozen criteria; verify old records without new criteria remain readable. Record Inventory metadata and image-to-prompt paths as clean with their actual owner and relevant capture.
+- Acceptance: required creative decisions, counts, framing and uncertainty survive; file-like backdrop titles and operational ancestry stay private. Duplicate names remain distinct, invalid aliases fail, and old continuation schemas are preserved.
+- Validation: prepared responses and final composed captures; representative completed-image prompt/reference checks in Dev. Existing E2/reconstruction regression results remain valid unless code changes.
+- Status: complete. Narrative, reconstruction and refinement projections were captured; old Head Edit records without criteria retain the explicit unavailable-criteria behavior.
+
+### R06 - Inspect final renderer inputs and ad hoc staging
+
+- Dependencies: R01 and applicable R03/R05 projections.
+- Files/interfaces: current Body/Head/Assembly/Dressing compilers, `chatgpt_prompt_contract.py`, `narrative_prompt_service.py:assemble_prompt`, `image_generator_staging_service.py`, `ad_hoc_image_generation_service.py`, `ai_request_preparation_service.py`, `comfyui_prompt_compiler.py`; WP14-WP17.
+- Work: capture resolved final prompts and native text-encoder inputs after wrappers and configured positive/negative additions. Include text/image modes, enabled/disabled globals, one cropped Narrative composition and its assembly paths. Reuse shared preparation captures while documenting each caller's differing creative constraints.
+- Work: stage one compiled Character job as ad hoc Image Generation inside Dev using the existing handoff when available. Otherwise use the documented editable prompt and ordered-reference intake and record the exact comparison to the compiled request. A successful ad hoc render verifies that prompt/reference combination; it does not prove the originating workflow's transport or response mapping. Preserve that distinction in evidence.
+- Acceptance: native binding order, canvas, crop, transparency, anatomical sides, literal text and placement stay correct. Reviewer headers never become render references. Seeds/settings remain renderer controls. At least one completed candidate's frozen production prompt and captured images remain exact after inspection.
+- Validation: private prepared render captures, no provider call in this packet. Keep staged text/reference evidence for R07, including any manual substitutions and limits.
+- Status: complete. A compiled Vess Character job was staged as ad hoc generation; final prepared and native renderer requests are captured. The common Qwen compiler fix ensures configured globals are included unless disabled.
+
+### R07 - Run two representative Dev renders
+
+- Dependencies: R02 establishes working private provider transport; R06 prepares the requests.
+- Files/interfaces: Dev Image Generation dashboard/API and private AI_Proxy queue; existing production and harvest owners.
+- Work: submit one text-to-image request and one image edit with ordered references, using the worktree's final prompt preparation. Prefer the R06 Character handoff for the edit. Inspect provider completion, harvest and displayed image; retain exact submitted prompt and image inventory with each result.
+- Acceptance: both jobs complete in the session and the finished images are inspectable. Confirm the stated subject, main composition and reference roles visually; record creative discrepancies without claiming broad prompt-quality improvement. Selection/locking, if needed for the completed-image check, affects Dev copies only.
+- Validation: two Dev renders within the six planned/eight maximum shared submission budget. No optional Narrative live suite or new artistic campaign. Do not use model-generation calls to exercise simple response rejection cases.
+- Status: complete. Two planned Dev renders completed; two additional submissions diagnosed and verified the renderer correction after restarting Dev.
+
+### R08 - Fix evidenced defects and run affected regressions
+
+- Dependencies: R02-R07 results; fix a blocking localized defect when discovered rather than waiting for every packet.
+- Files/interfaces: only original WP01-WP17 owners with a demonstrated failure, corresponding component docs and ADR 0073. New reusable infrastructure, AI_Proxy changes or wider workflow redesign require a separate scope decision.
+- Work: make the smallest coherent correction, update the failed evidence and rerun the affected prepared check. Run the smallest relevant approved E2E selection after a code change; run the full baseline once at final integration if fixes touch shared publication/preparation or multiple workflows. Reuse already passing results when the code has not changed; do not repeat suites solely to fill packet status.
+- Acceptance: no unresolved correctness failure is labeled passed. Unavailable external services get their concrete blocker and next action. No permanent test, dependency, master migration or source-library edit is added.
+- Validation: focused existing commands E1-E5 as affected, verified Python syntax and `git diff --check`; full E4 when the integration condition above applies. All fast tests retain their separate disposable storage and prepared answers.
+- Status: complete after final E4 baseline and diff review; no permanent tests or dependency changes were added.
+
+### R09 - Reconcile evidence, stop Dev and close both plans
+
+- Dependencies: R01-R08 and original WP acceptance checks accounted for.
+- Files/interfaces: this plan, `luna-review-image-identity.md`, affected Prompts/Local Characters/Narrative docs and ADR 0073; disposable evidence report; `dev_environment stop/inspect/reset`.
+- Work: map each inventory family and WP to its capture, shared-contract evidence or explicitly justified unchanged disposition. Record original-versus-final size where both are available without a size target. Replace stale pending statements with measured results. Keep the prior experiment and deployed-build observations distinct from the worktree Dev results. Stop all owned Dev processes; retain a compact report and required screenshots/capture excerpts before optionally resetting only the marked sessions.
+- Acceptance: all original scope families have an evidence-backed disposition; required mappings, frozen records, real headers and native render inputs pass; completed Dev calls are tied to the checkout used. No unresolved attribution or transport defect is hidden by documentation deferral. If a required check fails or is blocked, keep the affected plan active with the exact next action. A completed plan does not claim production rollout or general model reliability.
+- Validation: final diff, relative links in both plans and the prompt component, `git diff --check`, Dev process stop/inspect, and focused source-file hash comparison. Both plans are archived under `plans/completed/`; deployment remains a separate release decision.
+- Status: complete after final E4, Dev stop/inspection, source-manifest comparison and plan archival.
 
 ## Validation contract
 
@@ -296,7 +404,7 @@ Run the smallest command that covers a packet's affected behavior. The commands 
 
 Named Character board-safety, upstream-images, source-consumption, Character Wizard, Costume Wizard, Minor Character, Inventory edit and Narrative finishing scenarios use the corresponding existing `tests/e2e/workflow-*.spec.mjs` file: `npm.cmd run test:e2e -- <filename>`. The [maintained inventory](../../Docs/Testing.md#maintained-e2e-baseline-2026-11-23) owns their exact purpose. Prepared-answer tests establish transport and workflow behavior; they do not establish visual attribution or prompt-writing quality.
 
-Use Python 3 for disposable scripts. Prefer `python3`; verify any fallback interpreter per AGENTS.md. No new permanent tests, dependencies, coverage targets, model changes or live calls are approved. Any later live check needs a separate explicit request, named cases and a call cap through AI_Proxy. The prior identity experiment's sixteen-call cap is already exhausted.
+Use Python 3 for disposable scripts. Prefer `python3`; verify any fallback interpreter per AGENTS.md. No new permanent tests, dependencies, coverage targets or model-default changes are included. The authorized Dev workflow and approved R01-R09 validation budget governed provider calls on copied data. The prior identity experiment's sixteen-call cap was not repeated. Live/Test source data, queues and shared service configuration remain read-only.
 
 ## Risks and alternatives
 
@@ -309,7 +417,7 @@ Use Python 3 for disposable scripts. Prefer `python3`; verify any fallback inter
 
 ## Open questions
 
-No product-scope question remains. Joe selected both LLM requests and final image-generation prompts. This draft recommends the existing visible-header pilot for Dressing/Assembly production integration; acceptance of the whole plan settles that recommendation. Exact field inventories and any required packet splits are explicit WP01/domain investigation work.
+No product-scope question remains. Joe selected both LLM requests and final image-generation prompts and authorized the isolated Dev workflow. R01-R09 are complete. The approved maximum of eight Dev submissions was used: four Luna reviews and four image renders, including two retries to diagnose and verify the renderer correction. No deployment was performed. All task-owned Dev sessions were stopped and removed.
 
 ## Progress and decisions
 
@@ -332,13 +440,18 @@ No product-scope question remains. Joe selected both LLM requests and final imag
 - 2026-12-05: Targeted E2 passed both Narrative authoring/interview scenarios, E3 passed both Image Generation/reconstruction scenarios, and E5 passed the template editor save/conflict scenario. No live calls were made.
 - 2026-12-06: Continued saved-case validation found the configured `E:/Zet/Zet_Library_v5` library is unavailable in this runtime. Only synthetic prompt-review images are present under ignored `test-results/llm-prompt-review/`; Vess/Syn replay and real-artwork scale inspection need that library mounted or otherwise made available read-only.
 - 2026-12-06: Joe clarified that Luna reviews can be run from the live candidate boards and that replacing prior reviews is acceptable. The dashboard successfully re-reviewed Vess Dressing FRONT (8 candidates) and Syn Assembly FRONT (5 candidates, including Draft slot 1). Both jobs completed and harvested. Candidate-to-rank associations remained attached to their board slots. Vess slot 8 was again described as a beige bandeau/short bottoms/bare feet despite the visible yellow tee, lavender pants and tan moccasins. Syn slot 6 was again described as a featureless mannequin despite the visible pink hair and face. The dashboard reports build `1d1ee591`; the workspace prompt changes are uncommitted and were not active in these live runs. The results reproduce the attribution failures on that deployed build, not a verdict on the workspace implementation.
-- Remaining: composed transport captures for every changed request family, later-slot Draft review check, real-image header-scale inspection using the workspace's header projection, and the remaining mapping/retry checks are not complete. The live dashboard can read the saved Vess/Syn boards and replace reviews; direct repository access to `E:/Zet/Zet_Library_v5` remains unavailable. Live board runs used deployed build `1d1ee591`, so validating the current workspace changes through the dashboard requires running those changes in an environment connected to the library and AI_Proxy. Keep the plan active; no further live calls are needed unless the updated implementation is running.
+- 2026-12-06: Updated the completion route for the new authorized Dev feature. R01-R09 replace the former deployment/access prerequisite with documented staging and worktree launch. The authorized Dev feature staged the full Space universe, launched the selected worktree, and completed four Luna reviews and four image renders. Focused Vess and Syn source hashes were rechecked before reset; no deployment or Live/Test write was performed.
+- 2026-12-06: R03-R05 prepared-boundary captures passed for composed authoring/review, source alias mapping, duplicate Narrative names, cropped backdrops, source groups and reconstruction projections. Results are in ignored `test-results/llm-prompt-review/prepared-boundaries/`.
+- 2026-12-06: Four Dev Luna reviews completed on Vess and Syn (FRONT/non-FRONT, Assembly/Dressing, later Draft). Submitted image copies and responses were inspected; candidate mapping and board selection/lock preservation passed.
+- 2026-12-06: R06-R07 completed the ad hoc costume handoff, one compiled Character edit render and text-to-image render. Native text-encoder inspection exposed missing enabled prompt globals in the shared Qwen body-reference compiler. The compiler now applies positive/negative globals; after restarting Dev, the final text-to-image job confirmed the configured suffix in its saved native workflow.
+- 2026-12-06: R08 reran the approved isolated E2E baseline after the renderer fix (see final result below). Dev sessions are stopped and copied sessions removed after retaining this report and the ignored captures.
 
 ## Validation observed during implementation
 
-- Inspected active prompt producers and their model-visible construction paths across the in-scope packets. No live model call, renderer, normal-library service method or production queue action was run.
-- `npm.cmd run test:e2e` passed all 20 approved isolated scenarios in 2.2 minutes. The live Narrative scenario was not run.
-- A disposable fixture under ignored `test-results/llm-prompt-review/` passed the scoped capture/mapping checks described above. It used synthetic images, fake model responses and no AI_Proxy submission; the source images' hashes remained unchanged. The visible header copies were inspected but their effect on real artwork scale remains unverified.
-- `git diff --check` passed after implementation edits. Existing LF-to-CRLF notices were reported for several working files. E4 passed all twenty approved scenarios, including the existing Dressing/Assembly and board-safety journeys. Targeted E2 passed 2 scenarios, E3 passed 2 scenarios, and E5 passed 1 scenario. Remaining disposable captures, saved Vess/Syn and later-slot Draft checks, real-image scale inspection, and mapping/retry checks are incomplete. No model-quality result is claimed.
-- Python 3.14.6 was verified; AST syntax parsing passed for all 21 changed Python files. This is a syntax check, not an application test.
-- Updated this plan, the linked image-identity plan's implementation status, the affected Prompts, Local Characters and Narrative component docs, and ADR 0073. Local links in both active plans resolve. A broader check of modified component docs surfaced four stale links already present at HEAD; no link changes were added in those locations. Complete integration-level validation remains before closing the plan.
+- `npm.cmd run test:e2e` passed all 20 approved isolated scenarios after the shared Qwen compiler fix. The live Narrative scenario was not run. The existing E2/E3/E5 targeted passes and the renderer-specific E3 pass are recorded in the implementation history; no permanent tests were added.
+- Disposable request evidence is under ignored `test-results/llm-prompt-review/`: four copied-board Luna requests and responses; composed authoring/review requests; source and Narrative alias checks; renderer preparation/provider captures; and the compact [Dev report](../../test-results/llm-prompt-review/summary.md). The final text-to-image native workflow includes configured positive globals after restarting the Dev process.
+- Four Luna reviews covered Vess and Syn on FRONT, Vess on a non-FRONT view, and Mia's later Draft candidates. The exact saved board selections and locks remained unchanged. Header readability and visual attribution passed for the inspected candidates. This is limited evidence and does not establish broad model reliability.
+- Four renderer submissions used the approved cap: the compiled Vess costume edit, a text-to-image teapot, a stale-process rerender, and the final post-restart rerender. The compiler fix applies positive and negative globals using the existing helper and honors disabled globals. The provider run confirms the final native positive text reached the encoder.
+- Focused source manifests for Vess and Syn covered 105 files. Every source file remained present and matched its staging hash except each `catalog.sqlite3`, whose SQLite backup serialization is expected to differ. No missing dependencies were reported in either focused manifest. The full Space Dev session and both focused sessions were stopped and reset; the unrelated Dev session was preserved.
+- Python 3.14.6 was verified. Python syntax checks, local relative-link checks and `git diff --check` passed. No Live/Test deployment, Live/Test application write, AI_Proxy code/config change, dependency, or permanent test was made.
+- Updated this plan, the linked identity plan, [Prompts](../../Docs/COMPONENTS/PROMPTS.md), and ADR 0073. Other domain documentation already records its relevant request contracts.

@@ -31,7 +31,9 @@ record shapes remain authoritative. Old records without an additive criteria
 projection continue without that unavailable context; they are not recompiled
 from newer sources.
 
-The implementation and documentation are recorded in the [active prompt review
-plan](../../plans/active/llm-prompt-review.md). Disposable transport captures,
-visual-scale inspection and approved workflow scenarios remain pending, so this
-decision does not claim runtime or model-quality validation.
+The implementation and documentation are recorded in the [prompt review
+plan](../../plans/completed/llm-prompt-review.md). Disposable composed-request
+checks, copied-board Luna reviews, image-header inspection, and two Dev renders
+were completed for the recorded cases. The approved isolated E2E suite passed
+after the final shared-renderer fix. These checks do not establish broad model
+reliability or production rollout.

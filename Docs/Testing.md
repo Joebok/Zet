@@ -1,5 +1,26 @@
 # Local testing
 
+## Candidate Board retained-image deletion guard (2026-12-06)
+
+For [issue #143](https://github.com/Joebok/Zet/issues/143), `npm.cmd run test:e2e`
+passed all 20 approved scenarios (2.3 minutes). After preserving Image
+Generation's existing refresh order before checking its selected slot,
+`npm.cmd run test:e2e -- workflow-image-generation.spec.mjs` passed (6.8 seconds).
+The full run logged a non-failing fixture workflow-resume PermissionError during
+Costume Wizard; all scenario assertions passed.
+
+A disposable browser/API check passed (16.1 seconds): no-keeper disabled state
+and accessible tooltip, selection updates, locked-only and stale-ID component
+models, preview/commit rejection in all four workflow families, stale Character
+confirmation with unchanged completed-image bytes, successful cleanup retaining
+a locked selected image, and the existing protected Draft cleanup assertions.
+Forty disposable service checks passed for keeper eligibility, unslotted locks,
+stale selection, fresh-state commit rejection and unchanged Draft/asset previews.
+Python/JavaScript syntax, screenshot inspection and `git diff --check` passed.
+Checks and screenshots are under ignored `test-results/issue-143/`. No maintained
+tests, dependencies, live AI calls or normal-library mutations were added. See
+the [completed plan](../plans/completed/candidate-board-retained-image-delete-guard.md).
+
 ## First populated Dev session and UI completion (2026-12-06)
 
 Worktree `Zet-ui-completion` at `980f3dc2` plus the recorded local diff staged
@@ -1533,7 +1554,7 @@ See the [completed plan](../plans/completed/governing-template-review-ui.md).
 ## Responsive dashboard and image input (2026-10-19)
 
 The local implementation and acceptance limits are tracked in the
-[active UI plan](../plans/active/ipad-responsive-ui-and-style-consistency.md);
+[active UI plan](../plans/completed/ipad-responsive-ui-and-style-consistency.md);
 [Dashboard UI](COMPONENTS/DASHBOARD_UI.md) owns the conventions and capture command.
 The existing four fast scenarios passed in 41.1 seconds after repairing S1's
 navigation to use the visible compact selector or desktop tabs. Scenario count and

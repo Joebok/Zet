@@ -1,5 +1,11 @@
 # Recover failed Body Reference template reviews
-Status: active
+Status: complete (2026-12-06 plan survey).
+
+## Survey disposition (2026-12-06)
+
+All three packets are implemented. Current AIJobService retains verified failure-receipt handling and CharacterContainerTemplateService uses the larger section budget. Later Test releases and the completed LLM prompt review supersede the old release-update blocker. This survey did not retry the historical incident proposal.
+
+The implementation and acceptance notes below are historical. This disposition supersedes their active-state instructions.
 Related issue/specification: User report for AI_ab18814bfe37e14339e7623e17800240
 
 ## Goal

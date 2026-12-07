@@ -1,5 +1,11 @@
 # Remove character pipeline gates
-Status: in progress
+Status: complete (2026-12-06 plan survey).
+
+## Survey disposition (2026-12-06)
+
+Code retirement and approved live conversion were already complete. Subsequent deployed releases, the current container workflow, and the completed AI ownership maintenance supersede the stopped-old-release restart gate. Current active routes/services do not restore the retired defect gates. No machine task or live data was changed or freshly audited in this survey.
+
+The implementation and acceptance notes below are historical. This disposition supersedes their active-state instructions.
 Related issue/specification: User-approved plan in task conversation.
 
 ## Goal

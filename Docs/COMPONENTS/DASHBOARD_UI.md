@@ -520,7 +520,7 @@ behavior depends on the browser and copied representation; see
 [WebKit clipboard documentation](https://webkit.org/blog/10855/async-clipboard-api/)
 and [Zet HTTPS setup](../LAN_HTTPS.md). Chromium adapter checks do not establish
 iPadOS permission behavior. Physical-iPad acceptance is tracked in the
-[implementation plan](../../plans/active/ipad-responsive-ui-and-style-consistency.md).
+[implementation plan](../../plans/completed/ipad-responsive-ui-and-style-consistency.md).
 
 ## Inspection and validation
 

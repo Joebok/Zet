@@ -11,3 +11,10 @@ Add scene element reference images as pinned assembly layers and allow subscene 
 
 ## Constraints
 Preserve existing pinned layers, image protection, universe isolation and frozen job inputs. No permanent tests or live model calls.
+
+
+## Current survey checkpoint (2026-12-06)
+
+Active: dedicated browser acceptance remains.
+
+Service/UI implementation and original isolated service checks are recorded as delivered. Remaining packet: exercise a pinned element layer and protected subscene deletion in an isolated copied scene, reload and verify preserved bindings. Later broad Narrative checks are not specific evidence for this journey.

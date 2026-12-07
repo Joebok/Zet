@@ -1,5 +1,8 @@
 # Implementation plans
 
+The [2026-12-06 unfinished-plan survey](SURVEY-2026-12-06.md) records archived
+plans, superseding work and the remaining applicable packets.
+
 Use a written plan before changing code for substantial features, complex bug fixes, cross-component changes, or refactors. Trivial edits do not need a plan. Read [AGENTS.md](../AGENTS.md) and select relevant knowledge through [Docs/INDEX.md](../Docs/INDEX.md) first; verify the authoritative code and tests.
 
 Use [Docs/Testing.md](../Docs/Testing.md) to select verification: the current approved suite has twenty fast E2E scenarios, with a separate live Narrative check only when Joe requests it. Map acceptance checks to existing scenario assertions and name gaps. New tests/scenarios or material coverage expansion require explicit approval; do not add a test per packet or copy retired pytest/CI commands from old plans. Completed plans preserve results for their recorded revision and are not current run instructions.

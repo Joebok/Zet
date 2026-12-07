@@ -39,6 +39,13 @@ render actions, availability reasons, and progress remain visible.
 | Bulk actions | Separate destructive group at the trailing edge on desktop and on its own wrapped row as needed. Keep labels such as **Delete Drafts** and **Delete Non-Selected** explicit. | Supply the exact supported operations, eligibility, preview and commit handlers. Name the affected board, slots and effects. |
 | Feedback | A local status region beside the relevant group | Supply actionable prerequisite, pending, completion or failure messages. Prompt authoring, rendering, and Luna Review each have distinct status. |
 
+**Delete Non-Selected** requires a selected or locked candidate in an occupied
+slot on the current board. Without one, disable it with "Select or lock an image
+to keep first." Each workflow service enforces this prerequisite during preview
+and commit. A stale selection or a lock outside the board does not qualify.
+**Delete Drafts** keeps its existing behavior, including explicit confirmation
+for affected selected or locked Draft images.
+
 Every disabled action places its reason in the existing focusable wrapper's
 native tooltip and accessible label, including prompt and board-level controls.
 Do not repeat the reason beneath the button. Keep submission, waiting and

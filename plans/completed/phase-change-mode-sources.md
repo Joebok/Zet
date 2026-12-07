@@ -1,5 +1,11 @@
 # Unified head-container phase-change source
-Status: active
+Status: superseded (2026-12-06 plan survey).
+
+## Survey disposition (2026-12-06)
+
+Current resolve_references uses the unified source, legacy Final-before-Draft fallback, verified managed upload and published cross-phase FRONT; mode-scoped writes are rejected. [Head reference controls](head-container-reference-controls.md) verified browser/API controls, and [Construct retirement](retire-head-image-construct.md) replaced the two-pipeline design with Edit-only sources. The old unavailable-legacy-Final migration edge case was not newly exercised; archival is supersession, not a claim of exhaustive migration validation.
+
+The implementation and acceptance notes below are historical. This disposition supersedes their active-state instructions.
 
 ## Goal
 Use one phase-change source for Head Image Construct and Head Image Edit across

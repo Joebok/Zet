@@ -24,3 +24,10 @@ Compare current locked character pipeline/costume views independently across uni
 
 ## Validation
 Planned: JavaScript/Python syntax, approved E2E suite, disposable two-universe browser check, `git diff --check`.
+
+
+## Current survey checkpoint (2026-12-06)
+
+Active: implemented; focused verification remains.
+
+Current /api/compare/side and independent browser side state are present. Remaining packet: one isolated two-universe journey covering independent selection, current locks, tab restore, paired navigation and page-local image caching; record results and close. Existing broad UI captures do not establish these semantics.

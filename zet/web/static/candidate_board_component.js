@@ -155,12 +155,14 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
       ...(model.actions || []).filter(action => action.placement?.includes('settings')),
     ].map(action => [action.key, action])).values()];
     const occupied = model.slots.filter(slot => slot.candidate);
+    const hasKeeper = occupied.some(({candidate}) => candidate.id === model.selectedId || candidate.locked);
     const bulk = Object.entries(bulkLabels).map(([key, label]) => {
       const drafts = key === 'delete-drafts';
       const targets = occupied.filter(({candidate}) => drafts ? candidate.quality !== 'final'
         : candidate.id !== model.selectedId && !candidate.locked);
       return {key, label, group:'bulk', role:'danger-text-action',
         disabledReason: model.bulkBlock || (!targets.length ? 'No candidates to delete.'
+          : !drafts && !hasKeeper ? 'Select or lock an image to keep first.'
           : !drafts && targets.some(slot => slot.renderActive) ? 'Wait for the affected renders to settle.' : '')};
     });
     return [...actions.filter(action => action.group === 'prompt'), ...render,

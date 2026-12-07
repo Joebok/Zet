@@ -296,7 +296,7 @@ references when preparing renders. Restart does not dispatch rendering. The
 [completed plan](../../plans/completed/character-pipeline-ui.md) records validation.
 The durable behavior is recorded in [ADR 0042](../DECISIONS/0042-character-mode-restart.md).
 
-Head Image and Head Image Edit use one FRONT reference source across Draft and Final. A phase/pipeline choice follows the current locked FRONT, without pinning a candidate or matching its quality; a managed upload is an alternative. Legacy mode-specific records prefer Final when present. See the [active phase-source plan](../../plans/active/phase-change-mode-sources.md) for source storage and migration status.
+Head Image and Head Image Edit use one FRONT reference source across Draft and Final. A phase/pipeline choice follows the current locked FRONT, without pinning a candidate or matching its quality; a managed upload is an alternative. Legacy mode-specific records prefer Final when present. See the [superseded phase-source plan](../../plans/completed/phase-change-mode-sources.md) for source storage and migration status.
 
 In Container settings, FRONT can render in three modes: no reference, reference without Phase Change, or reference with Phase Change. The shared Phase Change checkbox controls prompt intent; the source phase selector is enabled while selected. A cross-phase FRONT reference accepts file selection, clipboard paste, or an image copied from Image Inventory. Phase Change without an available reference is rejected during prompt compilation and render preparation. The FRONT mode caption appears above render actions. Non-FRONT Head Image Edit views default to the selected FRONT candidate as their reference; each view can save another selected view as its guide. A missing selected reference blocks prompt compilation and rendering. These settings affect new requests; prepared requests retain frozen inputs.
 
@@ -585,7 +585,7 @@ width and rear orientation, but Joe rejected both selected rear-quarter ears as
 camera-facing. The agent's earlier quarter passes are withdrawn. The full recipe
 is not validated, the pilot budget is exhausted, and no production integration
 proceeded. Ear orientation and the deferred lower-bob mismatch remain open.
-See the [active pilot plan](../../plans/active/head-reference-quality.md) for its
+See the [active pilot plan](../../plans/completed/head-reference-quality.md) for its
 32-render ceiling, yes/no acceptance gates and conditional integration boundary.
 
 The new character workflow uses persistent Asset Containers and manual per-view

@@ -749,6 +749,10 @@ class NarrativeGenerationService:
     @staticmethod
     def _non_selected_delete_preview(record):
         selected = record.get("selected_id")
+        if not any(cid and cid in record["candidates"] and
+                   (cid == selected or record["candidates"][cid].get("locked"))
+                   for cid in record["slots"]):
+            raise ValueError("Select or lock an image to keep first.")
         ids = {cid for cid, candidate in record["candidates"].items()
                if cid != selected and not candidate.get("locked")}
         candidates = [{"candidate_id": cid, "slot": record["candidates"][cid]["slot"]}

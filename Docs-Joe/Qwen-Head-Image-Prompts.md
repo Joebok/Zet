@@ -374,7 +374,7 @@ This section records evidence and proposed work for the **local Head-Image pipel
 * Restricting an ear repair to fixed attachments and outlines can preserve a wrong bowl-like silhouette. A fresh reprojection can allow orientation and silhouette to change. Conversely, once pose and ears are accepted, a focused hair-only edit can preserve them while improving lower volume.
 * Profile contour text derived from the original simple profile remains an optional aid. It was **not needed in the successful profile trials**. It is an artistic description, not a measured reconstruction of an unseen face.
 
-The earlier head-reference quality pilot and its rejected posterior-ear results remain separate evidence; see [the existing quality plan](../plans/active/head-reference-quality.md). These accepted ad hoc results neither overwrite that history nor authorize another large render batch.
+The earlier head-reference quality pilot and its rejected posterior-ear results remain separate evidence; see [the existing quality plan](../plans/completed/head-reference-quality.md). These accepted ad hoc results neither overwrite that history nor authorize another large render batch.
 
 ### Recipe and dependency model to preserve
 

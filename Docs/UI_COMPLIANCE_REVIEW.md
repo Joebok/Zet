@@ -1,7 +1,7 @@
 # Dashboard UI compliance review
 
 Reviewed 2026-10-27 against [UI style guide](UI_STYLE_GUIDE.md).
-Implementation plan: [UI alignment](../plans/active/ui-style-guide-compliance.md).
+Implementation plan: [UI alignment](../plans/completed/ui-style-guide-compliance.md).
 
 ## Evidence and interpretation
 
@@ -19,7 +19,7 @@ pending then bulk completion feedback, with all images restored to locked.
 Batches displayed its 13 current rows during a pending refresh; after page
 reactivation it settled with the same rows. These observations cover selected
 actions only; saved screenshots, other pages' viewport checks and the complete
-page checklists remain open in the [active UI alignment plan](../plans/active/ui-style-guide-compliance.md).
+page checklists remain open in the [active UI alignment plan](../plans/completed/ui-style-guide-compliance.md).
 
 On 2026-10-29, populated Body Reference and Head Image pages were also measured
 at 1920×911, 1133×610, 1133×560, 1024×640 and 390×844. At each size,

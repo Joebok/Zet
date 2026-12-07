@@ -53,3 +53,10 @@ Existing five production releases contain checkout-local test artifacts and npm 
 
 ## Final results
 Future test and staging cleanup is implemented and validated locally. Existing `C:\Users\Joe\Projects\Zet\test-results` and five release copies of `test-results` and `node_modules` remain because recursive deletion was rejected. No production deployment or live narrative check was run.
+
+
+## Current survey checkpoint (2026-12-06)
+
+Active: historical filesystem cleanup remains applicable.
+
+Future artifact placement/staging is delivered. A read-only survey found four directories under C:/Users/Joe/Projects/Zet_Runtime/releases, each still containing node_modules and none containing test-results. The old five-release/1.208 GB inventory is stale. Remaining packet: refresh exact cleanup targets and retention needs, then obtain approval for that current deletion manifest and verify cleanup. This survey authorizes no deletion and does not rerun the previously rejected commands.

@@ -129,7 +129,7 @@ Start/Resume adapter records the digest of a consumed marker in batch state;
 a newer marker still cancels the batch. Older markers without a token remain
 valid.
 
-In-progress head phase-change batches may store `front_sources_by_mode` entries with a snapshot path, checksum and origin. Existing `front_source` fields retain Draft compatibility. See the [active plan](../plans/active/phase-change-mode-sources.md) for validation status.
+In-progress head phase-change batches may store `front_sources_by_mode` entries with a snapshot path, checksum and origin. Existing `front_source` fields retain Draft compatibility. See the [superseded plan](../plans/completed/phase-change-mode-sources.md) for validation status.
 
 Narrative targets retain legacy `slots` and `selected_id` as Draft and use
 `final_slots` and `final_selected_id` for Final. Candidate `render_mode` defaults

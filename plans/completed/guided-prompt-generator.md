@@ -1,6 +1,6 @@
 # Guided Prompt Generator Pilot
 Status: complete (historical); executable workflow retired by [costume adjustments](costume-post-render-adjustments.md) on 2026-10-26
-Related specification: user-approved guided cycle; supersedes the workflow and spending policy in [original pilot plan](../active/prompt-generator-pilot.md).
+Related specification: user-approved guided cycle; supersedes the workflow and spending policy in [original pilot plan](../completed/prompt-generator-pilot.md).
 
 ## Goal and desired behavior
 Current compiled prompt → four baseline images → AI evaluations → human corrections and optional criteria reassessment → approved next round → proposed directions → direction approval → automated draft → draft approval → four images and evaluations. The operator authorizes each round, with no pilot spending/case/round caps. Prompts are read-only in separate tabs. Desktop review prioritizes a large left-hand image with right-hand review controls. Scrapping archives evidence and fences late work; restarting freezes fresh inputs without dispatch.

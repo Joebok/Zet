@@ -1,5 +1,11 @@
 # Costume Wizard revision targeting
-Status: active
+Status: superseded (2026-12-06 plan survey).
+
+## Survey disposition (2026-12-06)
+
+The completed UI consolidation verified section-specific action names, proposal selection, saved refinement and a private render on Test 75711fba. The later Costume Wizard feedback-staging plan also verified prepared refinement, sequential applies and reload. These replace the unfinished old helper journey. See [UI consolidation](ui-consolidation/implementation.md) and [feedback staging](costume-wizard-feedback-staging.md).
+
+The implementation and acceptance notes below are historical. This disposition supersedes their active-state instructions.
 
 ## Goal
 Make Costume Wizard interview sections targetable through Zet Test's browser helper so a resumed private draft can be corrected and retested.

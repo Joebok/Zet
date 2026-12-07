@@ -752,6 +752,11 @@ class MinorCharacterService(QuickCharacterWizardService):
             board = self._board(value, view)
             if kind not in {"drafts", "non-selected"}:
                 raise ValueError("Choose a bulk board action.")
+            if kind == "non-selected" and not any(
+                    cid and cid in board["candidates"] and
+                    (cid == board["selected_id"] or board["candidates"][cid]["locked"])
+                    for cid in board["slots"]):
+                raise ValueError("Select or lock an image to keep first.")
             targets = [board["candidates"][cid] for cid in board["slots"] if cid and (
                 board["candidates"][cid]["render_mode"] == "draft" if kind == "drafts"
                 else cid != board["selected_id"] and not board["candidates"][cid]["locked"])]

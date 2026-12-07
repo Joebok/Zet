@@ -55,3 +55,10 @@ Latest merged origin/main is the selected release source. A dedicated updater is
 
 ## Final results
 The active Test release now lists only ZetTester. The one existing AI_Proxy process was restarted with its Test subscriber registration loaded. Zet now supports a configured subscriber ID, and Test config points to the shared production queue under `zet_test`; these latest Zet changes are in the working tree and still need a release. The two asks already in the former isolated Test queue remain there and should be resubmitted after Test is updated. `npm.cmd run test:e2e` passed all four approved scenarios; Tester `--validate`, both subscriber validations, and `git diff --check` passed. Production dashboard identity remained unchanged. Live Tester execution and deployment of the shared-queue Test config remain outstanding.
+
+
+## Current survey checkpoint (2026-12-06)
+
+Active: reconcile residual operational acceptance; initial rollout is delivered.
+
+Development.md documents the shared-queue zet_test setup, later Test releases have exercised real Wizard/reconstruction work, and the read-only active-release record now identifies aa175c8a2f6a0897b0f2981fe7cbe47427c3ba46 on port 8082. October claims that Test is still on 662a386 or awaits its first shared-queue rollout are obsolete. Remaining packets: inspect retained evidence for startup-failure rollback and listener ownership rejection, validate any uncovered path with disposable processes, and determine the disposition of the two historical isolated-queue asks without resubmitting them. The active-release file is not a fresh health check; this survey did not start/stop/deploy Test or touch AI_Proxy configuration.

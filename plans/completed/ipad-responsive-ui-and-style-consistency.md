@@ -1,6 +1,12 @@
 # iPad image review, responsive layout, and UI consistency
 
-Status: implemented locally; physical-iPad acceptance remains pending. Authorized 2026-10-19.
+Status: superseded (2026-12-06 plan survey).
+
+## Survey disposition (2026-12-06)
+
+The later [UI consolidation](ui-consolidation/implementation.md) and [Dev completion](ui-consolidation-dev-completion.md) own the delivered responsive workspace and current acceptance. Landscape tablet is the agreed target; portrait and newly performed physical clipboard/gesture checks are not implied. The old physical-iPad gate no longer keeps this implementation plan active.
+
+The implementation and acceptance notes below are historical. This disposition supersedes their active-state instructions.
 Date: 2026-10-19 (America/Los_Angeles).
 Related request: Joe's iPad mini landscape screenshot and request for a responsive-design and cross-viewport style review. No external issue created.
 

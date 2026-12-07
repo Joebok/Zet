@@ -1046,6 +1046,9 @@ class CharacterAssetContainerService:
             raise CharacterAssetContainerError("Choose a view in this container.")
         keep = set() if mode == "drafts" else ({board.get("selected_id")} |
             {cid for cid, item in board["candidates"].items() if item.get("locked")})
+        if mode != "drafts" and not any(cid and cid in keep and cid in board["candidates"]
+                                        for cid in board["slots"]):
+            raise CharacterAssetContainerError("Select or lock an image to keep first.")
         candidates = [{"candidate_id": cid, "slot": index + 1}
                       for index, cid in enumerate(board["slots"]) if cid and cid not in keep
                       and (mode != "drafts" or board["candidates"][cid].get("render_mode", "draft") == "draft")]

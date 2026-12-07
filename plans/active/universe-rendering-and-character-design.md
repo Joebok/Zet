@@ -60,3 +60,10 @@ Use clean, varied line weights to define important forms, architectural details,
 Employ dramatic but coherent lighting, atmospheric perspective, and rich, harmonious color palettes. Keep foreground elements clearly defined, middle-distance forms moderately detailed, and distant features softened through reduced contrast, simplified linework, and atmospheric color shifts.
 
 Maintain a sophisticated, mature manga aesthetic with a balance of believable environmental structure and imaginative stylization. Avoid photorealism, photographic depth of field, excessively heavy outlines, flat cartoon rendering, and overly simplified scenery.
+
+
+## Current survey checkpoint (2026-12-06)
+
+Active: exact production settings disposition and image acceptance remain unknown.
+
+Local implementation and isolated validation are complete. Proposed settings are an approval artifact, not proof of current library contents; later style/authoring changes do not establish that these exact edits were accepted. Remaining packet: compare current ZetTester/Moonsea descriptors with the proposed text, identify only outstanding edits for Joe's approval and assess representative current images. Preserve current masters and frozen retries.
