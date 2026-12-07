@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -14,10 +15,11 @@ class TaskServiceError(ValueError):
 
 
 class GitHubClient:
-    def __init__(self, repository: str, timeout: float = 20):
+    def __init__(self, repository: str, timeout: float = 20, *, token: str | None = None):
         self.repository = repository
         self.timeout = timeout
         self.runner = subprocess.run
+        self.token = token
 
     def api(self, path: str, *, method: str = "GET", payload=None, paginate: bool = False):
         executable = shutil.which("gh")
@@ -30,9 +32,10 @@ class GitHubClient:
         if payload is not None:
             command += ["--input", "-"]
         try:
+            environment = {"env": dict(os.environ, GH_TOKEN=self.token)} if self.token is not None else {}
             result = self.runner(command, input=json.dumps(payload, allow_nan=False) if payload is not None else None,
                                  capture_output=True, text=True, encoding="utf-8", timeout=self.timeout,
-                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), **environment)
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise TaskServiceError("GitHub delivery is uncertain or unavailable. Keep the draft and reconcile on retry.", 504) from exc
         if result.returncode:
@@ -55,6 +58,12 @@ class GitHubClient:
         if paginate:
             return [item for page in value for item in page]
         return value
+
+    def graphql(self, query: str, **variables):
+        value = self.api("graphql", method="POST", payload={"query": query, "variables": variables})
+        if not isinstance(value, dict) or value.get("errors") or value.get("data") is None:
+            raise TaskServiceError("GitHub project query failed. Verify project access and field configuration.")
+        return value["data"]
 
     def repo_api(self, suffix: str = "", **kwargs):
         return self.api(f"repos/{self.repository}{suffix}", **kwargs)

@@ -58,45 +58,78 @@ planning-only requests. Planning is started work; do not wait for implementation
 a commit, or a PR before updating the board. Do not claim unrelated issues merely
 because they were read during triage.
 
-1. When beginning authorized investigation, diagnosis, or plan preparation for an
-   issue, locate its item in the Zet GitHub project and set Status to `In Progress`.
-   Add the issue to that project if it is missing. For scheduled work, do this
-   immediately after the helper returns ownership, before substantive work.
-2. Read back the project item and verify the saved Status. GitHub issue labels,
-   helper checkpoints, and local plan status are separate state; `in-progress`
-   on the issue does not establish a board Status. Keep Status `In Progress`
-   throughout planning, implementation, and waits for a decision or plan approval.
-3. If Joe requested a plan for review before implementation, or an existing
-   approval boundary requires it, publish a reviewable plan link and concise
-   approval request on the issue, then set Attention to `Needs Joe`. Identify
-   the waiting stage explicitly as "Plan ready for review; implementation not
-   started" and state the decision needed. The link must be accessible to Joe;
-   include the relevant revision when the plan is committed. Verify Status
-   `In Progress` and Attention `Needs Joe` before reporting the handoff.
-4. For helper-owned work awaiting plan approval, checkpoint `needs-input` with a
-   retained `--message-file` containing that plan link and approval request.
-   `needs-review` is reserved for a validated implementation with a ready PR;
-   do not use it for a plan. Do not implement while approval is pending. A
-   trusted reply resumes implementation only if it supplies the required
-   approval; questions or requested plan changes keep the approval gate open.
-5. After approval, clear Attention to `None` when no other unresolved item needs
-   Joe, verify the saved value, and keep Status `In Progress` during implementation.
-   Update the plan and issue to show that implementation has begun. A planning-only
-   request does not authorize implementation; obtain that authorization first.
+1. Apply `in-progress` when beginning authorized investigation, diagnosis, or plan
+   preparation. Scheduled work uses the helper's claimed issue and token; direct
+   issue work uses the connected issue-label tools. `codex-ready` alone means
+   authorized for pickup, not started.
+2. The [Sync project board Action](workflows/sync-project-board.yml) adds missing
+   workflow items and sets Status `In Progress` and Horizon `Now`. Check its run
+   result and read the saved board values before reporting synchronization.
+   An issue label or successful local checkpoint alone is insufficient.
+3. When a plan awaits required approval, link the reviewable plan and request on
+   the issue. State "Plan ready for review; implementation not started" and the
+   decision needed. For helper-owned work use `checkpoint --state needs-input
+   --plan-ready --message-file <path>` with the retained token. Direct work applies
+   both `needs-input` and `plan-ready`. The Action sets Attention `Needs Joe`.
+4. Do not implement while approval is pending. A trusted reply resumes
+   implementation only when it provides the required approval. Questions or plan
+   edits do not approve implementation; restore the paired approval labels when
+   the revised plan is ready. `needs-review` is reserved for a validated ready PR.
+5. Actual resumption transitions to `in-progress`, removing `plan-ready` and
+   `needs-input`. The Action clears workflow attention, preserving manual
+   `Blocked` attention. Verify the result. A planning-only request does not
+   authorize implementation. An internal plan under existing implementation
+   authority does not create a new approval gate.
 
-The board combination Status `In Progress` and Attention `Needs Joe` identifies
-started issues awaiting Joe; the issue's linked handoff identifies plan approval
-versus another decision. Do not introduce a new board status or field for this.
-Writing an internal implementation plan under existing implementation authority
-does not itself introduce an approval gate.
+The saved Status board must show Attention and Labels on its cards. `Needs Joe`
+identifies plan approvals, questions, and PR reviews; `plan-ready` distinguishes
+plan approval without opening each issue. Joe alone moves open issues into
+`Ready to ship` and `On Test`. The Action preserves these stages and keeps Horizon
+`Now`; closing any issue sets Status and Horizon `Done`, clears attention and
+workflow labels, and preserves the closure reason. Reopening returns it to `Todo`,
+changes Horizon `Done` to `Next`, and waits for explicit work authorization. It
+does not reset retained worker records or bypass requeue/ownership rules.
 
-Project updates are an explicit worker responsibility. The current helper claim,
-checkpoint, and reconcile actions do not synchronize project fields. Use available
-authenticated project tooling and discover the current project/item/field/option
-IDs rather than inventing helper flags or hard-coding IDs. If project access is
-unavailable, retain the work and report the exact unsaved field update as a blocker
-to board synchronization. Do not bypass the worker bridge's credential boundary
-or claim the board is synchronized based only on labels or helper success.
+Project credentials belong to the Action, not the restricted worker. Never bypass
+the bridge to obtain them. If the Action is missing, fails, or cannot retain its
+field values, report the affected issue and unsaved fields as a synchronization
+blocker. Retain the work; do not pretend label writes updated the board.
+
+### Project synchronization setup and repair
+
+The Action requires repository secret `ZET_PROJECT_TOKEN`, a dedicated personal
+access token with project write access and the repository access needed to read
+private project/issue data. Use `GITHUB_TOKEN` with `issues: write` for label
+cleanup. Tokens never belong in source, chat, or logs. Record the owner and expiry
+when provisioning; replace the Actions secret before expiry and verify a preview.
+The host CLI credential is not automatically available to Actions.
+
+The Action runs trusted default-branch code on issue events and supports manual
+dispatch with an optional issue number and an `apply` boolean (default false).
+There is no scheduled reconciliation. Its serialized queue holds up to 100
+pending runs; overflow, failed runs, and later edits made using `GITHUB_TOKEN`
+may require a manually requested repair. Cleanup and project writes finish in
+one run; cleanup-generated events are not required.
+
+For an authenticated host preview, use a verified Python 3 interpreter:
+
+```powershell
+python3 -B -m zet.scripts.sync_project_board --issue 144
+python3 -B -m zet.scripts.sync_project_board --all
+```
+
+Add `--apply` to write and verify. The same commands back manual Action dispatch.
+The bounded repair includes nonarchived Zet issue items and repository issues
+carrying workflow labels. It excludes archived history, draft/PR items and other
+repositories. Preview the initial repair once before applying it. Preserve
+unrelated labels and queue planning; never infer plan approval from arbitrary
+comments. Reruns repair partial writes and should make no changes after success.
+
+Before activation, make Attention and Labels visible in the saved Status board,
+and check native project workflows/status sync for competing writes. Validate
+start, plan wait, resumption, manual stages, closure, and reopening on approved
+issues. Inspect the board itself as well as saved field values. No routine
+Status or Horizon edits should be needed beyond Joe's two manual stage decisions.
 
 ## Implementation and intent
 

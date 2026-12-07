@@ -49,10 +49,13 @@ def main():
     check.add_argument("--state", required=True, choices=["in-progress", "needs-input", "needs-review", "stopped", "usage-wait"])
     check.add_argument("--message-file", type=Path)
     check.add_argument("--pr-number", type=int)
+    check.add_argument("--plan-ready", action="store_true", help="Pair needs-input with plan-ready while awaiting plan approval.")
     recovery = sub.add_parser("recover")
     recovery.add_argument("--token", required=True)
     recovery.add_argument("--confirm-stopped", action="store_true", required=True)
     args = parser.parse_args()
+    if args.action == "checkpoint" and args.plan_ready and (args.state != "needs-input" or not args.message_file):
+        parser.error("--plan-ready requires --state needs-input and --message-file")
     try:
         store = TaskWorkflowRepository(args.state_root)
         settings = store.get("settings", args.repository, {})
@@ -128,7 +131,8 @@ def main():
         elif args.action == "validate":
             result = worker.validate(args.token)
         else:
-            result = worker.checkpoint(args.token, args.state, args.message_file.read_text(encoding="utf-8") if args.message_file else "", args.pr_number)
+            result = worker.checkpoint(args.token, args.state, args.message_file.read_text(encoding="utf-8") if args.message_file else "", args.pr_number,
+                                       plan_ready=args.plan_ready)
         print(json.dumps(result, ensure_ascii=False))
         return 1 if args.action == "validate" and not result.get("passed") else 0
     except Exception as exc:
