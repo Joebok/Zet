@@ -94,6 +94,9 @@ class LibraryDeletionService:
             if container.get("scope", {}).get("universe_id") != self.paths.config.universe_id:
                 raise LibraryDeletionServiceError("Container belongs to another universe.")
             for board in container.get("boards", {}).values():
+                selected = board.get("candidates", {}).get(board.get("selected_id"))
+                if selected and selected.get("image_path") and not selected.get("inventory_asset_id"):
+                    raise LibraryDeletionServiceError("Unselect unpublished images in the affected Dressing boards before deleting this template.")
                 for candidate in board.get("candidates", {}).values():
                     if candidate.get("status") in {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}:
                         raise LibraryDeletionServiceError("Wait for affected Dressing renders to settle.")

@@ -1228,3 +1228,5 @@ all combinations using the template; protected-image confirmation and publicatio
 recovery still apply. Downtime identities include outerwear only for combinations;
 old empty-layer enrollments retain their keys. Dev sessions never dispatch downtime
 work. The retained private pipeline adapter is still used only for Wizard trials.
+
+Template deletion refuses selected unpublished Dressing images; unselect those images explicitly first. Published selections use the existing per-image confirmation and version recheck.

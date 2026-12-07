@@ -2136,3 +2136,5 @@ do not establish live model garment-fitting quality or every lifecycle permutati
 See [the completed plan](../plans/completed/issue-147-outerwear.md).
 
 Final completed-image checks also passed with the former Outerwear master missing. The final ordinary Dressing S2 rerun passed (14.9 seconds including setup).
+
+Final lifecycle review added an explicit refusal for selected unpublished images when deleting a template. The disposable protection check and character-management E2E both passed after that guard. Published images continue through the existing confirmation preview.
