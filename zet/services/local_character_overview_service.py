@@ -1,4 +1,4 @@
-"""Read-only selected-character overview backed by current published images."""
+"""Selected-character overview and actions backed by current published images."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -68,6 +68,49 @@ class LocalCharacterOverviewService:
         return {"character": character, "phase": phase, "ready": bool(status.template_ready),
                 "character_template_path": status.template_path,
                 "groups": groups, "views": self.views}
+
+    def enable_downtime(self, character: str, phase: str, pipeline: str,
+                        costume: str = "", universe_id: str = "") -> dict[str, Any]:
+        """Enroll every currently unlocked view in one overview container."""
+        if universe_id != str(self.app.universe_id):
+            raise LocalCharacterOverviewError("The requested universe is not active.")
+        from zet.services.character_asset_container_service import CharacterAssetContainerService
+        from zet.services.downtime_render_service import DowntimeRenderService
+
+        downtime = DowntimeRenderService(self.app)
+        if not downtime.enabled_for_app(self.app):
+            raise LocalCharacterOverviewError("Downtime scheduling is disabled in a development session.")
+
+        containers = CharacterAssetContainerService(self.app)
+        detail = containers.detail(character, phase, pipeline, costume)
+        scope = detail["scope"]
+        data = self.overview(scope["character"], scope["phase"], universe_id)
+        group = next((item for item in data["groups"]
+                      if item["pipeline"] == scope["pipeline"]
+                      and item.get("costume", "") == scope["costume"]), None)
+        if group is None:
+            raise LocalCharacterOverviewError("The selected overview container is unavailable.")
+        views = [item["view"] for item in group["views"] if not item["locked"]]
+        enabled = []
+        for view in views:
+            identity = {"kind": "character", "character": scope["character"],
+                        "phase": scope["phase"], "pipeline": scope["pipeline"],
+                        "costume": scope["costume"], "view": view}
+            label = f"{scope['character']} · {scope['phase']} · {scope['pipeline']} · {view}"
+            if scope["costume"]:
+                label = f"{scope['character']} · {scope['phase']} · {scope['pipeline']} · {scope['costume']} · {view}"
+            try:
+                downtime.set(identity, True, label)
+            except Exception as exc:
+                if enabled:
+                    raise LocalCharacterOverviewError(
+                        f"Enabled {len(enabled)} of {len(views)} views before a save failed. "
+                        "Retry safely to finish enabling this container.") from exc
+                raise LocalCharacterOverviewError(str(exc)) from exc
+            enabled.append(view)
+        return {"character": scope["character"], "phase": scope["phase"],
+                "pipeline": scope["pipeline"], "costume": scope["costume"],
+                "enabled_views": enabled}
 
     def thumbnail(self, character: str, phase: str, pipeline: str, view: str,
                   costume: str = "", universe_id: str = "", version: str = "") -> Path:

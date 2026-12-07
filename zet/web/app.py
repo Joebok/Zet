@@ -1310,6 +1310,20 @@ def _create_available_app(
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @app.post("/api/local/character-overview/fill-downtime")
+    def local_character_overview_fill_downtime(data: dict = Body(...)) -> dict[str, Any]:
+        try:
+            service = LocalCharacterOverviewService(_app(app.state.config_path), PROJECT_ROOT)
+            result = service.enable_downtime(data.get("character", ""), data.get("phase", ""),
+                data.get("pipeline", ""), data.get("costume", ""), data.get("universe_id", ""))
+            count = len(result["enabled_views"])
+            result["message"] = (f"Enabled downtime filling for {count} "
+                                  f"view{'s' if count != 1 else ''}." if count else
+                                  "All views in this container already have locked images.")
+            return result
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.post("/api/local/character-overview/rename")
     def local_character_overview_rename(data: dict = Body(...)) -> dict[str, Any]:
         try:

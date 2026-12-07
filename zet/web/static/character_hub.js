@@ -1,6 +1,6 @@
 (() => {
   const $ = (selector) => document.querySelector(selector);
-  const state = {generation: 0, context: null, renaming: false, notice: null};
+  const state = {generation: 0, context: null, renaming: false, notice: null, groupNotices: new Map()};
   function sameScope(a, b) { return a && b && a.character === b.character && a.phase === b.phase && a.universeId === b.universeId; }
   function renderStatus(context, fallback = `${context.character} · ${context.phase}`) {
     const notice = sameScope(state.notice?.context, context) ? state.notice : null;
@@ -23,6 +23,34 @@
     const section=document.createElement("section"); section.className="character-hub-group";
     const title=document.createElement("div"); title.className="character-hub-group-title";
     const h=document.createElement("h3"); h.textContent=group.label; title.append(h);
+    if(group.views.some(item=>!item.locked)) {
+      const action=document.createElement("div"); action.className="character-hub-downtime-action";
+      const button=document.createElement("button"); button.type="button"; button.textContent="Fill in Downtime";
+      const feedback=document.createElement("span"); feedback.setAttribute("role","status");
+      const context=state.context, generation=state.generation;
+      const groupKey=JSON.stringify([context.universeId,context.character,context.phase,group.pipeline,group.costume||""]);
+      feedback.textContent=state.groupNotices.get(groupKey)||"";
+      button.addEventListener("click",async()=>{
+        if(button.disabled)return;
+        button.disabled=true; feedback.textContent="Saving...";
+        try {
+          const result=await context.fetchJson("/api/local/character-overview/fill-downtime",{
+            method:"POST",headers:{"Content-Type":"application/json"},bindToPage:false,
+            body:JSON.stringify({character:context.character,phase:context.phase,universe_id:context.universeId,
+              pipeline:group.pipeline,costume:group.costume||""})});
+          if(state.generation!==generation||!sameScope(state.context,context))return;
+          const count=result.enabled_views.length;
+          const message=count?`Enabled downtime filling for ${count} ${count===1?"view":"views"}.`:result.message;
+          state.groupNotices.set(groupKey,message); feedback.textContent=message;
+          await activate({...context, preserveDisclosure:true});
+        } catch(error) {
+          if(state.generation===generation&&sameScope(state.context,context)) {
+            const message=error.message;state.groupNotices.set(groupKey,message);feedback.textContent=message;
+          }
+        } finally { if(state.generation===generation&&sameScope(state.context,context))button.disabled=false; }
+      });
+      action.append(button,feedback);title.append(action);
+    }
     if(group.pipeline==="costume-dressing") { const edit=document.createElement("button"); edit.textContent="Edit costume template"; edit.setAttribute("aria-label",`Edit costume template: ${group.label}`); edit.onclick=()=>window.ZetSourceEditor?.open({source_path:group.template_path,source_label:group.label,editable:true},()=>{}); title.append(edit); }
     section.append(title); const grid=document.createElement("div"); grid.className="character-hub-grid";
     for(const item of group.views) { const card=document.createElement("div"); card.className="character-hub-card"; const name=document.createElement("a"); name.href=route(group,item); name.textContent=item.view; name.setAttribute("aria-label",`Open ${group.label} ${item.view} workspace`); card.append(name); if(item.thumbnail_url){const button=document.createElement("button");button.type="button";button.className="character-hub-image-button";const img=document.createElement("img");img.src=item.thumbnail_url;img.alt=`Open locked ${item.view} full screen`;img.loading="lazy";button.append(img);button.onclick=()=>state.context.openImage?.(imageRoute(group,item),`Locked ${item.view}`,{images});card.append(button);}else{const empty=document.createElement("span");empty.textContent="No locked image";card.append(empty);} grid.append(card); }
