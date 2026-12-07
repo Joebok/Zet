@@ -117,6 +117,20 @@ Broad architectural changes, independent cleanup initiatives, migrations, and su
 - `refactoring_implementer`: approval to implement a written plan authorizes its stated implementation scope unless Joe limits approval to particular phases. Plans must identify any required approval gates before implementation. Treat other phase boundaries as progress checkpoints. Request approval for material scope changes and actions outside existing authorization. Keep each phase testable, use relevant validation under the Testing rules, and exclude unrelated cleanup.
 - Requirements for destructive actions, external writes, dependencies, and creative-data protection still apply. Approval of a concrete source-deletion manifest authorizes deletion of those named source files; it does not authorize deletion of saved creative data or waive protected-image approval requirements.
 
+## Workflow Command Aliases
+
+The following phrases are shorthand for established workflow instructions. When issued as a standalone command by the user, interpret them as though the user had supplied the full associated instruction. Do not require additional confirmation unless the workflow itself requires it.
+
+### Go go go
+
+The plan is approved. Implement the approved plan through the review handoff. Complete all implementation packets, run the approved validation, fix failures, update affected documentation, commit and push the changes, open or update a draft PR, and update the board.
+
+Continue until the result is ready for my review or you encounter a blocker requiring my decision.
+
+At the handoff, summarize the result, validation, remaining limitations, and recommended next action. Ask whether to proceed with merge or deployment to Test.
+
+Do not merge or deploy until I approve.
+
 ## Ollama, Local LLMs, Local Image Generation
 
 - All Zet useage of ollama, ComfyUI, and other local LLM calls needs to go through AI_Proxy and use common services and interfaces within Zet.
