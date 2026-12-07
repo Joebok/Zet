@@ -97,6 +97,7 @@ Zet is a local creative-production dashboard for character references, illustrat
 
 ## Planning and knowledge maintenance
 
+- Before creating or editing an issue plan, establish the issue's feature branch in an isolated worktree, including for planning-only requests. Verify the working directory and branch before the first repository write; keep the plan, supporting documentation, implementation and eventual plan archive in that worktree. Do not write issue plans as pending changes in the primary `main` checkout. Follow [planning worktree ownership](.github/CODEX_WORKFLOW.md#planning-worktree-ownership).
 - Before substantial features, complex bug fixes, cross-component changes, or refactors, write or update a plan in `plans/active/` using [plans/README.md](plans/README.md). Break implementation into Luna sized work packets with files, dependencies, acceptance checks, and validation. Trivial edits do not require a formal plan. Writing a plan does not itself authorize implementation or delegation.
 - Before implementation, identify affected architecture, component, data, invariant, workflow, and code-map documentation after inspecting code/tests.
 - During implementation, synchronize the active plan with progress; record discovered dependencies, constraints, deviations, and unresolved contradictions. Avoid unrelated documentation changes.

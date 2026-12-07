@@ -9,6 +9,7 @@ Use [Docs/Testing.md](../Docs/Testing.md) to select verification: the current ap
 
 ## Location and existing workflow
 
+- Establish the issue feature branch in an isolated worktree **before writing the plan**, even when only planning is authorized. Verify the worktree root and current branch before the first write. Keep plan revisions, supporting documentation and the completed archive in that same worktree; they reach `main` through the issue PR. Do not create pending issue-plan files in the primary `main` checkout. See [planning worktree ownership](../.github/CODEX_WORKFLOW.md#planning-worktree-ownership) for scheduled/direct work and existing misplaced files.
 - Start `plans/active/<descriptive-slug>.md`; move it to `plans/completed/` after recording final results. Keep incomplete or blocked plans active.
 - Link a related issue, specification, or existing design note rather than copying it. Preserve existing plans in `Docs-Joe/`; this convention applies to new work and does not relocate historical notes.
 - For explicitly authorized issue work, retain the claim, review, and delivery rules in [.github/CODEX_WORKFLOW.md](../.github/CODEX_WORKFLOW.md). A local plan neither authorizes external writes nor approves a later refactoring phase.

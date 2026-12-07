@@ -51,6 +51,37 @@ After confirming the old worker stopped, an operator can run `recover --token
 <retained-token> --confirm-stopped`, inspect its branch/worktree and answer the
 issue. An uncertain claim is an attention item, not permission to start again.
 
+## Planning worktree ownership
+
+Establish the feature branch and isolated worktree before the first repository
+write for an issue, including planning-only requests. Creating the plan is part
+of issue work; do not postpone branch creation until implementation approval.
+Read-only inspection may precede setup. Starting investigation still requires
+the progress/board synchronization below.
+
+For scheduled work, claim first using the selected isolated target, then create
+the helper-returned issue branch from fetched `origin/main` in that worktree.
+For directly requested issue work, create an attached isolated worktree on a
+`codex/issue-<number>-<slug>` branch from fetched `origin/main`; do not bypass an
+existing worker claim. For resumed work, reuse the retained branch/worktree
+under the existing ownership rules rather than creating a second copy.
+
+Before writing a plan or supporting documentation, run `git rev-parse
+--show-toplevel` and `git branch --show-current` in the intended working directory
+and verify they identify the issue worktree and feature branch. Use explicit
+worktree paths for file writes and commands. Keep the active plan, its revisions,
+implementation and completed archive there. Do not write or copy pending issue
+plans into the primary `main` checkout. When authorized to publish a review copy,
+use the issue branch or issue comment; plan approval does not require a PR or
+merge into main. A branch establishes storage/ownership, not implementation
+approval.
+
+If an issue plan already exists as a pending file on main, preserve it and report
+the location. Check its owner, retained claim and intended destination before
+relocating it; do not delete it, commit it on main, or overwrite another worktree's
+plan merely to clean the checkout. Recovery of existing files is separate from
+the required ordering for new work.
+
 ## Issue progress and plan review
 
 These rules apply to scheduled pickup and directly requested issue work, including

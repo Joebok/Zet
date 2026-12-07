@@ -50,7 +50,13 @@ attention. Check Action results and report unsaved project updates explicitly.
 Never obtain project credentials through or around the restricted worker bridge.
 
 For new work, fetch origin/main and create the returned branch in the isolated
-worktree. For resumption, inspect and use the retained worktree/branch. Read the
+worktree before writing any plan or supporting documentation, including for
+planning-only work. Verify git rev-parse --show-toplevel and git branch
+--show-current identify that issue worktree and branch before the first write.
+Keep plans, revisions and completed archives there; never create pending issue
+plans in the primary main checkout. Follow CODEX_WORKFLOW.md's "Planning worktree
+ownership" rules for existing misplaced files. For resumption, inspect and use
+the retained worktree/branch. Read the
 original issue, all trusted comments and actual attached images. Preserve the
 original intent in the active plan, implementation and acceptance review. Download
 public screenshot URLs into ignored test-results and open them; compare supplied
