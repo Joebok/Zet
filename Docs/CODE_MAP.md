@@ -57,8 +57,9 @@ continuation activation, source preservation and prepared-result placement;
 real provider replay remains a first-use operational check.
 
 Downtime filling: [DowntimeRenderService](../zet/services/downtime_render_service.py)
-owns cadence, activity gating, local-time allowances shared across universes,
-idle-episode fencing, typed adapter dispatch and management navigation;
+owns cadence, activity gating, the read-only next-run projection, local-time
+allowances shared across universes, idle-episode fencing, typed adapter dispatch
+and management navigation;
 [DowntimeRenderRepository](../zet/repositories/downtime_render_repository.py) owns
 universe enrollment. Domain `fill_downtime` methods in Character containers, Minor
 Characters, Narrative generation and Image Generation own readiness and bounded
@@ -68,7 +69,8 @@ settings persistence; `load_downtime_settings` refreshes admission values withou
 reconstructing apps. The Config page uses the existing automation save contract.
 The coordinator hosts the pass under its existing lease. The
 [router](../zet/web/downtime_render_router.py) and
-[shared UI](../zet/web/static/downtime_render.js) expose toggles and the Tools page.
+[shared UI](../zet/web/static/downtime_render.js) expose toggles, the localized
+next-run estimate on the overview, and the Tools page.
 Disposable fixtures cover the new boundary; existing approved scenarios cover
 surrounding workflows without a new permanent scenario. See
 [ADR 0067](DECISIONS/0067-downtime-rendering.md) and
