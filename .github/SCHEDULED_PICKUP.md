@@ -38,6 +38,16 @@ usage --input-file before retrying claim. Never estimate capacity or replace a
 quota failure with allowed=true. Fresh host readings expire after five minutes.
 For an interrupted claim, report the retained work and needed recovery once.
 
+After the helper grants ownership, follow CODEX_WORKFLOW.md's "Issue progress and
+plan review" rules: set the issue's project Status to In Progress before starting
+investigation or planning and verify the saved field. A claim or in-progress label
+does not update the board. When a plan requires Joe's approval, link the reviewable
+plan on the issue, retain Status In Progress, set Attention to Needs Joe, verify
+both fields, and checkpoint needs-input with the approval request. Do not use
+needs-review for a plan or implement before required approval. Clear Attention
+after approval when no other question needs Joe. Report inaccessible project
+updates explicitly; never bypass the bridge's credential boundary.
+
 For new work, fetch origin/main and create the returned branch in the isolated
 worktree. For resumption, inspect and use the retained worktree/branch. Read the
 original issue, all trusted comments and actual attached images. Preserve the

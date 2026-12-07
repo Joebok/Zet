@@ -8,7 +8,9 @@ navigation context and selected public screenshots. Start Codex work adds
 
 Joe's `codex-ready` authorization permits scoped investigation/implementation,
 GitHub issue comments and workflow labels, issue-branch pushes, and draft/ready
-PR delivery. It does not authorize merge, deployment, live/test source edits,
+PR delivery. Authorized issue work also permits the project-field updates
+described below, including when Joe directly requests investigation or planning.
+It does not authorize merge, deployment, live/test source edits,
 live production model/render checks, dependencies, permanent tests, or unrelated
 cleanup. Agents may use the isolated dev environment and real AI_Proxy processing
 there under [the dev guide](../Docs/DEV_ENVIRONMENT.md).
@@ -48,6 +50,53 @@ No claim is silently taken from another run. Interrupted ownership remains fence
 After confirming the old worker stopped, an operator can run `recover --token
 <retained-token> --confirm-stopped`, inspect its branch/worktree and answer the
 issue. An uncertain claim is an attention item, not permission to start again.
+
+## Issue progress and plan review
+
+These rules apply to scheduled pickup and directly requested issue work, including
+planning-only requests. Planning is started work; do not wait for implementation,
+a commit, or a PR before updating the board. Do not claim unrelated issues merely
+because they were read during triage.
+
+1. When beginning authorized investigation, diagnosis, or plan preparation for an
+   issue, locate its item in the Zet GitHub project and set Status to `In Progress`.
+   Add the issue to that project if it is missing. For scheduled work, do this
+   immediately after the helper returns ownership, before substantive work.
+2. Read back the project item and verify the saved Status. GitHub issue labels,
+   helper checkpoints, and local plan status are separate state; `in-progress`
+   on the issue does not establish a board Status. Keep Status `In Progress`
+   throughout planning, implementation, and waits for a decision or plan approval.
+3. If Joe requested a plan for review before implementation, or an existing
+   approval boundary requires it, publish a reviewable plan link and concise
+   approval request on the issue, then set Attention to `Needs Joe`. Identify
+   the waiting stage explicitly as "Plan ready for review; implementation not
+   started" and state the decision needed. The link must be accessible to Joe;
+   include the relevant revision when the plan is committed. Verify Status
+   `In Progress` and Attention `Needs Joe` before reporting the handoff.
+4. For helper-owned work awaiting plan approval, checkpoint `needs-input` with a
+   retained `--message-file` containing that plan link and approval request.
+   `needs-review` is reserved for a validated implementation with a ready PR;
+   do not use it for a plan. Do not implement while approval is pending. A
+   trusted reply resumes implementation only if it supplies the required
+   approval; questions or requested plan changes keep the approval gate open.
+5. After approval, clear Attention to `None` when no other unresolved item needs
+   Joe, verify the saved value, and keep Status `In Progress` during implementation.
+   Update the plan and issue to show that implementation has begun. A planning-only
+   request does not authorize implementation; obtain that authorization first.
+
+The board combination Status `In Progress` and Attention `Needs Joe` identifies
+started issues awaiting Joe; the issue's linked handoff identifies plan approval
+versus another decision. Do not introduce a new board status or field for this.
+Writing an internal implementation plan under existing implementation authority
+does not itself introduce an approval gate.
+
+Project updates are an explicit worker responsibility. The current helper claim,
+checkpoint, and reconcile actions do not synchronize project fields. Use available
+authenticated project tooling and discover the current project/item/field/option
+IDs rather than inventing helper flags or hard-coding IDs. If project access is
+unavailable, retain the work and report the exact unsaved field update as a blocker
+to board synchronization. Do not bypass the worker bridge's credential boundary
+or claim the board is synchronized based only on labels or helper success.
 
 ## Implementation and intent
 

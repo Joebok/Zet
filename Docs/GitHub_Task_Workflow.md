@@ -47,7 +47,14 @@ original bytes and SHA-256; no silent resizing occurs.
 ## Pickup, limits and attention
 [CODEX_WORKFLOW](../.github/CODEX_WORKFLOW.md) owns authorization, states, selection,
 trusted resumption and delivery. [SCHEDULED_PICKUP](../.github/SCHEDULED_PICKUP.md)
-is the saved prompt. A local project task polls every 30 minutes in isolated
+is the saved prompt. [Issue progress and plan review](../.github/CODEX_WORKFLOW.md#issue-progress-and-plan-review)
+requires verified project Status `In Progress` from the start of investigation or
+planning, including directly requested planning-only work. Plans awaiting Joe's
+approval retain that Status and use Attention `Needs Joe`, with a reviewable plan
+link and approval request on the issue. Labels and helper state do not synchronize
+these board fields; workers must update and verify them separately.
+
+A local project task polls every 30 minutes in isolated
 worktrees; the PC/app and local Zet server must run. A private loopback bridge
 keeps GitHub/usage credentials on the host when the nested sandbox cannot access
 its credential store. Its bearer is only in machine-local state, never the browser.

@@ -18,6 +18,7 @@ Zet is a local creative-production dashboard for character references, illustrat
 - Use the code map, symbol searches, and authoritative callers to investigate implementation ownership, existing capabilities, and related workflows. Expand investigation when evidence warrants it; do not read or summarize unrelated code.
 - Ask one concise question only when a material ambiguity or blocker cannot be resolved from the repository. Do not invent APIs or add unapproved placeholders.
 - Do not use subagents unless the user explicitly requests them.
+- When starting authorized issue work, including investigation or plan preparation, set the issue's GitHub project Status to `In Progress` and verify the saved value. An `in-progress` label or local claim is insufficient. When a plan awaits Joe's approval before implementation, retain `In Progress`, set Attention to `Needs Joe`, and link the reviewable plan in the issue. Follow [issue progress and plan review](.github/CODEX_WORKFLOW.md#issue-progress-and-plan-review), including its approval and resumption rules.
 - When working issues, setting a GitHub project item's Status to `Done` also requires setting its Horizon to `Done` as part of normal completion processing. Follow [issue completion](.github/CODEX_WORKFLOW.md#issue-completion) and verify both saved values.
 
 ## Testing
