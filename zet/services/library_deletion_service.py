@@ -3,9 +3,12 @@ from __future__ import annotations
 import json
 import re
 import shutil
+from contextlib import ExitStack
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
+
+from zet.services.character_container_identity import template_containers, container_path as identity_path
 
 from zet.services.atomic_file_service import write_json_atomic
 
@@ -79,46 +82,28 @@ class LibraryDeletionService:
         connection.execute(f"DELETE FROM assets WHERE asset_id IN ({placeholders})", tuple(ids))
 
     def _costume_container_dir(self, character: str, phase: str, costume_slug: str) -> Path:
-        return self.paths.state_path(
-            "CharacterAssetContainers", quote(character, safe="-_."), quote(phase, safe="-_."),
-            "costume-dressing", quote(costume_slug, safe="-_."),
-        )
+        return identity_path(self.paths.config.base_library_path,
+                             {"character": character, "phase": phase,
+                              "pipeline": "costume-dressing", "costume": costume_slug}).parent
 
     def _costume_container_inventory_ids(self, character: str, phase: str,
                                          costume_slug: str) -> tuple[Path, set[str]]:
         container_dir = self._costume_container_dir(character, phase, costume_slug)
-        container_path = container_dir / "container.json"
-        if not container_dir.exists():
-            return container_dir, set()
-        if not container_path.is_file():
-            raise LibraryDeletionServiceError("The Costume Dressing Asset Container is incomplete; resolve it before deleting the costume.")
-        try:
-            container = json.loads(container_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            raise LibraryDeletionServiceError("The Costume Dressing Asset Container is unreadable; resolve it before deleting the costume.") from exc
-        scope = container.get("scope") or {}
-        if (scope.get("universe_id") != self.paths.config.universe_id
-                or scope.get("character") != character or scope.get("phase") != phase
-                or scope.get("pipeline") != "costume-dressing" or scope.get("costume") != costume_slug):
-            raise LibraryDeletionServiceError("The Costume Dressing Asset Container scope does not match its path.")
-        active_states = {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}
         inventory_ids = set()
-        boards = container.get("boards")
-        if not isinstance(boards, dict):
-            raise LibraryDeletionServiceError("The Costume Dressing Asset Container has invalid board state.")
-        for board in boards.values():
-            candidates = board.get("candidates") if isinstance(board, dict) else None
-            if not isinstance(candidates, dict) or any(not isinstance(candidate, dict) for candidate in candidates.values()):
-                raise LibraryDeletionServiceError("The Costume Dressing Asset Container has invalid candidate state.")
-            for candidate in candidates.values():
-                if candidate.get("status") in active_states:
-                    raise LibraryDeletionServiceError("Wait for Costume Dressing renders to settle before deleting the costume.")
-                asset_id = str(candidate.get("inventory_asset_id") or "").strip()
-                if asset_id:
-                    inventory_ids.add(asset_id)
-        journal_root = container_dir / "publications"
-        if journal_root.is_dir() and any(journal_root.glob("*.json")):
-            raise LibraryDeletionServiceError("Recover the Costume Dressing publication before deleting the costume.")
+        for path, container in template_containers(self.paths.config.base_library_path, character, phase, costume_slug):
+            if container.get("scope", {}).get("universe_id") != self.paths.config.universe_id:
+                raise LibraryDeletionServiceError("Container belongs to another universe.")
+            for board in container.get("boards", {}).values():
+                for candidate in board.get("candidates", {}).values():
+                    if candidate.get("status") in {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}:
+                        raise LibraryDeletionServiceError("Wait for affected Dressing renders to settle.")
+                    if candidate.get("inventory_asset_id"):
+                        inventory_ids.add(candidate["inventory_asset_id"])
+            for proposal in (path.parent / "template-proposals").glob("*.json"):
+                if json.loads(proposal.read_text(encoding="utf-8")).get("status") == "PROPOSING":
+                    raise LibraryDeletionServiceError("Wait for affected template reviews to settle.")
+            if any((path.parent / "publications").glob("*.json")):
+                raise LibraryDeletionServiceError("Recover affected publications before deletion.")
         return container_dir, inventory_ids
 
     def delete_phase(self, character, phase, *, confirm_ids=None, expected_versions=None):
@@ -205,7 +190,10 @@ class LibraryDeletionService:
         costume_slug = self._name(costume_slug, "costume")
         container = self._costume_container_dir(character, phase, costume_slug)
         with usage_mutation(self.paths, self.paths.character_path(character, phase), tree=True):
-            with file_lock((container / "container.json").with_suffix(".lock")):
+            with ExitStack() as locks:
+                paths = {container / "container.json"} | {path for path, _ in template_containers(self.paths.config.base_library_path, character, phase, costume_slug)}
+                for path in sorted(paths):
+                    locks.enter_context(file_lock(path.with_suffix(".lock")))
                 with self.entity_repository.transaction() as connection:
                     return self._delete_costume(character, phase, costume_slug, connection, confirm_ids, expected_versions)
 
@@ -282,6 +270,9 @@ class LibraryDeletionService:
         confirm_image_deletion(connection, sorted(asset_ids), confirm_ids, expected_versions)
         archive = self._archive(character, phase, f"costume_{costume_slug}")
         self._move(match, archive / "Templates" / match.name)
+        for path, record in template_containers(self.paths.config.base_library_path, character, phase, costume_slug):
+            if record["scope"].get("outerwear") == costume_slug:
+                self._move(path.parent, archive / "CharacterAssetContainers" / character / phase / record["scope"]["costume"] / "outerwear" / costume_slug)
         self._move(container_dir, archive / "CharacterAssetContainers" / character / phase / costume_slug)
 
         slug_dir = re.sub(r"[^A-Za-z0-9_-]+", "_", costume_name).strip("_") or "Costume"

@@ -243,7 +243,7 @@ class LocalCharacterAssetPipelineService:
         if private_front_source is not None:
             if (self.pipeline != "costume-dressing" or view != "FRONT"
                     or not private_front_source.get("locked")
-                    or private_front_source.get("pipeline") != "Character-Assembly"
+                    or private_front_source.get("pipeline") != ("Costume-Dressing" if private_front_source.get("outerwear") else "Character-Assembly")
                     or private_front_source.get("view") != "FRONT"):
                 raise LocalCharacterAssetPipelineError("A published Character-Assembly FRONT is required for the private test render.")
             source = Path(str(private_front_source.get("image_path") or "")).resolve()
@@ -253,7 +253,7 @@ class LocalCharacterAssetPipelineService:
             if private_front_source.get("image_sha256") and private_front_source["image_sha256"] != digest:
                 raise LocalCharacterAssetPipelineError("The published Character-Assembly FRONT changed before capture.")
             result["character_assembly"] = {
-                **private_front_source, "pipeline": "Character-Assembly", "view": "FRONT",
+                **private_front_source, "pipeline": private_front_source["pipeline"], "view": "FRONT",
                 "qualifier": "", "sha256": digest, "image_sha256": digest,
                 "source_mode": "published_lock", "render_mode": private_front_source.get("render_mode", "draft"),
             }
@@ -423,6 +423,8 @@ class LocalCharacterAssetPipelineService:
                 "use_front_anchor": plan["use_front_anchor"],
                 "costume_path": costume_path, "costume_sha256": self._hash(Path(costume_path)) if costume_path else "",
                 "wizard_private_source": private_front_source is not None,
+                "wizard_outerwear": bool((private_front_source or {}).get("outerwear")),
+                "wizard_base_costume_path": payload.get("wizard_base_costume_path", "") if private_front_source else "",
                 "candidates": candidates, "front_anchor": None, "selected_views": {}, "rankings": {}}
         spec["slots_by_view"] = slot_maps(spec)
         spec["universe_style_variant"] = batch_style["variant"]
@@ -666,6 +668,9 @@ class LocalCharacterAssetPipelineService:
         else:
             job.update({"Body View": view, "Head View": view, "Costume": run["costume"],
                         "Costume Path": run["costume_path"]})
+            if run.get("wizard_outerwear"):
+                job["Outerwear Path"] = run["costume_path"]
+                job["Costume Path"] = run["wizard_base_costume_path"]
             if render_mode is None:
                 from zet.services.costume_render_mode_service import render_settings
                 render_mode = render_settings(run, view)["mode"]

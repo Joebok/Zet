@@ -182,3 +182,5 @@ explicitly authored body landmark, with frozen requests preserved.
 [0070 - Lyric transition synchronization](0070-lyric-transition-sync.md) records phrase completion anchors, positional ownership, invalid drafts and duration recovery.
 
 [0075 - Worktree dev staging and explicit activation](0075-worktree-dev-staging.md) records source isolation, focused staging with universe fallback, held pending jobs, and explicit activation into a private dev transport. Implementation remains in progress.
+
+[0077 - Reusable outerwear](0077-layered-outerwear.md) records optional layered Dressing identity, source admission and backward compatibility.

@@ -40,13 +40,19 @@ Judge the candidate image against the visible requirements below and the supplie
 
 {{LOCAL_CANONICAL_ART_STYLE}}
 
-Replace only the generic fitment clothing, jewelry, equipment, and footwear controlled by the costume. Preserve the assembled character's identity, anatomy, body proportions, pose, body and head orientation, camera, and crop. Fit the costume to the existing body without altering the underlying anatomy or proportions. The garment's external silhouette is determined by its specified cut, construction, fit, and fabric drape rather than by the contours of the underlying body. Preserve the specified garment ease and the separation between fabric and body wherever the garment is loose-fitting.
+{{DRESSING_WARDROBE_CONTRACT}}
 
 Preserve the assembled character's dimensional facial planes, skin variation and hair detail at the output scale. Render the new costume in the same visual treatment, distinguishing woven cloth and seams, weighted folds, leather grain and creases, metal highlights and gemstone reflections. Do not simplify the face or exposed body while adding the costume. Supporting design images control their assigned visible details.
 
 # Costume
 
 {{COSTUME_DESCRIPTION_FACTS}}
+
+{{COSTUME_OUTERWEAR}}
+
+{{COSTUME_OUTERWEAR_EQUIPMENT_FACTS}}
+
+{{COSTUME_OUTERWEAR_EQUIPMENT_VIEW_OVERRIDES}}
 
 {{COSTUME_VIEW_HEADING}}
 
@@ -76,4 +82,4 @@ Preserve the assembled character's dimensional facial planes, skin variation and
 
 # Constraints
 
-Do not leave generic fitment clothing visible. Do not add unlisted garments, jewelry, equipment, weapons, or props. Do not change the character into a fashion or action pose, mirror the view, crop the body, or create a scene, collage, diagram, or multi-view sheet.
+{{DRESSING_FITMENT_CONSTRAINT}} Do not add unlisted garments, jewelry, equipment, weapons, or props. Do not change the character into a fashion or action pose, mirror the view, crop the body, or create a scene, collage, diagram, or multi-view sheet.

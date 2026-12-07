@@ -98,15 +98,24 @@ class PhaseComparisonService:
             (" ".join(part for part in path.stem.removeprefix("Costume_").replace("-", "_").split("_") if part)
              for path in costumes.glob("Costume_*.md")), key=str.casefold
         ) if costumes.is_dir() else []
+        from zet.services.character_container_identity import combination_token
+        layer_targets = {}
+        if self.local_sources is not None:
+            for row in self.local_sources.list_sources(character, phase, pipeline="costume-dressing"):
+                if row.get("outerwear"):
+                    layer_targets["outerwear:" + combination_token(row["base_costume"], row["outerwear"])] = row
         targets = [{"value": f"pipeline:{key}", "label": config.label}
                    for key, config in LOCAL_IMAGE_PIPELINES.items() if key != "costume-dressing"]
         targets.extend({"value": f"costume:{self._costume_target_slug(name)}", "label": name}
                        for name in costume_names)
+        targets.extend({"value": key, "label": row["costume"]} for key, row in layer_targets.items())
         selected = target if any(item["value"] == target for item in targets) else ""
         if not selected:
             selected = next((item["value"] for item in targets if item["value"].startswith("costume:")), "pipeline:character-assembly")
         pipeline = selected.removeprefix("pipeline:") if selected.startswith("pipeline:") else "costume-dressing"
         costume = next((name for name in costume_names if f"costume:{self._costume_target_slug(name)}" == selected), "")
+        if selected in layer_targets:
+            costume = layer_targets[selected]["costume"]
         views = {}
         if self.local_sources is not None:
             for source in self.local_sources.list_sources(character, phase, pipeline=pipeline):

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import ExitStack
 import re
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -14,6 +15,8 @@ from zet.repositories.asset_repository import AssetRepository
 from zet.services.path_service import PathService
 from zet.services.turnaround_views import TURNAROUND_VIEW_ORDER
 from Scripts.Compile_Character_Template import TemplateCompileError, load_template_sections, parse_template_sections_with_sources
+from zet.services.character_container_identity import template_containers, container_path as identity_path
+
 from zet.services.atomic_file_service import write_json_atomic
 from zet.services.workflow_storage import file_lock
 from zet.services.local_asset_source_service import LocalAssetSourceService
@@ -146,13 +149,29 @@ class CostumeService:
             old_locked.rename(new_locked)
 
     def _container_costume_dir(self, character: str, phase: str, costume_slug: str) -> Path:
-        return self.path_service.state_path(
-            "CharacterAssetContainers", quote(character, safe="-_."), quote(phase, safe="-_."),
-            "costume-dressing", quote(costume_slug, safe="-_."),
-        )
+        return identity_path(self.path_service.config.base_library_path,
+                             {"character": character, "phase": phase,
+                              "pipeline": "costume-dressing", "costume": costume_slug}).parent
 
     def _check_character_container_rename(self, character: str, phase: str,
                                           old_slug: str, new_slug: str) -> None:
+        for path, record in template_containers(self.path_service.config.base_library_path, character, phase, old_slug):
+            if record["scope"].get("universe_id") != self.path_service.config.universe_id:
+                raise CostumeServiceError("Container belongs to another universe.")
+            scope = dict(record["scope"])
+            for field in ("costume", "outerwear"):
+                if scope.get(field) == old_slug:
+                    scope[field] = new_slug
+            destination = identity_path(self.path_service.config.base_library_path, scope)
+            if destination != path and destination.exists():
+                raise CostumeServiceError("A destination Dressing combination already exists.")
+            if any(c.get("status") in {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"} for board in record.get("boards", {}).values() for c in board.get("candidates", {}).values()):
+                raise CostumeServiceError("Wait for all affected Dressing renders to settle.")
+            for proposal in (path.parent / "template-proposals").glob("*.json"):
+                if json.loads(proposal.read_text(encoding="utf-8")).get("status") == "PROPOSING":
+                    raise CostumeServiceError("Wait for affected template reviews to settle.")
+            if any((path.parent / "publications").glob("*.json")):
+                raise CostumeServiceError("Recover affected publications before renaming.")
         old_dir = self._container_costume_dir(character, phase, old_slug)
         new_dir = self._container_costume_dir(character, phase, new_slug)
         if old_dir == new_dir or not old_dir.exists():
@@ -195,6 +214,25 @@ class CostumeService:
 
     def _rename_character_container(self, character: str, phase: str,
                                     old_slug: str, new_slug: str) -> None:
+        for path, record in template_containers(self.path_service.config.base_library_path, character, phase, old_slug):
+            if record["scope"].get("outerwear") != old_slug:
+                continue
+            scope = dict(record["scope"], outerwear=new_slug)
+            destination = identity_path(self.path_service.config.base_library_path, scope)
+            old_parent, new_parent = str(path.parent), str(destination.parent)
+            destination.parent.parent.mkdir(parents=True, exist_ok=True)
+            path.parent.rename(destination.parent)
+            for metadata_path in destination.parent.rglob("*.json"):
+                data = json.loads(metadata_path.read_text(encoding="utf-8"))
+                def update_layer(value):
+                    if isinstance(value, dict):
+                        return {k: (dict(v, outerwear=new_slug) if k == "scope" and isinstance(v, dict) and v.get("outerwear") == old_slug else update_layer(v)) for k, v in value.items()}
+                    if isinstance(value, list):
+                        return [update_layer(v) for v in value]
+                    if isinstance(value, str):
+                        return value.replace(old_parent, new_parent)
+                    return value
+                write_json_atomic(metadata_path, update_layer(data))
         old_dir = self._container_costume_dir(character, phase, old_slug)
         new_dir = self._container_costume_dir(character, phase, new_slug)
         if old_dir == new_dir or not old_dir.exists():
@@ -442,16 +480,18 @@ class CostumeService:
         contents = path.read_text(encoding="utf-8")
         name = self.costume_name_from_slug(path.stem.removeprefix("Costume_"))
         role = self._extract_template_field(contents, ["Costume Role", "Role"]) or None
-        assets = [item for item in self.local_sources.list_sources(
-            character, phase, pipeline="costume-dressing"
-        ) if str(item.get("costume") or "").casefold() in {name.casefold(),
-            self.safe_costume_slug(name).replace("_", " ").casefold()}] if self.local_sources else []
+        costume_type = self.costume_type(contents)
+        slug = self.safe_costume_slug(name)
+        assets = [item for item in self.local_sources.list_sources(character, phase, pipeline="costume-dressing")
+                  if (item.get("outerwear") == slug if costume_type == "outerwear" else
+                      not item.get("outerwear") and str(item.get("base_costume", item.get("costume")) or "").replace("_", " ").casefold() == slug.replace("_", " ").casefold())] if self.local_sources else []
         return Costume(
             name=name,
             slug=self.safe_costume_slug(name),
             path=str(path),
             role=role,
-            asset_count=len({asset.get("view") for asset in assets}),
+            costume_type=costume_type,
+            asset_count=len({(asset.get("base_costume"), asset.get("outerwear"), asset.get("view")) for asset in assets}),
         )
 
     def _sync_costume_name(self, markdown: str, costume_name: str) -> str:
@@ -476,6 +516,12 @@ class CostumeService:
                 text = pattern.sub(f"{label}: `[{value}]`", text, count=1)
         return text
 
+    def costume_type(self, markdown: str) -> str:
+        value = self._extract_template_field(markdown, ["Costume Type"]).strip().lower() or "costume"
+        if value not in {"costume", "outerwear"}:
+            raise CostumeServiceError("Costume Type must be costume or outerwear.")
+        return value
+
     def _validate_costume_markdown(self, markdown: str) -> None:
         """Require uploaded costume markdown to follow the shared template structure."""
         template_path = self.path_service.shared_costume_template_path()
@@ -490,7 +536,14 @@ class CostumeService:
             raise CostumeServiceError(str(exc)) from exc
         except ViewConditioningError as exc:
             raise CostumeServiceError(str(exc)) from exc
-        missing = sorted(expected - actual)
+        kind = self.costume_type(markdown)
+        missing = sorted(expected - actual - {"COSTUME_OUTERWEAR"})
+        if kind == "costume" and uploaded_sections.get("COSTUME_OUTERWEAR", "").strip():
+            raise CostumeServiceError("Choose Costume Type outerwear for Outerwear instructions.")
+        if kind == "outerwear":
+            body = uploaded_sections.get("COSTUME_OUTERWEAR", "").strip()
+            if not body or body == shared_sections.get("COSTUME_OUTERWEAR", "").strip():
+                raise CostumeServiceError("Fill in the Outerwear garments and fitting instructions.")
         extra = sorted(actual - expected)
         legacy = sorted(name for name in extra if re.match(r"^(?:(?:BODY|HEAD|HAIR)_DESCRIPTION|COSTUME|EQUIPMENT_JEWELRY_PROPS)_VIEW_(?:FRONT|BACK|LEFT_PROFILE|RIGHT_PROFILE|.*_3_4)$", name))
         if legacy:
@@ -503,6 +556,8 @@ class CostumeService:
         metadata = json.loads(metadata_path.read_text(encoding="utf-8")).get("sections", {})
         for name, record in metadata.items():
             if not isinstance(record, dict) or not record.get("required_content") or not name.startswith("COSTUME_"):
+                continue
+            if kind == "outerwear" and name == "COSTUME_DESCRIPTION_FACTS":
                 continue
             names = [name.replace("{VIEW}", view) for view in TURNAROUND_VIEW_ORDER] if "{VIEW}" in name else [name]
             for canonical_name in names:
@@ -574,32 +629,36 @@ class CostumeService:
 
         new_slug = self.safe_costume_slug(cleaned_name)
         display_name = self.costume_name_from_slug(new_slug)
-        old_path = self.path_service.resolve_path(existing.path)
-        new_path = self.path_service.costume_template_path(character, phase, display_name)
-        if old_path != new_path and new_path.exists():
-            raise CostumeServiceError(f"Costume template already exists: {new_path.name}")
+        with ExitStack() as locks:
+            paths = {path for path, _ in template_containers(self.path_service.config.base_library_path, character, phase, existing.slug)}
+            for path in sorted(paths):
+                locks.enter_context(file_lock(path.with_suffix(".lock")))
+            old_path = self.path_service.resolve_path(existing.path)
+            new_path = self.path_service.costume_template_path(character, phase, display_name)
+            if old_path != new_path and new_path.exists():
+                raise CostumeServiceError(f"Costume template already exists: {new_path.name}")
 
-        old_path_existed = old_path.exists()
-        contents = old_path.read_text(encoding="utf-8") if old_path_existed else self._default_costume_markdown()
-        updated_contents = self._sync_costume_name(contents, display_name)
-        self._check_local_rename(character, phase, existing.name, display_name)
+            old_path_existed = old_path.exists()
+            contents = old_path.read_text(encoding="utf-8") if old_path_existed else self._default_costume_markdown()
+            updated_contents = self._sync_costume_name(contents, display_name)
+            self._check_local_rename(character, phase, existing.name, display_name)
 
-        from zet.services.image_usage_service import usage_mutation
-        with usage_mutation(self.path_service, old_path):
-            if old_path != new_path:
-                self._write_text_atomic(new_path, updated_contents)
-                try:
-                    old_path.unlink(missing_ok=True)
-                except Exception:
-                    new_path.unlink(missing_ok=True)
-                    raise
-            else:
-                self._write_text_atomic(old_path, updated_contents)
-        self._rename_local_costume_data(character, phase, existing.name, display_name)
-        self._rename_character_container(character, phase, existing.slug, new_slug)
-        self._rename_turnaround_data(character, phase, existing.name, display_name)
+            from zet.services.image_usage_service import usage_mutation
+            with usage_mutation(self.path_service, old_path):
+                if old_path != new_path:
+                    self._write_text_atomic(new_path, updated_contents)
+                    try:
+                        old_path.unlink(missing_ok=True)
+                    except Exception:
+                        new_path.unlink(missing_ok=True)
+                        raise
+                else:
+                    self._write_text_atomic(old_path, updated_contents)
+            self._rename_local_costume_data(character, phase, existing.name, display_name)
+            self._rename_character_container(character, phase, existing.slug, new_slug)
+            self._rename_turnaround_data(character, phase, existing.name, display_name)
 
-        return CostumeUpdateResult(
-            costume=self._costume_from_path(character, phase, new_path),
-            assets=[],
-        )
+            return CostumeUpdateResult(
+                costume=self._costume_from_path(character, phase, new_path),
+                assets=[],
+            )

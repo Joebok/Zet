@@ -113,7 +113,7 @@ class EntityLibraryService:
 
     def bind_workflow_lock(self, owner: str, candidate: str, source: Path, *, label: str,
                            prompt: str = "", origin: str = "pipeline", existing_id: str = "",
-                           character: str = "", phase: str = "", costume: str = "", view: str = "",
+                           character: str = "", phase: str = "", costume: str = "", view: str = "", outerwear: str = "",
                            operation_id: str = "", before_commit=None) -> dict:
         from mimetypes import guess_type
 
@@ -152,7 +152,9 @@ class EntityLibraryService:
             if character and costume:
                 self._classify_costume_image_in_transaction(
                     connection, asset_id, character=character, phase=phase, costume=costume,
-                    view=view, reference_key="", stamp=stamp)
+                    view=view, reference_key=(f"outerwear:{character}:{phase}:{costume}:{outerwear}:{view}" if outerwear else ""), stamp=stamp)
+                if outerwear:
+                    self._classify_costume_image_in_transaction(connection, asset_id, character=character, phase=phase, costume=outerwear, view=view, reference_key=f"outerwear:{character}:{phase}:{costume}:{outerwear}:{view}", stamp=stamp)
             elif character:
                 self._link_locked_character_in_transaction(connection, asset_id, character, phase, stamp)
             if before_commit:

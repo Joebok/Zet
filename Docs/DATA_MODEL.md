@@ -677,3 +677,20 @@ It stores no creative input snapshot: admission resolves the latest saved revisi
 and freezes inputs through the ordinary video service. Admission consumes the
 pending row; a retained row after a crash reconciles against the attempt request
 identity. Existing animation specs and completed MP4 storage are unchanged.
+
+## Optional outerwear containers (issue #147)
+
+Dressing identity now includes optional `outerwear`, a phase-local costume slug.
+Version 2 writes it explicitly. Version 1 records and journal scopes normalize to
+empty outerwear. Base-only paths are unchanged; combinations live beneath
+`<base-costume>/outerwear/<outerwear>/container.json`. Other pipelines cannot have
+outerwear. The pure identity/path/enumeration owner is
+`zet/services/character_container_identity.py`. Existing Inventory source IDs and
+base-only category keys remain valid. Layered categories explicitly include both
+slugs; display labels are not parsed back into identity.
+
+Costume Type metadata accepts `costume` or `outerwear`; omission means `costume`.
+`COSTUME_OUTERWEAR` is optional for ordinary masters and required, non-placeholder
+content for outerwear. Existing masters require no bulk migration. Wizard sessions
+retain type and a temporary test-base choice, while accepted templates contain no
+base pairing. See [ADR 0077](DECISIONS/0077-layered-outerwear.md).

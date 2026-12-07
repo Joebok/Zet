@@ -66,12 +66,16 @@ class CharacterContainerTemplateService:
 
     def _sources(self, scope: dict) -> list[dict]:
         character = self.containers.governing_template(scope["character"], scope["phase"],
-                                                        scope["pipeline"], scope["costume"])
+                                                        scope["pipeline"], scope["costume"], outerwear=scope.get("outerwear", ""))
         paths = [character]
         if scope["pipeline"] == "costume-dressing":
             costume = next(item for item in self.app.costume_service.list_costumes(
                 scope["character"], scope["phase"]) if item.slug == scope["costume"])
             paths.append(Path(costume.path).resolve())
+            if scope.get("outerwear"):
+                layer = next(item for item in self.app.costume_service.list_costumes(
+                    scope["character"], scope["phase"]) if item.slug == scope["outerwear"])
+                paths.append(Path(layer.path).resolve())
         root = Path(self.app.config.base_character_path).resolve()
         if any(not path.is_relative_to(root) or not path.is_file() for path in paths):
             raise CharacterContainerTemplateError("A governing template is unavailable in this universe.")
@@ -272,8 +276,8 @@ class CharacterContainerTemplateService:
         return {"summary": answer.get("summary", ""), "findings": findings, "rejected_findings": rejected}
 
     def start_review(self, character: str, phase: str, pipeline: str, costume: str,
-                     payload: dict) -> dict:
-        container = self.containers.detail(character, phase, pipeline, costume)
+                     payload: dict, *, outerwear: str = "") -> dict:
+        container = self.containers.detail(character, phase, pipeline, costume, outerwear=outerwear)
         scope = container["scope"]
         mode = payload.get("mode", "text")
         direction = payload.get("direction", "")
@@ -492,12 +496,12 @@ class CharacterContainerTemplateService:
 
     def propose(self, character: str, phase: str, pipeline: str, costume: str,
                 view: str, candidate_id: str, *, direction: str = "", model: str = "",
-                expected_revision: int) -> dict:
+                expected_revision: int, outerwear: str = "") -> dict:
         if pipeline not in self.PIPELINES:
             raise CharacterContainerTemplateError("Choose a character Asset Container.")
         if not isinstance(direction, str) or len(direction) > 20000:
             raise CharacterContainerTemplateError("Improvement direction must be text of at most 20,000 characters.")
-        container = self.containers.detail(character, phase, pipeline, costume)
+        container = self.containers.detail(character, phase, pipeline, costume, outerwear=outerwear)
         if container["revision"] != expected_revision:
             raise CharacterContainerTemplateError("The container changed. Refresh before proposing a template edit.")
         board = container["boards"].get(view)
@@ -518,7 +522,7 @@ class CharacterContainerTemplateService:
         except (OSError, ValueError, KeyError) as exc:
             raise CharacterContainerTemplateError(f"Candidate input snapshots are unavailable: {exc}") from exc
 
-        source = self.containers.governing_template(character, phase, pipeline, costume)
+        source = self.containers.governing_template(character, phase, pipeline, costume, outerwear=outerwear)
         raw = source.read_bytes()
         before = raw.decode("utf-8")
         source_hash = self._hash(raw)
@@ -645,12 +649,12 @@ class CharacterContainerTemplateService:
         return public
 
     def detail(self, character: str, phase: str, pipeline: str, costume: str,
-               proposal_id: str) -> dict:
-        scope = self.containers._scope(character, phase, pipeline, costume)
+               proposal_id: str, *, outerwear: str = "") -> dict:
+        scope = self.containers._scope(character, phase, pipeline, costume, outerwear=outerwear)
         return self._with_progress(scope, self._read(scope, proposal_id))
 
-    def latest(self, character: str, phase: str, pipeline: str, costume: str) -> dict:
-        scope = self.containers._scope(character, phase, pipeline, costume)
+    def latest(self, character: str, phase: str, pipeline: str, costume: str, *, outerwear: str = "") -> dict:
+        scope = self.containers._scope(character, phase, pipeline, costume, outerwear=outerwear)
         root = self.containers._path(scope).parent / "template-proposals"
         records = []
         for path in root.glob("*.json") if root.is_dir() else ():
@@ -717,8 +721,8 @@ class CharacterContainerTemplateService:
         return sources
 
     def decide(self, character: str, phase: str, pipeline: str, costume: str,
-               proposal_id: str, ids: list[str]) -> dict:
-        scope = self.containers._scope(character, phase, pipeline, costume)
+               proposal_id: str, ids: list[str], *, outerwear: str = "") -> dict:
+        scope = self.containers._scope(character, phase, pipeline, costume, outerwear=outerwear)
         path = self._proposal_path(scope, proposal_id)
         with file_lock(path.with_suffix(".lock")):
             record = self._read(scope, proposal_id)
@@ -750,10 +754,10 @@ class CharacterContainerTemplateService:
             return self._public(record)
 
     def accept_review(self, character: str, phase: str, pipeline: str, costume: str,
-                      proposal_id: str, *, confirm: bool) -> dict:
+                      proposal_id: str, *, confirm: bool, outerwear: str = "") -> dict:
         if not confirm:
             raise CharacterContainerTemplateError("Confirm the reviewed edits before updating masters.")
-        scope = self.containers._scope(character, phase, pipeline, costume)
+        scope = self.containers._scope(character, phase, pipeline, costume, outerwear=outerwear)
         path = self._proposal_path(scope, proposal_id)
         from zet.services.source_editor_service import SourceEditorService
         editor = SourceEditorService(self.app, self.project_root)
@@ -797,10 +801,10 @@ class CharacterContainerTemplateService:
             return self._public(record)
 
     def accept(self, character: str, phase: str, pipeline: str, costume: str,
-               proposal_id: str, *, confirm: bool) -> dict:
+               proposal_id: str, *, confirm: bool, outerwear: str = "") -> dict:
         if confirm is not True:
             raise CharacterContainerTemplateError("Confirm the reviewed Character.md proposal before saving it.")
-        scope = self.containers._scope(character, phase, pipeline, costume)
+        scope = self.containers._scope(character, phase, pipeline, costume, outerwear=outerwear)
         path = self._proposal_path(scope, proposal_id)
         record = self._read(scope, proposal_id)
         if record.get("status") == "ACCEPTED":

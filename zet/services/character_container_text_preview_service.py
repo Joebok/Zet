@@ -30,7 +30,7 @@ class CharacterContainerTextPreviewService:
                     declare("body_reference")
                     declare("head_image")
                 elif pipeline == "costume-dressing":
-                    declare("character_assembly")
+                    declare("base_costume" if scope.get("outerwear") else "character_assembly")
                 elif view != "FRONT":
                     from zet.services.local_view_reference_service import batch_view_reference
                     source_view = "FRONT" if pipeline == "head-image-edit" else PREDECESSORS.get(view, "FRONT")
@@ -47,6 +47,10 @@ class CharacterContainerTextPreviewService:
                     costume = next(item for item in self.app.costume_service.list_costumes(
                         scope["character"], scope["phase"]) if item.slug == scope["costume"])
                     job.update(Costume=costume.name, **{"Costume Path": costume.path})
+                    if scope.get("outerwear"):
+                        layer = next(item for item in self.app.costume_service.list_costumes(
+                            scope["character"], scope["phase"]) if item.slug == scope["outerwear"])
+                        job["Outerwear Path"] = layer.path
                 compiled = compiler(job, self.project_root, pipeline_mode="local",
                     universe_root=self.app.config.base_library_path, text_preview=True)
                 prompt = Path(compiled["final_prompt"]).read_text(encoding="utf-8")

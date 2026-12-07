@@ -4330,7 +4330,10 @@ async function openCostumeDressing(costume, scope = currentQuery()) {
   const params = new URLSearchParams(scope);
   params.set("page", "character-asset-container");
   params.set("pipeline", "costume-dressing");
-  params.set("costume", costume);
+  const template = state.costumes.find(item => item.slug === costume);
+  if (template?.costume_type === "outerwear") {
+    params.delete("costume"); params.set("outerwear", costume);
+  } else { params.set("costume", costume); params.delete("outerwear"); }
   params.set("universe_id", state.universeId);
   if (await guardCurrentEditor()) window.location.assign(`/?${params}`);
 }
@@ -4737,6 +4740,8 @@ function setCostumeWizardSession(session) {
   captureCostumeDirections(state.costumeWizard);
   if (state.costumeWizard?.session_id !== session.session_id) costumeProposalAcceptance.clear();
   state.costumeWizard = session;
+  document.getElementById("costume-wizard-type").value = session.costume_type || "costume";
+  if (session.test_base) document.getElementById("costume-wizard-test-base").value = session.test_base;
   costumeWizardWorkspaceModel.textContent = session.model;
   if (session.sections) stageCostumeDirections(session);
   costumeWizardContext.textContent = `${session.character} / ${session.phase} · ${session.status || "Draft"}`;
@@ -4880,6 +4885,8 @@ function clearCostumeWizardIntake() {
 }
 
 async function openCostumeWizard() {
+  const baseSelect = document.getElementById("costume-wizard-test-base");
+  baseSelect.replaceChildren(new Option("Choose a base costume", ""), ...state.costumes.filter(item => item.costume_type !== "outerwear").map(item => new Option(item.name, item.slug)));
   clearCostumeWizardIntake();
   costumeWizardContext.textContent = `${state.character || ""} / ${state.phase || ""}`;
   showCostumeWizardMessage("");
@@ -4912,6 +4919,7 @@ async function createCostumeWizardDraft() {
   form.set("extra_info", costumeWizardExtra.value);
   form.set("model", costumeWizardIntakeModel);
   form.set("include_equipment", String(costumeEquipmentToggle.checked));
+  form.set("costume_type", document.getElementById("costume-wizard-type").value);
   let count = 0;
   for (const slot of document.querySelectorAll(".costume-wizard-image-slot")) {
     const file = slot.querySelector(".costume-wizard-file").files?.[0];
@@ -4986,7 +4994,7 @@ async function testCostumeWizardDraft() {
     const current = state.costumeWizard;
     const payload = await fetchJson(`/api/costume-wizard/${encodeURIComponent(current.session_id)}/render`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ revision_id: current.revision_id }),
+      body: JSON.stringify({ revision_id: current.revision_id, test_base: document.getElementById("costume-wizard-test-base").value }),
     });
     setCostumeWizardSession(payload.session);
   } catch (error) { showCostumeWizardMessage(error.message, "error"); }

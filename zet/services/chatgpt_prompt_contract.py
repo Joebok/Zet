@@ -26,6 +26,7 @@ _ROLE_BY_SLOT = {
     "head_image": "subject_reference",
     "front_assembly": "subject_reference",
     "character_assembly": "edit_base",
+    "base_costume": "edit_base",
     "scene_appearance_source": "edit_base",
     "identity_key": "edit_base",
     "supporting_subject": "subject_reference",

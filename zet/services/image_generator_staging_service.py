@@ -95,9 +95,9 @@ class ImageGeneratorStagingService:
         asset = self.generator.slot_workspace.create_asset(f"{run_id} - {view}"[:160], inputs)
         return {"asset_id": asset["asset_id"]}
 
-    def stage_container(self, character, phase, pipeline, costume, view, payload):
+    def stage_container(self, character, phase, pipeline, costume, view, payload, *, outerwear: str = ""):
         workflow = self.workflow
-        container = workflow.detail(character, phase, pipeline, costume)
+        container = workflow.detail(character, phase, pipeline, costume, outerwear=outerwear)
         if container["revision"] != payload.get("expected_revision"):
             raise RenderSlotConflict("The character container changed. Refresh and stage again.")
         render_mode = str(payload.get("render_mode") or "draft")
@@ -106,7 +106,7 @@ class ImageGeneratorStagingService:
         style_mode = str(payload.get("assembly_style_mode") or "")
         compiled = workflow.compile_prompt(character, phase, pipeline, costume, view,
             render_mode=render_mode, apply_phase_change=payload.get("apply_phase_change") is True,
-            assembly_style_mode=style_mode, costume_settings=payload.get("costume_settings"))
+            assembly_style_mode=style_mode, costume_settings=payload.get("costume_settings"), outerwear=outerwear)
         references = compiled["reference_inputs"]
         preset = workflow._preset(pipeline, bool(references), view, style_mode)
         profile = require_qwen_profile(self.generator.project_root, preset, presets_path=self.generator.presets_path)

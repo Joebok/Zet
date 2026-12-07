@@ -43,14 +43,21 @@ class LocalCharacterOverviewService:
         groups = [{"pipeline": pipeline, "label": label, "costume": "", "views": []}
                   for pipeline, label in self.PIPELINES]
         for costume in costumes:
+            if costume.costume_type == "outerwear":
+                continue
             groups.append({"pipeline": "costume-dressing", "label": costume.name,
                            "costume": costume.slug, "template_path": costume.path, "views": []})
+        seen = set()
+        for row in source_rows:
+            if row.get("outerwear") and (row.get("base_costume"), row["outerwear"]) not in seen:
+                seen.add((row.get("base_costume"), row["outerwear"]))
+                groups.append({"pipeline": "costume-dressing", "label": row["costume"], "costume": row["base_costume"], "outerwear": row["outerwear"], "views": []})
         lookup = {(str(row.get("pipeline") or "").casefold(),
-                   str(row.get("costume") or "").replace("_", " ").casefold(),
-                   str(row.get("view") or "").upper()): row for row in source_rows}
+                   str(row.get("base_costume", row.get("costume")) or "").replace("_", " ").casefold(),
+                   str(row.get("outerwear") or ""), str(row.get("view") or "").upper()): row for row in source_rows}
         for group in groups:
             for view in self.views:
-                row = lookup.get((group["pipeline"], group["costume"].replace("_", " ").casefold(), view.upper()))
+                row = lookup.get((group["pipeline"], group["costume"].replace("_", " ").casefold(), group.get("outerwear", ""), view.upper()))
                 thumb = ""
                 version = ""
                 if row:
@@ -61,6 +68,8 @@ class LocalCharacterOverviewService:
                         params = f"character={quote(character)}&phase={quote(phase)}&view={quote(view)}&universe_id={quote(str(self.app.universe_id))}"
                         if group["costume"]:
                             params += f"&costume={quote(group['costume'])}"
+                        if group.get("outerwear"):
+                            params += f"&outerwear={quote(group['outerwear'])}"
                         thumb = f"/api/local/character-overview/thumbnail/{group['pipeline']}?{params}&v={version}"
                 group["views"].append({"view": view, "thumbnail_url": thumb,
                                        "locked": bool(thumb), "render_mode": row.get("render_mode", "") if row and thumb else ""})
@@ -70,7 +79,7 @@ class LocalCharacterOverviewService:
                 "groups": groups, "views": self.views}
 
     def enable_downtime(self, character: str, phase: str, pipeline: str,
-                        costume: str = "", universe_id: str = "") -> dict[str, Any]:
+                        costume: str = "", universe_id: str = "", outerwear: str = "") -> dict[str, Any]:
         """Enroll every currently unlocked view in one overview container."""
         if universe_id != str(self.app.universe_id):
             raise LocalCharacterOverviewError("The requested universe is not active.")
@@ -82,12 +91,12 @@ class LocalCharacterOverviewService:
             raise LocalCharacterOverviewError("Downtime scheduling is disabled in a development session.")
 
         containers = CharacterAssetContainerService(self.app)
-        detail = containers.detail(character, phase, pipeline, costume)
+        detail = containers.detail(character, phase, pipeline, costume, outerwear=outerwear)
         scope = detail["scope"]
         data = self.overview(scope["character"], scope["phase"], universe_id)
         group = next((item for item in data["groups"]
                       if item["pipeline"] == scope["pipeline"]
-                      and item.get("costume", "") == scope["costume"]), None)
+                      and item.get("costume", "") == scope["costume"] and item.get("outerwear", "") == scope.get("outerwear", "")), None)
         if group is None:
             raise LocalCharacterOverviewError("The selected overview container is unavailable.")
         views = [item["view"] for item in group["views"] if not item["locked"]]
@@ -95,7 +104,7 @@ class LocalCharacterOverviewService:
         for view in views:
             identity = {"kind": "character", "character": scope["character"],
                         "phase": scope["phase"], "pipeline": scope["pipeline"],
-                        "costume": scope["costume"], "view": view}
+                        "costume": scope["costume"], "outerwear": scope.get("outerwear", ""), "view": view}
             label = f"{scope['character']} · {scope['phase']} · {scope['pipeline']} · {view}"
             if scope["costume"]:
                 label = f"{scope['character']} · {scope['phase']} · {scope['pipeline']} · {scope['costume']} · {view}"
@@ -113,12 +122,13 @@ class LocalCharacterOverviewService:
                 "enabled_views": enabled}
 
     def thumbnail(self, character: str, phase: str, pipeline: str, view: str,
-                  costume: str = "", universe_id: str = "", version: str = "") -> Path:
+                  costume: str = "", universe_id: str = "", version: str = "", outerwear: str = "") -> Path:
         if universe_id and universe_id != str(self.app.universe_id):
             raise LocalCharacterOverviewError("The requested universe is not active.")
         row = next((item for item in self.sources.list_sources(character, phase, pipeline=pipeline)
                     if str(item.get("view") or "").upper() == view.upper()
-                    and str(item.get("costume") or "").replace("_", " ").casefold() == costume.replace("_", " ").casefold()), None)
+                    and item.get("outerwear", "") == outerwear
+                    and str(item.get("base_costume", item.get("costume")) or "").replace("_", " ").casefold() == costume.replace("_", " ").casefold()), None)
         if not row:
             raise LocalCharacterOverviewError("No locked image exists for this view.")
         image = Path(row["image_path"]).resolve()
@@ -127,12 +137,13 @@ class LocalCharacterOverviewService:
         return _thumbnail(image, self.thumbnail_cache, version)
 
     def image(self, character: str, phase: str, pipeline: str, view: str,
-              costume: str = "", universe_id: str = "") -> Path:
+              costume: str = "", universe_id: str = "", outerwear: str = "") -> Path:
         if universe_id and universe_id != str(self.app.universe_id):
             raise LocalCharacterOverviewError("The requested universe is not active.")
         row = next((item for item in self.sources.list_sources(character, phase, pipeline=pipeline)
                     if str(item.get("view") or "").upper() == view.upper()
-                    and str(item.get("costume") or "").replace("_", " ").casefold() == costume.replace("_", " ").casefold()), None)
+                    and item.get("outerwear", "") == outerwear
+                    and str(item.get("base_costume", item.get("costume")) or "").replace("_", " ").casefold() == costume.replace("_", " ").casefold()), None)
         if not row:
             raise LocalCharacterOverviewError("No locked image exists for this view.")
         image = Path(row["image_path"]).resolve()

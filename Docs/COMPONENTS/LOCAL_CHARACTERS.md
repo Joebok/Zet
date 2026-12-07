@@ -1206,3 +1206,25 @@ The line-selection path was exercised through an isolated Asset Container API an
 ## Costume interview response bounds (2026-12-03)
 
 `costume_wizard_sections.section_schema` and `normalize_ai_facts` own bounded AI interview facts: three overview items or twelve detailed items, each at most 240 characters on one line. Manual section edits retain their existing validation. Equipment may be empty and excludes footwear. `CostumeWizardService` supplies Ollama-only section options (2,048 output tokens, temperature zero, thinking disabled), preserving saved-model selection and ordered references. Larger wizard operations keep their existing options. See the [operator guide](../COSTUME_WIZARD_GUIDE.md#concise-ollama-interviews). The bounded Vess Sleepwear replay passed response and domain validation; human review of suggested facts remains required.
+
+## Reusable outerwear (issue #147)
+
+A Dressing board can combine an ordinary costume with one optional outerwear
+template. `CharacterAssetContainerService.dressing_base_reference` resolves the
+matching approved published base-only Dressing view for outerwear, and Assembly
+for ordinary Dressing. Missing inputs block preparation without fallback.
+Different combinations keep separate boards, selections, settings and locks.
+The same outerwear template can serve several base costumes in its character/phase.
+
+All three non-FRONT modes remain supported. Rotate uses the combined dressed
+reference first and the base-only target-view image second. Frozen requests retain
+combination identity, effective settings and template hashes. Current template or
+source changes do not recompile retries. Harvested-image selection and publication
+keep their existing rules and original prompt.
+
+Source discovery, overview, Compare and derived sheets distinguish combined
+outfits. Inventory publication links both costume entities. Rename/deletion inspect
+all combinations using the template; protected-image confirmation and publication
+recovery still apply. Downtime identities include outerwear only for combinations;
+old empty-layer enrollments retain their keys. Dev sessions never dispatch downtime
+work. The retained private pipeline adapter is still used only for Wizard trials.
