@@ -1,5 +1,6 @@
 # Costume Template
 
+Costume Type: `[costume]`
 Costume Name: `[Costume Name]`
 Character Name: `[Character Name]`
 Character Phase: `[Phase]`
@@ -107,3 +108,9 @@ Costume preservation rules:
 
 
 <!-- ZET:END SCENE_COSTUME_ANCHORS -->
+
+# Outerwear
+
+<!-- ZET:BEGIN COSTUME_OUTERWEAR -->
+
+<!-- ZET:END COSTUME_OUTERWEAR -->

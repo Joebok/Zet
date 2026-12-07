@@ -82,6 +82,11 @@ class CharacterContainerPromptService:
             costume = next(item for item in self.app.costume_service.list_costumes(
                 scope["character"], scope["phase"]) if item.slug == scope["costume"])
             job.update(Costume=costume.name, **{"Costume Path": costume.path})
+            if scope.get("outerwear"):
+                layer = next(item for item in self.app.costume_service.list_costumes(
+                    scope["character"], scope["phase"]) if item.slug == scope["outerwear"])
+                job["Outerwear Path"] = layer.path
+                job["Outerwear"] = layer.name
         if pipeline == "body-reference":
             from Scripts.Run_Body_Reference_Jobs import compile_body_reference_job
             compiled = compile_body_reference_job(job, self.project_root, pipeline_mode="local",
@@ -103,7 +108,14 @@ class CharacterContainerPromptService:
         if compiled_sections_path.is_file():
             compiled_sections = compiled_sections_path.read_text(encoding="utf-8")
             review_requirements = self._review_requirements(compiled_sections)
-        return {"view": view, "prompt": prompt,
+        import hashlib
+        template_paths = [character_template]
+        if pipeline == "costume-dressing":
+            template_paths.append(Path(job["Costume Path"]))
+            if job.get("Outerwear Path"):
+                template_paths.append(Path(job["Outerwear Path"]))
+        template_sources = [{"source_path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()} for path in template_paths]
+        return {"view": view, "prompt": prompt, "template_sources": template_sources,
                 "review_requirements": review_requirements,
                 "reference_inputs": compiled_references,
                 "template_revision_id": compiled.get("template_revision_id", ""),

@@ -2107,3 +2107,34 @@ The focused approved Narrative animation E2E passed (1 test, 10 seconds). Dispos
 ## Animation endpoint images and insertion (2026-12-05)
 
 The focused approved Narrative animation E2E passed (one scenario, 7.6 seconds). A disposable isolated scenario passed (one scenario, 10.9 seconds), exercising visible artwork-only endpoint canvases, saved and unsaved previews, stale revision and foreign-asset rejection, picker cancellation, middle/final insertion, 8000 ms defaults, Cut/0 ms boundaries, duration save/reopen, and Transition sync insertion with an unset anchor, immediate diagnostics, preserved later marker, blocked full preview, draft save/reopen, and working static crops. Desktop and 600 px screenshots were inspected. JavaScript syntax and diff whitespace checks passed. No maintained test, dependency, normal-library access, or live inference was added. Exact pixel comparisons across target-camera configurations and physical touch were not separately exercised.
+
+## Reusable outerwear verification (issue #147, 2026-12-07)
+
+The approved twenty-scenario fast baseline passed twice during integration. The
+final `npm.cmd run test:e2e` run passed 21 checks in 2.6 minutes: the unchanged
+20 maintained scenarios plus one temporary prepared-response outerwear journey.
+The disposable file was then moved back under ignored `test-results/issue-147/`;
+no permanent test or scenario was added. After final grouping/count changes,
+`npm.cmd run test:e2e -- workflow-character-source-consumption.spec.mjs workflow-z-character-management.spec.mjs`
+passed both checks (9.1 seconds).
+
+The disposable Wizard journey authored Outerwear, captured published base Dressing
+FRONT privately, accepted the template, opened its combined board, then generated,
+selected and published a combined candidate with three captured template sources.
+Service checks passed two-base reuse, distinct categories and overview/Compare/
+Turnaround grouping, all non-FRONT modes, frozen preparation, shared outerwear
+rename, old/new downtime identity normalization, protected deletion admission,
+missing-base rejection and locking a completed image after upstream unlock.
+
+Desktop (1365 px) and narrow (390 px) Chromium screenshots were inspected; layered
+deep links/reload, absence of browser exceptions and absence of page-width overflow
+passed. Python AST, changed JavaScript syntax and `git diff --check` passed.
+Initial failures in navigation, Wizard section iteration and disposable harness
+requests were diagnosed and repaired before the passing runs. No production data,
+real inference, downtime render or scheduled video export was used. These checks
+do not establish live model garment-fitting quality or every lifecycle permutation.
+See [the completed plan](../plans/completed/issue-147-outerwear.md).
+
+Final completed-image checks also passed with the former Outerwear master missing. The final ordinary Dressing S2 rerun passed (14.9 seconds including setup).
+
+Final lifecycle review added an explicit refusal for selected unpublished images when deleting a template. The disposable protection check and character-management E2E both passed after that guard. Published images continue through the existing confirmation preview.

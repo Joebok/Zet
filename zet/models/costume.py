@@ -10,3 +10,4 @@ class Costume:
     path: str
     role: Optional[str] = None
     asset_count: int = 0
+    costume_type: str = "costume"

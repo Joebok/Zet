@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from zet.services.character_container_identity import container_paths, container_path as identity_path, category
+
 from zet.services.local_asset_store_service import LocalAssetStoreService, LocalAssetStoreError
 
 
@@ -37,16 +39,15 @@ class LocalAssetSourceService:
             if pipeline_dir.resolve().parent != phase_dir:
                 continue
             pipeline_name = pipeline_dir.name
-            for scope_dir in pipeline_dir.iterdir():
-                if not scope_dir.is_dir():
-                    continue
-                if scope_dir.resolve().parent != pipeline_dir.resolve():
-                    continue
-                container_path = scope_dir / "container.json"
-                if not container_path.is_file() or container_path.resolve().parent != scope_dir.resolve():
+            for container_file in container_paths(pipeline_dir):
+                scope_dir = container_file.parent
+                container_path_value = container_file
+                if not container_file.is_file():
                     continue
                 try:
-                    container = json.loads(container_path.read_text(encoding="utf-8"))
+                    container = json.loads(container_path_value.read_text(encoding="utf-8"))
+                    if container.get("schema_version") not in {1, 2}:
+                        continue
                     operation = container.get("_pending_publication_id")
                     if operation:
                         if len(operation) != 32 or any(c not in "0123456789abcdef" for c in operation):
@@ -58,7 +59,7 @@ class LocalAssetSourceService:
                             try:
                                 container = json.loads(journal.read_text(encoding="utf-8"))["previous"]
                             except FileNotFoundError:
-                                container = json.loads(container_path.read_text(encoding="utf-8"))
+                                container = json.loads(container_path_value.read_text(encoding="utf-8"))
                                 if container.get("_pending_publication_id"):
                                     continue
                     scope = container.get("scope") or {}
@@ -67,7 +68,7 @@ class LocalAssetSourceService:
                         continue
                     costume_slug = str(scope.get("costume") or "")
                     qualifier = "" if costume_slug == "_" else costume_slug
-                    if scope_dir.name != quote(qualifier or "_", safe="-_."):
+                    if identity_path(self.store.library_root, scope).resolve() != container_file.resolve():
                         continue
                     for view, board in (container.get("boards") or {}).items():
                         candidate_id = str(board.get("selected_id") or "")
@@ -89,10 +90,12 @@ class LocalAssetSourceService:
                         source_key = f"inventory:{asset_id}"
                         output.append({
                             "source_key": source_key,
-                            "category_key": LocalAssetStoreService.key(pipeline_name, view, qualifier),
+                            "category_key": category(scope, view),
+                            "outerwear": scope.get("outerwear", ""),
                             "pipeline": pipeline_name,
                             "view": view,
-                            "costume": qualifier.replace("_", " "),
+                            "base_costume": qualifier,
+                            "costume": " + ".join(part.replace("_", " ") for part in (qualifier, scope.get("outerwear", "")) if part),
                             "image_path": str(image),
                             "image_sha256": digest,
                             "inventory_asset_id": asset_id,
@@ -111,7 +114,7 @@ class LocalAssetSourceService:
         if not include_all:
             preferred = {}
             for source in container_sources:
-                key = (source["pipeline"].lower(), source["costume"].casefold(), source["view"])
+                key = (source["pipeline"].lower(), source["costume"].casefold(), source.get("outerwear", ""), source["view"])
                 if key not in preferred or source["render_mode"] == "final":
                     preferred[key] = source
             return list(preferred.values())

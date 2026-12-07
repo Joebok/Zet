@@ -22,6 +22,7 @@ def normalize_ai_facts(facts, section):
 
 
 SECTIONS = {
+    "outerwear": ("Outerwear", "Describe only added outer garments and reusable fitting instructions: layering, openings, closures, drape, and permitted adjustments. Preserve an unspecified underlying outfit and footwear."),
     "overview": ("Costume at a glance", "Start with one sentence on silhouette, main layers and dominant colors. Follow with at most two signature garment traits."),
     "upper": ("Upper body and waist", "Describe neckline, sleeves, layer order, fit, waist, closures, materials and trim."),
     "lower": ("Lower body and footwear", "Describe lower garment shape, length, drape, legwear and footwear. Label the footwear bullet Footwear: and use Footwear Contact: only for unusual ground contact."),
@@ -39,6 +40,7 @@ def review_targets(session):
         "Address every affected input separately, with direction tailored to that input. "
         "Do not prefix instructions with Suggested refinement. Use empty arrays when no change is needed. "
         "Overview supplies Scene Costume Identity, Scene Costume Anchors and Costume Identity Rules. "
+        "Outerwear supplies the reusable added garments and fitting instructions. "
         "Overview, upper and lower combine into general garment facts. The lower Footwear bullet also "
         "supplies the separate Footwear field. Equipment supplies removable equipment facts. "
         "Correct shared facts in every input where needed; do not request edits to generated sections.\n" + context
@@ -82,6 +84,8 @@ def section_prompt(session, section, current="", direction="", render_feedback=F
         if section != "equipment" else "Describe removable equipment, jewelry and props only. Exclude garments, footwear and integral garment parts. "
         "Shoes and slippers belong only in Lower body and footwear. If no items are supported, return {\"facts\":[]}; never list None placeholders."
     )
+    if session.get("costume_type") == "outerwear":
+        scope += " Describe only the added outerwear. Do not invent an underlying outfit or replacement footwear. Fitting instructions must work over different base costumes."
     captions = "\n".join(f"Image {item['index']}: {item['caption']}" for item in session["images"])
     prompt = (
         f"Draft only the {label} section of a costume template. {guide}\n"
@@ -111,7 +115,7 @@ def section_prompt(session, section, current="", direction="", render_feedback=F
 def template_design(sections):
     lines = {key: value["text"].splitlines() for key, value in sections.items()}
     lower, contact, footwear = [], "", ""
-    for line in lines["lower"]:
+    for line in lines.get("lower", []):
         key, _, value = line.removeprefix("* ").partition(":")
         if key.casefold() == "footwear contact":
             contact = value.strip()
@@ -124,7 +128,7 @@ def template_design(sections):
     signatures = summary[:3] or facts[:1]
     identity = " ".join(line.removeprefix("* ") for line in signatures)
     return {
-        "facts": facts, "equipment_facts": lines["equipment"],
+        "outerwear": lines.get("outerwear", []), "facts": facts, "equipment_facts": lines["equipment"],
         "footwear": footwear, "footwear_contact": contact,
         "identity_rules": ["* Preserve " + line.removeprefix("* ") for line in signatures[1:]] or signatures,
         "scene_identity": identity, "scene_anchors": signatures[1:],

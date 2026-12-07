@@ -304,6 +304,10 @@ class TurnaroundService:
         for (pipeline, costume), assets_by_view in sorted(grouped.items()):
             missing = [view for view in TURNAROUND_VIEW_ORDER if view not in assets_by_view]
             turnaround_id = self._turnaround_id(f"Local-{pipeline}", costume, None)
+            representative = next(iter(assets_by_view.values()))
+            if representative.get("outerwear"):
+                from zet.services.character_container_identity import combination_token
+                turnaround_id = f"Layered-{pipeline}_" + combination_token(representative["base_costume"], representative["outerwear"])
             sheet = self._sheet_for_id(sheets, turnaround_id)
             candidate = self._stored_path(sheet.candidate_image_path) if sheet else None
             locked = self._stored_path(sheet.locked_image_path) if sheet else self.path_service.turnaround_locked_image_path(character, phase, turnaround_id)

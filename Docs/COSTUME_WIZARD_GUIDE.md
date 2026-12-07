@@ -47,3 +47,22 @@ Use the isolated Zet Test universe selected by the case. Map `costume_extra_info
 Section interviews use the costume's saved vision model and ordered references. Captions identify what each image contributes; explicit summary and revision direction take precedence over incidental styling. Unseen attributes should be omitted. Equipment excludes garments and footwear; an empty equipment section is valid.
 
 New Ollama section interviews and refinements request at most 2,048 output tokens, temperature zero and no thinking. Overview allows three facts; other sections allow twelve, with at most 240 characters per fact. These bounds apply to AI responses, leaving manual edits unchanged. Larger wizard synthesis and review calls retain their existing settings. A failed section remains available for explicit retry or manual editing. An output-limit error means the response was incomplete; increasing the shared model limit is not an established remedy for repeated excessive generation. A bounded Vess Sleepwear replay completed both Upper body calls in 34 and 55 tokens and both empty Equipment calls in 6 tokens each. This establishes representative model adherence, not universal output-budget adequacy.
+
+## Author and fit outerwear
+
+Choose **Outerwear** as the template type to make a reusable coat, jacket, scarf
+or similar layer. The Outerwear interview describes only the added garments and
+how they fit over an unspecified underlying outfit. It replaces the ordinary
+upper/lower outfit interviews. Overview and optional equipment still apply.
+
+Choose a base costume for the private test and publish its Dressing FRONT first.
+The test freezes that image and both templates privately. You can test against
+another base on the next test without pairing the accepted template to either
+base. Acceptance saves the reusable outerwear template. Open Assets > Costume
+Dressing, choose a base costume and optional outerwear, then use that combination's
+board. The base costume and each combination have independent outputs.
+
+To render a non-FRONT combination view, publish the matching base-only view first.
+The with-reference and rotation modes also need a selected different view in the
+combined board. Use **Open base costume board** to prepare missing prerequisites.
+Separate template edit actions identify the base and Outerwear source.

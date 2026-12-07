@@ -482,10 +482,12 @@
         <span id="character-container-context" class="muted"></span>
         <label id="character-container-view-wrap" hidden>View<select id="character-container-view"></select></label>
       </div>
-      <label id="character-container-costume-wrap" hidden>Costume<select id="character-container-costume"></select></label>
+      <label id="character-container-costume-wrap" hidden>Costume<select id="character-container-costume"></select>Outerwear (optional)<select id="character-container-outerwear"></select></label>
       <details id="character-container-authoring" class="control-panel" hidden>
         <summary>Container settings</summary>
         <button id="character-container-edit-template" type="button">Edit governing Character.md</button>
+        <a id="character-container-base-board" hidden>Open base costume board</a>
+        <button id="character-container-edit-outerwear-template" type="button" hidden>Edit Outerwear template</button>
         <button id="character-container-edit-costume-template" type="button" hidden>Edit governing Costume template</button>
         <div id="character-container-phase-source" class="head-source-settings" hidden>
           <p class="muted">FRONT reference for new requests at both qualities. A locked source follows the current locked FRONT in the chosen phase.</p>
@@ -1145,6 +1147,8 @@
         <section id="costume-wizard-intake" class="control-panel">
           <div class="costume-wizard-resume"><label>Resume a draft<select id="costume-wizard-resume"><option value="">New costume draft</option></select></label><button id="costume-wizard-resume-button" type="button">Resume</button></div>
           <label>Costume name<input id="costume-wizard-name" type="text" placeholder="Ceremonial outfit"></label>
+          <label>Template type<select id="costume-wizard-type"><option value="costume">Costume</option><option value="outerwear">Outerwear</option></select></label>
+          <label>Private outerwear test base costume<select id="costume-wizard-test-base"></select></label>
           <label>Costume summary<textarea id="costume-wizard-extra" rows="3" placeholder="Fitted indigo travel coat over charcoal trousers, with brown ankle boots and a brass clasp."></textarea></label>
           <label><input id="costume-wizard-include-equipment" type="checkbox" checked> Include equipment, jewelry, and props</label>
           <div class="costume-wizard-images">

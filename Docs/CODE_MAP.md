@@ -804,3 +804,14 @@ resolves source snapshots; `ImageGenerationWorkspace.publish` serves the fenced
 ## Animation scene zoom preview
 
 `StoryAnimationService.scene_preview` and the POST animation shot `/preview` route accept endpoint mode for current draft instructions against pinned artwork, including unsaved inserted shots. Revision and saved-shot source checks remain enforced. `story_animation_html_compiler.py:compile_html(endpoint_preview=True)` draws stationary artwork-only Start/End crops using production camera functions. `narrative.js` owns collection, debouncing, stale-response rejection and source-matched iframe sizing; `narrative.css` owns paired-preview and compact-action layout. The legacy compact player remains supported. `StoryAnimationService.bind` owns default insertion into a supplied revision-fenced draft and domain timing diagnostics; the browser uses it for append and Add Scene After. Later transitions and lyric anchors remain intact, and the new internal anchor is unset. The approved animation E2E remains the saved-timing/export regression; endpoint/insertion checks are disposable.
+
+## Outerwear composition (issue #147)
+
+`character_container_identity.py` owns normalized combination identities, paths,
+bounded enumeration and category serialization. CostumeService owns type-aware
+master validation and template lifecycle. CharacterAssetContainerService owns
+Dressing-base admission and combination boards. The existing Dressing compiler
+owns layered prompt/reference composition; Wizard retains its private FRONT adapter.
+Source discovery and overview/Compare/Turnaround consumers expose combined outfits.
+See [data contracts](DATA_MODEL.md#optional-outerwear-containers-issue-147) and
+[ADR 0077](DECISIONS/0077-layered-outerwear.md).

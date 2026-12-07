@@ -492,7 +492,7 @@ _DRESSING_DESIGN_ROLES = {"batch_view_reference", "front_costume"}
 
 
 def _dressing_edit_task(
-    image_inputs: list[dict], costume_name: str, body_view: str, head_view: str, detail_guidance: str,
+    image_inputs: list[dict], costume_name: str, body_view: str, head_view: str, detail_guidance: str, *, layered: bool = False,
 ) -> str:
     edit_base = next(item for item in image_inputs if item["role"] == "edit_base")
     canvas = edit_base["prompt_marker"]
@@ -502,6 +502,8 @@ def _dressing_edit_task(
         f"{body_view.lower()} body view and the {head_view.lower()} head view. Replace the fitment clothing "
         f"with {costume_name}, including only the garments, jewelry, equipment, and footwear specified below.",
     ]
+    if layered:
+        instructions = [f"Add the authored outerwear to the dressed person in {canvas}. Preserve the existing outfit, footwear and equipment except natural occlusion and explicit fitting adjustments. Preserve identity, anatomy, pose, {body_view.lower()} body view, {head_view.lower()} head view, camera and framing."]
     for item in image_inputs:
         if item["source_role"] in _DRESSING_DESIGN_ROLES:
             instructions.append(
@@ -567,8 +569,13 @@ def compile_costume_dressing_job(
     from zet.services.costume_mode_conditioning_service import MODES
     if render_mode not in MODES or rotation != (render_mode == "rotate"):
         raise ValueError("Conflicting Costume-Dressing rendering mode.")
-    character_assembly = reference_by_role(references, "character_assembly")
-    validate_reference(character_assembly, "character_assembly")
+    outerwear_path = job_get(job, "Outerwear Path", "outerwear_path")
+    layered = bool(outerwear_path)
+    if (extract_template_field(costume_path, ["Costume Type"]) or "costume").casefold() != "costume":
+        raise ValueError("Choose an ordinary base costume.")
+    base_role = "base_costume" if layered else "character_assembly"
+    character_assembly = reference_by_role(references, base_role)
+    validate_reference(character_assembly, base_role)
     if rotation:
         source = reference_by_role(references, "costume_rotation_source")
         validate_reference(source, "costume_rotation_source")
@@ -581,6 +588,24 @@ def compile_costume_dressing_job(
     has_front_costume_reference = any(item.get("role") == "front_costume" for item in references)
 
     all_sections, section_sources = load_costume_dressing_section_data(project_root, character_template_path, costume_path)
+    all_sections.pop("COSTUME_OUTERWEAR", None)
+    section_sources.pop("COSTUME_OUTERWEAR", None)
+    if layered:
+        layer_path = Path(outerwear_path).resolve()
+        if extract_template_field(layer_path, ["Costume Type"]).casefold() != "outerwear":
+            raise ValueError("Choose an outerwear template for the added layer.")
+        if universe_root is None or not layer_path.is_relative_to(Path(universe_root).resolve()):
+            raise ValueError("Outerwear template is outside this universe.")
+        layer_sections, layer_sources = PromptTemplateService(project_root).load_marked_sections([
+            (layer_path, "costume_template_section", f"Outerwear: {layer_path.name}")])
+        for key in ("COSTUME_OUTERWEAR",):
+            all_sections[key] = layer_sections.get(key, "")
+            section_sources[key] = layer_sources.get(key, {})
+        for logical, alias in (("EQUIPMENT_JEWELRY_PROPS_FACTS", "COSTUME_OUTERWEAR_EQUIPMENT_FACTS"), ("EQUIPMENT_JEWELRY_PROPS_VIEW_OVERRIDES", "COSTUME_OUTERWEAR_EQUIPMENT_VIEW_OVERRIDES")):
+            all_sections[alias] = layer_sections.get(logical, "")
+            section_sources[alias] = layer_sources.get(logical, {})
+        if not all_sections["COSTUME_OUTERWEAR"].strip():
+            raise ValueError("Outerwear instructions are required.")
     from zet.services.costume_mode_conditioning_service import condition_mode_sections
     try:
         all_sections, section_sources = condition_mode_sections(all_sections, section_sources, render_mode)
@@ -736,11 +761,19 @@ def compile_costume_dressing_job(
         else:
             metadata_values["DRESSING_EDIT_TASK"] = _dressing_edit_task(
                 image_inputs, metadata_values["COSTUME_NAME"] or costume_name,
-                body_view_display, head_view_display, detail_guidance,
+                body_view_display, head_view_display, detail_guidance, layered=layered,
             )
     elif pipeline_mode == "local":
         from zet.services.local_view_reference_service import batch_reference_guidance
         metadata_values["LOCAL_COSTUME_REFERENCE_GUIDANCE"] += "\n" + batch_reference_guidance(references, body_view_token)
+    metadata_values["DRESSING_WARDROBE_CONTRACT"] = (
+        "Add only the authored outerwear over the existing base costume. Preserve all underlying garments, "
+        "footwear and equipment except natural occlusion and explicitly specified fitting adjustments. "
+        "Do not replace the outfit or expose hidden details. Preserve identity, anatomy, pose and framing."
+        if layered else "Replace only the generic fitment clothing, jewelry, equipment, and footwear controlled by the costume. Preserve the assembled character's identity, anatomy, body proportions, pose, body and head orientation, camera, and crop. Fit the costume to the existing body without altering the underlying anatomy or proportions. The garment's external silhouette is determined by its specified cut, construction, fit, and fabric drape rather than by the contours of the underlying body. Preserve the specified garment ease and the separation between fabric and body wherever the garment is loose-fitting.")
+    metadata_values["DRESSING_FITMENT_CONSTRAINT"] = "" if layered else "Do not leave generic fitment clothing visible."
+    metadata_sources["DRESSING_WARDROBE_CONTRACT"] = {"source_kind": "runtime_generated", "editable": False}
+    metadata_sources["DRESSING_FITMENT_CONSTRAINT"] = {"source_kind": "runtime_generated", "editable": False}
     prompt_text = render_static_prompt_artifacts(
         project_root=project_root,
         bundle=bundle,
@@ -771,9 +804,13 @@ def compile_costume_dressing_job(
         references,
         contract_manifest,
     )
+    if layered:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest.update(required_reference_roles=(["costume_rotation_source", base_role] if rotation else [base_role]), outerwear_path=str(outerwear_path))
+        write_json_file(manifest_path, manifest)
     if rotation:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        manifest.update(compiler_alternative="rotation", required_reference_roles=["costume_rotation_source", "character_assembly"],
+        manifest.update(compiler_alternative="rotation", required_reference_roles=["costume_rotation_source", base_role],
                         notes=["Rotate the selected dressed source; Assembly controls target orientation only."])
         write_json_file(manifest_path, manifest)
     write_prompt_review(prompt_review_path, metadata)

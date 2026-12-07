@@ -1315,7 +1315,7 @@ def _create_available_app(
         try:
             service = LocalCharacterOverviewService(_app(app.state.config_path), PROJECT_ROOT)
             result = service.enable_downtime(data.get("character", ""), data.get("phase", ""),
-                data.get("pipeline", ""), data.get("costume", ""), data.get("universe_id", ""))
+                data.get("pipeline", ""), data.get("costume", ""), data.get("universe_id", ""), outerwear=data.get("outerwear", ""))
             count = len(result["enabled_views"])
             result["message"] = (f"Enabled downtime filling for {count} "
                                   f"view{'s' if count != 1 else ''}." if count else
@@ -1336,10 +1336,10 @@ def _create_available_app(
     @app.get("/api/local/character-overview/thumbnail/{pipeline}")
     def local_character_overview_image(pipeline: str, character: str = Query(...), phase: str = Query(...),
                                        view: str = Query(...), costume: str = Query(""),
-                                       universe_id: str = Query(""), v: str = Query("")) -> FileResponse:
+                                       outerwear: str = Query(""), universe_id: str = Query(""), v: str = Query("")) -> FileResponse:
         try:
             service = LocalCharacterOverviewService(_app(app.state.config_path), PROJECT_ROOT)
-            path = service.thumbnail(character, phase, pipeline, view, costume, universe_id, v)
+            path = service.thumbnail(character, phase, pipeline, view, costume, universe_id, v, outerwear=outerwear)
             return FileResponse(path, media_type="image/jpeg")
         except Exception as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -1347,10 +1347,10 @@ def _create_available_app(
     @app.get("/api/local/character-overview/image/{pipeline}")
     def local_character_overview_full_image(pipeline: str, character: str = Query(...), phase: str = Query(...),
                                             view: str = Query(...), costume: str = Query(""),
-                                            universe_id: str = Query("")) -> FileResponse:
+                                            universe_id: str = Query(""), outerwear: str = Query("")) -> FileResponse:
         try:
             service = LocalCharacterOverviewService(_app(app.state.config_path), PROJECT_ROOT)
-            path = service.image(character, phase, pipeline, view, costume, universe_id)
+            path = service.image(character, phase, pipeline, view, costume, universe_id, outerwear=outerwear)
             return FileResponse(path)
         except Exception as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -2466,7 +2466,7 @@ def _create_available_app(
             result = await run_in_threadpool(zet_app.costume_wizard_service.create_session,
                 character, phase, str(form.get("name") or ""), str(form.get("extra_info") or ""), images,
                 str(form.get("include_equipment", "true")).lower() not in {"false", "no", "0"},
-                str(form.get("model") or ""))
+                str(form.get("model") or ""), str(form.get("costume_type") or "costume"))
             return {"session": result}
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -2550,7 +2550,7 @@ def _create_available_app(
     def costume_wizard_render(session_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         try:
             return {"session": _app(app.state.config_path).costume_wizard_service.render_test(
-                session_id, str(payload.get("revision_id") or ""))}
+                session_id, str(payload.get("revision_id") or ""), str(payload.get("test_base") or ""))}
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

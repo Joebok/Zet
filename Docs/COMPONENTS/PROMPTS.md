@@ -387,3 +387,15 @@ Image Generation offers Rewrite instructions, Rewrite prompt and one-step Undo i
 `ImageGenerationPromptRewriteService` owns admission, input-basis checks and atomic application receipts. Editing remains available while requests run. The visible UI applies a ready result only when saved inputs and local dirty state permit it; otherwise Review rewrite shows current and proposed text for explicit replacement or discard. Undo restores exact prior text only while the applied prompt is unchanged. Completed image records retain their original production prompts.
 
 Jobs survive reload/restart through `AIWorkflowService`; the shared service collects results without publishing editable prompt text. Future workflow adapters can reuse the service and supply their own context and publication checks.
+
+## Outerwear composition (issue #147)
+
+The existing Dressing compiler accepts an explicit Outerwear Path in addition to
+the base Costume Path. It requires a `base_costume` image for layered requests;
+ordinary requests retain `character_assembly`. Both map to the existing edit-base
+transport role. Outerwear garments/fitting instructions and optional equipment
+are separately sourced, view/mode conditioned and bound in attachment order.
+Layered prompts preserve the base outfit instead of replacing fitment clothing.
+Template reviews, declared previews and Image Generator staging use that compiler
+and the full combination scope. Source maps retain the actual template locations.
+See [ADR 0077](../DECISIONS/0077-layered-outerwear.md).

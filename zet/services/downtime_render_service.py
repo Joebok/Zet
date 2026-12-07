@@ -106,6 +106,10 @@ class DowntimeRenderService:
         if not isinstance(value, dict) or value.get("kind") not in cls.FIELDS:
             raise ValueError("Choose a supported Candidate Board.")
         keys = ("kind", *cls.FIELDS[value["kind"]])
+        if value["kind"] == "character" and value.get("outerwear"):
+            keys += ("outerwear",)
+        elif value.get("kind") == "character" and "outerwear" in value:
+            value = {k: v for k, v in value.items() if k != "outerwear"}
         if set(value) != set(keys) or any(not isinstance(value[k], str) or len(value[k]) > 300
                                          or (not value[k] and k != "costume") for k in keys):
             raise ValueError("Invalid Candidate Board identity.")
@@ -142,6 +146,8 @@ class DowntimeRenderService:
         kind = identity["kind"]
         params = {"universe_id": self.app.universe_id}
         if kind == "character":
+            if identity.get("outerwear"):
+                params["outerwear"] = identity["outerwear"]
             params.update(page="character-asset-container", **{k: identity[k] for k in self.FIELDS[kind]})
         elif kind == "minor":
             params.update(page="minor-characters", minor_character=identity["session_id"], view=identity["view"])
@@ -227,7 +233,7 @@ class DowntimeRenderService:
         args = {k: identity[k] for k in self.FIELDS[kind]}
         if kind == "character":
             from zet.services.character_asset_container_service import CharacterAssetContainerService
-            return CharacterAssetContainerService(self.app).fill_downtime(**args, limit=limit)
+            return CharacterAssetContainerService(self.app).fill_downtime(**args, outerwear=identity.get("outerwear", ""), limit=limit)
         if kind == "minor":
             return self.app.minor_character_service.fill_downtime(**args, limit=limit)
         if kind == "narrative":

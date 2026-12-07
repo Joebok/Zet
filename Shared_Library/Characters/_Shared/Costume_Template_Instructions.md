@@ -78,3 +78,12 @@ Used by scene building for reference-backed characters. List a few compact, dist
 ## Final completeness check
 
 Verify that the name is correct, `COSTUME_DESCRIPTION_FACTS` is complete, all tags use documented view aliases, side-specific items use anatomical left/right, equipment is in the equipment sections, optional sections are empty rather than invented, no character identity or narrative was added, and every marker is unchanged.
+
+## Outerwear templates
+
+Set Costume Type to `[outerwear]` and fill the marked `COSTUME_OUTERWEAR` section
+with added garments and reusable fitting instructions. Describe layering, openings,
+closures, drape and any permitted adjustments. Preserve the existing base outfit
+and footwear except natural occlusion or explicitly authored changes. Do not name
+a required base costume. The same template can be used with different base costumes
+in its character/phase. Ordinary templates may omit Costume Type and Outerwear.

@@ -16,8 +16,8 @@
   const labels = {"body-reference":"Body-Reference", "head-image-edit":"Head-Image (Edit)", "character-assembly":"Character Assembly", "costume-dressing":"Costume-Dressing"};
   function prefKey() { const c=state.context; return `zet:character-hub:${c.universeId}:${c.character}:${c.phase}`; }
   function saveDisclosure(event) { if (!state.context) return; try { const p=JSON.parse(localStorage.getItem(prefKey())||"{}"); p[event.target.id]=event.target.open; localStorage.setItem(prefKey(),JSON.stringify(p)); } catch {} }
-  function route(group, item) { const p=new URLSearchParams({page:"character-asset-container",character:state.context.character,phase:state.context.phase,universe_id:state.context.universeId,pipeline:group.pipeline,view:item.view}); if(group.costume)p.set("costume",group.costume); return `/?${p}`; }
-  function imageRoute(group,item) { const p=new URLSearchParams({character:state.context.character,phase:state.context.phase,universe_id:state.context.universeId,view:item.view}); if(group.costume)p.set("costume",group.costume); return `/api/local/character-overview/image/${encodeURIComponent(group.pipeline)}?${p}`; }
+  function route(group, item) { const p=new URLSearchParams({page:"character-asset-container",character:state.context.character,phase:state.context.phase,universe_id:state.context.universeId,pipeline:group.pipeline,view:item.view}); if(group.costume)p.set("costume",group.costume); if(group.outerwear)p.set("outerwear",group.outerwear); return `/?${p}`; }
+  function imageRoute(group,item) { const p=new URLSearchParams({character:state.context.character,phase:state.context.phase,universe_id:state.context.universeId,view:item.view}); if(group.costume)p.set("costume",group.costume); if(group.outerwear)p.set("outerwear",group.outerwear); return `/api/local/character-overview/image/${encodeURIComponent(group.pipeline)}?${p}`; }
   function renderGroup(group) {
     const images = group.views.filter(item => item.thumbnail_url).map(item => ({src: imageRoute(group, item), alt: `Locked ${item.view}`}));
     const section=document.createElement("section"); section.className="character-hub-group";
@@ -28,7 +28,7 @@
       const button=document.createElement("button"); button.type="button"; button.textContent="Fill in Downtime";
       const feedback=document.createElement("span"); feedback.setAttribute("role","status");
       const context=state.context, generation=state.generation;
-      const groupKey=JSON.stringify([context.universeId,context.character,context.phase,group.pipeline,group.costume||""]);
+      const groupKey=JSON.stringify([context.universeId,context.character,context.phase,group.pipeline,group.costume||"",group.outerwear||""]);
       feedback.textContent=state.groupNotices.get(groupKey)||"";
       button.addEventListener("click",async()=>{
         if(button.disabled)return;
@@ -37,7 +37,7 @@
           const result=await context.fetchJson("/api/local/character-overview/fill-downtime",{
             method:"POST",headers:{"Content-Type":"application/json"},bindToPage:false,
             body:JSON.stringify({character:context.character,phase:context.phase,universe_id:context.universeId,
-              pipeline:group.pipeline,costume:group.costume||""})});
+              pipeline:group.pipeline,costume:group.costume||"",outerwear:group.outerwear||""})});
           if(state.generation!==generation||!sameScope(state.context,context))return;
           const count=result.enabled_views.length;
           const message=count?`Enabled downtime filling for ${count} ${count===1?"view":"views"}.`:result.message;

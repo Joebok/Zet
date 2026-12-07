@@ -8,7 +8,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
     "head-image-edit": "Head Image Edit", "character-assembly": "Character Assembly",
     "costume-dressing": "Costume Dressing",
   };
-  const state = {pipeline: "", costume: "", view: "", detail: null, phaseSourceFile: null,
+  const state = {pipeline: "", costume: "", outerwear: "", view: "", detail: null, phaseSourceFile: null,
     timer: null, active: false, pollInFlight: false, request: 0, sourceRequest: 0, templateProposal: null, dressingDrafts: {},
     mutation: false, scope: null, controller: null, templateTimer: null,
     templatePollInFlight: false, templatePollError: "",
@@ -34,6 +34,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
   function query() {
     const params = new URLSearchParams(state.scope || {});
     if (state.pipeline === "costume-dressing" && state.costume) params.set("costume", state.costume);
+    if (state.outerwear) params.set("outerwear", state.outerwear);
     return params;
   }
 
@@ -54,6 +55,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
     const params = query();
     params.set("phase", phase);
     params.delete("costume");
+    params.delete("outerwear");
     return `/api/character-containers/${encodeURIComponent(pipeline)}?${params}`;
   }
 
@@ -180,7 +182,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
 
   function navigate(view) {
     history.pushState({}, "", route(view));
-    return activate(state.pipeline, {view, costume: state.costume, scope: state.scope, guidance: $("template-guidance").value});
+    return activate(state.pipeline, {view, costume: state.costume, outerwear: state.outerwear, scope: state.scope, guidance: $("template-guidance").value});
   }
 
   function isHead() { return state.pipeline === "head-image-edit"; }
@@ -188,7 +190,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
   function render() {
     const {scope, boards} = state.detail;
     $("title").textContent = `${pipelineLabels[state.pipeline]} · ${scope.character} · ${scope.phase}`;
-    $("context").textContent = scope.costume || "";
+    $("context").textContent = [scope.costume, scope.outerwear].filter(Boolean).join(" + ");
     $("view-wrap").hidden = !state.view;
     const viewSelect = $("view");
     if (state.view && !viewSelect.options.length) {
@@ -200,7 +202,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
     $("prompt-preview-button").disabled = false;
     $("costume-wrap").hidden = state.pipeline !== "costume-dressing" || Boolean(state.view);
     $("outputs").hidden = Boolean(state.view);
-    productionWorkspace.setScope(`${state.pipeline}:${state.costume || "default"}`, !state.view);
+    productionWorkspace.setScope(`${state.pipeline}:${state.costume || "default"}:${state.outerwear}`, !state.view);
     $("refresh").hidden = false;
     $("back").href = route("");
     renderAuthoring();
@@ -248,7 +250,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
     const model = characterBoardModel(board);
     model.downtime = {universe_id:query().get('universe_id'),
       identity:{kind:'character', character:state.detail.scope.character, phase:state.detail.scope.phase,
-        pipeline:state.pipeline, costume:state.detail.scope.costume || '', view:state.view},
+        pipeline:state.pipeline, costume:state.detail.scope.costume || '', outerwear:state.outerwear, view:state.view},
       label:`${state.detail.scope.character} · ${state.detail.scope.phase} · ${state.pipeline} · ${state.view}`};
     if (!sharedBoard) sharedBoard = mountCandidateBoard({boardHost:sharedBoardHost,dialogHost:sharedDialogHost},model,{
       onEdit:({field,value})=>{
@@ -466,6 +468,12 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
     const authoring = $("authoring");
     authoring.hidden = false;
     $("template-improvement").hidden = Boolean(state.view);
+    $("edit-outerwear-template").hidden = !state.outerwear;
+    $("base-board").hidden = !state.outerwear;
+    const baseParams = query(); baseParams.delete("outerwear");
+    baseParams.set("page", "character-asset-container"); baseParams.set("pipeline", "costume-dressing");
+    if (state.view) baseParams.set("view", state.view);
+    $("base-board").href = `/?${baseParams}`;
     $("edit-costume-template").hidden = state.pipeline !== "costume-dressing";
     renderTemplateChoices();
     $("phase-source").hidden = state.pipeline !== "head-image-edit";
@@ -722,14 +730,25 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
     }
   }
 
+  $("outerwear").addEventListener("change", () => {
+    state.outerwear = $("outerwear").value;
+    history.pushState({}, "", route(""));
+    void activate(state.pipeline, {costume: state.costume, outerwear: state.outerwear, view: ""});
+  });
+
   async function costumeOptions() {
     const data = await request(`/api/costumes?${query()}`);
     const select = $("costume");
     select.replaceChildren(new Option("Choose a costume", ""),
-      ...data.costumes.map(costume => new Option(costume.name, costume.slug)));
+      ...data.costumes.filter(costume => costume.costume_type !== "outerwear").map(costume => new Option(costume.name, costume.slug)));
     state.costume = data.costumes.find(costume =>
       costume.slug === state.costume || costume.name === state.costume)?.slug || "";
     select.value = state.costume;
+    const layer = $("outerwear");
+    layer.replaceChildren(new Option("No outerwear", ""), ...data.costumes.filter(item => item.costume_type === "outerwear").map(item => new Option(item.name, item.slug)));
+    state.outerwear = data.costumes.find(item => item.costume_type === "outerwear" && [item.slug, item.name].includes(state.outerwear))?.slug || "";
+    layer.value = state.outerwear;
+
   }
 
   function deactivate() {
@@ -757,6 +776,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
     state.pipeline = pipeline || params.get("pipeline") || "body-reference";
 
     state.view = options.view ?? params.get("view") ?? "";
+    state.outerwear = state.pipeline === "costume-dressing" ? (options.outerwear ?? params.get("outerwear") ?? "") : "";
     state.dressingDrafts = {};
     state.costume = state.pipeline === "costume-dressing"
       ? options.costume ?? params.get("costume") ?? "" : "";
@@ -937,6 +957,14 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
         source_label: costume.source_id, editable: true}, (message) => show(message, true), state.controller.signal);
     } catch (error) { reportError(error); }
   });
+  $("edit-outerwear-template").addEventListener("click", async () => {
+    try {
+      const sources = await request(api("/template-sources"));
+      const source = sources.sources.find(item => item.source_id === `Costume_${state.outerwear}.md`);
+      if (!source) throw new Error("The Outerwear template is unavailable.");
+      await window.ZetSourceEditor.open({source_path: source.source_path, source_label: source.source_id, editable: true}, message => show(message, true), state.controller.signal);
+    } catch (error) { reportError(error); }
+  });
   window.ZetModelPicker?.attach($("template-model"), {required: ["text"], allowDefault: true});
   $("template-mode").addEventListener("change", updateTemplateMode);
   $("template-improvement").addEventListener("toggle", watchTemplateReview);
@@ -1068,7 +1096,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
   });
   window.ZetCharacterAssetContainer = {
     pipeline() { return state.pipeline; },
-    context() { return {pipeline: state.pipeline, costume: state.costume, view: state.view}; },
+    context() { return {pipeline: state.pipeline, costume: state.costume, outerwear: state.outerwear, view: state.view}; },
     activate,
     deactivate,
     refreshScope() { return activate(state.pipeline, {view: state.view, costume: state.costume}); },

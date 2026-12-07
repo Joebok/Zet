@@ -146,7 +146,9 @@ class CostumeWizardService:
             return self._public(self._read(session_id))
 
     def create_session(self, character: str, phase: str, name: str, extra_info: str,
-                       images: list[dict], include_equipment: bool = True, model: str = "") -> dict:
+                       images: list[dict], include_equipment: bool = True, model: str = "", costume_type: str = "costume") -> dict:
+        if costume_type not in {"costume", "outerwear"}:
+            raise CostumeWizardError("Choose costume or outerwear.")
         character, phase, name = str(character or "").strip(), str(phase or "").strip(), str(name or "").strip()
         if not character or not phase:
             raise CostumeWizardError("Character and phase are required.")
@@ -193,10 +195,11 @@ class CostumeWizardService:
                    "test_renders": [],
                    "test_image": "", "status": "DRAFTING", "job": {"kind": "draft", "status": "RUNNING", "error": ""},
                    "created_at": now, "updated_at": now}
-        session.update(include_equipment=include_equipment, sections={
-            key: {"label": label, "status": "SKIPPED" if key == "equipment" and not include_equipment else "WAITING",
+        session.update(costume_type=costume_type, include_equipment=include_equipment, sections={
+            key: {"label": label, "status": "SKIPPED" if (key == "equipment" and not include_equipment) or (costume_type == "outerwear" and key in {"upper", "lower"}) else "WAITING",
                   "text": "", "error": "", "proposal": None}
             for key, (label, _) in SECTIONS.items()
+            if key != "outerwear" or costume_type == "outerwear"
         })
         self._write(session_id, session)
         self._submit(session_id, "draft", self._draft_job, session_id, session["revision_id"])
@@ -341,6 +344,7 @@ class CostumeWizardService:
     def _assemble_sections(self, session, *, preserve_revision=False):
         from zet.services.template_formatting_service import format_template
         design = template_design(session["sections"])
+        design["costume_type"] = session.get("costume_type", "costume")
         markdown = format_template(self._assemble_template(session["name"], session["character"], session["phase"], design,
                                            preserve_directives=True))
         session.update(markdown=markdown, validation_errors=self._validate(markdown), status="DRAFT_READY",
@@ -355,7 +359,7 @@ class CostumeWizardService:
         from zet.services.storage_health_service import storage_health
 
         from zet.services.costume_wizard_sections import section_schema, normalize_ai_facts
-        for key in (section,) if section else SECTIONS:
+        for key in (section,) if section else self._read(session_id)["sections"]:
             with self._lock(session_id):
                 session = self._read(session_id)
                 if session["revision_id"] != expected_revision or session["status"] == "ABANDONED":
@@ -454,7 +458,8 @@ class CostumeWizardService:
         from .character_template_layout_service import replace_roles, consolidate
         from Scripts.Compile_Character_Template import parse_template_sections_with_sources
         logical, _ = parse_template_sections_with_sources(text, template_path)
-        fields = {"COSTUME_DESCRIPTION_FACTS": design.get("facts"),
+        fields = {"COSTUME_OUTERWEAR": design.get("outerwear"),
+                  "COSTUME_DESCRIPTION_FACTS": design.get("facts"),
                   "COSTUME_DESCRIPTION_VIEW_OVERRIDES": design.get("view_overrides"),
                   "COSTUME_DESCRIPTION_VIEW_SUPPRESSION": design.get("view_suppression"),
                   "EQUIPMENT_JEWELRY_PROPS_FACTS": design.get("equipment_facts"),
@@ -469,7 +474,7 @@ class CostumeWizardService:
                           if line.strip().startswith("<!-- ZET:")] if preserve_directives else []
             content = "\n\n" + self._bullets([*directives, *(values or [])]) + "\n\n"
             text = replace_roles(text, {section: content})
-        for label, value in {"Costume Name": name, "Character Name": character, "Character Phase": phase,
+        for label, value in {"Costume Type": design.get("costume_type", "costume"), "Costume Name": name, "Character Name": character, "Character Phase": phase,
                              "Costume Role": design.get("costume_role", ""), "Footwear": design.get("footwear", ""),
                              "Footwear Contact": design.get("footwear_contact", "")}.items():
             clean_value = " ".join(str(value or "").splitlines()).strip()
@@ -505,7 +510,7 @@ class CostumeWizardService:
             self._write(session_id, session)
         return self.get_session(session_id)
 
-    def render_test(self, session_id: str, expected_revision: str) -> dict:
+    def render_test(self, session_id: str, expected_revision: str, test_base: str = "") -> dict:
         with self._lock(session_id):
             session = self._read(session_id)
             if "sections" in session:
@@ -519,6 +524,12 @@ class CostumeWizardService:
             errors = self._validate(session.get("markdown", ""))
             if errors:
                 raise CostumeWizardError("Fix template validation errors before testing: " + "; ".join(errors))
+            if session.get("costume_type") == "outerwear":
+                choices = self.app.costume_service.list_costumes(session["character"], session["phase"])
+                base = next((item for item in choices if item.slug == test_base and item.costume_type == "costume"), None)
+                if base is None:
+                    raise CostumeWizardError("Choose an ordinary base costume for the private test.")
+                session["test_base"] = base.slug
             session.update(status="RENDERING", test_image_path="", review="",
                            job={"kind": "render", "status": "RUNNING", "error": ""}, updated_at=self._now())
             self._write(session_id, session)
@@ -542,6 +553,13 @@ class CostumeWizardService:
         name = f"Wizard_{session_id[:12]}"
         filename = "Costume_" + re.sub(r"[^A-Za-z0-9_-]+", "_", name).strip("_") + ".md"
         (phase_root / filename).write_text(session["markdown"], encoding="utf-8")
+        base_snapshot = ""
+        if session.get("costume_type") == "outerwear":
+            staged_base = phase_root / "Costume_WizardBase.md"
+            if not staged_base.is_file():
+                base = next(item for item in self.app.costume_service.list_costumes(session["character"], session["phase"]) if item.slug == session["test_base"])
+                staged_base.write_bytes(Path(base.path).read_bytes())
+            base_snapshot = str(staged_base)
         from dataclasses import replace
         runtime_app = copy.copy(self.app)
         runtime_app.config = replace(self.app.config, base_library_path=str(work_root),
@@ -556,10 +574,16 @@ class CostumeWizardService:
         run_id = session.get("job", {}).get("render_run_id")
         if not run_id:
             try:
-                source = LocalAssetSourceService(assembly_store).get_category_source(
-                    session["character"], session["phase"], "character-assembly:FRONT")
+                if session.get("costume_type") == "outerwear":
+                    from zet.services.character_asset_container_service import CharacterAssetContainerService
+                    containers = CharacterAssetContainerService(self.app)
+                    captured = containers.dressing_base_reference(session["character"], session["phase"], session["test_base"], "FRONT", layered=True)
+                    source = {**captured, "image_sha256": captured["sha256"], "image_path": captured["path"], "pipeline": "costume-dressing", "view": "FRONT"}
+                else:
+                    source = LocalAssetSourceService(assembly_store).get_category_source(
+                        session["character"], session["phase"], "character-assembly:FRONT")
                 image = Path(str(source.get("image_path") or "")).resolve()
-                if (source.get("pipeline", "").casefold() != "character-assembly"
+                if (source.get("pipeline", "").casefold() != ("costume-dressing" if session.get("costume_type") == "outerwear" else "character-assembly")
                         or source.get("view") != "FRONT"
                         or not source.get("candidate_id") or not source.get("inventory_asset_id")
                         or not image.is_relative_to(assembly_store.library_root) or not image.is_file()):
@@ -575,16 +599,16 @@ class CostumeWizardService:
                 write_bytes_atomic(staged_source, image_bytes)
                 if hashlib.sha256(staged_source.read_bytes()).hexdigest() != digest:
                     raise ValueError("The published Character-Assembly FRONT changed during capture.")
-                source.update(pipeline="Character-Assembly", image_path=str(staged_source), locked=True,
+                source.update(pipeline="Costume-Dressing" if session.get("costume_type") == "outerwear" else "Character-Assembly", outerwear=session.get("costume_type") == "outerwear", image_path=str(staged_source), locked=True,
                               sha256=digest, image_sha256=digest)
             except Exception as exc:
                 if isinstance(exc, CostumeWizardError):
                     raise
                 raise CostumeWizardError(
-                    "Lock and publish an available Character-Assembly FRONT for this character and phase before testing the costume."
+                    ("Lock and publish the selected base costume FRONT before testing outerwear." if session.get("costume_type") == "outerwear" else "Lock and publish an available Character-Assembly FRONT for this character and phase before testing the costume.")
                 ) from exc
             run = pipeline.create_run({"character": session["character"], "phase": session["phase"], "costume": name,
-                                       "front_count": 1, "other_count": 1, "front_only": True, "use_front_anchor": False},
+                                       "front_count": 1, "other_count": 1, "front_only": True, "use_front_anchor": False, "wizard_base_costume_path": base_snapshot},
                                       private_front_source=source)
             run_id = run["run_id"]
             with self._lock(session_id):

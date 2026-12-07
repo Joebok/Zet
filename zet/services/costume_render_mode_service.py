@@ -81,7 +81,7 @@ class CostumeRenderModeService:
         self.validate(run, view, settings)
         assembly = ({"image_path": "declared:character_assembly"} if text_preview
                     else self.workflow.adapter._verify_snapshot_view(run, view)["character_assembly"])
-        reference = {"role": "character_assembly", "prompt_role": "edit_base", "path": assembly["image_path"],
+        reference = {"role": "base_costume" if run.get("wizard_outerwear") else "character_assembly", "prompt_role": "edit_base", "path": assembly["image_path"],
                      "view": view, "body_view": view, "head_view": view, "character": run["character"], "phase": run["phase"],
                      "render_mode": assembly.get("render_mode", "draft"),
                      "label": f"Matching Character-Assembly image ({view})"}
