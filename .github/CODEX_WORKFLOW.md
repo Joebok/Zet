@@ -159,6 +159,20 @@ unmerged PR does not automatically authorize another implementation; inspect and
 explicitly requeue the retained work. Use the production dashboard's Update and
 restart action after merging. Code and deployment failures never erase authored data.
 
+### Issue completion
+
+When setting an issue's GitHub project Status to `Done`, also set that same
+project item's Horizon to `Done` as part of normal completion processing. If
+normal issue processing finds Status already `Done`, bring Horizon to `Done`
+as well. These paired project-field updates are authorized completion work and
+require no separate confirmation. Verify both saved values before reporting
+completion; if access or tooling prevents an update, report the remaining
+Horizon update as a blocker. PR readiness alone does not mark an issue done.
+
+The coordinator's `reconcile` command only updates local state, as described
+above. Its completed record does not establish that the project fields were
+updated; check the GitHub project item separately during completion processing.
+
 ## Limits and notifications
 
 Require fresh quota and at least the configured reserve (default 10%) in applicable

@@ -18,6 +18,7 @@ Zet is a local creative-production dashboard for character references, illustrat
 - Use the code map, symbol searches, and authoritative callers to investigate implementation ownership, existing capabilities, and related workflows. Expand investigation when evidence warrants it; do not read or summarize unrelated code.
 - Ask one concise question only when a material ambiguity or blocker cannot be resolved from the repository. Do not invent APIs or add unapproved placeholders.
 - Do not use subagents unless the user explicitly requests them.
+- When working issues, setting a GitHub project item's Status to `Done` also requires setting its Horizon to `Done` as part of normal completion processing. Follow [issue completion](.github/CODEX_WORKFLOW.md#issue-completion) and verify both saved values.
 
 ## Testing
 
