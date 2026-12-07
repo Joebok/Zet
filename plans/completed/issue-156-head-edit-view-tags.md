@@ -1,6 +1,6 @@
 # Head Image Edit description naming, view tags and master migration
 
-Status: active - Test deployment and migration verified; Live migration remains.
+Status: complete - Test and Live deployments and migrations verified.
 Related issue: [Zet #156](https://github.com/Joebok/Zet/issues/156)
 Review copy: [plan and approval request](https://github.com/Joebok/Zet/issues/156#issuecomment-7493285105).
 
@@ -16,12 +16,10 @@ Include a one-time cleanup of current character masters in both libraries:
 - Live: `E:/Zet/Zet_Library_v5`.
 - Test: `E:/Zet/Zet_Library_Test`.
 
-Joe approved this revised plan on 2026-12-07 and authorized implementation and
-the named current-master migration. Merge and deployment remain explicit approval
-gates. The migration requires compatible deployed readers/writers and quiesced
-writers, so no Live or Test library bytes are changed before that gate. No model
-render checks, dependencies, permanent test expansion or saved production-record
-rewrites are in scope.
+Joe approved this revised plan on 2026-12-07, then authorized the Test and Live
+deployments. Both reviewed current-master migrations are complete. No model/render
+checks, dependencies, permanent test expansion or saved production-record rewrites
+were in scope.
 
 ## Current behavior and evidence
 
@@ -297,9 +295,8 @@ Exclude unrelated Body/Costume restructuring.
 - Validation: migration verification, independent read-only inventory, all-view
   equivalence, deterministic compilation and idempotence. Record counts, hashes,
   evidence paths and blockers. Complete/archive only after both rollouts finish.
-- Status: Test deployment and migration complete; Live deployment and migration
-  remain. Test's 11 reviewed masters were migrated and verified. Live's 8 reviewed
-  masters remain unchanged pending the next rollout decision.
+- Status: complete. Test's 11 and Live's 8 reviewed masters were migrated and
+  verified. Both compatible deployments are healthy.
 
 ## Validation to run during implementation
 
@@ -334,8 +331,8 @@ Exclude unrelated Body/Costume restructuring.
 
 - 2026-12-07: read-only Syn reproduction confirmed section suppression; original
   source/filter assertions passed. No implementation or library writes.
-- Joe approved the revised plan and authorized issue 156 implementation and the
-  named Live/Test migration. Merge and deployment remain explicit approval gates.
+- Joe approved the revised plan and authorized implementation and the named
+  Live/Test migration. Merge and deployment were held until separately approved.
 - Implementation completed for WP1-WP5. The compatibility reader independently
   conditions old physical fragments and carries their source line maps. The CLI
   emits a versioned Character-only report. The shared template and new authoring
@@ -347,13 +344,18 @@ Exclude unrelated Body/Costume restructuring.
   `d4106eba75877f3f93a72158254d0bf65bc901d340973b86a43318b2b92de40e`.
   Test digest:
   `7389add568aa80f080b6f3c0065664dd97aa7884e7101005e072b79cac891181`.
-- Test deployed revision `5f648fdb7b8be39d06632ad31c638837f1068228` through the
-  documented updater. Test runtime and queue paths were verified; writers were
-  quiesced before apply. The reviewed Test migration completed all 11 targets
-  using digest `7389add568aa80f080b6f3c0065664dd97aa7884e7101005e072b79cac891181`.
-  Test is running healthy on port 8082. Production remains on its previous revision;
-  the Live library is unchanged. Live migration remains to be run after the next
-  rollout decision.
+- Test and Production deployed revision `5f648fdb7b8be39d06632ad31c638837f1068228`
+  through their documented updaters. Production config resolved Live, runtime-state
+  and queue paths as `E:/Zet/Zet_Library_v5`,
+  `C:/Users/Joe/Projects/Zet_Runtime/state` and `D:/Zet/AI_Queue`; Test paths were
+  verified separately. The Live pre-apply report exactly matched its reviewed
+  manifest. Writers were quiesced for both applies.
+- The reviewed Test migration completed 11 targets using digest
+  `7389add568aa80f080b6f3c0065664dd97aa7884e7101005e072b79cac891181`. The Live
+  migration completed 8 targets using digest
+  `d4106eba75877f3f93a72158254d0bf65bc901d340973b86a43318b2b92de40e`. Fresh
+  reports found all 19 targets unchanged with zero blocked rows. Test is healthy on
+  port 8082; Production is healthy on port 8081.
 - PR [#158](https://github.com/Joebok/Zet/pull/158) merged as
   `5f648fdb7b8be39d06632ad31c638837f1068228`; it references rather than closes #156.
   The issue remains open.
@@ -385,8 +387,9 @@ Observed validation:
   and changed-master rejection. Conversion checks passed empty, override-only,
   canonical-empty, idempotent and unsupported-default cases.
 - `python3 -m json.tool Config/Prompt_Section_Metadata.json` and
-  `git diff --check` passed. No permanent test scenario, dependency, live model
-  call, or library write was added.
+  `git diff --check` passed. No permanent test scenario or dependency was added;
+  no live model call or render was used. The only library writes were the two
+  reviewed Character-master migrations recorded below.
 - Issue-worker revision validation passed on `bf3876aa` and recorded its
   `git diff --check` result.
 
@@ -397,8 +400,16 @@ Observed validation:
 - Using deployed code and the migrated Test Syn Adult master, all eight configured
   head views compiled in non-renderable analysis-preview mode. No render was
   dispatched. Test restarted healthy on revision `5f648fdb7b8be39d06632ad31c638837f1068228`
-  with boot `df1d35eb2cdd492fba9bcf41629ae1f3`; Production remained healthy on its
-  prior revision. Live remains untouched.
+  with boot `df1d35eb2cdd492fba9bcf41629ae1f3`.
+
+- Production deployment E2E passed all 20 approved scenarios. Live migration applied
+  all 8 reviewed masters; the post-apply report found 8 unchanged with zero blocked
+  rows. The journal records action `apply`, the approved digest and all 8 paths.
+- Using the deployed Production compiler and migrated Live Syn Adult template, all
+  eight configured views compiled in non-renderable analysis-preview mode. The
+  tagged ear-visibility rule appears for BACK and not FRONT. Production restarted
+  healthy on revision `5f648fdb7b8be39d06632ad31c638837f1068228` with boot
+  `2d682830430642588f4290d622986d8e`. No render was dispatched.
 
 The first full-suite run exposed two failures because its already-running server
 had imported the old required-section tuple. Retained error context showed the
@@ -407,5 +418,5 @@ required-name fix made focused scenarios pass. Disposable legacy Wizard probes
 then found and fixed old-master availability and marker placement during conversion.
 The focused Wizard and template editor scenarios and all 20 approved baseline
 scenarios passed after both fixes. Fresh all-view reports again contain zero
-blocked rows. Code delivery and the Test stage are complete; WP6 remains active for
-the separately reviewed Live rollout and migration.
+blocked rows. Code delivery and both library rollouts are complete. Issue #156
+remains open for Joe's review; no production render was dispatched.
