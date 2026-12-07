@@ -2,7 +2,7 @@
 
 Status: complete - implemented and validated for review handoff; merge/deployment require Joe.
 Related issue: [Zet #160 - Show Costume and Outerwear names on Downtime Rendering page](https://github.com/Joebok/Zet/issues/160)
-Review copy: [plan and approval request on the issue](https://github.com/Joebok/Zet/issues/160#issuecomment-7498318759); [approved rename extension](https://github.com/Joebok/Zet/issues/160#issuecomment-7498633136).
+Review copy: [plan and approval request on the issue](https://github.com/Joebok/Zet/issues/160#issuecomment-7498318759); [approved rename extension](https://github.com/Joebok/Zet/issues/160#issuecomment-7498633136); [draft PR #161](https://github.com/Joebok/Zet/pull/161).
 Prepared: 2026-12-07. Source baseline: `f4c0209a` (`origin/main`, includes merged issue #147).
 
 ## Goal
@@ -171,8 +171,14 @@ The maintained E2E inventory and coverage rules live in
   renames succeed.
 - Validation passed as recorded above. No permanent scenario, live downtime
   dispatch, production data edit, dependency, or merge/deployment was performed.
+- Draft PR #161 is open at commit `4aa080b6`. The issue is labeled `needs-input`;
+  sync Action [47940117384](https://github.com/Joebok/Zet/actions/runs/47940117384)
+  succeeded. Board preview verified Status `In Progress`, Horizon `Now`, and
+  Attention `Needs Joe`.
+- Review handoff posted in
+  [issue comment](https://github.com/Joebok/Zet/issues/160#issuecomment-7498873675).
 
 ## Final results
 
-Implementation and validation are complete. Merge and deployment require Joe's
-separate approval.
+Implementation and validation are complete. The draft PR is ready for review.
+Merge and deployment to Test have not been performed and require Joe's approval.
