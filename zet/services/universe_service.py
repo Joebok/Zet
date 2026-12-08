@@ -47,6 +47,8 @@ class UniverseService:
         if marker.is_file():
             try:
                 data = json.loads(marker.read_text(encoding="utf-8"))
+                from zet.services.llm_role_service import validate_overrides
+                role_models = validate_overrides(data.get("llm_role_models", {}))
                 universe_id = self._safe_id(data.get("universe_id") or path.name)
                 name = str(data.get("name") or path.name).strip()
                 if not name:
@@ -56,11 +58,13 @@ class UniverseService:
                         "canonical_art_style": str(data.get("canonical_art_style") or "").strip(),
                         "environmental_art_style": str(data.get("environmental_art_style") or "").strip(),
                         "scene_text_style": data.get("scene_text_style", {}),
+                        "llm_role_models": role_models,
                         "layout_version": int(data.get("layout_version", 1)), "root": path, "legacy": False}
             except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
                 raise UniverseServiceError(f"Cannot read universe descriptor {marker}: {exc}") from exc
         return {"universe_id": path.name, "name": path.name, "nsfw": False, "canonical_art_style": "",
                 "environmental_art_style": "",
+                "llm_role_models": {},
                 "layout_version": 0, "root": path, "legacy": True}
 
     def invalidate_cache(self) -> None:
@@ -164,6 +168,7 @@ class UniverseService:
                        base_pipeline_path=(config.base_pipeline_path if descriptor["legacy"] else str(root / "PipelineCandidates")),
                        universe_id=descriptor["universe_id"], universe_is_legacy=descriptor["legacy"],
                        universe_nsfw=descriptor["nsfw"],
+                       universe_llm_role_models=dict(descriptor.get("llm_role_models", {})),
                        library_container_path=str(self.container))
 
     def initialize(self, name: str, canonical_art_style: str = "", environmental_art_style: str = "", *, nsfw: bool = False) -> dict[str, Any]:
@@ -195,7 +200,8 @@ class UniverseService:
 
     def update_settings(self, universe_id: str, *, canonical_art_style: str = None,
                         environmental_art_style: str = None, scene_text_style: dict = None,
-                        nsfw: bool | None = None) -> dict[str, Any]:
+                        nsfw: bool | None = None, llm_role_models: dict | None = None,
+                        config=None) -> dict[str, Any]:
         universe = self.get_universe(universe_id)
         marker = Path(universe["root"]) / "universe.json"
         if not marker.is_file():
@@ -213,6 +219,16 @@ class UniverseService:
         if scene_text_style is not None:
             from zet.services.scene_text_style_service import validate_style
             data["scene_text_style"] = validate_style(scene_text_style)
+        if llm_role_models is not None:
+            from zet.services.llm_role_service import validate_overrides, validate_catalog_changes
+            values = validate_overrides(llm_role_models)
+            previous = data.get("llm_role_models", {})
+            if not isinstance(previous, dict):
+                raise UniverseServiceError("Universe LLM role settings must be a role-to-model object.")
+            if config is None:
+                raise UniverseServiceError("Model catalog configuration is required to save Universe LLM role settings.")
+            validate_catalog_changes(config, values, previous)
+            data["llm_role_models"] = values
         write_json_atomic(marker, data)
         self.invalidate_cache()
         return self.get_universe(universe_id, refresh=True)

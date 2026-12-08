@@ -1160,6 +1160,19 @@ def _create_available_app(
     def public_universe(universe: dict[str, Any]) -> dict[str, Any]:
         return {**{key: value for key, value in universe.items() if key not in {"root", "legacy"}}, "storage_path": str(universe["root"])}
 
+    def universe_role_models(universe_id: str) -> list[dict]:
+        from zet.services.llm_role_service import role_models
+        base = ConfigService.load(app.state.config_path)
+        bound = app.state.zet_app.universe_service.bind_config(base, universe_id)
+        controls = role_models(bound, scope="universe")
+        from zet.services.llm_skill_service import SKILL_ROOT
+        from zet.services.llm_role_service import ROLE_BY_KEY, skill_modules
+        for item in controls:
+            role = ROLE_BY_KEY[item["key"]]
+            item["templates"] = [{"label": name, "path": str(SKILL_ROOT / name), "display_path": name}
+                                 for name in skill_modules(role)]
+        return controls
+
     @app.post("/api/universes")
     def create_universe(data: dict = Body(...)) -> dict[str, Any]:
         try:
@@ -1174,15 +1187,18 @@ def _create_available_app(
     @app.get("/api/universes/{universe_id}")
     def universe_detail(universe_id: str) -> dict[str, Any]:
         try:
-            return {"universe": public_universe(app.state.zet_app.universe_service.get_universe(universe_id))}
+            universe = app.state.zet_app.universe_service.get_universe(universe_id)
+            return {"universe": public_universe(universe), "managed_llm_roles": universe_role_models(universe_id)}
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.patch("/api/universes/{universe_id}")
     def update_universe(universe_id: str, data: dict = Body(...)) -> dict[str, Any]:
         try:
-            if not any(key in data for key in ("canonical_art_style", "environmental_art_style", "scene_text_style", "nsfw")):
+            if not any(key in data for key in ("canonical_art_style", "environmental_art_style", "scene_text_style", "nsfw", "llm_role_models")):
                 raise ValueError("A universe setting is required.")
+            if "llm_role_models" in data and not isinstance(data["llm_role_models"], dict):
+                raise ValueError("Universe LLM role settings must be a role-to-model object.")
             service = app.state.zet_app.universe_service
             before = service.get_universe(universe_id)["nsfw"]
             if "nsfw" in data:
@@ -1190,11 +1206,12 @@ def _create_available_app(
             updated = app.state.zet_app.universe_service.update_settings(
                 universe_id, canonical_art_style=data.get("canonical_art_style"),
                 environmental_art_style=data.get("environmental_art_style"), scene_text_style=data.get("scene_text_style"),
-                nsfw=data.get("nsfw")
+                nsfw=data.get("nsfw"), llm_role_models=data.get("llm_role_models"),
+                config=ConfigService.load(app.state.config_path)
             )
-            if before != updated["nsfw"]:
+            if before != updated["nsfw"] or "llm_role_models" in data:
                 _reload_app(universe_id)
-            return {"universe": public_universe(updated)}
+            return {"universe": public_universe(updated), "managed_llm_roles": universe_role_models(universe_id)}
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

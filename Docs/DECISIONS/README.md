@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0078 - Universe LLM role overrides](0078-universe-llm-role-overrides.md)
+records sparse Universe model settings and explicit-choice precedence.
+
 [0077 - Head Edit description tags](0077-head-edit-description-tags.md) records
 one all-view authoring section, fragment-aware legacy reads and the current-master migration boundary.
 

@@ -146,28 +146,19 @@ class PipelineControlService:
 
     def managed_llm_roles(self) -> list[dict]:
         """Use the same inventory as request composition; no handwritten role list."""
-        from zet.services.llm_role_service import ROLES, resolve_role_model, skill_modules, nsfw_role_default
+        from zet.services.llm_role_service import ROLES, role_models, skill_modules
         from zet.services.llm_skill_service import SKILL_ROOT
         result = []
-        for role in ROLES:
-            inherited = str(getattr(self.config, role.model_setting))
-            if role.model_setting == "codex_default_model":
-                inherited = "codex:" + inherited.removeprefix("codex:")
-            universe_default = nsfw_role_default(self.config, role)
-            inherited = universe_default or inherited
-            application = role.skill if role.status != "retired" else "off"
-            modules = skill_modules(role)
+        for role in role_models(self.config, scope="global"):
+            role_def = next(item for item in ROLES if item.key == role["key"])
+            modules = skill_modules(role_def)
             templates = [self._llm_template(name, str(SKILL_ROOT / name)) for name in modules]
-            if role.key == "prompt_condense":
+            if role["key"] == "prompt_condense":
                 templates.append(self._llm_template("Legacy condensation task", self.config.prompt_condense_file))
-            elif role.key == "prompt_analysis":
+            elif role["key"] == "prompt_analysis":
                 templates.append(self._llm_template("Legacy analysis instructions", self.config.ai_prompt_analysis_instructions_file))
-            result.append({"key": role.key, "label": role.label, "description": role.description,
-                "status": role.status, "providers": list(role.providers), "required": list(role.capabilities),
-                "skill_application": application, "model_setting": role.model_setting,
-                "inherited_model": inherited, "model": resolve_role_model(self.config, role.key),
-                "default_source": "NSFW universe" if universe_default else role.model_setting,
-                "model_override": self.config.llm_role_models.get(role.key, ""), "templates": templates})
+            role["templates"] = templates
+            result.append(role)
         return result
 
     def _llm_template(self, label: str, path_value: str) -> dict:
@@ -318,13 +309,9 @@ class PipelineControlService:
             "FinalRenderRuntimeMinutes": settings.downtime_final_render_runtime_minutes,
             "WakingMaxDowntimeMinutes": settings.downtime_waking_max_minutes,
         })
-        from zet.services.llm_role_service import validate_overrides, get_role
-        from zet.services.ai_model_catalog_service import AIModelCatalogService
+        from zet.services.llm_role_service import validate_overrides, validate_catalog_changes
         values = validate_overrides(settings.llm_role_models)
-        catalog = AIModelCatalogService(self.config.base_ai_queue_path, config=self.config)
-        for key, model in values.items():
-            if model != self.config.llm_role_models.get(key):
-                catalog.validate(model, required=list(get_role(key).capabilities))
+        validate_catalog_changes(self.config, values, self.config.llm_role_models)
         for value in (settings.draft_target_pixels, settings.final_target_pixels):
             if isinstance(value, bool) or not isinstance(value, int) or not 65536 <= value <= 16777216:
                 raise PipelineControlServiceError("Target pixels must be integers between 65536 and 16777216.")

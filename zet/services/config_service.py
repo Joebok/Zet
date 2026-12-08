@@ -40,6 +40,7 @@ class Config:
     ai_scene_builder_model: str = "general:latest"
     ai_narrative_scene_model: str = "general:latest"
     llm_role_models: dict[str, str] = field(default_factory=dict)
+    universe_llm_role_models: dict[str, str] = field(default_factory=dict)
     local_body_reference_review_model: str = "image-analysis:latest"
     local_render_auto_queue_after_condense: bool = False
     local_render_backend: str = "comfyui"

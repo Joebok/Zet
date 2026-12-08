@@ -19,12 +19,11 @@ Filter AI activity before pagination and summaries using the recorded universe
 owner. Preserve shared snapshots, background processing, and API ownership rules.
 This is display filtering, not authentication or per-image classification.
 
-For active roles accepting Ollama, resolve explicit task/scene/session choice,
-then `ollama:Zet-Image-2:latest` in an NSFW universe, then the global role override,
-then its original configured default. Keep Codex-only, compatibility, retired,
-and image-renderer contracts intact. Validate the selected model through the
-existing AI_Proxy catalog and report errors without silently substituting models.
-Keep captured requests and frozen replay models unchanged.
+The accepted model-default rule was: explicit choice, automatic Zet-Image-2 for
+eligible roles in NSFW universes, global role override, then original setting.
+This model-default rule was superseded on 2026-12-08 by
+[ADR 0078](0078-universe-llm-role-overrides.md). The NSFW visibility and queue
+filtering decisions in this record remain current.
 
 ## Rationale
 
