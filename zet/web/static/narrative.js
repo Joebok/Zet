@@ -889,7 +889,10 @@ function renderPlacement() {
   picker.value=activeLayer || '';
   if(imageEditor?.kind==='assembly')host.querySelectorAll('#assembly-layers > article').forEach((node,index)=>node.hidden=detail.layers[index].id!==activeLayer);
   const size=previewSizing?.aspect_ratio===detail.scene_canvas ? previewSizing : detail;
-  canvas.style.aspectRatio=`${detail.scene_canvas.replace(':','/')}`; host.querySelector('#assembly-size').textContent=`Output: ${size.width} x ${size.height}`;
+  canvas.style.aspectRatio=`${detail.scene_canvas.replace(':','/')}`;
+  const [ratioWidth,ratioHeight]=detail.scene_canvas.split(':').map(Number);
+  canvas.style.setProperty('--assembly-canvas-ratio',ratioWidth/ratioHeight);
+  host.querySelector('#assembly-size').textContent=`Output: ${size.width} x ${size.height}`;
   canvas.innerHTML=layers.map(layer=>{ const selected=layer.id===activeLayer, preset=layer.role==='base' && layer.fit!=='manual';
     const style=preset?'left:0;top:0;width:100%;height:100%':`left:${layer.x*100}%;top:${layer.y*100}%;width:${layer.scale*100}%`;
     return `<div class="assembly-placement ${selected?'selected':''}" ${selected?`data-drag-layer="${layer.id}"`:''} style="${style}"><img draggable="false" src="${esc(layerUrl(layer,layer.role==='base'?'source':'cutout'))}" style="${preset?`height:100%;object-fit:${layer.fit};`:''}opacity:${layer.role==='base'?1:(layer.opacity ?? 1)}" alt="${esc(layer.label)}">${selected?`<span class="assembly-resize" data-resize-layer="${layer.id}" aria-label="Resize ${esc(layer.label)}"></span>`:''}</div>`;
