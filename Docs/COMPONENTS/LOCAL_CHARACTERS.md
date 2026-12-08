@@ -84,6 +84,15 @@ for the interaction and refresh-failure behavior.
 
 ## Character Asset Container workflow (2026-11-06)
 
+Luna review preparation is shared by Character, Narrative, and Minor Character
+boards in `local_image_ranking_service.py`. Non-opaque images are composited onto
+a light gray review-only matte at original resolution. The saved review prompt
+records original alpha ranges and transparent/partial/opaque pixel counts, and
+distinguishes the matte from artwork. Visible edge defects and actually opaque
+backgrounds remain review criteria. Labeled comparisons retain their white label
+bands. Original image bytes/hashes, evidence order, and publication are unchanged;
+existing reviews are replaced only by an explicit new review.
+
 Each mixed-quality view board offers an on-demand **Luna Review**. It compares
 all completed Draft and Final images together. The request numbers finished
 outputs first in slot order, then supplies the current compiled prompt and maps

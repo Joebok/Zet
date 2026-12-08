@@ -124,7 +124,8 @@ class MinorCharacterService(QuickCharacterWizardService):
             asset = {"view": view, "label": label}
             if item:
                 asset.update(
-                    thumbnail_url=f"/api/minor-characters/{sid}/assets/{view}/locked-thumbnail/{item['id']}",
+                    thumbnail_url=(f"/api/minor-characters/{sid}/assets/{view}/locked-thumbnail/{item['id']}"
+                                   f"?thumbnail_revision={ImageThumbnailService.REVISION}"),
                     image_url=f"/api/minor-characters/{sid}/assets/{view}/locked-image/{item['id']}",
                     render_mode=item["render_mode"],
                 )
@@ -171,6 +172,7 @@ class MinorCharacterService(QuickCharacterWizardService):
                         "id": f"{view}:{cid}",
                         "label": f"{board['label']} · slot {item.get('slot', '?')} · {'Locked' if item.get('locked') else 'Selected'}",
                         "image_url": (f"/api/minor-characters/{sid}/assets/{view}/candidates/{cid}/thumbnail"
+                                      f"?thumbnail_revision={ImageThumbnailService.REVISION}"
                                       if item.get("image") else ""),
                     })
             token = sha256(json.dumps({"revision": value["revision"], "template_hash": template[1],
@@ -228,7 +230,7 @@ class MinorCharacterService(QuickCharacterWizardService):
         _, digest, sections, _ = self._template(sid)
         public.update(name=sections["NAME"], template_hash=digest,
                       fields={field: sections[key] for field, key in SHARED.items()}, source=None,
-                      assets=self._asset_summaries(value))
+                      assets=self._asset_summaries(value), thumbnail_revision=ImageThumbnailService.REVISION)
         if intake := value.get("intake_job"):
             public["intake_job"] = {key: intake[key] for key in
                 ("id", "status", "error", "applied_fields", "saved_template_hash", "effective_model") if key in intake}

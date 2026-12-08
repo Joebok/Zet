@@ -4,11 +4,71 @@ from __future__ import annotations
 from zet.services.llm_role_service import resolve_role_model
 
 from collections.abc import Callable
+from contextlib import contextmanager
 import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from zet.services.candidate_review_contract import validate_ranking
+
+
+@contextmanager
+def _ranking_images(image_paths, labels, captions=None):
+    """Prepare deterministic display copies; alpha facts describe originals only."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    facts = []
+    prepared = []
+    with TemporaryDirectory(prefix="zet-ranking-images-") as directory:
+        for index, (path, label) in enumerate(zip(image_paths, labels)):
+            with Image.open(path) as source:
+                original = source.convert("RGBA")
+            histogram = original.getchannel("A").histogram()
+            low = next(alpha for alpha, count in enumerate(histogram) if count)
+            high = next(alpha for alpha in range(255, -1, -1) if histogram[alpha])
+            total = original.width * original.height
+            transparent, opaque = histogram[0], histogram[255]
+            partial = total - transparent - opaque
+            matted = low < 255
+            facts.append(
+                f"{label}: original alpha range {low}-{high} (0=transparent, 255=opaque); "
+                f"fully transparent {transparent}/{total} ({100 * transparent / total:.2f}%); "
+                f"partially transparent {partial}/{total} ({100 * partial / total:.2f}%); "
+                f"opaque {opaque}/{total} ({100 * opaque / total:.2f}%). "
+                + ("Non-opaque pixels are composited onto the supplied light gray matte."
+                   if matted else "Original pixels are fully opaque; no matte was applied.")
+            )
+            caption = captions[index] if captions else ""
+            if not matted and not caption:
+                prepared.append(Path(path))
+                continue
+            canvas = Image.new("RGBA", original.size, (192, 192, 192, 255))
+            canvas.alpha_composite(original)
+            display = canvas.convert("RGB")
+            if caption:
+                band_height = max(56, original.width // 18)
+                display_with_label = Image.new("RGB", (original.width, original.height + band_height), "white")
+                display_with_label.paste(display, (0, band_height))
+                font = ImageFont.load_default(size=max(18, original.width // 45))
+                ImageDraw.Draw(display_with_label).text(
+                    (max(8, original.width // 100), max(8, band_height // 5)),
+                    caption, fill="black", font=font)
+                display = display_with_label
+            output = Path(directory) / f"review-{index:03d}.png"
+            display.save(output, format="PNG")
+            prepared.append(output)
+        guidance = (
+            "Attachment presentation and original alpha facts (authoritative pixel measurements):\n"
+            "Light gray RGB (192,192,192) mattes and white label bands are review presentation aids, "
+            "not generated artwork. Do not penalize real transparency or the supplied matte as an "
+            "opaque background. Ignore RGB colors hidden beneath fully transparent pixels. "
+            "Alpha-channel presence or a few translucent pixels do not prove a valid transparent "
+            "background; near-opaque alpha such as 253-255 remains almost opaque. "
+            "Judge actual visible fringes, holes, cropping, and opaque backgrounds against the task. "
+            "Report uncertainty when the matte or displayed resolution prevents a reliable edge judgment.\n"
+            + "\n".join(facts)
+        )
+        yield prepared, guidance
 
 
 def locked_draft_comparison(store, run: dict, pipeline: str, view: str, qualifier: str = "") -> dict | None:
@@ -137,9 +197,12 @@ def rank_images_with_luna(
         "additionalProperties": False,
     }
     model = resolve_role_model(paths.config, "image_ranking")
-    value, _ = paths.jobs.generate_json(model, "", prompt, schema,
-                                      [*(reference_image_paths or []), *image_paths],
-                                      task_type="local_image_ranking", role="image_ranking", render_context={}, timeout=timeout, owner=owner or {}, admission=admission)
+    images = [*(reference_image_paths or []), *image_paths]
+    labels = [f"Image {index}" for index in range(1, len(images) + 1)]
+    with _ranking_images(images, labels) as (prepared, guidance):
+        value, _ = paths.jobs.generate_json(model, "", prompt + "\n\n" + guidance, schema,
+                                          prepared, task_type="local_image_ranking", role="image_ranking",
+                                          render_context={}, timeout=timeout, owner=owner or {}, admission=admission)
     return validate_ranking(value, candidate_ids), model
 
 
@@ -158,8 +221,6 @@ def review_images_with_luna(*, criteria: str, candidates: list[dict], paths, own
     evidence_numbers = {}
     digests = {}
     reference_labels = {}
-    temp = TemporaryDirectory(prefix="zet-labeled-review-") if visible_labels else None
-    temp_root = Path(temp.name) if temp else None
     role_names = {
         "body_reference": "body source for body shape, pose, and framing",
         "head_image": "head source for face, hair, and identity",
@@ -190,24 +251,6 @@ def review_images_with_luna(*, criteria: str, candidates: list[dict], paths, own
             parts.append(f"from {view}")
         return ", ".join(parts)
 
-    def labeled_copy(path: Path, label: str) -> Path:
-        from PIL import Image, ImageDraw, ImageFont
-        with Image.open(path) as source:
-            original = source.convert("RGBA")
-        band_height = max(56, original.width // 18)
-        canvas = Image.new("RGBA", (original.width, original.height + band_height), "white")
-        canvas.alpha_composite(original, (0, band_height))
-        font = ImageFont.load_default(size=max(18, original.width // 45))
-        ImageDraw.Draw(canvas).text((max(8, original.width // 100), max(8, band_height // 5)),
-                                    label, fill="black", font=font)
-        output = temp_root / f"review-{len(list(temp_root.iterdir())):03d}.png"
-        canvas.save(output, format="PNG")
-        return output
-
-    if visible_labels:
-        images = [labeled_copy(path, f"Image {index} - OUTPUT")
-                  for index, path in enumerate(source_images, 1)]
-
     def attach_evidence(item):
         path = Path(item.get("path") or "").resolve()
         if path not in digests:
@@ -222,7 +265,6 @@ def review_images_with_luna(*, criteria: str, candidates: list[dict], paths, own
             number = len(images) + 1
             if visible_labels:
                 label = f"Reference {chr(ord('A') + len(reference_labels))}"
-                path = labeled_copy(path, f"{label} - COMPARISON ONLY")
                 reference_labels[number] = label
             images.append(path)
             evidence_numbers[digest] = number
@@ -271,13 +313,15 @@ def review_images_with_luna(*, criteria: str, candidates: list[dict], paths, own
         "required": ["image_label", "review"], "additionalProperties": False}}},
         "required": ["ranking"], "additionalProperties": False}
     model = resolve_role_model(paths.config, "image_ranking")
-    try:
+    labels = [*output_labels, *(reference_labels.get(index, f"Attachment {index}")
+                               for index in range(len(candidates) + 1, len(images) + 1))]
+    captions = ([f"{label} - OUTPUT" if index < len(candidates) else f"{label} - COMPARISON ONLY"
+                 for index, label in enumerate(labels)] if visible_labels else None)
+    with _ranking_images(images, labels, captions) as (prepared, guidance):
+        prompt += "\n\n" + guidance
         value, _ = paths.jobs.generate_json(model, "", prompt, schema,
-            images, task_type="local_image_ranking",
+            prepared, task_type="local_image_ranking",
             role="image_ranking", render_context={}, timeout=1800, owner=owner or {}, admission=admission)
-    finally:
-        if temp:
-            temp.cleanup()
     if not isinstance(value, dict) or not isinstance(value.get("ranking"), list):
         raise ValueError("Luna returned an invalid image ranking.")
     mapped = []

@@ -111,7 +111,7 @@ def create_minor_character_router(provider):
 
     @router.get("/{sid}/assets/{view}/candidates/{cid}/thumbnail")
     def thumbnail(sid: str, view: str, cid: str):
-        return FileResponse(call("candidate_thumbnail", sid, view, cid), media_type="image/jpeg",
+        return FileResponse(call("candidate_thumbnail", sid, view, cid), media_type="image/png",
                             headers={"Cache-Control": "private, no-cache"})
 
     @router.get("/{sid}/assets/{view}/candidates/{cid}/inputs/{index}")

@@ -1,6 +1,6 @@
 # Luna ranking and thumbnail transparency
 
-Status: active - plan ready for review; implementation not started
+Status: complete - implemented and validated, pending review and rollout
 Related issue: [Zet #173](https://github.com/Joebok/Zet/issues/173)
 Planning baseline: `119d813b81e38efe3fb8ac9a4c18de2085a56c0c`, 2026-12-08
 Branch: `codex/issue-173-luna-transparency`
@@ -16,7 +16,7 @@ or originals and verify the reported Vess example. Also fix shared thumbnail
 generation so Character Overview and other consumers display transparent images
 without exposing hidden RGB colors. Use PNG for all shared thumbnails.
 
-This is a planning-only handoff. Joe's approval is required before implementation.
+Joe approved implementation with "Go go go" on 2026-12-08.
 No rendering changes, source-image rewriting, automatic reranking of saved boards,
 UI redesign, AI_Proxy changes, dependencies, or permanent tests are proposed.
 
@@ -198,7 +198,7 @@ queue, container, candidate, or review schema migration is proposed.
 
 ### WP1 - Shared image presentation for ranking
 
-- Status: pending.
+- Status: complete.
 - Dependencies: approval of this plan.
 - Files/interfaces: `zet/services/local_image_ranking_service.py`, both public
   ranking functions and the existing nested `labeled_copy` implementation.
@@ -218,7 +218,7 @@ queue, container, candidate, or review schema migration is proposed.
 
 ### WP2 - Transparency-aware shared review instructions
 
-- Status: pending.
+- Status: complete.
 - Dependencies: WP1.
 - Files/interfaces: `zet/services/local_image_ranking_service.py`; inspect unchanged
   callers in `character_asset_container_service.py`, `narrative_generation_service.py`,
@@ -238,7 +238,7 @@ queue, container, candidate, or review schema migration is proposed.
 
 ### WP3 - PNG thumbnails, delivery, and cache invalidation
 
-- Status: pending.
+- Status: complete.
 - Dependencies: approval of this revised plan; independent of WP1-WP2.
 - Files/interfaces: `zet/services/image_thumbnail_service.py`,
   `local_character_overview_service.py`, `local_pipeline_thumbnail_service.py`,
@@ -263,7 +263,7 @@ queue, container, candidate, or review schema migration is proposed.
 
 ### WP4 - Representative acceptance, regression, and documentation
 
-- Status: pending.
+- Status: complete.
 - Dependencies: WP1-WP3.
 - Files/interfaces: affected documentation above; this plan; disposable evidence in
   `test-results/issue-173/`. Existing E2E files remain unchanged unless repairing
@@ -329,11 +329,11 @@ scenario is requested. No Test acceptance/deployment is required by this plan.
   reproduced every attached RGB pixel. Added WP3 for PNG thumbnails, MIME
   consistency, and disk/browser cache invalidation; final validation is now WP4.
   Joe then requested PNG throughout rather than retaining JPEG for opaque previews;
-  the revised plan follows that simpler format contract. Implementation remains
-  pending approval of this revised plan.
+  the revised plan follows that simpler format contract. Joe subsequently approved
+  implementation with "Go go go".
 - `plans/README.md` still asks for board read-backs; the current workflow and
   AGENTS.md explicitly prohibit routine read-backs. Follow the current workflow.
-- All implementation packets remain pending approval. Plan review is the next gate.
+- Joe approved the complete revised plan; all implementation packets are complete.
 - Direct Luna diagnostic completed at Joe's request: raw locked Vess PNG appeared
   purple; explicit gray composite appeared gray. This confirms the raw-input
   presentation problem independently of staging. The one-time direct-call
@@ -341,6 +341,47 @@ scenario is requested. No Test acceptance/deployment is required by this plan.
 
 ## Final results
 
-Planning and direct diagnostic only. Application behavior is unchanged. The two
-background-only model calls above completed successfully. Runtime regression and
-mixed-board provider acceptance checks remain implementation work.
+Both shared ranking functions now prepare deterministic full-resolution gray
+composites and original alpha facts, retaining original image identities and
+ordering. Label generation and temporary-file cleanup use that same context.
+Shared thumbnails preserve alpha as PNG; overview and Minor Character response
+types and browser/disk cache identities were updated. Minor Character URL binding
+now handles existing query strings so the presentation revision retains the
+universe parameter. No schema migration or dependency was introduced.
+
+Observed validation:
+
+- Focused Character/Narrative E2E: 2/2 passed (41.1 seconds).
+- Initial full E2E: 18/20 passed. Character Wizard cleanup hit Windows `EBUSY`;
+  its retained fixture then changed Costume Wizard's initial character choice.
+  Added the recovery scenario's existing bounded `rm` retry to the two guarded
+  Wizard cleanup paths. No new scenario or weakened assertion. Focused Wizard
+  pair passed (2/2, 30.9 seconds); full rerun passed (20/20, 2.3 minutes).
+- `test-results/issue-173/check_transparency.py`: 65 disposable checks passed,
+  including real AIJobService staging-copy bytes and continuation job identity.
+- Dev `issue173accept` copied 55 files / 454 MiB through the supported stager.
+  A real five-candidate Luna review through private AI_Proxy completed as
+  `1a57de111bae4b06bb38e7001451442f`. The locked Vess slot 1 was described as a
+  transparent result without a purple penalty, and the near-opaque slot 7 retained
+  an opaque-background criticism. This review used the existing no-current-prompt
+  fallback; live prompt-fidelity accuracy was not established. The separate
+  non-phase-change Dev compile endpoint succeeded. No render was requested.
+- Dev browser/API checks passed overview PNG/alpha, cache revision URL and reload,
+  Minor overview/board PNG/type and universe query; screenshots were inspected.
+  A disposable selector initially matched a hidden overview image on another
+  page; scoping it to Minor Characters corrected the driver and the check passed.
+  The initial Vess probe expected alpha zero at one downsampled corner; the actual
+  alpha-aware result was 1 due to resampling. The corrected probe accepts this
+  nearly transparent value; synthetic checks verify complete reference pixels.
+- Original live image hashes remain unchanged. The live review still has its old
+  review ID. A later whole-container JSON comparison detected concurrent live
+  state changes after the successful initial equality check; no source document
+  was restored or overwritten. Every diagnostic mutation used the marked Dev
+  session, whose paths and private API port were recorded in the evidence.
+- Python AST, JavaScript syntax, documentation references and `git diff --check`
+  passed. All evidence remains ignored; no permanent test was added.
+
+Affected component/code-map/validation documentation is synchronized. Ready for
+draft PR review after final clean-revision checks. Test/Production rollout and
+merge still require Joe's authorization. Existing saved reviews need an explicit
+new Luna Review; corrected thumbnails regenerate on request without cache purges.

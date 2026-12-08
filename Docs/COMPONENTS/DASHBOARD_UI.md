@@ -46,6 +46,18 @@ The [Candidate Board specification](CANDIDATE_BOARD.md) defines the shared UI
 standard for Render Controls, candidate cards, and review. This page records
 implementation details.
 
+## Transparent thumbnail delivery (issue 173, 2026-12-08)
+
+`ImageThumbnailService` produces bounded, alpha-preserving PNG previews for
+Character Overview, local pipeline preview helpers, and Minor Characters.
+Resampling retains alpha instead of exposing hidden RGB through JPEG conversion.
+All shared thumbnails use PNG, including opaque sources. The service's presentation
+revision participates in disk cache identity and active thumbnail URLs, separately
+from original-image versions. Existing cached JPEGs are bypassed on request;
+no source rewrite, library-wide regeneration, or cache purge is needed. Overview
+and Minor Character endpoints return PNG, while full-image endpoints retain the
+original bytes and format.
+
 ## NSFW universe visibility (2026-12-02)
 
 New Universe and Universe Settings expose an NSFW checkbox. Show NSFW is the
@@ -279,7 +291,7 @@ upload and validation controls until Character.md is valid, then exposes the
 character template editor. Base Images and each costume show eight view cards for
 current published locks in front, front left/right 3/4, left/right profile, back
 left/right 3/4, back order; cards link directly to their Asset Container view and
-show an empty state when no lock exists. Thumbnails are bounded cached JPEGs.
+show an empty state when no lock exists. Thumbnails are bounded cached PNGs that preserve alpha.
 Each group with a missing lock has a **Fill in Downtime** action. It enables the
 existing per-view enrollments for currently unlocked views and shows local save
 feedback. The server refreshes lock state and initializes unopened containers;

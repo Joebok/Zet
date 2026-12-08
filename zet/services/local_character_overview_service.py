@@ -7,6 +7,7 @@ from typing import Any
 
 from zet.services.local_asset_store_service import LocalAssetStoreService
 from zet.services.local_asset_source_service import LocalAssetSourceService
+from zet.services.image_thumbnail_service import ImageThumbnailService
 
 
 class LocalCharacterOverviewError(ValueError):
@@ -82,7 +83,8 @@ class LocalCharacterOverviewService:
                             params += f"&costume={quote(group['costume'])}"
                         if group.get("outerwear"):
                             params += f"&outerwear={quote(group['outerwear'])}"
-                        thumb = f"/api/local/character-overview/thumbnail/{group['pipeline']}?{params}&v={version}"
+                        thumb = (f"/api/local/character-overview/thumbnail/{group['pipeline']}?{params}&v={version}"
+                                 f"&thumbnail_revision={ImageThumbnailService.REVISION}")
                 group["views"].append({"view": view, "thumbnail_url": thumb,
                                        "locked": bool(thumb), "render_mode": row.get("render_mode", "") if row and thumb else ""})
         status = self.app.character_onboarding_status(character, phase)
@@ -163,5 +165,4 @@ class LocalCharacterOverviewService:
 
 
 def _thumbnail(source: Path, cache: Path, version: str) -> Path:
-    from zet.services.image_thumbnail_service import ImageThumbnailService
     return ImageThumbnailService(cache, max_side=480).create(source, version)
