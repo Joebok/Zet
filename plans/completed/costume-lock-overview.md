@@ -1,6 +1,6 @@
 # Restore costume locks in Character Overview
 
-Status: active, investigation complete; awaiting implementation approval.
+Status: complete, implementation and isolated validation passed; review delivery pending.
 Related issue/specification: Joe's direct report in this chat, 2026-12-07. No issue number supplied; no issue or board writes made.
 Branch: `codex/costume-lock-overview-plan`.
 Worktree: `C:/Users/Joe/.codex/worktrees/costume-lock-overview/Zet`.
@@ -14,8 +14,8 @@ selected candidates, symbolic Inventory IDs, locked image bytes and prompts.
 
 This is a code correction. The inspected records do not require library repair,
 index rebuilding, lock reconciliation, relocking, regeneration or schema changes.
-Implementation and deployment have not started. Joe has authorized committing
-and publishing this investigation plan as a draft PR for review.
+Joe approved implementation after requesting a commit and draft PR for review.
+Deployment remains subject to separate approval.
 
 ## Current behavior and diagnosis
 
@@ -125,9 +125,9 @@ Read `Docs/INVARIANTS.md` sections 1, 3 and 5 and ADR 0049 when implementing.
   display or lock blocker; ADR 0045 continues to govern finished images.
 - No permanent tests, scenario expansion or dependencies are approved. Use
   disposable probes plus existing approved E2E scenarios.
-- Commit/push and draft PR publication of this plan are authorized by Joe's
-  follow-up request. Implementation, merge, Test/production deployment, library
-  migration and creative-data changes remain outside the current authorization.
+- Implementation, commit/push and draft PR publication are authorized by Joe's
+  follow-up requests. Merge, Test/production deployment, library migration and
+  creative-data changes remain outside the current authorization.
 - The identity helper is local to the overview responsibility. Do not broaden
   this into a system-wide identity refactor.
 
@@ -135,7 +135,7 @@ Read `Docs/INVARIANTS.md` sections 1, 3 and 5 and ADR 0049 when implementing.
 
 ### WP1 - Correct and unify overview identity matching
 
-- Dependencies: approval to implement this plan.
+- Dependencies: Joe's implementation approval, received in this chat.
 - Files/interfaces: `zet/services/local_character_overview_service.py` private
   identity helper and the three read methods; the Character Overview section of
   `Docs/COMPONENTS/LOCAL_CHARACTERS.md`.
@@ -151,7 +151,8 @@ Read `Docs/INVARIANTS.md` sections 1, 3 and 5 and ADR 0049 when implementing.
   sharing a layer, two layers sharing a base, non-Dressing, unavailable/unlocked
   outputs, and mixed Draft/Final current locks. Check mocked downtime enrollment
   excludes locked views. Use a private fixture, not live writes.
-- Status: pending.
+- Status: complete; shared matching helper, component documentation and disposable
+  service checks passed.
 
 ### WP2 - Verify transport and visible behavior, then finish documentation
 
@@ -178,7 +179,8 @@ Read `Docs/INVARIANTS.md` sections 1, 3 and 5 and ADR 0049 when implementing.
 - Documentation: record actual results and any limits, complete this plan and
   archive it under `plans/completed/` only after acceptance passes. Prepare the
   review handoff under the subsequently authorized delivery workflow.
-- Status: pending.
+- Status: complete; the approved baseline and disposable transport/browser check
+  passed. Validation documentation updated and plan archived for review.
 
 ## Observed investigation validation
 
@@ -200,8 +202,41 @@ Read `Docs/INVARIANTS.md` sections 1, 3 and 5 and ADR 0049 when implementing.
 - Initial audit query referenced a nonexistent `lock_candidate_id` column and
   failed read-only. It was corrected to the schema's `lock_candidate`; all results
   above come from the corrected successful run.
-- E2E/browser/HTTP checks and post-fix verification remain planned. No product
-  code was changed and no implementation test pass is claimed.
+- At the investigation handoff, E2E/browser/HTTP and post-fix checks were planned
+  and product code was unchanged. Implementation results follow below.
+
+## Observed implementation validation
+
+- `python3 -B test-results/costume-lock-overview/verify_fix.py`: passed.
+  Private files and fake enrollment covered multiword/single-word IDs, distinct
+  base/layer combinations, empty/unlocked groups, Draft and Final sources, all
+  overview pipelines, absent/outside-universe images, legacy-shaped row fallback,
+  pipeline/view/base case handling, thumbnail JPEG generation, source preservation
+  and exclusion of locked views from downtime enrollment.
+- The investigation probe was rerun with read-only SQLite and output saved to
+  `test-results/costume-lock-overview/evidence-after.json`. All 28 Moonsea and
+  30 Space Dressing locks now appear in overview; image/thumbnail source resolution
+  also passed for all 58. No catalog/owner/path/file discrepancy was found.
+- `npm.cmd run test:e2e`: all 20 approved scenarios passed in 2.3 minutes.
+  Existing locked npm dependencies were installed by the approved setup hook;
+  no dependency declarations or maintained scenarios changed.
+- `node test-results/costume-lock-overview/browser.mjs`: passed against a private
+  prepared fixture on port 8779. Verified overview JSON, thumbnail JPEG transport,
+  exact original image bytes, separate base/layer publications, empty saved layer,
+  decoded browser images, correct Candidate Board links and locked physical slot 2.
+  Container JSON and image SHA-256 snapshots were unchanged by the reads/navigation.
+- Inspected `overview-fixed.png` and `slot-2-fixed.png` under that ignored results
+  directory. The fixture uses blue/green prepared images, not live creative data.
+  The private fixture server was stopped after validation.
+- Disposable harness corrections: its first fixture location was rejected because
+  task workflow state cannot live inside a Git checkout; it was moved to a private
+  OS temporary directory. Browser assertions were corrected to avoid a detached
+  scroll target during initial refresh and to check the persisted Unlock control,
+  rather than expecting the acknowledgement shown only immediately after locking.
+  No product change was needed for these harness failures.
+- `node --check test-results/costume-lock-overview/browser.mjs` and
+  `git diff --check`: passed. Final source review found no unrelated behavior or
+  serialization changes. `origin/main` was fetched again with no new divergence.
 
 ## Risks, alternatives and rollout
 
@@ -221,5 +256,12 @@ and verify the reported Tsaeytte slot 2 image. No library migration is expected.
 
 ## Progress and final results
 
-Investigation and fix plan complete. Implementation packets remain pending.
-Required next action: Joe's implementation approval.
+Both packets are complete. `LocalCharacterOverviewService` now uses its private
+`_image_key` helper for overview cards, thumbnail resolution and original-image
+resolution. Local character documentation and testing evidence are updated.
+The plan is archived under `plans/completed/costume-lock-overview.md`.
+
+No library repair, creative-data write, live model/render, permanent test,
+dependency change, merge or deployment was performed. Live production browser
+acceptance remains unverified until Joe authorizes deployment. The implemented
+candidate is ready for the requested commit/push and draft PR review handoff.
