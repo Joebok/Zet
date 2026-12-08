@@ -1,5 +1,20 @@
 # Local testing
 
+## Costume lock overview identity correction (2026-12-07)
+
+`npm.cmd run test:e2e` passed all 20 approved scenarios in 2.3 minutes. Disposable
+service checks passed shared canonical identity matching, base/layer separation,
+empty groups, unavailable images, Draft/Final sources, thumbnails and fake downtime
+enrollment. A read-only repeat of the saved-library probe found all 58 current
+Dressing locks visible, including the 35 previously hidden cards.
+
+A private prepared browser/API check passed overview JSON, thumbnail JPEGs, exact
+full-image bytes, distinct base/layer images, saved empty combinations and navigation
+to locked slot 2. Image bytes and container JSON remained unchanged. Both screenshots
+were inspected. No permanent tests, live models/renders or normal-library writes
+were added. Production browser acceptance awaits authorized deployment. See the
+[completed plan](../plans/completed/costume-lock-overview.md).
+
 ## Ear-neutral Head Image Edit orientation (issue 163, 2026-12-07)
 
 Shared front and rear three-quarter operations now orient by anatomical head

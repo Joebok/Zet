@@ -32,6 +32,14 @@ class LocalCharacterOverviewService:
         from zet.services.view_conditioning_service import DISPLAY_VIEW_ORDER
         self.views = list(DISPLAY_VIEW_ORDER)
 
+    @staticmethod
+    def _image_key(scope: dict[str, Any], view: str = "") -> tuple[str, str, str, str]:
+        """Match published images by scope identifiers, independent of labels."""
+        return (str(scope.get("pipeline") or "").casefold(),
+                str(scope.get("base_costume", scope.get("costume")) or "").casefold(),
+                str(scope.get("outerwear") or ""),
+                str(view or scope.get("view") or "").upper())
+
     def overview(self, character: str, phase: str, universe_id: str = "") -> dict[str, Any]:
         if universe_id and universe_id != str(self.app.universe_id):
             raise LocalCharacterOverviewError("The requested universe is not active.")
@@ -58,12 +66,10 @@ class LocalCharacterOverviewService:
                            "template_path": layer.path if layer else "",
                            "template_label": f"Outerwear template: {layer.name}" if layer else "",
                            "views": []})
-        lookup = {(str(row.get("pipeline") or "").casefold(),
-                   str(row.get("base_costume", row.get("costume")) or "").casefold(),
-                   str(row.get("outerwear") or ""), str(row.get("view") or "").upper()): row for row in source_rows}
+        lookup = {self._image_key(row): row for row in source_rows}
         for group in groups:
             for view in self.views:
-                row = lookup.get((group["pipeline"], group["costume"].replace("_", " ").casefold(), group.get("outerwear", ""), view.upper()))
+                row = lookup.get(self._image_key(group, view))
                 thumb = ""
                 version = ""
                 if row:
@@ -131,10 +137,9 @@ class LocalCharacterOverviewService:
                   costume: str = "", universe_id: str = "", version: str = "", outerwear: str = "") -> Path:
         if universe_id and universe_id != str(self.app.universe_id):
             raise LocalCharacterOverviewError("The requested universe is not active.")
+        key = self._image_key({"pipeline": pipeline, "costume": costume, "outerwear": outerwear, "view": view})
         row = next((item for item in self.sources.list_sources(character, phase, pipeline=pipeline)
-                    if str(item.get("view") or "").upper() == view.upper()
-                    and item.get("outerwear", "") == outerwear
-                      and str(item.get("base_costume", item.get("costume")) or "").casefold() == costume.casefold()), None)
+                    if self._image_key(item) == key), None)
         if not row:
             raise LocalCharacterOverviewError("No locked image exists for this view.")
         image = Path(row["image_path"]).resolve()
@@ -146,10 +151,9 @@ class LocalCharacterOverviewService:
               costume: str = "", universe_id: str = "", outerwear: str = "") -> Path:
         if universe_id and universe_id != str(self.app.universe_id):
             raise LocalCharacterOverviewError("The requested universe is not active.")
+        key = self._image_key({"pipeline": pipeline, "costume": costume, "outerwear": outerwear, "view": view})
         row = next((item for item in self.sources.list_sources(character, phase, pipeline=pipeline)
-                    if str(item.get("view") or "").upper() == view.upper()
-                    and item.get("outerwear", "") == outerwear
-                      and str(item.get("base_costume", item.get("costume")) or "").casefold() == costume.casefold()), None)
+                    if self._image_key(item) == key), None)
         if not row:
             raise LocalCharacterOverviewError("No locked image exists for this view.")
         image = Path(row["image_path"]).resolve()
