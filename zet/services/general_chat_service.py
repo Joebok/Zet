@@ -198,7 +198,20 @@ class GeneralChatService:
                 if item.get("images"):
                     message["images"] = [base64.b64encode((self.root / image["path"]).read_bytes()).decode("ascii") for image in item["images"]]
                 messages.append(message)
-            answer, evidence = service.chat(model, messages)
+            prepared = service.prepare_chat(model, messages, role="general_chat")
+            prepared["model"] = model
+            prepared["created_at"] = self._now()
+            prepared["images"] = [{"id": image["id"], "sha256": image["sha256"]}
+                                   for item in context for image in item.get("images", [])]
+            evidence_root = self.root / "attempts"
+            evidence_root.mkdir(parents=True, exist_ok=True)
+            evidence = {key: value for key, value in prepared.items() if key != "messages"}
+            evidence["messages"] = [{key: value for key, value in message.items() if key != "images"}
+                                    for message in prepared["messages"]]
+            write_json_atomic(evidence_root / f"{active['turn_id']}.json", evidence)
+            active["attempt_id"] = active.get("attempt_id") or uuid4().hex
+            answer, evidence = service.chat(model, messages, prepared=prepared)
+            evidence["llm_guidance"] = prepared["llm_guidance"]
             self.apply(active, answer, evidence)
         except Exception as exc:
             self.fail(active, str(exc))

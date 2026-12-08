@@ -58,6 +58,13 @@ configured and blocks local Send and Retry before storing a new turn when it is
 missing. Config saves preserve existing chat service instances so pending turns
 can finish using the address captured at dispatch. Test deployments carry the
 saved address forward from the prior Test release.
+
+HTTP requests use `AIProxyHttpService.prepare_chat`, the shared
+`llm_skill_service.prepare_instructions` owner, and save the prepared message and
+guidance hashes under the existing universe's `GeneralChat/attempts` directory
+before dispatch. The general role remains skill-free. Attempt evidence omits
+duplicated image bytes; it refers to the existing attachment IDs and source
+hashes. AI_Proxy's wire protocol is unchanged.
 HTTP bodies are not durably retained by AI_Proxy, so a hosting-process crash
 after dispatch may lose an unsaved reply; ambiguous requests are not replayed.
 Shared library storage enables sequential cross-machine viewing after sync, not

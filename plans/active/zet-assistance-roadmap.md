@@ -1,7 +1,7 @@
 # Zet assistance and story wizard master roadmap
 
 Status: approved active roadmap; milestone implementation not started.
-M1 planning: [issue #178 implementation plan](issue-178-shared-assistance-contracts.md) prepared on 2026-12-08; awaiting Joe's approval.
+M1 planning: [issue #178 implementation plan](../completed/issue-178-shared-assistance-contracts.md) prepared on 2026-12-08; awaiting Joe's approval.
 Coordination issue: [#177](https://github.com/Joebok/Zet/issues/177).
 Roadmap PR: [#187](https://github.com/Joebok/Zet/pull/187).
 Prepared: 2026-12-08.
@@ -78,7 +78,7 @@ Use native GitHub blocked-by relationships in addition to this table. The parent
 - Goal: Give Zet one provider-independent way to compose reusable expertise with an explicit task contract, while preserving existing inference behavior and frozen requests.
 - Dependencies: none.
 - Exclusions: Universal autonomous tool calling, broad prompt rewrites, new execution engines, proxy changes, automatic schema generation or migration of all roles.
-- Concrete plan: [shared assistance contracts](issue-178-shared-assistance-contracts.md), inspected at `0965f8c5` after roadmap PR #187 merged. The plan is proposed, not delivered architecture.
+- Concrete plan: [shared assistance contracts](../completed/issue-178-shared-assistance-contracts.md), inspected at `0965f8c5` after roadmap PR #187 merged. The plan is proposed, not delivered architecture.
 - Refined implementation packets: bounded resource resolution; shared composition/file and Config compatibility; HTTP preparation and attempt evidence; Narrative staging adoption/full-instruction replay; documentation, reconciliation and final validation. All remain single-agent work.
 - Proposed shared boundary: pure preparation in `llm_skill_service.py`, explicit bindings in the existing role registry, thin file/HTTP adapters, additive guidance v2 with v1 frozen compatibility. Domain context projections, schemas and editing authority stay with their current owners.
 - Inspected supporting work: Config instruction disclosure also assumes Qwen-only paths; HTTP lacks pre-dispatch request evidence; Narrative explicit replay saves prompt text but can recompose system guidance. Include these consumers in M1 rather than leaving transport parity or frozen guidance incomplete.

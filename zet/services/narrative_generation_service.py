@@ -389,6 +389,7 @@ class NarrativeGenerationService:
                         job["request"] = replay["request"]
                         schema = deepcopy(replay.get("schema", schema))
                         job["schema"] = schema
+                        job["prepared_request"] = deepcopy(replay.get("prepared_request") or {})
                     self.repository.write(record, story, scene, target)
                     self.proxy.publish(story, scene, target, job, job["request"], schema=schema)
                     job["status"] = "QUEUED"

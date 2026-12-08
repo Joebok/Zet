@@ -1,5 +1,10 @@
 # Capability code map
 
+Shared reusable instructions: `llm_role_service.py` owns explicit role/task
+bindings; `llm_skill_service.prepare_instructions` resolves repository-owned
+resources for file and HTTP adapters. See [LLM roles](COMPONENTS/LLM_ROLES.md)
+and [ADR 0080](DECISIONS/0080-shared-llm-instruction-preparation.md).
+
 Inventory universe isolation (2026-12-03):
 [`inventory_context.py`](../zet/web/inventory_context.py) owns guarded HTTP families
 and header/query agreement before route execution in `web/app.py`.

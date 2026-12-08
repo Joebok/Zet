@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0080 - Shared LLM instruction preparation](0080-shared-llm-instruction-preparation.md)
+records shared resource resolution and provider preparation.
+
 [0079 - Short general question chat](0079-short-general-question-chat.md) records
 universe-owned follow-ups, visible context limits, queued HTTP and recovery rules.
 

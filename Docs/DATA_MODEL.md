@@ -568,6 +568,14 @@ Assembly retains the existing `character_progression` record shape: Run front se
 
 Optional `[LLMRoles.Models]` entries override registry model defaults by role key, below explicit task/session choices; empty values inherit. New text manifests carry `llm_role`, `llm_context` and frozen `llm_guidance`; the native request stores the same provenance and effective system instructions. Applicable envelopes inventory `llm_instructions.md`. Existing version-1 requests/records remain readable without those additive fields. New character/reconstruction records use optional `model_explicit` to distinguish saved operator selections; absent means retain the historical saved model. Reconstruction records may identify the character-description fragment role. See [LLM roles](COMPONENTS/LLM_ROLES.md) and the authoritative services for field ownership.
 
+The shared instruction composer records guidance version 2 for newly prepared
+requests, including ordered repository package/module IDs, resource versions,
+manifest/module hashes, schema and effective system/message hashes. File jobs
+retain this data in their existing ask/native request records. HTTP General Chat
+stores the prepared attempt under `_state/GeneralChat/attempts`; it refers to
+existing attachment IDs and hashes instead of duplicating image payloads. Neither
+path rewrites already frozen version-1 requests.
+
 ## Costume adjustment records (2026-10-26)
 
 Per-view `render_settings` in batch state stores mode, chosen costume-reference view and a revision counter. Missing settings derive from existing reference recipes/predecessor defaults. Prepared render inputs capture these settings, ordered image hashes and a render profile; retries retain their captured ask.

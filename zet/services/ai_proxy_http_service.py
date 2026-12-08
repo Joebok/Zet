@@ -18,10 +18,22 @@ class AIProxyHttpService:
         except (OSError, ValueError, error.URLError):
             return False
 
-    def chat(self, model: str, messages: list[dict], *, timeout: float = 7600):
+    def prepare_chat(self, model: str, messages: list[dict], *, role="general_chat", context=None, base_system="", schema=None):
+        from zet.services.llm_skill_service import prepare_instructions
+        prepared = prepare_instructions(role, model, base_system, context or {}, schema)
+        payload = [dict(message) for message in messages]
+        if prepared["system"]:
+            payload.insert(0, {"role": "system", "content": prepared["system"]})
+        prepared["messages"] = payload
+        import hashlib
+        prepared["llm_guidance"]["messages_sha256"] = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        return prepared
+
+    def chat(self, model: str, messages: list[dict], *, timeout: float = 7600, prepared=None):
         if not self.base_url:
             raise RuntimeError("Configure AIProxy.HttpBaseURL to use local chat models.")
-        body = json.dumps({"model": model.removeprefix("ollama:"), "messages": messages,
+        prepared = prepared or {"messages": messages}
+        body = json.dumps({"model": model.removeprefix("ollama:"), "messages": prepared["messages"],
                            "stream": False,
                            "options": {"num_ctx": 8192, "num_predict": 1024}},
                           ensure_ascii=False).encode("utf-8")

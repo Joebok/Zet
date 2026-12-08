@@ -148,12 +148,14 @@ class PipelineControlService:
     def managed_llm_roles(self) -> list[dict]:
         """Use the same inventory as request composition; no handwritten role list."""
         from zet.services.llm_role_service import ROLES, role_models, skill_modules
-        from zet.services.llm_skill_service import SKILL_ROOT
+        from zet.services.llm_skill_service import SKILL_ROOT, RESOURCE_ROOT
         result = []
         for role in role_models(self.config, scope="global"):
             role_def = next(item for item in ROLES if item.key == role["key"])
             modules = skill_modules(role_def)
-            templates = [self._llm_template(name, str(SKILL_ROOT / name)) for name in modules]
+            package = "qwen-image-2.1" if role_def.skill != "off" else "narrative-staging" if role_def.task_profile else ""
+            module_names = modules or (["SKILL.md"] if package else [])
+            templates = [self._llm_template(name, str(RESOURCE_ROOT / package / name)) for name in module_names]
             if role["key"] == "prompt_condense":
                 templates.append(self._llm_template("Legacy condensation task", self.config.prompt_condense_file))
             elif role["key"] == "prompt_analysis":

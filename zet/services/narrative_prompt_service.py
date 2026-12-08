@@ -137,12 +137,8 @@ def llm_request(detail: dict, kind: str, message: str = "", *, interview_evidenc
             context["canvas"] = {"width": detail["width"], "height": detail["height"]}
     if kind == "interview":
         instructions = (
-            "You are an illustrator interviewing a scene director. Write coherent, editable prose about one visible instant. "
-            "Describe participants responding to each other, not independent poses. Preserve supplied people, props, and facts. "
-            "For a backdrop describe the environment; do not add people. Infer ordinary staging confidently. "
-            "Ask at most two questions only when their answers materially change the image. Never ask for facts already supplied "
-            "by scene context or references, technical fields, coordinates, or approval of your writing. Questions are optional; "
-            "produce usable draft fields even when asking questions. Do not invent significant props, identities or costumes. "
+            "You are an illustrator interviewing a scene director. Write coherent, editable proposals for the requested target. "
+            "For a backdrop describe the environment; do not add people. Never ask for technical fields, coordinates, or approval of your writing. "
             "Apply the user's latest direction and use interview history to avoid repeating answered questions. "
             "Return proposals, conflicts and questions as JSON."
         )

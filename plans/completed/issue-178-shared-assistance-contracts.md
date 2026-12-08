@@ -1,6 +1,6 @@
 # Shared assistance instructions and invocation contracts
 
-Status: plan ready for approval; implementation not started.
+Status: implementation complete; review handoff prepared.
 Related issue: [#178](https://github.com/Joebok/Zet/issues/178), M1 of [#177](https://github.com/Joebok/Zet/issues/177).
 Master: [assistance roadmap](zet-assistance-roadmap.md).
 Prepared: 2026-12-08. Inspected revision: `0965f8c5cd51c7f8bfde06b227b976f87c55f42a` from fetched `origin/main`.
@@ -188,11 +188,12 @@ Use `node --check zet/web/static/zet.js` only if modified. Parse changed Python 
 - [x] Fetched origin, checked existing ownership and established/attached the isolated issue worktree before the first repository write. Verified root and branch.
 - [x] Inspected current role/skill, file/HTTP transport, Config disclosure, Narrative publication/replay, domain proposal validation and approved E2E assertions.
 - [x] Reconciled merged roadmap and proposed downstream interface implications; see the master discovery log.
-- [ ] Joe approves this concrete plan.
-- [ ] WP1-WP5 implementation and validation.
+- [x] Joe approved implementation with “Go go go” on 2026-12-08.
+- [x] WP1-WP4 implementation and documentation. Implementation remains on the issue branch.
+- [x] WP5 reconciliation, approved baseline and draft PR handoff prepared.
 
-Planning checks on 2026-12-08: Python 3 interpreter verified; current source/tests inspected; 37 local documentation links resolved across this plan and the roadmap; both documents contain no prohibited dash characters; `git diff --check` and `git diff --cached --check` passed; final diff reviewed. No feature code, test suite, model call, library write, merge or deployment is part of planning validation.
+Implementation checks on 2026-12-08: Python 3 verified; disposable preparation probe confirmed General Question stays skill-free, Narrative profile resolves its resource, Qwen authoring resolves the expected modules, and invalid role/profile binding fails. `python3 -m compileall -q zet/services`, `node --check zet/web/static/zet.js`, `npm.cmd run test:e2e` (20/20, 2.5 minutes), and `git diff --check` passed. The existing Narrative and unified AI queue scenarios passed within the full baseline. No live model call, new maintained scenario, library write, merge or deployment was performed. HTTP wire parity and creative quality are not demonstrated by prepared-response E2E coverage.
 
 ## Final results
 
-Pending implementation approval. This plan is a review artifact, not evidence that shared composition or its new validation already works.
+Implementation is complete on the issue branch and awaits review through the linked draft PR. Narrative non-assembly interviews select `narrative-staging-v1`; file jobs and HTTP use the shared resolver; new HTTP chat preparations are recorded under universe-owned attempt evidence; Narrative jobs retain published request snapshots for replay. Existing v1 requests are preserved. Historical Narrative requests without a complete saved system retain their prior behavior and may lack full instruction provenance. Creative quality and live provider adherence remain unverified.
