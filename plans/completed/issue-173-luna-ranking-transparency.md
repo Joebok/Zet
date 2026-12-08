@@ -243,7 +243,8 @@ queue, container, candidate, or review schema migration is proposed.
 - Files/interfaces: `zet/services/image_thumbnail_service.py`,
   `local_character_overview_service.py`, `local_pipeline_thumbnail_service.py`,
   `minor_character_service.py`, thumbnail endpoint in `zet/web/app.py`, and
-  `zet/web/minor_character_router.py`; trace pipeline delivery and thumbnail URL
+  `zet/web/minor_character_router.py`, and the Minor Character script URL in
+  `zet/web/templates/index.html`; trace pipeline delivery and thumbnail URL
   producers to their authoritative owners before editing.
 - Work: preserve alpha during bounded resizing; encode every shared thumbnail as
   PNG; revise derived cache identity and browser URL identity consistently; remove
@@ -345,7 +346,9 @@ Both shared ranking functions now prepare deterministic full-resolution gray
 composites and original alpha facts, retaining original image identities and
 ordering. Label generation and temporary-file cleanup use that same context.
 Shared thumbnails preserve alpha as PNG; overview and Minor Character response
-types and browser/disk cache identities were updated. Minor Character URL binding
+types and browser/disk cache identities were updated. The Minor Character script
+URL was bumped so cached clients load the updated thumbnail URL binding.
+Minor Character URL binding
 now handles existing query strings so the presentation revision retains the
 universe parameter. No schema migration or dependency was introduced.
 
