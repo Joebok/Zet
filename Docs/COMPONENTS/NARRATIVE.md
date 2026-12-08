@@ -625,6 +625,15 @@ See the [replacement plan](../../plans/completed/soundtrack-replacement.md).
 
 Backdrop crops and final assembly placement open through Edit in a viewport dialog. Preparation retains saved previews and assembly source membership, candidate selection, and roles. The active layer controls show depth, opacity, and visibility together; More controls exposes geometry and extraction settings. Hidden layers stay selectable. Save commits edits and refreshes the inline preparation preview; Cancel and Escape discard the session, including mask edits. Editor changes do not autosave. Raw composite download is removed; inline and historical candidate previews remain available.
 
+The saved composite in preparation is an aspect-preserving thumbnail bounded to
+240 by 180 CSS pixels and the available width. Its source artifact retains full
+Draft resolution. The editor keeps its large canvas, fitting both stage dimensions
+without stretching on narrow screens; its layer controls wrap above the canvas.
+Issue #94 acceptance used disposable geometry/snapshot replay and browser checks
+for manual backdrop/group placement, black uncovered areas, Save/reload, desktop
+and narrow layouts, and landscape/portrait thumbnails. Joe's final acceptance and
+deployment remain separate from those isolated checks.
+
 New final assemblies include existing subscenes with selected or locked completed images once. Later subscenes require manual addition. For new work, a subscene layer is skipped while its source has neither a selected nor locked image. Its pinned bytes and placement remain saved, and become eligible again if the source regains a selection. New previews, prompt source groups, and snapshots use the same eligibility. Retrying submitted jobs and selecting or locking completed images retain frozen production inputs. See the source-eligibility ADR.
 
 ## Animation lyrics (2026-12-02)
