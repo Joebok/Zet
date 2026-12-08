@@ -1,5 +1,17 @@
 # Data, configuration, and ownership
 
+## General question chat
+
+`<universe>/_state/GeneralChat/settings.json` stores the versioned selected model.
+`conversation.json` stores the universe ID, Clear generation, revision, ordered
+messages, at most one active turn, and terminal errors. Private original image
+snapshots and normalized 1,024-pixel model copies live below `attachments/`; paths
+are relative and never returned by the API. Codex queue attempts retain existing
+AI job ownership and receipts. Ollama request/result status is recorded with the
+conversation; a dispatched HTTP call with no saved answer is ambiguous after a
+host crash and is not replayed. Clear increments the generation to fence late
+answers while preserving the model setting. See [AI jobs](COMPONENTS/AI_JOBS.md).
+
 ## Worktree development sessions
 
 Agent-owned sessions live beneath `E:/Zet/Zet_Library_Dev/sessions/<id>/`.

@@ -1899,6 +1899,14 @@ def _launch_session_locked(session: Path, worktree: Path) -> dict:
     port_socket.bind(("127.0.0.1", 0))
     port = port_socket.getsockname()[1]
     port_socket.close()
+    http_socket = socket.socket()
+    http_socket.bind(("127.0.0.1", 0))
+    http_port = http_socket.getsockname()[1]
+    http_socket.close()
+    dev_config_text = config_path.read_text(encoding="utf-8")
+    dev_config_text = dev_config_text.replace('SubscriberId = "zet"',
+        f'SubscriberId = "zet"\nHttpBaseURL = "http://127.0.0.1:{http_port}"')
+    config_path.write_text(dev_config_text, encoding="utf-8")
     log_path = proxy_root / "ai-proxy.log"
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
     proxy = None
@@ -1910,7 +1918,8 @@ def _launch_session_locked(session: Path, worktree: Path) -> dict:
     try:
         with log_path.open("ab") as log:
             proxy = subprocess.Popen([str(proxy_python), "-m", "file_proxy.cli", "--root", str(queue),
-                "--registry-dir", str(registry), "--runtime-config", str(runtime_config), "run", "--external-comfyui"],
+                "--registry-dir", str(registry), "--runtime-config", str(runtime_config), "run", "--external-comfyui",
+                "--http-listen-host", "127.0.0.1", "--http-listen-port", str(http_port)],
                 cwd=proxy_project, stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
         with (proxy_root / "zet.log").open("ab") as zet_log:
             app = subprocess.Popen([str(zet_python),

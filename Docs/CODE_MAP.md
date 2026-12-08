@@ -39,6 +39,15 @@ own reviewed current-master report/apply/resume/restore. See
 
 ## Current maintenance routes
 
+General question chat: `GeneralChatService` and `GeneralChatRepository` own
+universe-scoped transcript/model state, image snapshots, context limits, retries
+and clear fencing. `AIProxyHttpService` owns queued Ollama chat transport;
+`AIJobCoordinator` applies Codex text answers. `/api/general-chat` enforces
+explicit universe ownership; `general_chat_ui.js` owns the header dialog, existing
+picker integration, visible budget and active-only polling. See
+[AI Jobs](COMPONENTS/AI_JOBS.md#general-question-chat) and
+[ADR 0079](DECISIONS/0079-short-general-question-chat.md).
+
 Authorized deployment from coding shells: `Update_Release.ps1` and
 `Update_Test.ps1` accept `-AuthorizedDeployment` and share the fixed-target
 [`authorized_deployment.py`](../zet/scripts/authorized_deployment.py) child launcher.

@@ -173,6 +173,7 @@ class ZetApp:
         config_path: str | Path = "config.toml",
     ):
         self.config = config
+        self.universe_id = config.universe_id
         self.config_path = Path(config_path)
         from zet.services.runtime_state_service import workflow_root
         self.task_service = TaskService(config.github_repository, config.github_timeout_seconds,
@@ -205,6 +206,8 @@ class ZetApp:
         self.expression_service = expression_service
         self.character_onboarding_service = character_onboarding_service
         self.character_wizard_service = CharacterWizardService(self)
+        from zet.services.general_chat_service import GeneralChatService
+        self.general_chat_service = GeneralChatService(self)
         self.phase_comparison_service = phase_comparison_service
         self.story_service = story_service
         self.library_index_service = LibraryIndexService(

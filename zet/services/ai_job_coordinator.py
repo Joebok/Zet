@@ -36,6 +36,7 @@ class AIJobCoordinator:
             "zet-character-containers": self._character_container,
             "zet-image-generation": self._images,
             "zet-character-wizard": self._wizard,
+            "zet-general-chat": self._general_chat,
             "zet-structured": self._structured,
             "zet_ollama_model_service": self._structured,
         }
@@ -96,6 +97,16 @@ class AIJobCoordinator:
             write_json_atomic(jobs.lifecycle.root / "StructuredResults" / f"{job_id}.json",
                               {"result": value, "runtime": answer.get("runtime", answer.get("ollama_runtime", {}))})
             jobs.finish(job_id)
+
+    @staticmethod
+    def _general_chat(app, record, jobs):
+        ask = record.get("manifest", {})
+        service = app.general_chat_service
+        result = jobs.result(record["ask_id"])
+        if result:
+            service.apply({"turn_id": ask["chat_turn_id"], "generation": ask["chat_generation"]},
+                          result[0].decode("utf-8"))
+            jobs.finish(record["ask_id"])
 
     def _load(self, universe):
         from zet.app import ZetApp

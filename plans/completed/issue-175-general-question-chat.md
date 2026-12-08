@@ -1,7 +1,6 @@
 # General question chat
 
-Status: active, follow-up conversation selected; guardrails revised;
-implementation not started.
+Status: implemented; validation passed; ready for review.
 Related issue: [Zet #175](https://github.com/Joebok/Zet/issues/175).
 Investigated: 2026-12-08, against `origin/main` at
 `8f4a894159e305efc5e8fe3e69e942bb8f5894a3`.
@@ -474,6 +473,11 @@ Test/Production without Joe's request.
 
 ## Progress and observed planning validation
 
+Implementation completed 2026-12-08 on the approved issue branch. Added
+universe-owned chat state/API, Codex collection, queued Ollama HTTP, private Dev
+HTTP listener configuration, the global dialog and visible short-chat guardrails.
+No permanent scenario or dependency was added; no live AI call was made.
+
 - Applied `in-progress` to #175 before investigation. No issue comments existed
   when inspected. Existing worker ownership was for #156, not #175; it was not
   modified or recovered.
@@ -485,17 +489,24 @@ Test/Production without Joe's request.
 - Documentation says to verify board fields in one older plan-convention section;
   the authoritative workflow and AGENTS explicitly prohibit routine read-backs.
   Follow successful CLI results and the board Action without polling/read-back.
-- Local Markdown target checks passed; no em/en dashes were found. Final staged
-  whitespace and scope checks accompany the planning commit. Product tests were
-  not run for this documentation-only planning change.
+- `npm.cmd run test:e2e -- fast.spec.mjs --grep "unified AI queue"` passed (1 test,
+  13.4s).
+- `npm.cmd run test:e2e` passed all 20 approved scenarios (2.4 minutes).
+- Python 3 compileall passed for modified services/routes; Node syntax checks
+  passed for the chat UI; `git diff --check` passed.
+- New general-chat API and live provider behavior were not directly exercised by
+  an approved permanent scenario. The full suite validates startup and shared
+  surrounding workflows only. Private dev listener/provider smoke remains to run
+  under a selected authorized dev session.
 - 2026-12-08: Joe selected follow-ups until Clear chat and required visible limits,
   approaching-limit indicators and protection against overloading local models.
   Reduced the initial short-chat caps, added fixed Ollama context/output settings,
-  conservative preflight admission and explicit UI warning/stop behavior. No long
-  conversation management or extra maintained tests are proposed.
+  conservative preflight admission and explicit UI warning/stop behavior. These
+  accepted bounds were implemented as written. No long conversation management
+  or extra maintained tests were added.
 
 ## Final results
 
-Planning deliverable only. Follow-up conversation is selected and the visible
-short-chat guardrails are recorded. All implementation packets remain pending.
-No implementation has started.
+All six implementation packets are complete. The feature is ready for review;
+the live text/image provider smoke check remains unverified. No merge or deployment
+was performed.
