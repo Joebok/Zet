@@ -39,14 +39,18 @@ quota failure with allowed=true. Fresh host readings expire after five minutes.
 For an interrupted claim, report the retained work and needed recovery once.
 
 After the helper grants ownership, follow CODEX_WORKFLOW.md's "Issue progress and
-plan review" rules. The in-progress label triggers the board Action: verify saved
+plan review" rules. The in-progress label triggers the board Action to set
 Status In Progress and Horizon Now. For plan approval, link the reviewable plan
 and checkpoint needs-input with --plan-ready and a message file containing the
-approval request. Verify Attention Needs Joe and the plan-ready label on the board.
+approval request. The Action sets Attention Needs Joe.
 Use needs-review only for validated implementation review. Require actual approval
 before implementation; restore the plan wait if a trusted reply only asks a
 question. On resumption the helper clears plan-ready; the Action clears workflow
-attention. Check Action results and report unsaved project updates explicitly.
+attention. Use command-line tools for GitHub work and trust successful commands
+and the established board synchronization. Do not poll Actions, read back project
+fields or other transactions, or use browser spot-checks. Investigate reported
+failures or discrepancies through the command line; report unsupported actions
+to Joe instead of switching to the browser.
 Never obtain project credentials through or around the restricted worker bridge.
 
 For new work, fetch origin/main and create the returned branch in the isolated

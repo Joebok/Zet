@@ -16,6 +16,16 @@ cleanup. Agents may use the isolated dev environment and real AI_Proxy processin
 there under [the dev guide](../Docs/DEV_ENVIRONMENT.md).
 Read AGENTS.md and the relevant Docs/INDEX.md entries. Do not delegate.
 
+Use command-line tools for GitHub work: the worker helper, `gh`, or APIs invoked
+from the command line, within existing credential and bridge boundaries. Treat a
+successful command result as sufficient; do not perform separate transaction
+read-backs, poll board Actions, inspect saved project fields, or open the browser
+to reconfirm routine updates. Trust the established board synchronization.
+Investigate through the command line only when a command reports a failure, Joe
+reports a discrepancy, or Joe explicitly requests diagnosis. If an action cannot
+be performed through the supported command-line tools, report the specific
+limitation to Joe rather than switching to the browser.
+
 ## Scheduled pickup
 
 The saved prompt is [SCHEDULED_PICKUP.md](SCHEDULED_PICKUP.md). One project-scoped
@@ -91,12 +101,12 @@ because they were read during triage.
 
 1. Apply `in-progress` when beginning authorized investigation, diagnosis, or plan
    preparation. Scheduled work uses the helper's claimed issue and token; direct
-   issue work uses the connected issue-label tools. `codex-ready` alone means
+   issue work uses `gh issue edit` for workflow labels. `codex-ready` alone means
    authorized for pickup, not started.
 2. The [Sync project board Action](workflows/sync-project-board.yml) adds missing
-   workflow items and sets Status `In Progress` and Horizon `Now`. Check its run
-   result and read the saved board values before reporting synchronization.
-   An issue label or successful local checkpoint alone is insufficient.
+   workflow items and sets Status `In Progress` and Horizon `Now`. After a
+   successful label or helper command, continue without checking the Action run
+   or reading back board values.
 3. When a plan awaits required approval, link the reviewable plan and request on
    the issue. State "Plan ready for review; implementation not started" and the
    decision needed. For helper-owned work use `checkpoint --state needs-input
@@ -108,7 +118,7 @@ because they were read during triage.
    the revised plan is ready. `needs-review` is reserved for a validated ready PR.
 5. Actual resumption transitions to `in-progress`, removing `plan-ready` and
    `needs-input`. The Action clears workflow attention, preserving manual
-   `Blocked` attention. Verify the result. A planning-only request does not
+   `Blocked` attention. A planning-only request does not
    authorize implementation. An internal plan under existing implementation
    authority does not create a new approval gate.
 
@@ -122,9 +132,10 @@ changes Horizon `Done` to `Next`, and waits for explicit work authorization. It
 does not reset retained worker records or bypass requeue/ownership rules.
 
 Project credentials belong to the Action, not the restricted worker. Never bypass
-the bridge to obtain them. If the Action is missing, fails, or cannot retain its
-field values, report the affected issue and unsaved fields as a synchronization
-blocker. Retain the work; do not pretend label writes updated the board.
+the bridge to obtain them. If a command reports a synchronization failure or Joe
+reports a board discrepancy, retain the work and report the affected issue and
+known failure. Do not add routine synchronization checks or claim a reported
+failure was resolved without a successful repair command.
 
 ### Project synchronization setup and repair
 
@@ -132,7 +143,7 @@ The Action requires repository secret `ZET_PROJECT_TOKEN`, a dedicated personal
 access token with project write access and the repository access needed to read
 private project/issue data. Use `GITHUB_TOKEN` with `issues: write` for label
 cleanup. Tokens never belong in source, chat, or logs. Record the owner and expiry
-when provisioning; replace the Actions secret before expiry and verify a preview.
+when provisioning; replace the Actions secret before expiry.
 The host CLI credential is not automatically available to Actions.
 
 The Action runs trusted default-branch code on issue events and supports manual
@@ -156,11 +167,10 @@ repositories. Preview the initial repair once before applying it. Preserve
 unrelated labels and queue planning; never infer plan approval from arbitrary
 comments. Reruns repair partial writes and should make no changes after success.
 
-Before activation, make Attention and Labels visible in the saved Status board,
-and check native project workflows/status sync for competing writes. Validate
-start, plan wait, resumption, manual stages, closure, and reopening on approved
-issues. Inspect the board itself as well as saved field values. No routine
-Status or Horizon edits should be needed beyond Joe's two manual stage decisions.
+The established board setup needs no recurring inspection or lifecycle
+spot-checks. No routine Status or Horizon edits should be needed beyond Joe's two
+manual stage decisions. Diagnose or repair synchronization only when a failure
+is reported or Joe requests it, using the command-line tools above.
 
 ## Implementation and intent
 
@@ -248,9 +258,9 @@ required Test handoff, publish the candidate SHA, evidence, acceptance steps and
 the exact action/results needed, retaining the worktree and claim. If waiting on
 Joe, use `checkpoint --state needs-input --message-file <path>` with the retained
 token, without `--plan-ready`; reserve
-`needs-review` for a validated ready PR. Verify the Action and saved attention as
-usual. Joe alone chooses `On Test` or `Ready to ship`. A trusted reply resumes the
-same branch; inspect the reply and Test results before proceeding. Waiting for
+`needs-review` for a validated ready PR. Trust the board Action after a successful
+checkpoint. Joe alone chooses `On Test` or `Ready to ship`. A trusted reply resumes
+the same branch; inspect the reply and Test results before proceeding. Waiting for
 Test does not require a placeholder PR or block independent ready issues.
 
 ### Authorized deployment from a coding shell
@@ -369,13 +379,15 @@ When setting an issue's GitHub project Status to `Done`, also set that same
 project item's Horizon to `Done` as part of normal completion processing. If
 normal issue processing finds Status already `Done`, bring Horizon to `Done`
 as well. These paired project-field updates are authorized completion work and
-require no separate confirmation. Verify both saved values before reporting
-completion; if access or tooling prevents an update, report the remaining
-Horizon update as a blocker. PR readiness alone does not mark an issue done.
+require no separate confirmation. Trust a successful command result without a
+separate read-back; if the command reports that access or tooling prevents an
+update, report the remaining Horizon update as a blocker. PR readiness alone
+does not mark an issue done.
 
 The coordinator's `reconcile` command only updates local state, as described
 above. Its completed record does not establish that the project fields were
-updated; check the GitHub project item separately during completion processing.
+updated. Trust the board Action for issue closure; do not separately inspect the
+project item during normal completion processing.
 
 ## Limits and notifications
 

@@ -48,12 +48,16 @@ original bytes and SHA-256; no silent resizing occurs.
 [CODEX_WORKFLOW](../.github/CODEX_WORKFLOW.md) owns authorization, states, selection,
 trusted resumption and delivery. [SCHEDULED_PICKUP](../.github/SCHEDULED_PICKUP.md)
 is the saved prompt. [Issue progress and plan review](../.github/CODEX_WORKFLOW.md#issue-progress-and-plan-review)
-requires verified project Status `In Progress` from the start of investigation or
-planning, including directly requested planning-only work. Plans awaiting Joe's
+requires the `in-progress` label from the start of investigation or
+planning, including directly requested planning-only work; the board Action sets
+Status `In Progress`. Plans awaiting Joe's
 approval retain that Status and use Attention `Needs Joe`, with a reviewable plan
 link and approval request on the issue. The `plan-ready` label distinguishes plans
 from other questions. The board Action synchronizes fields from labels and current
-issue state; workers check its result and saved values. The saved Status board
+issue state. Workers use command-line tools and trust successful command results
+and established synchronization without routine Action polling, transaction
+read-backs, or browser spot-checks. Reported failures or discrepancies are
+diagnosed through the command line. The saved Status board
 must show Attention and Labels so Joe can see pending decisions without opening
 each issue. The owning workflow document covers setup, token renewal, manual
 repair, and lifecycle mappings. No scheduled board reconciliation is used.
