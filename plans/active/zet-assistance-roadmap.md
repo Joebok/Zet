@@ -1,11 +1,12 @@
 # Zet assistance and story wizard master roadmap
 
-Status: active roadmap; milestone implementation not started.
+Status: approved active roadmap; milestone implementation not started.
 Coordination issue: [#177](https://github.com/Joebok/Zet/issues/177).
-Initial roadmap review: [draft PR #187](https://github.com/Joebok/Zet/pull/187).
+Roadmap PR: [#187](https://github.com/Joebok/Zet/pull/187).
 Prepared: 2026-12-08.
 Inspected baseline: `45eec9fb` on `origin/main`.
 Authority: organize the endeavor and create milestone issues. Each selected milestone still needs its own implementation plan and required approval.
+Approval: Joe approved the roadmap and authorized proceeding with #177 in this chat on 2026-12-08. The coordination deliverables are complete; merge/deployment and individual milestone implementation retain their existing approval boundaries.
 
 ## Intended outcome
 
@@ -197,6 +198,7 @@ Use this discovery log structure:
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-08 | Initial code assessment at `45eec9fb` | Qwen/role composition, frozen requests, proposal review and storyboard import already exist | M1, M6-M8 | Extend existing owners; avoid replacement registries/executors/materializers | Baseline constraint |
 | 2026-12-08 | User direction | Narrative studies must be separate from visual templates and useful for major/minor characters and other elements | M3-M8 | Separate reusable study, story interpretation, ordered state and visual authoring | Required outcome |
+| 2026-12-08 | Joe's roadmap approval in the originating chat | Roadmap and milestone boundaries approved; proceed with coordination issue #177 | M1-M9 | Finalize the roadmap PR; each selected milestone still needs its own implementation plan | Roadmap approved; implementation not started |
 | 2026-12-08 | Ask source inspection | HTTP local chat bypasses the file-job composer and has a short bounded context | M1-M2, M6 | Shared preparation before either transport; durable wizard session separate from short Ask | Baseline constraint |
 | 2026-12-08 | Narrative request builder | Target context intentionally excludes broad intent that can leak actors/events | M2, M5-M9 | Distinct story/scene/target projections, no blanket whole-story injection | Baseline constraint |
 | 2026-12-08 | Existing importer and interview apply | Create receipts exist; multi-record updates are not a transaction | M7-M8 | Reuse create recovery; design bounded recoverable revision before implementation | Design work reserved for milestone plan |
@@ -229,6 +231,7 @@ Update only affected docs, including LLM roles, Narrative, data model, invariant
 - [x] Publish nine linked milestone issues with native sub-issue and blocked-by relationships.
 - [x] Publish this roadmap for review and link it from the knowledge index.
 - [x] Record documentation checks and the final coordination handoff.
+- [x] Record Joe's roadmap approval and finalize the coordination PR for review.
 
 Observed checks on 2026-12-08: 19 local document links resolved; all nine milestone charters and issue links were present; the dependency graph was acyclic; nine native sub-issue links and ten blocked-by relationships were created successfully. The first staged diff check found an extra EOF blank line; it was corrected and `git diff --cached --check` passed. The roadmap was committed and pushed for review in draft PR #187. No milestone carries `codex-ready`.
 
