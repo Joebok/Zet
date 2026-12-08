@@ -2,6 +2,7 @@
 
 Status: active roadmap; milestone implementation not started.
 Coordination issue: [#177](https://github.com/Joebok/Zet/issues/177).
+Initial roadmap review: [draft PR #187](https://github.com/Joebok/Zet/pull/187).
 Prepared: 2026-12-08.
 Inspected baseline: `45eec9fb` on `origin/main`.
 Authority: organize the endeavor and create milestone issues. Each selected milestone still needs its own implementation plan and required approval.
@@ -226,7 +227,9 @@ Update only affected docs, including LLM roles, Narrative, data model, invariant
 - [x] Inspect the existing role/skill, Ask, Narrative proposal, model and storyboard-import owners.
 - [x] Establish the shared architecture, study boundaries and milestone stopping points.
 - [x] Publish nine linked milestone issues with native sub-issue and blocked-by relationships.
-- [ ] Publish this roadmap for review and link it from the knowledge index.
-- [ ] Record documentation checks and the final coordination handoff.
+- [x] Publish this roadmap for review and link it from the knowledge index.
+- [x] Record documentation checks and the final coordination handoff.
+
+Observed checks on 2026-12-08: 19 local document links resolved; all nine milestone charters and issue links were present; the dependency graph was acyclic; nine native sub-issue links and ten blocked-by relationships were created successfully. The first staged diff check found an extra EOF blank line; it was corrected and `git diff --cached --check` passed. The roadmap was committed and pushed for review in draft PR #187. No milestone carries `codex-ready`.
 
 No feature code, tests, library data, live inference, rendering, merge or deployment was performed during roadmap preparation. Documentation validation must not be reported as validation of the future milestones.
