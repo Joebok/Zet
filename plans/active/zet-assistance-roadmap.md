@@ -1,0 +1,232 @@
+# Zet assistance and story wizard master roadmap
+
+Status: active roadmap; milestone implementation not started.
+Coordination issue: [#177](https://github.com/Joebok/Zet/issues/177).
+Prepared: 2026-12-08.
+Inspected baseline: `45eec9fb` on `origin/main`.
+Authority: organize the endeavor and create milestone issues. Each selected milestone still needs its own implementation plan and required approval.
+
+## Intended outcome
+
+Build shared assistance that improves Ask and focused helpers, then supports a story wizard capable of translating Joe's text direction into editable Narrative scenes, elements and subscenes. Deliver independently usable increments that can pause between milestones as the credit budget allows. No milestone may depend on unfinished later work for basic operation.
+
+Add reusable narrative studies for major characters, minor characters and other elements. These inform decisions about action, relationships, behavior and story meaning while remaining separate from visual templates, image metadata and the changing circumstances of an individual story.
+
+The milestone tickets are planning prompts, not approved implementation plans. Their packet outlines establish shared responsibility and boundaries; the implementing plan must inspect current code and make its interfaces and validation concrete.
+
+## Architecture and authoritative ownership
+
+| Responsibility | Existing starting point | Direction |
+| --- | --- | --- |
+| Role purpose, capabilities and model inheritance | [LLM role registry](../../zet/services/llm_role_service.py) | Keep one inventory; role and skill are different concepts |
+| Reusable expertise and invocation composition | [Instruction composer](../../zet/services/llm_skill_service.py), [LLM skills](../../Config/LLM_Skills/) | Extend the current owner beyond its Qwen-specific package; separate task output/authority from reusable guidance |
+| Provider transport and frozen requests | [File Proxy](../../zet/services/file_proxy_client.py), [AI jobs](../../zet/services/ai_job_service.py), [HTTP chat](../../zet/services/ai_proxy_http_service.py) | Equivalent preparation before either transport, using AI_Proxy; retain existing lifecycle and retry semantics |
+| Short consultation | [GeneralChatService](../../zet/services/general_chat_service.py) | Context-aware, read-only Ask; retain bounded short-chat behavior |
+| Reusable narrative identity | New focused study owner, located during M3 planning | Stable universe-owned studies with optional validated source links; no visual-template duplication |
+| Story-local facts and changing state | [Narrative model](../../zet/models/narrative.py), [scene service](../../zet/services/narrative_scene_service.py) | Optional ordered continuity referencing existing scenes and studies |
+| Target authoring and application | [Narrative request builder](../../zet/services/narrative_prompt_service.py), scene service | Keep task-specific context, validation and editing authority with Narrative |
+| Story decomposition and initial creation | [Storyboard skill](../../Config/LLM_Skills/scene-storyboard/SKILL.md), [parser](../../zet/services/narrative_storyboard_format.py), [importer](../../zet/services/narrative_storyboard_import_service.py) | Reuse the current format and recoverable create boundary; do not introduce a second materializer |
+| Durable assistance sessions | Existing domain job/session state and [AI continuations](../../zet/services/ai_workflow_service.py) | Reuse suitable owners; do not add another execution engine |
+| Images and publication | Existing Narrative, reference, assembly, generation and Inventory services | Skills and wizards propose; domain services validate and apply |
+
+Do not introduce a vector database, general agent framework, autonomous tool discovery or a universal mutation API as prerequisites. Fixed helper/wizard tasks select skills explicitly. Ask may use bounded workspace/question routing; classification is optional and must justify its cost.
+
+The architecture must support a useful subset of skills and context for each task. Combining expertise is not permission to attach every study, full history or whole-universe data. Domain schemas, validators, explicit operator direction and task authority remain authoritative.
+
+## Studies, continuity and visual direction
+
+These layers must remain distinct:
+
+1. **Reusable study:** motivations, temperament, relationships, history, voice, behavioral tendencies, significance and creative constraints as appropriate for the element. Non-character studies need not have personality fields. A study can exist before artwork.
+2. **Story interpretation:** the participation, relationships and constraints relevant to one story. An alternate interpretation does not rewrite the reusable baseline.
+3. **Ordered continuity:** what changes at a scene, and what a character/viewpoint knows then. Later events are not automatically true in earlier scenes.
+4. **Visual authoring:** existing element appearance, templates, effective visual settings, pose, staging, references and generated prompts. Study material may inform visible action but does not automatically become render-prompt prose.
+
+Accepted facts, speculative notes, unanswered questions, and rejected/pending AI suggestions must be distinguishable. A transcript is evidence of discussion, not the authoritative state of a study or story.
+
+Identity must not be inferred from matching display names or a convenient Inventory image. Reuse existing source identities and rename conventions where valid; assign a stable study identity and define missing-link behavior. Studies remain universe-isolated. Linking a study never grants authority to overwrite its visual source.
+
+For visual decomposition, a scene/shot is one visual beat. A subscene is an independently renderable interaction group inside that image. Touching or coordinated participants generally belong together. The wizard must not combine incompatible moments simply because they involve the same characters.
+
+## Milestone map and usable stopping points
+
+Relative effort is a comparison, not a credit, duration or quality estimate. Reassess it when each issue is planned.
+
+| Milestone | Issue | Prerequisites | Usable stopping point | Relative effort |
+| --- | --- | --- | --- | --- |
+| M1: Establish shared assistance instructions and invocation contracts | [#178](https://github.com/Joebok/Zet/issues/178) | None | One existing Narrative helper uses shared expertise; all existing jobs still operate. | Medium |
+| M2: Make Ask aware of scoped Zet authoring context | [#179](https://github.com/Joebok/Zet/issues/179) | M1 | Ask can discuss active authoring with visible bounded context across both providers. | Medium |
+| M3: Add reusable narrative studies for characters and other elements | [#180](https://github.com/Joebok/Zet/issues/180) | None | Manual studies can be edited and reused without any LLM or wizard. | Medium |
+| M4: Add reviewed LLM assistance for narrative character studies | [#181](https://github.com/Joebok/Zet/issues/181) | M1, M2, M3 | Study interviews produce selectively reviewable proposals and resume safely. | Small to medium |
+| M5: Add story briefs and ordered narrative continuity | [#182](https://github.com/Joebok/Zet/issues/182) | M2, M3 | Manual story continuity informs Ask and current Narrative assistance. | Medium |
+| M6: Build a resumable story wizard that produces editable storyboard drafts | [#183](https://github.com/Joebok/Zet/issues/183) | M5 | An editable, resumable storyboard draft exports through the existing importer. | Large; split into Luna sized packets during planning |
+| M7: Create Narrative stories from reviewed wizard drafts | [#184](https://github.com/Joebok/Zet/issues/184) | M6 | Reviewed drafts create normal Narrative authoring records directly in app. | Medium to large |
+| M8: Add scoped story and scene revision through reviewed proposals | [#185](https://github.com/Joebok/Zet/issues/185) | M7 | Scoped create/update proposals revise existing work while preserving manual edits and images. | Large; re-evaluate boundaries after M7 |
+| M9: Explain Narrative prompts using captured authoring and production evidence | [#186](https://github.com/Joebok/Zet/issues/186) | M2 | On-demand prompt explanations distinguish current settings from captured production evidence. | Medium to large; optional parallel branch |
+
+Recommended main progression is M1, M2, M3, M5, M6, M7 and M8. M3 is technically independent and may be selected earlier for immediate authoring value. M4 is a useful study-authoring branch but is not a prerequisite for manual studies or the story wizard. M9 is an optional diagnostic branch after M2; it does not block story-wizard delivery.
+
+Use native GitHub blocked-by relationships in addition to this table. The parent issue tracks the endeavor and is not a blocking dependency that must close before children can start. Do not add `codex-ready` to backlog tickets automatically, schedule pickup, buy credits or estimate available quota from this roadmap.
+
+## Milestone charters and packet boundaries
+
+### M1: Establish shared assistance instructions and invocation contracts
+
+- Goal: Give Zet one provider-independent way to compose reusable expertise with an explicit task contract, while preserving existing inference behavior and frozen requests.
+- Dependencies: none.
+- Exclusions: Universal autonomous tool calling, broad prompt rewrites, new execution engines, proxy changes, automatic schema generation or migration of all roles.
+- Planning/implementation packet outline:
+  - WP1: Composition contract and resource loading - ownership: `llm_role_service.py`, `llm_skill_service.py`, `Config/LLM_Skills/`; no duplicate policy inventory.
+  - WP2: Transport adapters and provenance - ownership: `file_proxy_client.py`, `ai_job_service.py`, `ai_proxy_http_service.py`; preserve transport lifecycles.
+  - WP3: Representative Narrative adoption and regression evidence - ownership: `narrative_prompt_service.py`, `Docs/COMPONENTS/LLM_ROLES.md`, relevant existing E2E assertions.
+- Acceptance and validation: use the linked issue's checkable completion criteria and the shared validation rules below. Before implementation, replace this outline with a separate Luna sized issue plan naming final files/interfaces, dependencies, per-packet acceptance and commands.
+
+### M2: Make Ask aware of scoped Zet authoring context
+
+- Goal: Let Ask answer a question about the active Narrative work or Character/Costume source editor using authoritative, visible context, with equivalent semantics for Codex and local models.
+- Dependencies: M1.
+- Exclusions: Record mutations, automatic job dispatch, entire-project retrieval, unrestricted filesystem access, story-long chat storage or diagnostic certainty about render causes.
+- Planning/implementation packet outline:
+  - WP1: Read-only context contracts and domain projections - ownership: existing Narrative/source-editor services and a focused shared preparation owner established in M1.
+  - WP2: Ask capture, provider preparation and total budgeting - ownership: `general_chat_service.py`, `ai_proxy_http_service.py`, existing chat repository.
+  - WP3: Visible context controls and draft capture - ownership: `general_chat_ui.js`, active Narrative/source-editor controllers, chat/router presentation and affected documentation.
+- Acceptance and validation: use the linked issue's checkable completion criteria and the shared validation rules below. Before implementation, replace this outline with a separate Luna sized issue plan naming final files/interfaces, dependencies, per-packet acceptance and commands.
+
+### M3: Add reusable narrative studies for characters and other elements
+
+- Goal: Provide an independently useful manual study library for major characters, minor characters and other narrative elements, separate from visual description templates and image metadata.
+- Dependencies: none.
+- Exclusions: LLM interviews, importing appearance templates as psychology, compulsory migration, general world encyclopedia, graph database, or automatic application of study changes to existing scenes.
+- Planning/implementation packet outline:
+  - WP1: Study ownership, identity and persistence - new focused model/repository/service as justified by existing patterns; document versioning and safe source links.
+  - WP2: Manual study workspace and element binding - existing `narrative_scene_service.py`, `minor_character_service.py` and relevant character navigation only as needed; UI and routes call backend owners.
+  - WP3: Lifecycle/projection contracts and evidence - `zet/models/narrative.py`, `Docs/DATA_MODEL.md`, `Docs/COMPONENTS/NARRATIVE.md`, code map; use disposable identity/revision checks.
+- Acceptance and validation: use the linked issue's checkable completion criteria and the shared validation rules below. Before implementation, replace this outline with a separate Luna sized issue plan naming final files/interfaces, dependencies, per-packet acceptance and commands.
+
+### M4: Add reviewed LLM assistance for narrative character studies
+
+- Goal: Help Joe develop or refine a narrative study through bounded interviews and reviewable suggestions while retaining manual authorship and a reusable study as the source of truth.
+- Dependencies: M1, M2, M3.
+- Exclusions: Autonomous canon generation, relationship inference from names or images, story continuity management, visual-template edits or compulsory model calls.
+- Planning/implementation packet outline:
+  - WP1: Study interview skill, bounded request and durable session - shared M1 owners plus M3 study service; reuse allowed continuation patterns.
+  - WP2: Validated proposals and revision-fenced selective apply - M3 authoritative study owner/repository; no direct provider writes.
+  - WP3: Interview/review UI, Ask integration and documentation - study controls, shared context projections, relevant LLM-role and Narrative docs.
+- Acceptance and validation: use the linked issue's checkable completion criteria and the shared validation rules below. Before implementation, replace this outline with a separate Luna sized issue plan naming final files/interfaces, dependencies, per-packet acceptance and commands.
+
+### M5: Add story briefs and ordered narrative continuity
+
+- Goal: Give authors and assistants a shared, editable account of story intent and what is true at each scene without changing reusable character studies or leaking later events into earlier scenes.
+- Dependencies: M2, M3.
+- Exclusions: Full simulation, automatic historical reconstruction, literary manuscript management, exhaustive world database or automatic rewriting of scenes after reorder.
+- Planning/implementation packet outline:
+  - WP1: Story continuity data and domain ownership - `zet/models/narrative.py`, narrative repository/scene service and M3 study references.
+  - WP2: Scoped context resolution and existing helper consumption - shared M2 projections, `narrative_prompt_service.py`, captured request/provenance paths.
+  - WP3: Manual story/continuity UI and revision behavior - `narrative.js` and focused UI modules; data model, Narrative and invariant documentation.
+- Acceptance and validation: use the linked issue's checkable completion criteria and the shared validation rules below. Before implementation, replace this outline with a separate Luna sized issue plan naming final files/interfaces, dependencies, per-packet acceptance and commands.
+
+### M6: Build a resumable story wizard that produces editable storyboard drafts
+
+- Goal: Turn Joe's text direction into a coherent, resumable and editable storyboard draft using studies and story context, with usable export through the existing importer even before in-app publication is added.
+- Dependencies: M5.
+- Exclusions: In-app creation/update of Narrative records, automatic Inventory binding, prompt generation, rendering, image selection or autonomous whole-story production.
+- Planning/implementation packet outline:
+  - WP1: Wizard session and bounded drafting contracts - shared assistance/study/continuity owners, existing storyboard skill and parser.
+  - WP2: Durable draft/refinement execution and validation - existing AI job/continuation patterns and a focused wizard domain service.
+  - WP3: Editable draft review, resume and JSON export - Narrative entry point plus focused wizard controller/routes; operator and LLM docs.
+- Acceptance and validation: use the linked issue's checkable completion criteria and the shared validation rules below. Before implementation, replace this outline with a separate Luna sized issue plan naming final files/interfaces, dependencies, per-packet acceptance and commands.
+
+### M7: Create Narrative stories from reviewed wizard drafts
+
+- Goal: Let Joe review and publish an accepted wizard draft directly into ordinary Narrative stories, scenes, elements and subscenes, preserving the usable export/import route.
+- Dependencies: M6.
+- Exclusions: Updating an existing completed story, automatic replacement or deletion, batch rendering, automatic layer placement or image acceptance.
+- Planning/implementation packet outline:
+  - WP1: Shared publication boundary and receipt contracts - `narrative_storyboard_import_service.py`, parser, Narrative repository and relevant domain validators.
+  - WP2: Reviewed reference/study mapping and apply admission - existing reference/Inventory owners plus wizard service; no alternate identity resolver.
+  - WP3: Publication preview, progress/recovery and normal-workspace handoff - wizard UI/routes, Narrative UI and importer/data-model docs.
+- Acceptance and validation: use the linked issue's checkable completion criteria and the shared validation rules below. Before implementation, replace this outline with a separate Luna sized issue plan naming final files/interfaces, dependencies, per-packet acceptance and commands.
+
+### M8: Add scoped story and scene revision through reviewed proposals
+
+- Goal: Allow directions such as 'add a scene after this one' or 'change this interaction' to create or update the intended existing Narrative records while preserving unrelated authoring and image work.
+- Dependencies: M7.
+- Exclusions: Destructive scene/element/image deletion, autonomous restaging/rendering, bulk image replacement, rewriting finished production records or a universal agent tool API. Deletion would require a separately reviewed scope and existing protected-image approvals.
+- Planning/implementation packet outline:
+  - WP1: Revision proposal operations and captured basis - existing interview/proposal owner, Narrative model/service and wizard contracts.
+  - WP2: Validated apply, conflicts and recovery - authoritative Narrative persistence/domain owners; reuse existing receipt/journal patterns where suitable.
+  - WP3: Scoped review, impact display and existing-workflow handoff - Narrative/wizard UI, freshness presentation and affected invariants/docs.
+- Acceptance and validation: use the linked issue's checkable completion criteria and the shared validation rules below. Before implementation, replace this outline with a separate Luna sized issue plan naming final files/interfaces, dependencies, per-packet acceptance and commands.
+
+### M9: Explain Narrative prompts using captured authoring and production evidence
+
+- Goal: Give Ask and Narrative helpers evidence-based explanations of effective inputs and generated prompts, distinguishing recorded facts from hypotheses about image-model behavior.
+- Dependencies: M2.
+- Exclusions: Claiming proven image-model causation, retroactively inventing historical provenance, automatic corrections, full-library scans, continuous completed-image lineage checks or render dispatch.
+- Planning/implementation packet outline:
+  - WP1: Read-only provenance projections and bounded source attribution - `narrative_prompt_service.py`, scene/generation/assembly owners and existing source-map facilities.
+  - WP2: Diagnostic request contract and captured context - shared assistance/Ask owners; preserve stored evidence and hypothesis labels.
+  - WP3: On-demand inspection UI and documentation - Ask/Narrative controls and prompt/invariant docs; avoid recurring lineage scans.
+- Acceptance and validation: use the linked issue's checkable completion criteria and the shared validation rules below. Before implementation, replace this outline with a separate Luna sized issue plan naming final files/interfaces, dependencies, per-packet acceptance and commands.
+
+
+## Milestone planning and roadmap reconciliation
+
+The master document is `plans/active/zet-assistance-roadmap.md`. Keep one canonical roadmap, not a copy per milestone. Read the latest default-branch version and relevant pending roadmap changes before planning. Until this initial roadmap PR merges, use its published review branch. The original branch link is a review copy, not a permanent instruction to use stale content.
+
+At the start of each selected issue:
+
+1. Follow [planning worktree ownership](../../.github/CODEX_WORKFLOW.md#planning-worktree-ownership). Apply progress labels for actual started work, create/reuse the isolated issue worktree, and inspect current code/docs/tests. Backlog creation is not implementation pickup.
+2. Reconcile completed prerequisites and their actual interfaces, evidence and limitations with this roadmap and the selected issue. Do not assume the earlier design survived implementation unchanged.
+3. Write the issue plan in `plans/active/` with Luna sized packets. Establish shared ownership/interfaces before dividing packets. Identify affected docs/invariants and any approval boundaries.
+4. Update this roadmap with discoveries, revised dependencies, acceptance changes and effort implications. Update only directly affected downstream issue bodies or linked clarification comments; preserve their original requested outcomes and link the rationale/evidence.
+5. Seek Joe's required approval of the concrete issue plan. Material product/scope changes remain proposed and explicitly pending Joe; do not present them as accepted architecture.
+
+During work and at handoff:
+
+- Record accepted decisions, failed assumptions, contract/version changes and evidence as they become known, rather than waiting for the final milestone.
+- Complete roadmap/affected-ticket reconciliation before delivering the milestone. Later tickets must be usable without this chat.
+- Record the delivered commit/PR, validation, remaining gaps and actual usable stopping point. An implemented branch is not proof of merge or deployment.
+- Keep the master roadmap active until the overall endeavor is complete or Joe explicitly supersedes it. Archive each finished milestone's own implementation plan under the normal convention; archive the master only when its tracked endeavor is complete.
+- Update this file alongside the milestone changes in that milestone's isolated worktree and PR. Resolve overlapping roadmap edits from current main; do not overwrite another milestone's discoveries.
+
+Use this discovery log structure:
+
+| Date | Origin milestone / evidence | Discovery or decision | Affected later milestones | Required adjustment / approval | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-08 | Initial code assessment at `45eec9fb` | Qwen/role composition, frozen requests, proposal review and storyboard import already exist | M1, M6-M8 | Extend existing owners; avoid replacement registries/executors/materializers | Baseline constraint |
+| 2026-12-08 | User direction | Narrative studies must be separate from visual templates and useful for major/minor characters and other elements | M3-M8 | Separate reusable study, story interpretation, ordered state and visual authoring | Required outcome |
+| 2026-12-08 | Ask source inspection | HTTP local chat bypasses the file-job composer and has a short bounded context | M1-M2, M6 | Shared preparation before either transport; durable wizard session separate from short Ask | Baseline constraint |
+| 2026-12-08 | Narrative request builder | Target context intentionally excludes broad intent that can leak actors/events | M2, M5-M9 | Distinct story/scene/target projections, no blanket whole-story injection | Baseline constraint |
+| 2026-12-08 | Existing importer and interview apply | Create receipts exist; multi-record updates are not a transaction | M7-M8 | Reuse create recovery; design bounded recoverable revision before implementation | Design work reserved for milestone plan |
+
+## Invariants, budget and approval boundaries
+
+- Every milestone ends with a fully functioning Zet, including when later tickets are never implemented. No stub UI, unimplemented API, compulsory migration or disabled existing path is an acceptable stopping point.
+- New capabilities should be usable when their milestone ships. Backward-compatible optional records are preferable to a coordinated all-at-once cutover.
+- Reuse current service construction, universe binding, locks, schemas and domain-owned persistence. Keep reusable logic out of routes/browser controllers.
+- All model work goes through AI_Proxy. No new production dependency, proxy/shared registry/config change, direct local-model call or replacement execution framework is implied.
+- Freeze the selected instructions, model, context and request evidence. Replayed work retains its original basis; late answers cannot overwrite newer accepted state.
+- Current prompt freshness governs new render admission. Completed-image prompts/inputs remain production records; source differences are FYIs, never new lock/selection blockers. Preserve ordered image bindings, ownership, attempt fencing, harvest receipts and locked bytes.
+- No automatic dispatch, image selection/locking or destructive action is authorized by the roadmap. M8 excludes deletion; any later destructive scope must follow protected-image previews and explicit approvals.
+- Keep `ZET_WORKER_MODE=1`. Isolated dev usage follows [DEV_ENVIRONMENT](../../Docs/DEV_ENVIRONMENT.md); live/test sources stay read-only. No downtime renders or scheduled video exports in dev. Merge and deployment require their established separate authorization.
+- Do not turn token budget control into silent content loss. Bound each request, expose context limitations, and allow focused refinement rather than full-story regeneration.
+- Shared prompt files reduce maintenance duplication, not necessarily inference cost. Record model quality, latency and request size only when measured; structural correctness does not establish creative usefulness.
+
+## Validation and documentation
+
+Each milestone plan must inspect [Testing](../../Docs/Testing.md), map its changed behavior to the actual existing scenario assertions, and name uncovered contracts. The approved baseline is `npm run test:e2e`; `git diff --check` is required. Run the smallest sufficient checks during work and the required baseline at code delivery under the normal issue workflow.
+
+New maintained tests/scenarios or materially expanded coverage require Joe's explicit approval. Prefer disposable prepared-response/service/browser checks for new contracts where existing scenarios are insufficient. Do not claim synthetic replies establish model adherence, story quality, image quality or latency. Use the authorized isolated dev environment for deliberate real-provider evaluation if needed; the separately invoked live Narrative check and Test/Production operations retain their explicit approval boundaries.
+
+Update only affected docs, including LLM roles, Narrative, data model, invariants and the code map when ownership or significant entry points change. Add an ADR for a significant durable design decision. The [index](../../Docs/INDEX.md) and [code map](../../Docs/CODE_MAP.md#current-maintenance-routes) are navigation aids; authoritative source/tests settle current behavior.
+
+## Organization progress and observed validation
+
+- [x] Inspect the existing role/skill, Ask, Narrative proposal, model and storyboard-import owners.
+- [x] Establish the shared architecture, study boundaries and milestone stopping points.
+- [x] Publish nine linked milestone issues with native sub-issue and blocked-by relationships.
+- [ ] Publish this roadmap for review and link it from the knowledge index.
+- [ ] Record documentation checks and the final coordination handoff.
+
+No feature code, tests, library data, live inference, rendering, merge or deployment was performed during roadmap preparation. Documentation validation must not be reported as validation of the future milestones.
