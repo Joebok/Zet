@@ -1,5 +1,5 @@
 # Fix Outerwear template editing on Dressing boards
-Status: active
+Status: complete
 Related issue/specification: https://github.com/Joebok/Zet/issues/168
 
 ## Goal
@@ -40,11 +40,16 @@ Preserve universe binding, `_scope` combination validation, existing source path
 - Work: pass the already accepted Outerwear slug into `_scope` in the `/template-sources` handler. Keep the existing `_sources` and browser source-selection contracts unless implementation evidence shows a separate defect.
 - Acceptance: a combination source-discovery response identifies the exact selected `Costume_<slug>.md` path; a base-only Costume-Dressing response still identifies its base Costume template; a request with no matching combination retains controlled error handling.
 - Validation: focused disposable route/service check against isolated fixture templates, then `npm.cmd run test:e2e -- --grep "character-to-costume"` (S2). Run `git diff --check`. Do not create or broaden a maintained scenario.
-- Status: pending.
+- Status: complete.
 
 ## Validation
 
-Planned checks: focused disposable checks for outerwear and base-only source discovery; maintained S2 via the command above; final route/UI contract review and `git diff --check`. No implementation validation has been run because this is a planning-only request.
+Observed checks:
+
+- A disposable Playwright API check created an Outerwear template in the isolated E2E library and confirmed `/template-sources` returned `Character.md` plus the exact selected Outerwear path. The same check confirmed base-only Costume-Dressing still returned the base Costume path. The temporary scenario was removed.
+- `npm.cmd run test:e2e -- --grep "character-to-costume"` passed S2 (1 test).
+- `git diff --check` passed after implementation.
+- Final review confirmed the route forwards the parsed query into the existing `_scope` validation and `_sources` uses the resulting scope; no UI or persistence change was needed.
 
 ## Risks and alternatives
 
@@ -53,8 +58,10 @@ The symptom could appear at the UI, but the existing UI already includes `outerw
 ## Progress and decisions
 
 - Confirmed the issue report and traced the browser action through `/template-sources`, route scope construction and `_sources`.
-- Plan only; implementation awaits review approval.
+- Joe approved implementation with “Go go go.”
+- Updated the `/template-sources` route to preserve the selected Outerwear slug through scope construction.
+- The focused disposable API check and maintained S2 passed; no permanent test or product documentation change was needed.
 
 ## Final results
 
-Pending implementation and validation.
+Implemented in `zet/web/character_asset_container_router.py`: template source discovery now forwards the optional Outerwear slug into the validated scope. Both the selected Outerwear and base-only discovery paths passed focused verification; maintained S2 passed. No live AI/render checks, dependencies, permanent scenarios, or library data changes were involved.

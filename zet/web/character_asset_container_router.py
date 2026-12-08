@@ -52,7 +52,7 @@ def create_character_asset_container_router(resolve_app, image_generation_provid
                          costume: str = Query(""), universe_id: str = Query(""), outerwear: str = Query("")):
         try:
             instance = template_service(universe_id)
-            scope = instance.containers._scope(character, phase, pipeline, costume)
+            scope = instance.containers._scope(character, phase, pipeline, costume, outerwear=outerwear)
             return {"sources": [{key: value for key, value in source.items() if key not in {"text", "sha256"}}
                                 for source in instance._sources(scope)]}
         except (CharacterContainerTemplateError, CharacterAssetContainerError) as exc:
