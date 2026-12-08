@@ -1,4 +1,4 @@
-# Luna ranking and transparency
+# Luna ranking and thumbnail transparency
 
 Status: active - plan ready for review; implementation not started
 Related issue: [Zet #173](https://github.com/Joebok/Zet/issues/173)
@@ -12,11 +12,13 @@ Make Luna Candidate Board reviews judge the visible image rather than RGB colors
 hidden beneath transparent pixels. Address the shared review path across Character,
 Narrative, and Minor Character workspaces, preserving useful criticism of actual
 opaque backgrounds and visible edge defects. Explain whether review uses thumbnails
-or originals and verify the reported Vess example.
+or originals and verify the reported Vess example. Also fix shared thumbnail
+generation so Character Overview and other consumers display transparent images
+without exposing hidden RGB colors. Use PNG for all shared thumbnails.
 
 This is a planning-only handoff. Joe's approval is required before implementation.
-No rendering changes, image rewriting, automatic reranking of saved boards, UI
-thumbnail redesign, AI_Proxy changes, dependencies, or permanent tests are proposed.
+No rendering changes, source-image rewriting, automatic reranking of saved boards,
+UI redesign, AI_Proxy changes, dependencies, or permanent tests are proposed.
 
 ## Current behavior and evidence
 
@@ -48,13 +50,27 @@ thumbnail redesign, AI_Proxy changes, dependencies, or permanent tests are propo
   matching the saved review hash. Slots 2-4 also have many fully transparent pixels.
   Slot 7 has alpha range 253-255 and no fully transparent pixels: the presence of
   an alpha channel alone is insufficient evidence of a transparent background.
+- `ImageThumbnailService.create` performs `convert("RGB")` before resizing and
+  writes a JPEG, discarding alpha rather than compositing it. Character Overview
+  uses this service through `LocalCharacterOverviewService.thumbnail`.
+  `LocalPipelineThumbnailService` and Minor Character candidate/locked thumbnails
+  also use it. Its cache key includes source hash and size but no algorithm revision.
+- Joe's supplied 480 x 480 thumbnail was reproduced pixel-for-pixel by replaying
+  that conversion on Vess's locked FRONT Head image: RGB difference bounds were
+  empty and mean error was `[0,0,0]`. The locked source is the RGBA image/hash above.
+  Its fully transparent corner `(128,114,156,0)` becomes opaque `(160,59,199)` after
+  conversion, resampling, and JPEG encoding. This proves the thumbnail defect
+  independently of model interpretation.
+- Overview and Minor Character candidate thumbnail routes hard-code `image/jpeg`;
+  locked Minor thumbnails infer their type from the path. Thumbnail URLs and disk
+  cache identities must change so unchanged sources cannot reuse old purple JPEGs.
 - `ImageQualityReviewService._review_image` separately makes 768px RGB JPEGs for
-  Recipe Lab. `ImageThumbnailService` also drops alpha for display JPEGs. Neither
-  supplies these Candidate Board rankings. Leave them outside this issue unless
-  implementation finds an authoritative active board caller that contradicts this.
+  Recipe Lab. It supplies neither these thumbnails nor Candidate Board ranking;
+  leave Recipe Lab outside this issue unless an active caller contradicts this.
 
 The evidence establishes correct alpha in the reported source and an inconsistent
-review preparation boundary. It does not prove the provider's internal decoder
+review preparation boundary, plus a reproduced alpha-discarding thumbnail defect.
+It does not prove the provider's internal decoder
 behavior or establish that every reported halo is false.
 
 ## Desired behavior and acceptance
@@ -79,6 +95,14 @@ behavior or establish that every reported halo is false.
    region an opaque purple background. Opaque candidates remain eligible for
    legitimate criticism. This is a representative model-quality check, not a
    guarantee of all future model judgments.
+6. All thumbnails produced by the shared service use lossless PNG. Preserve alpha,
+   including partially transparent edges, rather than displaying hidden purple RGB.
+   Keep existing bounds, aspect ratio, orientation, source-version validation,
+   ownership checks, and atomic cache writes. Opaque inputs also produce PNG.
+7. Old thumbnails are bypassed automatically, including when source bytes have
+   not changed. Endpoints return `image/png`; Character Overview, pipeline
+   previews, and Minor Character previews continue to load. Original/full-image
+   responses and published image bytes are unchanged.
 
 ## Solution architecture and impact
 
@@ -87,6 +111,21 @@ Extract its existing alpha-composition behavior into one internal preparation
 path used by both ranking entry points, including their candidate and comparison
 attachments. Do not put task-specific transformations in `AIJobService`, web code,
 or AI_Proxy. No new public service or serialized schema is needed.
+
+Thumbnail ownership stays in `image_thumbnail_service.py`. Keep alpha during
+orientation and alpha-aware resampling, then save PNG for every shared thumbnail.
+Do not introduce PNG/JPEG branching. Preserve the current size limit and on-demand
+cache. Existing Pillow operations suffice; no new image framework is needed.
+Keep the ranking matte policy with ranking: browser thumbnails can retain alpha,
+while model presentation requires an explicit matte and original alpha facts.
+
+Version the thumbnail cache namespace/algorithm and use `.png` destinations.
+Expose one shared presentation revision to URL producers as needed, separate from
+original source hashes/version fencing. Update JPEG-specific response declarations
+to PNG or infer the type from the returned path. Preserve cache and ownership
+guards. Regenerate requested thumbnails only, with no library scan or destructive
+cache purge. Verify browser revalidation at each consumer so normal refreshes
+cannot reuse old thumbnail URL results for unchanged source files.
 
 Use a shared light neutral gray matte, RGB `(192,192,192)`, so pale
 edge artifacts remain visible. Composite alpha before any optional conversion;
@@ -106,7 +145,8 @@ across replay. Never make a saved request pick up newly installed guidance.
 
 Affected documentation owners are `Docs/COMPONENTS/LOCAL_CHARACTERS.md` for review
 semantics, `Docs/COMPONENTS/AI_JOBS.md` for subscriber preparation versus unchanged
-transport, and `Docs/CODE_MAP.md` for the shared ranking entry point. Update
+transport, and `Docs/CODE_MAP.md` for shared ranking/thumbnail entry points.
+`Docs/COMPONENTS/DASHBOARD_UI.md` owns thumbnail display/transport guidance. Update
 `Docs/Testing.md` with observed validation and explicit coverage limits. Narrative
 and Minor Character callers should need no new preparation logic. No library,
 queue, container, candidate, or review schema migration is proposed.
@@ -167,10 +207,35 @@ queue, container, candidate, or review schema migration is proposed.
   bytes and effective prompts at the AIJobService staging boundary, including
   deterministic continuation signatures and original-hash result fencing.
 
-### WP3 - Representative acceptance, regression, and documentation
+### WP3 - PNG thumbnails, delivery, and cache invalidation
 
 - Status: pending.
-- Dependencies: WP1-WP2.
+- Dependencies: approval of this revised plan; independent of WP1-WP2.
+- Files/interfaces: `zet/services/image_thumbnail_service.py`,
+  `local_character_overview_service.py`, `local_pipeline_thumbnail_service.py`,
+  `minor_character_service.py`, thumbnail endpoint in `zet/web/app.py`, and
+  `zet/web/minor_character_router.py`; trace pipeline delivery and thumbnail URL
+  producers to their authoritative owners before editing.
+- Work: preserve alpha during bounded resizing; encode every shared thumbnail as
+  PNG; revise derived cache identity and browser URL identity consistently; remove
+  forced JPEG response types. Reuse bounds, EXIF handling, digest/version checks,
+  atomic writes, and caller-specific ownership. Do not rewrite original images.
+- Acceptance: Vess's transparent background stays transparent in the thumbnail;
+  all shared consumers load bounded PNG previews with correct type. Existing
+  purple JPEGs and cached URL results are bypassed without changing source bytes,
+  eagerly regenerating the library, or purging old caches.
+- Validation: disposable pixel checks for RGBA, LA, palette transparency, partial
+  edges, opaque inputs, and EXIF orientation. Verify dimensions, PNG type, alpha,
+  visible edge compositing against a reference, cache reuse, stale-version
+  rejection, old-cache bypass for unchanged sources, and original-file hashes.
+  Disposable API/browser checks cover content type, refreshed overview URL
+  identity, and one pipeline and Minor Character thumbnail consumer. Use isolated
+  fixtures or the copied Vess Dev session; no new maintained scenario.
+
+### WP4 - Representative acceptance, regression, and documentation
+
+- Status: pending.
+- Dependencies: WP1-WP3.
 - Files/interfaces: affected documentation above; this plan; disposable evidence in
   `test-results/issue-173/`. Existing E2E files remain unchanged unless repairing
   an existing assertion is necessary to preserve its approved purpose.
@@ -178,10 +243,13 @@ queue, container, candidate, or review schema migration is proposed.
   `dev_environment stage-character-container` command and read-only source config.
   Request one ordinary Luna Review of the copied completed board through AI_Proxy,
   with no renders. Compare transparent slots and the near-opaque candidate; retain
-  request evidence, input hashes, response, and any quality limitation. Update only
+  request evidence, input hashes, response, and any quality limitation. Inspect
+  the copied Vess overview Head FRONT card in a browser and compare its thumbnail
+  with the original and Joe's reproduced purple example. Update only
   affected knowledge, record final validation, and archive the completed plan.
 - Acceptance: Dev review meets the representative transparency criterion; no live
-  source bytes/reviews are changed. A contradictory provider result is investigated
+  source bytes/reviews are changed; the overview thumbnail no longer exposes hidden
+  purple. A contradictory provider result is investigated
   and reported rather than declared a pass. Regression suite and final diff pass.
 - Validation commands: verified Python 3 disposable scripts; focused existing
   `npm.cmd run test:e2e -- fast.spec.mjs --grep "character-to-costume|narrative interview"`;
@@ -194,7 +262,8 @@ Existing S2 checks Character board ranking/publication and S3 checks Narrative
 generation/assembly around this boundary. The Minor Character maintained scenario
 checks management rather than image ranking. Prepared responses in the baseline
 do not establish real alpha interpretation or artistic quality. Disposable pixel,
-request-capture, staging, and replay checks cover those software gaps; the copied
+request-capture, staging, replay, thumbnail pixel/cache, and browser checks cover
+those software gaps; the copied
 Vess Dev review supplies one real provider acceptance case. No new permanent
 scenario is requested. No Test acceptance/deployment is required by this plan.
 
@@ -210,9 +279,12 @@ scenario is requested. No Test acceptance/deployment is required by this plan.
 - Alpha statistics establish pixel facts, not semantic background removal quality.
   Preserve review of visible faults and uncertainty; no arbitrary automatic
   pass/fail threshold or rank override is proposed.
-- Shared Recipe Lab and UI thumbnail alpha handling may deserve separate work,
-  but they are not the inputs to the reported workflow. Do not expand into those
-  consumers without evidence that this issue requires it.
+- Recipe Lab remains separate because it supplies neither board ranking nor the
+  reported thumbnails. Shared thumbnail consumers are explicitly included by
+  Joe's scope amendment.
+- PNG can produce larger thumbnails than JPEG. Joe requested PNG throughout;
+  retain the 480px bound and on-demand cache. No mixed-format optimization,
+  thumbnail matte, checkerboard UI, or unrelated source-format migration is needed.
 
 ## Progress and decisions
 
@@ -223,6 +295,13 @@ scenario is requested. No Test acceptance/deployment is required by this plan.
   and provider transport code; confirmed no review downscaling by Zet/AI_Proxy.
 - Read-only source probe confirmed the reported original transparency and matching
   saved review hash. No services or models were started; no creative data changed.
+- 2026-12-08 scope amendment: Joe requested fixing the Vess Character Overview
+  thumbnail as well. Replaying the existing conversion on its locked source
+  reproduced every attached RGB pixel. Added WP3 for PNG thumbnails, MIME
+  consistency, and disk/browser cache invalidation; final validation is now WP4.
+  Joe then requested PNG throughout rather than retaining JPEG for opaque previews;
+  the revised plan follows that simpler format contract. Implementation remains
+  pending approval of this revised plan.
 - `plans/README.md` still asks for board read-backs; the current workflow and
   AGENTS.md explicitly prohibit routine read-backs. Follow the current workflow.
 - All implementation packets remain pending approval. Plan review is the next gate.
