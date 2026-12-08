@@ -3391,12 +3391,12 @@ function updateDirtyIndicators() {
 }
 
 function editorGuardForPage(page = activePageName()) {
-  if (page === "universe-settings" && (universeSettingsNsfw.checked !== state.savedUniverseNsfw || universeSettingsArtStyle.value !== state.savedUniverseArtStyle || universeSettingsEnvironmentStyle.value !== state.savedUniverseEnvironmentStyle)) {
+  if (page === "universe-settings" && (universeSettingsNsfw.checked !== state.savedUniverseNsfw || universeSettingsArtStyle.value !== state.savedUniverseArtStyle || universeSettingsEnvironmentStyle.value !== state.savedUniverseEnvironmentStyle || currentUniverseRoleModelSnapshot() !== savedUniverseRoleModels)) {
     return {
       name: "Universe settings",
       autosave: false,
       save: saveUniverseSettings,
-      discard: () => { universeSettingsNsfw.checked = state.savedUniverseNsfw; universeSettingsArtStyle.value = state.savedUniverseArtStyle; universeSettingsEnvironmentStyle.value = state.savedUniverseEnvironmentStyle; },
+      discard: () => { universeSettingsNsfw.checked = state.savedUniverseNsfw; universeSettingsArtStyle.value = state.savedUniverseArtStyle; universeSettingsEnvironmentStyle.value = state.savedUniverseEnvironmentStyle; loadUniverseSettings(state.universeSettingsId); },
     };
   }
   if (page === "stories" && state.storyDetail && storySnapshot() !== state.savedBaselines.story) {
@@ -3453,6 +3453,14 @@ function editorGuardForPage(page = activePageName()) {
     };
   }
   return null;
+}
+
+function canonicalRoleModelSnapshot(values) {
+  return JSON.stringify(Object.fromEntries(Object.entries(values).filter(([, value]) => value).sort(([a], [b]) => a.localeCompare(b))));
+}
+
+function currentUniverseRoleModelSnapshot() {
+  return canonicalRoleModelSnapshot(Object.fromEntries([...document.querySelectorAll('[data-llm-role-scope="universe"]')].map(control => [control.dataset.llmRoleModel, control.value])));
 }
 
 function dialogResult(dialog) {
@@ -10584,9 +10592,9 @@ function setLocalRenderCheckpointValue(value) {
 
 
 
-function renderManagedLlmRoles(roles = []) {
-  const active = document.querySelector("#managed-llm-active");
-  const compatibility = document.querySelector("#managed-llm-compatibility");
+function renderManagedLlmRoles(roles = [], scope = "global") {
+  const active = document.querySelector(scope === "global" ? "#managed-llm-active" : "#universe-llm-active");
+  const compatibility = document.querySelector(scope === "global" ? "#managed-llm-compatibility" : "#universe-llm-compatibility");
   active.replaceChildren();
   compatibility.replaceChildren();
   for (const role of roles) {
@@ -10610,17 +10618,18 @@ function renderManagedLlmRoles(roles = []) {
     const label = document.createElement("label");
     label.textContent = "Role model override";
     const control = document.createElement("select");
-    control.id = `llm-role-${role.key}`;
+    control.id = `${scope}-llm-role-${role.key}`;
     control.dataset.llmRoleModel = role.key;
-    control.setAttribute("form", "automation-form");
-    control.add(new Option(`Use default (${role.inherited_model})`, ""));
+    control.dataset.llmRoleScope = scope;
+    control.setAttribute("form", scope === "global" ? "automation-form" : "universe-settings-form");
+    control.add(new Option(scope === "global" ? `Use global model default (${role.global_default})` : `Use global default (${role.global_default})`, ""));
     if (role.model_override) control.add(new Option(role.model_override, role.model_override));
     control.value = role.model_override || "";
     control.disabled = role.status === "retired";
     label.append(control);
     card.append(heading, description, skill, support, inherited, label);
     control.addEventListener("change", () => {
-      inherited.textContent = `Default: ${role.inherited_model} (${role.default_source || role.model_setting}). Effective model: ${role.default_source === "NSFW universe" ? role.inherited_model : control.value || role.inherited_model}.`;
+      inherited.textContent = scope === "global" ? `Global default: ${role.global_default}.` : `Global default: ${role.global_default}. Universe default: ${control.value || role.global_default}.`;
       updateDirtyIndicators();
     });
     const instructions = document.createElement("details");
@@ -10783,7 +10792,7 @@ function automationPayloadFromForm() {
     downtime_final_render_runtime_minutes: Number(settingDowntimeRenderRuntime.value),
     downtime_waking_max_minutes: Number(settingDowntimeWakingMax.value),
     ai_prompt_analysis_auto_queue_on_render: settingAiPromptAnalysisAutoQueueOnRender.checked,
-    llm_role_models: Object.fromEntries([...document.querySelectorAll("[data-llm-role-model]")].map(control => [control.dataset.llmRoleModel, control.value])),
+    llm_role_models: Object.fromEntries([...document.querySelectorAll('[data-llm-role-scope="global"]')].map(control => [control.dataset.llmRoleModel, control.value])),
     ai_narrative_scene_model: settingNarrativeDefaultModel.value,
     ai_asset_workflow_model: settingAiAssetWorkflowModel.value,
     codex_default_model: settingCodexDefaultModel.value.trim(),
@@ -12707,9 +12716,11 @@ async function loadUniverseList() {
 
 const loadSpeciesSettings = window.mountSpeciesSettings();
 let universeSettingsGeneration = 0;
+let savedUniverseRoleModels = "{}";
 
 function setUniverseSettingsBusy(busy) {
   for (const control of universeSettingsForm.elements) control.disabled = busy;
+  for (const control of document.querySelectorAll('[data-llm-role-scope="universe"]')) control.disabled = busy;
 }
 
 async function loadUniverseSettings(universeId) {
@@ -12723,6 +12734,9 @@ async function loadUniverseSettings(universeId) {
     if (token !== universeSettingsGeneration) return;
     const universe = payload.universe;
     state.universeSettingsId = universe.universe_id;
+    renderManagedLlmRoles(payload.managed_llm_roles || [], "universe");
+    for (const control of document.querySelectorAll('[data-llm-role-scope="universe"]')) control.disabled = false;
+    savedUniverseRoleModels = canonicalRoleModelSnapshot(universe.llm_role_models || {});
     state.savedUniverseNsfw = Boolean(universe.nsfw);
     universeSettingsNsfw.checked = state.savedUniverseNsfw;
     state.savedUniverseArtStyle = universe.canonical_art_style || "";
@@ -12753,7 +12767,7 @@ async function saveUniverseSettings() {
     const response = await fetch(`/api/universes/${encodeURIComponent(universeId)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nsfw: universeSettingsNsfw.checked, canonical_art_style: universeSettingsArtStyle.value, environmental_art_style: universeSettingsEnvironmentStyle.value }),
+      body: JSON.stringify({ nsfw: universeSettingsNsfw.checked, canonical_art_style: universeSettingsArtStyle.value, environmental_art_style: universeSettingsEnvironmentStyle.value, llm_role_models: Object.fromEntries([...document.querySelectorAll('[data-llm-role-scope="universe"]')].map(control => [control.dataset.llmRoleModel, control.value])) }),
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.detail?.message || payload.detail || "Unable to save universe settings.");
@@ -12761,6 +12775,9 @@ async function saveUniverseSettings() {
     state.savedUniverseArtStyle = payload.universe.canonical_art_style || "";
     state.savedUniverseEnvironmentStyle = payload.universe.environmental_art_style || "";
     state.savedUniverseNsfw = Boolean(payload.universe.nsfw);
+    renderManagedLlmRoles(payload.managed_llm_roles || [], "universe");
+    for (const control of document.querySelectorAll('[data-llm-role-scope="universe"]')) control.disabled = false;
+    savedUniverseRoleModels = currentUniverseRoleModelSnapshot();
     window.dispatchEvent(new Event("zet-universe-visibility"));
     if (!await loadUniverses()) return true;
     if (state.savedUniverseNsfw && !window.ZetUniverseVisibility.enabled && universeId !== state.universeId) {
@@ -13563,3 +13580,5 @@ window.addEventListener("zet:open-inventory-image", async ({ detail }) => {
     showActionMessage(error.message, "error");
   }
 });
+
+document.querySelector('#open-current-universe-llm-settings')?.addEventListener('click', () => runGuardedTransition(() => activatePage('universe-settings', {universeId: state.universeId})));

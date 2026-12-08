@@ -104,18 +104,47 @@ def validate_provider(role: LLMRole, model: str) -> None:
         raise ValueError(f"{role.label} supports {', '.join(role.providers)} models.")
 
 
-def nsfw_role_default(config, role: LLMRole) -> str:
-    if getattr(config, "universe_nsfw", False) and role.status == "active" and "ollama" in role.providers:
-        return "ollama:Zet-Image-2:latest"
-    return ""
+def global_role_default(config, role: LLMRole | str, *, fallback: str = "") -> str:
+    role = get_role(role) if isinstance(role, str) else role
+    default = str(getattr(config, role.model_setting, fallback) or fallback)
+    if role.model_setting == "codex_default_model" and not default.startswith("codex:"):
+        default = "codex:" + default
+    return default
+
+
+def role_models(config, *, scope: str = "global") -> list[dict]:
+    if scope not in {"global", "universe"}:
+        raise ValueError("LLM role scope must be global or universe.")
+    result = []
+    for role in ROLES:
+        base = global_role_default(config, role)
+        global_override = getattr(config, "llm_role_models", {}).get(role.key, "")
+        default = global_override or base
+        role_overrides = (getattr(config, "universe_llm_role_models", {}) if scope == "universe"
+                          else getattr(config, "llm_role_models", {}))
+        override = role_overrides.get(role.key, "")
+        effective = override or default
+        result.append({"key": role.key, "label": role.label, "description": role.description,
+                       "status": role.status, "providers": list(role.providers), "required": list(role.capabilities),
+                       "model_setting": role.model_setting, "global_default": default,
+                       "inherited_model": default, "model_override": override, "model": effective,
+                       "default_source": "Global role override" if scope == "universe" and global_override else role.model_setting,
+                       "skill_application": role.skill if role.status != "retired" else "off"})
+    return result
+
+
+def validate_catalog_changes(config, values: dict[str, str], previous: dict[str, str]) -> None:
+    from zet.services.ai_model_catalog_service import AIModelCatalogService
+    catalog = AIModelCatalogService(config.base_ai_queue_path, config=config)
+    for key, model in values.items():
+        if model != previous.get(key):
+            catalog.validate(model, required=list(get_role(key).capabilities))
 
 
 def resolve_role_model(config, key: str, explicit: str = "", *, fallback: str = "") -> str:
     role = get_role(key)
-    default = str(getattr(config, role.model_setting, fallback) or fallback)
-    if role.model_setting == "codex_default_model" and not default.startswith("codex:"):
-        default = "codex:" + default
-    model = str(explicit or nsfw_role_default(config, role)
+    default = global_role_default(config, role, fallback=fallback)
+    model = str(explicit or getattr(config, "universe_llm_role_models", {}).get(key)
                 or getattr(config, "llm_role_models", {}).get(key) or default).strip()
     validate_provider(role, model)
     return model

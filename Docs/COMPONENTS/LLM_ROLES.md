@@ -64,21 +64,27 @@ override its role's facts default with section bodies.
 
 ## Model inheritance and Config
 
-NSFW universes use `ollama:Zet-Image-2:latest` for active roles that support
-Ollama. Precedence is explicit task/scene/session choice, NSFW universe default,
-Config role override, then the original setting. Non-NSFW universes retain their
-existing precedence. Codex-only roles, compatibility roles, retired workflows,
-and image rendering profiles retain their contracts. The catalog still validates
-availability and capabilities; there is no automatic model substitution.
+Role model precedence is explicit task/scene/session choice, Universe role
+override, Config role override, then the original setting. Universe overrides
+are optional role-keyed entries in `universe.json`; absent or empty values use
+the current global default. Config shows global defaults. Universe Settings
+shows the saved override and its global fallback. Clearing an override restores
+inheritance. The NSFW flag no longer changes model selection; any eligible model,
+including Zet-Image-2, can be selected manually. The catalog validates changed
+choices and does not substitute models.
 
-Config role cards show the inherited NSFW source and effective model while
-retaining the actual global override value for saves. Saving Config does not
-persist the derived universe default. Changing the universe flag reloads bound
-runtime apps through the existing cache/locking path. Captured requests and
-Narrative replay retain their recorded model; existing legacy explicit-choice
-compatibility remains. See [ADR 0064](../DECISIONS/0064-nsfw-universe-defaults.md).
+Changing Universe overrides refreshes bound runtime apps through the existing
+cache/locking path. Captured requests, saved explicit choices and Narrative
+replay retain their recorded model. See [ADR 0064](../DECISIONS/0064-nsfw-universe-defaults.md)
+for NSFW visibility and [ADR 0078](../DECISIONS/0078-universe-llm-role-overrides.md)
+for role inheritance.
 
-Optional `[LLMRoles.Models]` TOML entries map registry role keys to models. Outside the NSFW default described above, precedence is explicit task/session choice, role override, then the original model setting. Empty overrides inherit. Existing saved sessions without `model_explicit` retain their saved model as an explicit selection; new character/reconstruction records distinguish operator selections from inherited defaults. Shared character reviews retain their domain role even when using reconstruction's comparison engine.
+Optional `[LLMRoles.Models]` TOML entries map registry role keys to global
+defaults. Universe descriptors may separately store sparse `llm_role_models`.
+Empty entries inherit. Existing saved sessions without `model_explicit` retain
+their saved model as an explicit selection; new character/reconstruction records
+distinguish operator selections from inherited defaults. Shared character reviews
+retain their domain role even when using reconstruction's comparison engine.
 
 Narrative scene records may override `narrative_interview` and
 `narrative_prompt` independently. Resolution for a target is target override,

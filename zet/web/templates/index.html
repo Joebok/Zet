@@ -209,6 +209,9 @@
         <label>Canonical art style<textarea id="universe-settings-art-style" name="canonical_art_style" rows="5"></textarea></label>
         <p>Describe the shared finish: linework, shading, color, and material treatment. Set proportions and facial features in the character template and garment design in the costume template.</p>
         <label>Environmental style for environments and other non-character images<textarea id="universe-settings-environment-style" name="environmental_art_style" rows="5"></textarea></label>
+        <h2>Managed LLM Roles</h2><p>Choose defaults for this Universe. Empty values use the global Config default. Explicit task and session choices take priority.</p>
+        <h3>Active roles</h3><div id="universe-llm-active" class="managed-llm-grid"></div>
+        <details><summary>Compatibility and retired roles</summary><div id="universe-llm-compatibility" class="managed-llm-grid"></div></details>
         <p>Describe how environments are illustrated. Set the mood, lighting, and camera for each image in its scene direction or prompt.</p>
         <p>Story lettering overrides take precedence. Changes apply when finishing an image; existing finished images stay unchanged.</p><div class="button-row compact"><button type="button" id="open-universe-scene-text-style">Scene text style</button><button class="primary-action" type="submit">Save Settings</button><button id="universe-settings-select" type="button">Select Universe</button></div>
       </form>
@@ -2020,13 +2023,13 @@
         <section class="control-panel managed-llm-panel">
           <div class="review-header">
             <div>
-              <h2>Managed LLM Roles</h2>
-              <p class="status-text">Each role shows its supported models and Qwen guidance. Task/session choices take precedence over role overrides; an empty override inherits the listed default. Instructions open in the Template Editor.</p>
+              <h2>Managed LLM Roles - Global Defaults</h2>
+              <p class="status-text">These are global defaults used when a Universe has no override. Explicit task/session choices take priority. Set Universe defaults in <button type="button" id="open-current-universe-llm-settings">Current Universe Settings</button>. Instructions open in the Template Editor.</p>
             </div>
             <button id="refresh-ollama-models" type="button">Refresh Models</button>
           </div>
           <section class="settings-group" data-settings-section>
-          <div class="settings-group-heading"><h3>Model defaults</h3><span data-settings-save-state role="status" aria-live="polite"></span></div>
+          <div class="settings-group-heading"><h3>Global model defaults</h3><span data-settings-save-state role="status" aria-live="polite"></span></div>
           <div class="settings-form">
             <label>Codex default model<select id="setting-codex-default-model" form="automation-form"></select></label>
             <label>Narrative default model<select id="setting-narrative-default-model" form="automation-form"></select></label>

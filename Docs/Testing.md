@@ -1,5 +1,16 @@
 # Local testing
 
+## Universe LLM role overrides (2026-12-08)
+
+The approved fast baseline passed all 20 scenarios (2.5 minutes). The existing
+Universe settings scenario passed separately (1/1). A disposable Python 3 probe
+confirmed explicit model precedence, Universe override precedence, Config role
+fallback, independence from the NSFW flag, and global-default projection.
+`node --check zet/web/static/zet.js`, Python 3 AST parsing of changed modules,
+and `git diff --check` passed. No new maintained scenario or live inference was
+used. The existing browser scenario does not exercise the new Managed LLM role
+controls; a focused browser check remains unverified.
+
 ## Costume lock overview identity correction (2026-12-07)
 
 `npm.cmd run test:e2e` passed all 20 approved scenarios in 2.3 minutes. Disposable
