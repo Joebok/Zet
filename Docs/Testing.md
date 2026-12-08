@@ -1,5 +1,14 @@
 # Local testing
 
+## Transparent Head Image Edit backgrounds (issue 171, 2026-12-08)
+
+The existing Character Body/Head upstream scenario passed (1/1), including a
+reference-based FRONT phase-change edit. The approved fast baseline passed all
+20 scenarios (2.2 minutes). These checks confirm the existing frozen-request,
+reference and publication paths continue to work. They do not assert all eight
+view prompts, source-map attribution, completed-image lockability or actual
+transparent pixels; no live render or permanent test scenario was added.
+
 ## Universe LLM role overrides (2026-12-08)
 
 The approved fast baseline passed all 20 scenarios (2.5 minutes). The existing

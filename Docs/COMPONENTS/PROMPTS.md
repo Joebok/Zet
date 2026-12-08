@@ -40,6 +40,13 @@ reviewed one-time migration merges them into the canonical description. New
 authoring writes only the canonical section. See [ADR 0054](../DECISIONS/0054-edit-only-head-images.md)
 and the issue 156 rollout record in [Testing](../Testing.md).
 
+Every newly compiled Head Image Edit generation prompt ends with a shared
+transparent RGBA background constraint. It requires zero-alpha pixels outside
+the framed head, hairstyle and needed context, and overrides conflicting
+background prose and reference backgrounds. Reference-based compiler guidance
+preserves subject identity and style while leaving the background to this final
+constraint. Analysis prompts and previously frozen render requests are unchanged.
+
 Character Assembly accepts optional `CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS` and `CHARACTER_ASSEMBLY_VIEW_INSTRUCTIONS` in `Character.md`. The latter uses body-view tags. Both compile under Subject Details after legacy assembly requirements; blank sections add no prose. Youth Tsaeytte uses these for the lower-hair silhouette, leaving head and body images authoritative for the rest of assembly.
 
 ## Character and costume source editing (2026-10-26)
