@@ -171,6 +171,7 @@ class ZetApp:
         phase_comparison_service: PhaseComparisonService,
         story_service: StoryService,
         config_path: str | Path = "config.toml",
+        recover_general_chat: bool = True,
     ):
         self.config = config
         self.universe_id = config.universe_id
@@ -207,7 +208,7 @@ class ZetApp:
         self.character_onboarding_service = character_onboarding_service
         self.character_wizard_service = CharacterWizardService(self)
         from zet.services.general_chat_service import GeneralChatService
-        self.general_chat_service = GeneralChatService(self)
+        self.general_chat_service = GeneralChatService(self, recover_active=recover_general_chat)
         self.phase_comparison_service = phase_comparison_service
         self.story_service = story_service
         self.library_index_service = LibraryIndexService(
@@ -300,7 +301,8 @@ class ZetApp:
         return self.pipeline_inspection_service.open_folder(pipeline_id, file_id)
 
     @classmethod
-    def from_config(cls, config_path: str | Path, *, validate_catalog: bool = True, universe_id: str | None = None) -> "ZetApp":
+    def from_config(cls, config_path: str | Path, *, validate_catalog: bool = True, universe_id: str | None = None,
+                    recover_general_chat: bool = True) -> "ZetApp":
         container_config = ConfigService.load(config_path)
         if container_config.dev_hold_copied_jobs:
             from zet.services.dev_environment_service import DevEnvironmentError, _read_json
@@ -428,6 +430,7 @@ class ZetApp:
             phase_comparison_service,
             story_service,
             config_path,
+            recover_general_chat,
         )
         app.universe_service = universe_service
         app.universe_id = selected_id

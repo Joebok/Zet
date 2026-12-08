@@ -103,6 +103,7 @@ No product questions remain. Listener health is verified; live model execution r
 - 2026-12-08: Joe chose an editable Config field.
 - 2026-12-08: Read-only research confirmed both causes, the existing queued HTTP listener, the settings reload lifetime hazard, and the Test deployment configuration gap.
 - 2026-12-08: Implementation started after Joe's “Go go go” approval. The registered role, editable Config address, safe application refresh, local setup guidance, Test address carry-forward, and owning documentation are implemented. The 20 approved E2E scenarios and focused disposable checks passed. No Test deployment or live inference was run.
+- 2026-12-08: Final refresh review found that replacement app construction could mark a pending turn failed before service reuse. App refresh now skips that startup-only recovery; normal process startup retains it. The approved 20-scenario E2E baseline passed again after this correction.
 
 ## Planning constraints
 

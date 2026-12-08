@@ -1132,7 +1132,8 @@ def _create_available_app(
             replacements = {}
             for universe_id in required:
                 previous = previous_apps.get(universe_id)
-                replacement = ZetApp.from_config(app.state.config_path, universe_id=universe_id)
+                replacement = ZetApp.from_config(app.state.config_path, universe_id=universe_id,
+                                                 recover_general_chat=False)
                 chat_service = getattr(previous, "general_chat_service", None)
                 if chat_service is not None:
                     chat_service.app = replacement

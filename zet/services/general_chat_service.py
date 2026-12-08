@@ -28,11 +28,15 @@ class GeneralChatService:
     IMAGE_ESTIMATE = 2048
     SAFETY = 512
 
-    def __init__(self, app):
+    def __init__(self, app, *, recover_active=True):
         self.app = app
         self.universe_id = app.universe_id
         self.root = app.path_service.state_path("GeneralChat")
         self.repo = GeneralChatRepository(self.root, self.universe_id)
+        if recover_active:
+            self._recover_active_turn()
+
+    def _recover_active_turn(self):
         with self.repo.lock():
             value = self.repo.read()
             if value.get("active"):
