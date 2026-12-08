@@ -1,6 +1,7 @@
 # Zet assistance and story wizard master roadmap
 
 Status: approved active roadmap; milestone implementation not started.
+M1 planning: [issue #178 implementation plan](issue-178-shared-assistance-contracts.md) prepared on 2026-12-08; awaiting Joe's approval.
 Coordination issue: [#177](https://github.com/Joebok/Zet/issues/177).
 Roadmap PR: [#187](https://github.com/Joebok/Zet/pull/187).
 Prepared: 2026-12-08.
@@ -77,16 +78,19 @@ Use native GitHub blocked-by relationships in addition to this table. The parent
 - Goal: Give Zet one provider-independent way to compose reusable expertise with an explicit task contract, while preserving existing inference behavior and frozen requests.
 - Dependencies: none.
 - Exclusions: Universal autonomous tool calling, broad prompt rewrites, new execution engines, proxy changes, automatic schema generation or migration of all roles.
-- Planning/implementation packet outline:
-  - WP1: Composition contract and resource loading - ownership: `llm_role_service.py`, `llm_skill_service.py`, `Config/LLM_Skills/`; no duplicate policy inventory.
-  - WP2: Transport adapters and provenance - ownership: `file_proxy_client.py`, `ai_job_service.py`, `ai_proxy_http_service.py`; preserve transport lifecycles.
-  - WP3: Representative Narrative adoption and regression evidence - ownership: `narrative_prompt_service.py`, `Docs/COMPONENTS/LLM_ROLES.md`, relevant existing E2E assertions.
+- Concrete plan: [shared assistance contracts](issue-178-shared-assistance-contracts.md), inspected at `0965f8c5` after roadmap PR #187 merged. The plan is proposed, not delivered architecture.
+- Refined implementation packets: bounded resource resolution; shared composition/file and Config compatibility; HTTP preparation and attempt evidence; Narrative staging adoption/full-instruction replay; documentation, reconciliation and final validation. All remain single-agent work.
+- Proposed shared boundary: pure preparation in `llm_skill_service.py`, explicit bindings in the existing role registry, thin file/HTTP adapters, additive guidance v2 with v1 frozen compatibility. Domain context projections, schemas and editing authority stay with their current owners.
+- Inspected supporting work: Config instruction disclosure also assumes Qwen-only paths; HTTP lacks pre-dispatch request evidence; Narrative explicit replay saves prompt text but can recompose system guidance. Include these consumers in M1 rather than leaving transport parity or frozen guidance incomplete.
+- Representative adoption is the existing non-assembly backdrop/subscene interview. Preserve specialized assembly and synthesis behavior. Legacy jobs without full-system evidence retain saved text with an honest provenance limitation; do not invent historical skill versions.
+- Relative effort remains Medium, with the supporting transport/replay work made explicit. No prerequisite or product outcome changes are proposed.
 - Acceptance and validation: use the linked issue's checkable completion criteria and the shared validation rules below. Before implementation, replace this outline with a separate Luna sized issue plan naming final files/interfaces, dependencies, per-packet acceptance and commands.
 
 ### M2: Make Ask aware of scoped Zet authoring context
 
 - Goal: Let Ask answer a question about the active Narrative work or Character/Costume source editor using authoritative, visible context, with equivalent semantics for Codex and local models.
 - Dependencies: M1.
+- M1 planning clarification: consume the proposed pure instruction preparation and prepared HTTP attempt path, not the filesystem `compose_request` wrapper. M1 keeps General Question skill-free; scoped context projections, visible capture controls and total context/skill budgeting still belong to M2. Confirm the delivered API/version at M2 pickup.
 - Exclusions: Record mutations, automatic job dispatch, entire-project retrieval, unrestricted filesystem access, story-long chat storage or diagnostic certainty about render causes.
 - Planning/implementation packet outline:
   - WP1: Read-only context contracts and domain projections - ownership: existing Narrative/source-editor services and a focused shared preparation owner established in M1.
@@ -109,6 +113,7 @@ Use native GitHub blocked-by relationships in addition to this table. The parent
 
 - Goal: Help Joe develop or refine a narrative study through bounded interviews and reviewable suggestions while retaining manual authorship and a reusable study as the source of truth.
 - Dependencies: M1, M2, M3.
+- M1 planning clarification: bind reusable study expertise through the existing role registry/composer, with a distinct study-edit task contract. The extracted Narrative staging resource does not define study fields, persistence or apply authority. Reuse M1's prepared-request evidence rather than replaying only saved prompt text; confirm the delivered API/version at M4 pickup.
 - Exclusions: Autonomous canon generation, relationship inference from names or images, story continuity management, visual-template edits or compulsory model calls.
 - Planning/implementation packet outline:
   - WP1: Study interview skill, bounded request and durable session - shared M1 owners plus M3 study service; reuse allowed continuation patterns.
@@ -202,6 +207,10 @@ Use this discovery log structure:
 | 2026-12-08 | Ask source inspection | HTTP local chat bypasses the file-job composer and has a short bounded context | M1-M2, M6 | Shared preparation before either transport; durable wizard session separate from short Ask | Baseline constraint |
 | 2026-12-08 | Narrative request builder | Target context intentionally excludes broad intent that can leak actors/events | M2, M5-M9 | Distinct story/scene/target projections, no blanket whole-story injection | Baseline constraint |
 | 2026-12-08 | Existing importer and interview apply | Create receipts exist; multi-record updates are not a transaction | M7-M8 | Reuse create recovery; design bounded recoverable revision before implementation | Design work reserved for milestone plan |
+| 2026-12-08 | M1 planning at `0965f8c5`; PR #187 merged | No prerequisites are missing; current composer remains file/Qwen-specific, and Config disclosure joins all modules to the Qwen root | M1-M2, M4 | Extend existing owners and share resolved resource disclosures; five bounded packets replace the initial three-packet outline, effort remains Medium | Plan proposed; awaiting Joe's approval |
+| 2026-12-08 | `AIProxyHttpService.chat`, `GeneralChatService._run/retry` | HTTP lacks shared preparation and pre-dispatch request evidence; explicit chat Retry may choose another model | M1-M2 | Propose pure preparation plus durable per-attempt evidence; preserve skill-free chat and existing Retry policy. M2 retains contextual capture and total budgeting | Plan proposed; no API delivered |
+| 2026-12-08 | `NarrativeGenerationService` replay and `NarrativeProxyService.publish`; durable `AIJobRepository.request` | Saved prompt text alone does not freeze composed system guidance; assembly replaces generic interview advice | M1, M4, M6 | Propose full prepared-instruction capture/reuse, honest legacy evidence fallback and non-assembly staging adoption. Later helpers must freeze effective instructions, not only prompt text | Plan proposed; legacy provenance limit recorded for approval |
+| 2026-12-08 | M1 shared interface proposal | Guidance v2 is additive; v1 native requests/protocol and already frozen guidance remain readable and unchanged | M2, M4-M9 | Confirm actual API/version at pickup; keep context projections and domain schemas outside reusable skills. Link clarification comments on #179 and #181 at plan publication | Pending M1 approval and implementation |
 
 ## Invariants, budget and approval boundaries
 
