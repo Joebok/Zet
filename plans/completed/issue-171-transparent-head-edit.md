@@ -1,6 +1,6 @@
 # Transparent backgrounds for Head Image Edit
 
-Status: active - awaiting Joe's approval; implementation not started
+Status: complete
 Related issue: [Zet #171](https://github.com/Joebok/Zet/issues/171)
 
 ## Goal
@@ -101,7 +101,7 @@ Test deployment or Production deployment under this plan approval.
 
 ### WP1 - Apply the shared Head background policy
 
-- Dependencies: Joe approves this plan.
+- Dependencies: Joe approved this plan on 2026-12-08.
 - Files: compiler and generation wrapper named above.
 - Work: remove both source-background preservation instructions; append the
   Head-specific RGBA constraint once at the end of the generation wrapper.
@@ -112,7 +112,7 @@ Test deployment or Production deployment under this plan approval.
   eight views plus the two additional FRONT reference modes. Inspect generation
   and analysis artifacts, source maps, diagnostics and ordered reference manifests.
   Compare pre/post output for existing orientation, description and phase rules.
-- Status: pending.
+- Status: complete.
 
 ### WP2 - Verify capture and existing workflow behavior
 
@@ -131,7 +131,7 @@ Test deployment or Production deployment under this plan approval.
   `npm.cmd run test:e2e -- workflow-character-upstream-images.spec.mjs`, then
   `npm.cmd run test:e2e` serially for the approved twenty-scenario baseline.
   Run `git diff --check`. Repair scoped failures before delivery.
-- Status: pending.
+- Status: complete.
 
 ### WP3 - Document and hand off for review
 
@@ -145,7 +145,7 @@ Test deployment or Production deployment under this plan approval.
   complete. No merge or deployment before Joe authorizes it.
 - Validation: final `git diff --check`, clean scoped commit, and final approved
   baseline at the delivered revision according to the issue workflow.
-- Status: pending.
+- Status: complete.
 
 ## Risks and alternatives
 
@@ -168,11 +168,25 @@ Test deployment or Production deployment under this plan approval.
   not #171. Created and attached the direct-request worktree
   `C:/Users/Joe/.codex/worktrees/issue-171/Zet` on
   `codex/issue-171-transparent-head-edit` from fetched `origin/main`.
-- Applied `in-progress` when investigation began. Implementation awaits approval.
-- The plan convention still contains older board read-back wording; the current
-  AGENTS and workflow explicitly require trusting successful label commands and
-  the synchronization Action. Follow that current rule without routine read-back.
+- Applied `in-progress` when investigation began. Joe approved with `Go go go`
+  on 2026-12-08; workflow labels resumed `in-progress` and cleared plan approval.
+- Joe approved the plan with `Go go go` on 2026-12-08. Updated issue workflow
+  labels to resume `in-progress` and removed plan approval labels.
+- WP1: removed the two compiler-owned source-background preservation clauses
+  and added one final generation-only RGBA/zero-alpha constraint.
+- WP2: issue workspace fixture preparation succeeded using locked requirements.
+  The focused Head upstream scenario passed (1/1); the approved E2E baseline
+  passed (20/20, 2.2 minutes). `git diff --check` passed. Tests do not verify
+  real alpha pixels or every prompt mode. No live model, render or permanent
+  scenario was used.
+- WP3: updated prompt ownership and testing documentation; final results below.
 
 ## Final results
 
-Planning only. No application code changed and no tests or live renders run.
+Newly compiled Head Image Edit generation prompts carry a final transparency
+requirement; reference guidance leaves the background to that constraint.
+Updated `Scripts/Run_Head_Image_Edit_Jobs.py`,
+`Config/Prompt_Templates/head_image_edit_v2.md`, `Docs/COMPONENTS/PROMPTS.md`,
+and `Docs/Testing.md`. Focused E2E passed 1/1; approved baseline passed 20/20;
+diff check passed. Actual alpha output and all eight view/mode prompts remain
+unverified. No live inference or permanent scenario was used.
