@@ -1,23 +1,26 @@
 # General question chat
 
-Status: active, plan ready for review; implementation not started.
+Status: active, follow-up conversation selected; guardrails revised;
+implementation not started.
 Related issue: [Zet #175](https://github.com/Joebok/Zet/issues/175).
 Investigated: 2026-12-08, against `origin/main` at
 `8f4a894159e305efc5e8fe3e69e942bb8f5894a3`.
 Branch: `codex/issue-175-general-question-chat`.
 Worktree: `C:/Users/Joe/.codex/worktrees/issue-175/Zet`.
 
-## Goal and approval decision
+## Goal and confirmed conversation choice
 
 Provide a quick question dialog available throughout Zet, with optional image
 input, an inline model selector, and one saved conversation per universe. Keep
 requests working when the dialog closes and show saved answers when it reopens,
 including from another machine using the same universe library.
 
-Recommend **follow-up conversation until Clear chat**, with one outstanding turn
-per universe. Approval of this plan should explicitly select this recommendation
-or the independent-question alternative below. Planning does not authorize
-implementation. There is no archive, conversation list, streaming UI, automatic
+Joe selected **one conversation with follow-ups until Clear chat** on 2026-12-08,
+with a visible context limit and early indicators that the conversation is getting
+too long. This is a quick-question utility, intentionally limited to short
+conversations. Keep one outstanding turn per universe. This revision records the
+selection and guardrails; implementation has not started.
+There is no archive, conversation list, streaming UI, automatic
 template editing, image generation, agent tool access, or implicit page context.
 Only the user's messages and attached images become question context.
 
@@ -39,9 +42,9 @@ does not require migrating a provider conversation ID. The main additional
 operational issue is longer prompts and repeated vision processing for local
 models; an explicit context limit prevents unbounded accumulation.
 
-If independent Q&A is selected, keep the architecture and asynchronous lifecycle,
-replace the previous exchange on each accepted Send, and omit replay of previous
-messages/images. Do not implement both modes or a mode toggle.
+The independent Q&A comparison above records the requested planning assessment.
+Follow-up conversation is selected; do not implement an independent-Q&A mode or
+a mode toggle.
 
 ## Verified current behavior and reusable owners
 
@@ -109,7 +112,7 @@ Relevant documentation owners: [Architecture](../../Docs/ARCHITECTURE.md),
 4. Seed a new universe chat with `codex:gpt-6-luna`. Persist an explicitly changed
    model immediately in universe chat settings, without visiting Config. Retain
    unavailable choices visibly and require a compatible choice before Send.
-5. Recommended conversation behavior: each successful answer enables a follow-up
+5. Selected conversation behavior: each successful answer enables a follow-up
    that includes prior successful turns and images. A model change applies to the
    next turn and does not reinterpret an in-flight turn. If prior context contains
    images, the selected model must still support vision.
@@ -130,6 +133,11 @@ Relevant documentation owners: [Architecture](../../Docs/ARCHITECTURE.md),
 10. Save answers as text and render through safe text DOM operations. No model
     output becomes executable HTML. There is no automatic access to templates,
     application secrets, or unrelated universe files.
+11. Keep short-chat usage and limits visible beside the composer, including the
+    draft question and attachment. Show approaching-limit and near-limit warnings
+    before rejecting another turn. Enforce the same limits on the server, including
+    after changing models or retrying. At the limit, preserve the conversation and
+    point to Clear chat; do not offer automatic context expansion or summarization.
 
 ## Architecture and shared contracts
 
@@ -233,14 +241,60 @@ turn, send those turns in order plus the new question, with each saved image bou
 to its original turn. Use a small neutral question-answering system instruction,
 not pipeline prompt-writing or template-revision instructions.
 
-Initial application caps: 12 completed exchanges, 32,000 total conversation text
-characters including the new question, four distinct attached images per active
-conversation, and 8 MiB per image. Reject over-limit Send before dispatch with
-an explanation to Clear chat or remove the new attachment. Never silently omit
-earlier messages/images or automatically summarize them. Cap generated Ollama
-output at 2,048 tokens; detect length stops and report truncation. These are
-application bounds, not a guarantee of every local model's context capacity;
-preserve any provider context-limit error and require explicit correction/retry.
+Use conservative fixed limits rather than facilitating a long conversation:
+
+- At most **six completed exchanges**, **8,000 conversation text characters**
+  including the draft question, and **two attached images** in the active chat.
+  Keep the 8 MiB upload limit per image. Prepare model-facing copies at a maximum
+  1,024-pixel longest edge, preserving aspect ratio, using existing image
+  preparation primitives where available. Retain the original chat snapshot and
+  freeze the derived copy once per attachment; do not repeatedly resample it.
+- For Ollama, explicitly send `num_ctx=8192` and `num_predict=1024`. Do not request
+  a larger window because the conversation is approaching its limit. The current
+  shared model catalog exposes capabilities, not a verified per-model context
+  capacity, so do not label this application limit as the selected model's maximum.
+- Before local dispatch, calculate a conservative admission estimate: one token
+  per UTF-8 byte of the complete system/message text, plus 2,048 tokens per
+  model-facing image, plus the 1,024-token answer allowance and a 512-token safety
+  allowance. Reject a request whose estimate exceeds 8,192. This deliberately
+  favors short chats and may reject text earlier than the character cap. The byte
+  and image allowances are admission heuristics, not an exact tokenizer or a
+  guarantee of every vision model's actual token use. Do not add a tokenizer
+  dependency, model probing calls, or proxy catalog changes for this feature.
+- Apply the exchange/character/image caps to both providers. The additional
+  estimated local-window check applies to Ollama. Model changes recompute
+  eligibility against the full retained context before another Send or retry.
+  Freeze the actual budget/options with the attempt and bound response reads;
+  detect local length stops and report truncation without silently continuing.
+
+Keep a compact usage strip beside the composer throughout the open dialog. Show
+completed exchanges against six, text characters against 8,000, image count
+against two, and, for Ollama, estimated context against the 8,192-token request
+budget. Label token usage **estimated** and state that it includes image and reply
+allowances. For example: `4/6 replies - 3,100/8,000 characters - 1/2 images`, with
+an estimated local-context meter when a local model is selected. These are
+short-chat limits, not a promise about provider capacity.
+
+Recalculate the preview as the draft or attachment changes, after responses,
+model changes and reopen. At 75% of either text/context budget, or after the fifth
+completed exchange, show an amber textual warning: "This chat is getting long.
+Finish up or clear chat to start fresh." At 90% use stronger near-limit wording.
+At six completed exchanges or when the proposed request exceeds a budget, disable
+Send and explain the specific limit. An image count of two only prevents adding
+another image; it does not by itself prohibit text follow-ups that otherwise fit.
+Do not rely on color alone. Keep Clear chat reachable alongside the explanation.
+
+Public detail/progress includes the server's authoritative limits, usage,
+estimate basis and admission reason. Browser draft previews mirror that policy;
+the server always recalculates before reserving or dispatching a turn. Save and
+display an answer even if it pushes the saved transcript over a text threshold,
+then prevent another turn; never discard a completed answer to fit a budget.
+For a draft-only excess allow shortening the draft/removing its attachment; for
+retained-context excess require Clear chat. Never silently omit earlier
+messages/images, truncate the transcript, summarize, roll context forward or
+increase the window. Preserve provider context-limit errors and require explicit
+correction/retry. A smaller-context model may still reject an admitted request;
+report that honestly rather than retrying with a larger context.
 
 ### HTTP and browser boundary
 
@@ -270,14 +324,16 @@ All packets remain pending. Execute serially with one agent after approval.
 
 ### WP1 - Universe chat records and domain transitions
 
-- Dependencies: approved conversation choice.
+- Dependencies: confirmed follow-up conversation and short-chat policy above.
 - Files/interfaces: new `zet/repositories/general_chat_repository.py`,
   `zet/services/general_chat_service.py`; `zet/app.py` service construction.
 - Work: implement the portable versioned records, model persistence, frozen image
-  capture, idempotent Send/reservation, limits, retry and Clear generations. Define
+  capture, idempotent Send/reservation, authoritative context-budget projection,
+  normalized model-facing image copies, limits, retry and Clear generations. Define
   one `apply_result` contract for both transports before either adapter is added.
 - Acceptance: two universes remain isolated; repeated Send cannot create a second
-  turn; stale operations fail; Clear retains the model and rejects old attempts.
+  turn; stale operations fail; Clear retains the model and rejects old attempts;
+  over-budget sends/retries are rejected before provider work.
 - Validation: disposable Python 3 fixture under ignored
   `test-results/issue-175/`, using temporary library roots and prepared image
   bytes; check save/reload, copied-library reads and unchanged source image hashes.
@@ -289,7 +345,8 @@ All packets remain pending. Execute serially with one agent after approval.
   `config_service.py`, `dev_environment_service.py`,
   `dev_environment_preparation.py`, and dev/config documentation.
 - Work: add explicit endpoint loading/validation, proxy identity check, bounded
-  request/response handling and evidence; enable private dev HTTP launch and
+  request/response handling, fixed local context/output options and evidence;
+  enable private dev HTTP launch and
   prevent copied chat intents from dispatching.
 - Acceptance: text/image message bodies reach a fake queued proxy unchanged;
   malformed/error/truncated responses fail visibly; unset/raw/wrong endpoints do
@@ -320,7 +377,8 @@ All packets remain pending. Execute serially with one agent after approval.
   reads; retain operation IDs and revision conflicts in the HTTP contract.
 - Acceptance: send returns before the delayed provider settles; missing/conflicting
   universe context fails before storage access; foreign attachments are rejected;
-  polling remains read-only and compact.
+  polling remains read-only and compact; limits, usage, estimate basis and
+  rejection reasons are available without full provider payloads.
 - Validation: disposable API calls against the isolated fixture, including two
   clients, a delayed response, malformed input and universe changes.
 
@@ -331,11 +389,13 @@ All packets remain pending. Execute serially with one agent after approval.
   `zet/web/static/general_chat.js`, scoped chat CSS, small `zet.js` lifecycle hooks,
   and the existing glyph registry `image_card_ui.js` if needed.
 - Work: implement the global glyph/dialog, text transcript, shared model/image
-  controls, pending/error/limit feedback, Clear and explicit retry; bind visibility,
+  controls, always-visible usage strip, 75%/90% warnings and specific hard-stop
+  feedback, Clear and explicit retry; bind visibility,
   focus restoration, universe changes and compact polling.
 - Acceptance: text question and image follow-up both work; selected model survives
   reopen/reload/Clear; navigation and underlying unsaved form survive dialog use;
-  late callbacks cannot paint another universe; idle/closed dialogs stop polling.
+  late callbacks cannot paint another universe; idle/closed dialogs stop polling;
+  draft/model/image changes immediately refresh visible usage and Send eligibility.
 - Validation: disposable Chromium journey using prepared answers at desktop and
   narrow widths; inspect screenshots, console errors, focus and network requests.
   Exercise upload, clipboard pathway and Inventory pathway without live AI.
@@ -378,6 +438,10 @@ task used while opening chat. None proves the new chat contract. Use disposable
 service/API/browser checks for the acceptance above, especially close/reopen,
 cross-universe callbacks, clear-during-wait, duplicate Send, image-context replay,
 model changes, crash recovery and copying saved data to a second fixture root.
+Exercise representative normal/warning/near-limit/blocked states, a multibyte
+question, image allowance, fixed Ollama options, and a response that crosses the
+saved-text limit. Verify API rejection without a provider request and visible
+guidance to Clear chat. These remain disposable checks, not new maintained tests.
 Do not add permanent scenarios without separate approval.
 
 After implementation, a small real text/image smoke check may use the authorized
@@ -403,9 +467,10 @@ Test/Production without Joe's request.
   support automatic HTTP takeover. Avoid building a distributed coordinator for
   this personal utility. Escalate if concurrent independent-host writing becomes
   an actual requirement.
-- Context bounds can require Clear earlier for image-heavy chats. Independent Q&A
-  is the lower-effort alternative, but does not remove async transport, image
-  snapshots, machine ownership or restart limitations.
+- Conservative text/image admission can require Clear earlier for image-heavy or
+  multibyte chats. That trade-off is intentional for quick questions. The estimate
+  is not a tokenizer or GPU-memory prediction; fixed `num_ctx` bounds the requested
+  local window, but cannot guarantee that any selected model fits available VRAM.
 
 ## Progress and observed planning validation
 
@@ -423,9 +488,14 @@ Test/Production without Joe's request.
 - Local Markdown target checks passed; no em/en dashes were found. Final staged
   whitespace and scope checks accompany the planning commit. Product tests were
   not run for this documentation-only planning change.
+- 2026-12-08: Joe selected follow-ups until Clear chat and required visible limits,
+  approaching-limit indicators and protection against overloading local models.
+  Reduced the initial short-chat caps, added fixed Ollama context/output settings,
+  conservative preflight admission and explicit UI warning/stop behavior. No long
+  conversation management or extra maintained tests are proposed.
 
 ## Final results
 
-Planning deliverable only. All implementation packets are pending. Required next
-action: Joe reviews the plan and approves the recommended follow-up conversation
-or selects independent Q&A. No implementation has started.
+Planning deliverable only. Follow-up conversation is selected and the visible
+short-chat guardrails are recorded. All implementation packets remain pending.
+No implementation has started.
