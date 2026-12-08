@@ -25,6 +25,7 @@ The V5 history recovery on 2026-10-11 restored the approved fast E2E suite and r
 | Debug jobs, restart recovery, or missing images | [Queues](COMPONENTS/QUEUES.md) | [Development](DEVELOPMENT.md), owning workflow |
 | Troubleshoot LAN/Tailscale HTTPS, DNS, certificates, or Caddy | [HTTPS troubleshooting](LAN_HTTPS.md) | [Development](DEVELOPMENT.md), deployment plans |
 | Plan a substantial change/refactor | [Plan convention](../plans/README.md) | Architecture, relevant invariants, [decisions](DECISIONS/README.md) |
+| Select an assistance, narrative study or story wizard milestone | [Assistance master roadmap](../plans/active/zet-assistance-roadmap.md) | Linked milestone issues, LLM roles, Narrative, and the roadmap discovery log |
 | Select validation, debug E2E, or inspect the seed | [Testing](Testing.md) | [Development](DEVELOPMENT.md), code-map scenario/gap references |
 | Report a dashboard task or restore captured context | [GitHub task workflow](GitHub_Task_Workflow.md) | Code-map task forwarding entry, config definitions |
 | Design or align dashboard visuals and interaction behavior | [UI style guide](UI_STYLE_GUIDE.md) | [Dashboard UI](COMPONENTS/DASHBOARD_UI.md), relevant controller and shared CSS |
