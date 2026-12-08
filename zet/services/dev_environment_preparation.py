@@ -22,7 +22,7 @@ _EVIDENCE = {"request", "render_request", "upscale_request", "completed_upscale_
 _REASON = "Cancelled copied work before Dev launch. Source work was not changed."
 _STATE_OWNERS = {"CharacterWizard", "CostumeWizard", "QuickCharacterWizard",
                  "MinorCharacterCollections", "CharacterAssetContainers", "ImageGeneration",
-                 "ImageReconstruction", "ImagePromptJobs", "PromptRewriteJobs", "LocalAssets"}
+                 "ImageReconstruction", "ImagePromptJobs", "PromptRewriteJobs", "GeneralChat", "LocalAssets"}
 _COMPILER_SOURCES = {"static_prompt_template", "global_prompt_section",
                      "config_view_instruction", "config_rule",
                      "config_background_instruction", "task_template_section"}

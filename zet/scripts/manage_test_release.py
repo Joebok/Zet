@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 import traceback
+import tomllib
 from urllib.request import urlopen
 from uuid import uuid4
 
@@ -49,6 +50,28 @@ def read_active(*, allow_previous_queue: bool = False) -> tuple[dict, Path]:
 
 def test_process_service(config_path: Path) -> ProcessService:
     return ProcessService(config_path.parent, config_path=config_path)
+
+
+def saved_http_base_url(active_release: Path | None) -> str | None:
+    if active_release is None:
+        return None
+    with (active_release / "config.runtime.toml").open("rb") as handle:
+        payload = tomllib.load(handle)
+    section = payload.get("AIProxy", {})
+    return str(section["HttpBaseURL"]) if "HttpBaseURL" in section else None
+
+
+def set_http_base_url(config_text: str, value: str) -> str:
+    import re
+    section = re.search(r"(?ms)^(\[AIProxy\]\s*$)(.*?)(?=^\[|\Z)", config_text)
+    rendered = json.dumps(value, ensure_ascii=False)
+    if section:
+        body = section.group(2)
+        key = re.compile(r"(?m)^HttpBaseURL\s*=.*$")
+        body = key.sub(lambda _: f"HttpBaseURL = {rendered}", body, count=1) if key.search(body) else body.rstrip("\n") + f"\nHttpBaseURL = {rendered}\n"
+        return config_text[:section.start(2)] + body + config_text[section.end(2):]
+    suffix = "" if config_text.endswith("\n") else "\n"
+    return config_text + suffix + f"\n[AIProxy]\nHttpBaseURL = {rendered}\n"
 
 
 def matching_processes(service: ProcessService) -> list:
@@ -180,6 +203,9 @@ def deploy(source_path: Path = REPOSITORY, revision: str | None = None) -> None:
     progress("Preparing isolated Test runtime configuration")
     original_runtime_config = (release / "config.runtime.toml").read_bytes()
     test_runtime_config = CONFIG_SOURCE.read_text(encoding="utf-8-sig")
+    preserved_http_url = saved_http_base_url(previous_release)
+    if preserved_http_url is not None:
+        test_runtime_config = set_http_base_url(test_runtime_config, preserved_http_url)
     import re
     test_runtime_config = re.sub(r"(?ms)^\[Runtime(?:ByPlatform(?:\.[^\]]+)?)?\].*?(?=^\[|\Z)", "", test_runtime_config)
     test_runtime_config += f'\n[Runtime]\nRole = "local"\nStatePath = {json.dumps(str(STATE))}\n'

@@ -26,6 +26,7 @@ class AutomationSettings:
     ai_harvest_auto_enabled: bool
     ai_harvest_interval_seconds: int
     render_backend: str
+    ai_proxy_http_base_url: str = ""
     downtime_morning: str = "05:00"
     downtime_bedtime: str = "21:00"
     downtime_final_render_runtime_minutes: float = 6
@@ -169,6 +170,7 @@ class PipelineControlService:
 
     def automation_settings(self) -> AutomationSettings:
         return AutomationSettings(
+            ai_proxy_http_base_url=str(self.config.ai_proxy_http_base_url),
             local_render_preset=str(self.config.local_render_preset),
             local_render_positive_prompt_globals=str(self.config.local_render_positive_prompt_globals),
             local_render_negative_prompt_globals=str(self.config.local_render_negative_prompt_globals),
@@ -262,6 +264,7 @@ class PipelineControlService:
         """Persist project-level automation settings."""
         self._validate_settings(settings)
         updates = {
+            ("AIProxy", "HttpBaseURL"): settings.ai_proxy_http_base_url,
             ("LocalRender", "Backend"): "comfyui",
             ("ComfyUI", "Profile"): settings.comfyui_profile,
             ("ComfyUI", "ServerURL"): settings.comfyui_server_url,

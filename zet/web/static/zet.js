@@ -392,6 +392,7 @@ const settingDowntimeWakingMax = document.querySelector("#setting-downtime-wakin
 const settingAiPromptAnalysisAutoQueueOnRender = document.querySelector("#setting-ai-prompt-analysis-auto-queue-on-render");
 const settingAiAssetWorkflowModel = document.querySelector("#setting-ai-asset-workflow-model");
 const settingCodexDefaultModel = document.querySelector("#setting-codex-default-model");
+const settingAIProxyHttpBaseUrl = document.querySelector("#setting-ai-proxy-http-base-url");
 const settingPromptCondenseModel = document.querySelector("#setting-prompt-condense-model");
 const settingAiPromptAnalysisModel = document.querySelector("#setting-ai-prompt-analysis-model");
 const settingAiImageDescriptionModel = document.querySelector("#setting-ai-image-description-model");
@@ -10534,6 +10535,7 @@ async function loadPipelineControls() {
 function renderPipelineControls(payload) {
   state.pipelineControls = payload;
   const automation = payload.automation || {};
+  settingAIProxyHttpBaseUrl.value = automation.ai_proxy_http_base_url || "";
   const profiles = payload.render_profiles || {};
   const comfyProfile = automation.comfyui_profile || "comfyui-qwen-image-2-1-scene";
   setSelectOptions(settingComfyuiProfile, profiles.comfyui?.length ? profiles.comfyui : [comfyProfile]);
@@ -10773,6 +10775,7 @@ async function refreshComfyuiCheckpointOptions() {
 
 function automationPayloadFromForm() {
   return {
+    ai_proxy_http_base_url: settingAIProxyHttpBaseUrl.value.trim(),
     local_render_backend: settingLocalRenderBackend.value,
     comfyui_profile: settingComfyuiProfile.value,
     comfyui_server_url: settingComfyuiServerUrl.value,

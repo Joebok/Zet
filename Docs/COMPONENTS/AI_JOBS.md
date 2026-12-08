@@ -36,6 +36,34 @@ the display/default policy.
 
 ## Ownership and entry points
 
+### General question chat
+
+`GeneralChatService` and `GeneralChatRepository` own one short conversation per
+universe under `_state/GeneralChat`. They persist the chosen model, ordered text
+turns, private image snapshots, one outstanding turn and Clear generation. The
+header dialog calls the explicit-universe `/api/general-chat` routes and reuses
+the shared model and image pickers. Visible exchange/text/image budgets apply to
+both providers; Ollama adds a conservative estimated 8,192-token admission budget
+and sends fixed `num_ctx=8192`, `num_predict=1024` through the configured
+`[AIProxy].HttpBaseURL`. Token usage is a heuristic including image, reply and
+safety allowances, not a provider tokenizer or available-VRAM estimate. Limit
+indicators warn at 75% and 90%; server admission is authoritative.
+
+Codex uses existing text file jobs and coordinator collection with the registered,
+skill-free `general_chat` role. Ollama uses AI_Proxy HTTP chat in a bounded host
+executor independent of dialog lifetime. Config's editable `[AIProxy].HttpBaseURL`
+must point to the proxy listener (for example, `http://127.0.0.1:11433`), not
+directly to Ollama. The General Question API reports whether this address is
+configured and blocks local Send and Retry before storing a new turn when it is
+missing. Config saves preserve existing chat service instances so pending turns
+can finish using the address captured at dispatch. Test deployments carry the
+saved address forward from the prior Test release.
+HTTP bodies are not durably retained by AI_Proxy, so a hosting-process crash
+after dispatch may lose an unsaved reply; ambiguous requests are not replayed.
+Shared library storage enables sequential cross-machine viewing after sync, not
+distributed locking or automatic takeover. The Dev launcher gives each session
+a private loopback HTTP listener; copied chat state is held during Dev staging.
+
 - `local_image_ranking_service.py` prepares ranking attachments before submission:
   original alpha measurements accompany full-resolution PNG copies composited
   onto a neutral gray matte. Temporary copies survive staging and are cleaned up

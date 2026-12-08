@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0079 - Short general question chat](0079-short-general-question-chat.md) records
+universe-owned follow-ups, visible context limits, queued HTTP and recovery rules.
+
 [0078 - Universe LLM role overrides](0078-universe-llm-role-overrides.md)
 records sparse Universe model settings and explicit-choice precedence.
 

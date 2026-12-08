@@ -4,7 +4,7 @@ INVENTORY_API_ROOTS = (
     "/api/entity-library", "/api/image-catalog", "/api/file",
     "/api/narrative", "/api/image-generation", "/api/character-containers",
     "/api/minor-characters", "/api/character-wizard", "/api/costume-wizard",
-    "/api/identity-keys",
+    "/api/identity-keys", "/api/general-chat",
     "/api/costumes", "/api/local",
     "/api/assets", "/api/render-review", "/api/render-console",
     "/api/turnarounds", "/api/expressions", "/api/scene-appearances",

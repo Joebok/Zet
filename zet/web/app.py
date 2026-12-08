@@ -771,6 +771,7 @@ def _automation_settings_from_payload(payload: dict[str, Any], defaults: Automat
         )
     )
     return AutomationSettings(
+        ai_proxy_http_base_url=str(payload.get("ai_proxy_http_base_url", defaults.ai_proxy_http_base_url)).strip().rstrip("/"),
         local_render_preset=stable_profile,
         local_render_positive_prompt_globals=stable_positive,
         local_render_negative_prompt_globals=stable_negative,
@@ -1127,11 +1128,16 @@ def _create_available_app(
             previous_apps.setdefault(app.state.zet_app.universe_id, app.state.zet_app)
             for previous in previous_apps.values():
                 previous.library_index_reconciler.stop()
-            required = {selected, app.state.startup_universe_id}
+            required = set(previous_apps) | {selected, app.state.startup_universe_id}
             replacements = {}
             for universe_id in required:
                 previous = previous_apps.get(universe_id)
-                replacement = ZetApp.from_config(app.state.config_path, universe_id=universe_id)
+                replacement = ZetApp.from_config(app.state.config_path, universe_id=universe_id,
+                                                 recover_general_chat=False)
+                chat_service = getattr(previous, "general_chat_service", None)
+                if chat_service is not None:
+                    chat_service.app = replacement
+                    replacement.general_chat_service = chat_service
                 generation = getattr(previous, "_image_generation_service", None)
                 if generation is not None and Path(previous.config.base_library_path) == Path(replacement.config.base_library_path):
                     generation.rebind_app(replacement)
@@ -1254,6 +1260,8 @@ def _create_available_app(
     app.include_router(create_narrative_router(lambda: _app(app.state.config_path)))
     from zet.web.downtime_render_router import create_downtime_render_router
     app.include_router(create_downtime_render_router(lambda: _app(app.state.config_path), resolve_job_app))
+    from zet.web.general_chat_router import create_general_chat_router
+    app.include_router(create_general_chat_router(lambda: _app(app.state.config_path)))
     # A captured report belongs to its frozen universe, not the current UI selection.
     app.include_router(create_task_router(lambda: app.state.zet_app, lambda: app.state.worker_bridge_service))
 

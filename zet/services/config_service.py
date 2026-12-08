@@ -32,6 +32,7 @@ class Config:
     base_pipeline_path: str
     base_ai_queue_path: str
     ai_proxy_subscriber_id: str = "zet"
+    ai_proxy_http_base_url: str = ""
     prompt_condense_enabled: bool = False
     prompt_condense_model: str = "general:latest"
     prompt_condense_file: str = "Config/Prompt_Condense_Tasks/body_reference_condense.md"
@@ -315,6 +316,14 @@ class ConfigService:
             subscriber_id = str(ai_proxy.get("SubscriberId", "zet"))
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", subscriber_id):
                 raise ConfigServiceError("AIProxy.SubscriberId must be a valid subscriber identifier.")
+            http_base_url = str(ai_proxy.get("HttpBaseURL", "")).strip().rstrip("/")
+            if http_base_url:
+                from urllib.parse import urlsplit
+                parsed_proxy = urlsplit(http_base_url)
+                if (parsed_proxy.scheme not in {"http", "https"} or not parsed_proxy.hostname
+                        or parsed_proxy.username or parsed_proxy.password or parsed_proxy.path
+                        or parsed_proxy.query or parsed_proxy.fragment):
+                    raise ConfigServiceError("AIProxy.HttpBaseURL must be an HTTP(S) origin without credentials or a path.")
             prompt_condense = ConfigService._prompt_condense_config(payload)
             ai_models = ConfigService._ai_models_config(payload)
             from zet.services.llm_role_service import validate_overrides
@@ -390,6 +399,7 @@ class ConfigService:
                                     ConfigService._resolve_base_folder(library_base, base_folders["BasePipelinePath"])),
                 base_ai_queue_path=ConfigService._normalize_path_value(base_folders["BaseAIQueuePath"]),
                 ai_proxy_subscriber_id=subscriber_id,
+                ai_proxy_http_base_url=http_base_url,
                 prompt_condense_enabled=bool(prompt_condense.get("Enabled", False)),
                 prompt_condense_model=str(
                     ai_models.get("PromptCondense", prompt_condense.get("Model", "general:latest"))

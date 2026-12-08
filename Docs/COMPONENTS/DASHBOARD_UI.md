@@ -648,3 +648,12 @@ harvests, including those collected while the dashboard is on another page.
 ## Image Generation rewrite controls (2026-12-01)
 
 `image_generation.js` supplies Rewrite instructions and prompt actions through the existing Candidate Board adapter. In generation view, Rewrite instructions and rewrite actions share a collapsed Rewrite prompt disclosure below Negative prompt and above Reconstruct selected image. Inputs stay editable while rewriting; changed inputs hold results for review. Pending state polls only while visible, and refreshes on entry/return. The controller fences navigation and preserves local dirty inputs during result application. See [prompt rewriting](PROMPTS.md#image-generation-prompt-rewriting-2026-12-01).
+# General question chat
+
+The global **Ask** header button opens a modal on the current page. It shows the
+universe's saved transcript and a persistent usage strip for replies, characters,
+images and estimated local context. Warnings are textual as well as colored;
+Clear chat stays reachable when Send is blocked. The UI polls only while this
+dialog is open with an active turn. Reuses the shared model and Image Input
+controls, including upload, paste and Inventory selection. Backend storage,
+budget rules and async recovery belong to [AI Jobs](AI_JOBS.md#general-question-chat).

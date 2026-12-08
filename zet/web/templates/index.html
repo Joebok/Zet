@@ -16,6 +16,18 @@
 <link rel="stylesheet" href="/static/scene_text.css?v=20261124-geometry-controls"><script src="/static/scene_text.js" defer></script>
 </head>
 <body>
+  <dialog id="general-chat-dialog" class="general-chat-dialog" aria-labelledby="general-chat-title">
+    <section class="general-chat-panel">
+      <header><div><h2 id="general-chat-title">Quick questions</h2><p data-chat-universe></p></div><button type="button" data-chat-close>Close</button></header>
+      <p data-chat-status role="status"></p><div data-chat-messages class="general-chat-messages"></div>
+      <p data-chat-config hidden>Local chat needs the AI_Proxy address. <button type="button" data-open-chat-config>Open Config</button></p>
+      <div data-chat-usage aria-live="polite"></div><label>Model<select data-chat-model aria-label="Chat model"></select></label>
+      <label for="general-chat-prompt">Question</label><textarea id="general-chat-prompt" data-chat-prompt rows="3" maxlength="8000"></textarea>
+      <div data-chat-image-input aria-label="Question image"></div><input data-chat-file type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <img data-chat-preview alt="Question attachment preview" hidden><p data-chat-limit role="alert"></p>
+      <footer><button type="button" data-chat-clear>Clear chat</button><span></span><button type="button" data-chat-send>Send</button></footer>
+    </section>
+  </dialog>
   <header class="app-header">
     <div class="brand">
       <img src="/img/Zet.png" alt="Zet logo">
@@ -25,6 +37,7 @@
       <button id="workspace-character" class="workspace-option" type="button" aria-pressed="true">Character Development</button>
       <button id="workspace-story" class="workspace-option" type="button" aria-pressed="false">Story Telling</button>
       <button id="recent-renders-button" class="workspace-option" type="button" hidden>Recent Renders</button>
+      <button id="general-chat-open" class="workspace-option" type="button" aria-label="Open General Question Chat" title="Ask a question">✦ Ask</button>
     </div>
     <div class="header-middle">
       <span id="story-git-warning" class="story-git-warning" hidden>Uncommitted story changes</span>
@@ -2032,6 +2045,8 @@
           <div class="settings-group-heading"><h3>Global model defaults</h3><span data-settings-save-state role="status" aria-live="polite"></span></div>
           <div class="settings-form">
             <label>Codex default model<select id="setting-codex-default-model" form="automation-form"></select></label>
+            <label>AI_Proxy HTTP address<input id="setting-ai-proxy-http-base-url" type="url" placeholder="http://127.0.0.1:11433" form="automation-form"></label>
+            <p class="status-text">Enter the AI_Proxy listener address, not Ollama's port. Example: http://127.0.0.1:11433. Leave blank if you only use Codex.</p>
             <label>Narrative default model<select id="setting-narrative-default-model" form="automation-form"></select></label>
             <label>Inventory metadata default<select id="setting-ai-image-description-model" form="automation-form"></select></label>
             <label>Image prompt / reconstruction default<select id="setting-image-prompt-generation-model" form="automation-form"></select></label>
@@ -2387,6 +2402,7 @@ Add prompt language here.
   <script src="/static/task_attention.js?v=20261020-template-publication"></script>
   <script src="/static/render_slots.js?v=20261020-image-cards"></script>
   <script src="/static/ai_model_picker.js?v=20261202-nsfw"></script>
+  <script src="/static/general_chat_ui.js?v=20261208-provider-config-1"></script>
   <script src="/static/storage_status.js?v=20261017"></script>
   <script src="/static/pipeline_labels.js"></script>
   <script src="/static/universe_visibility.js?v=20261202-nsfw"></script>
