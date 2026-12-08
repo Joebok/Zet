@@ -47,6 +47,8 @@ explicit universe ownership; `general_chat_ui.js` owns the header dialog, existi
 picker integration, visible budget and active-only polling. See
 [AI Jobs](COMPONENTS/AI_JOBS.md#general-question-chat) and
 [ADR 0079](DECISIONS/0079-short-general-question-chat.md).
+The global Config pipeline-controls form saves `AIProxy.HttpBaseURL`; the Test
+release manager carries that value forward from the prior verified release.
 
 Authorized deployment from coding shells: `Update_Release.ps1` and
 `Update_Test.ps1` accept `-AuthorizedDeployment` and share the fixed-target

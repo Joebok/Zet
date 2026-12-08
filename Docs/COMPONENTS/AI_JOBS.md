@@ -49,8 +49,15 @@ and sends fixed `num_ctx=8192`, `num_predict=1024` through the configured
 safety allowances, not a provider tokenizer or available-VRAM estimate. Limit
 indicators warn at 75% and 90%; server admission is authoritative.
 
-Codex uses existing text file jobs and coordinator collection. Ollama uses queued
-AI_Proxy HTTP chat in a bounded host executor independent of dialog lifetime.
+Codex uses existing text file jobs and coordinator collection with the registered,
+skill-free `general_chat` role. Ollama uses AI_Proxy HTTP chat in a bounded host
+executor independent of dialog lifetime. Config's editable `[AIProxy].HttpBaseURL`
+must point to the proxy listener (for example, `http://127.0.0.1:11433`), not
+directly to Ollama. The General Question API reports whether this address is
+configured and blocks local Send and Retry before storing a new turn when it is
+missing. Config saves preserve existing chat service instances so pending turns
+can finish using the address captured at dispatch. Test deployments carry the
+saved address forward from the prior Test release.
 HTTP bodies are not durably retained by AI_Proxy, so a hosting-process crash
 after dispatch may lose an unsaved reply; ambiguous requests are not replayed.
 Shared library storage enables sequential cross-machine viewing after sync, not

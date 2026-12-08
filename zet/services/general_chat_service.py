@@ -90,7 +90,8 @@ class GeneralChatService:
                     for item in value["messages"]]
         return {"universe_id": self.universe_id, "generation": value["generation"],
                 "revision": value["revision"], "model": settings["model"], "messages": messages,
-                "active": value.get("active"), "limits": self._limits(value, draft, image_count)}
+                "active": value.get("active"), "local_chat_configured": bool(self.app.config.ai_proxy_http_base_url),
+                "limits": self._limits(value, draft, image_count)}
 
     def set_model(self, model):
         model = str(model or "").strip()
@@ -109,6 +110,8 @@ class GeneralChatService:
         text = str(text or "").strip()
         if not text:
             raise ValueError("Enter a question.")
+        if not self.settings()["model"].startswith("codex:") and not self.app.config.ai_proxy_http_base_url:
+            raise ValueError("Configure the AI_Proxy HTTP address in Config before using a local chat model.")
         if len(image_bytes) > self.MAX_IMAGE_BYTES:
             raise ValueError("Images must be 8 MiB or smaller.")
         image = None
@@ -157,6 +160,7 @@ class GeneralChatService:
 
     def _run(self, active):
         try:
+            app = self.app
             from zet.services.ai_model_catalog_service import AIModelCatalogService
             from zet.services.ai_job_service import AIExecutionError
             value = self.repo.read()
@@ -165,12 +169,13 @@ class GeneralChatService:
             images = [self.root / image["path"] for item in context for image in item.get("images", [])]
             model = active["model"]
             if model.startswith("codex:"):
-                paths = self.app.ai_proxy_service.ai_proxy_path_service
+                paths = app.ai_proxy_service.ai_proxy_path_service
                 job_id = "CHAT_" + uuid4().hex
                 prompt = "Conversation:\n" + "\n".join(f"{x['role']}: {x['content']}" for x in context)
                 paths.jobs.submit_text(model, "Answer the user's question concisely.", prompt, images=images,
                     job_id=job_id, consumer="zet-general-chat", task_type="general_chat",
-                    owner={"chat_turn_id": active["turn_id"], "chat_generation": active["generation"]})
+                    owner={"chat_turn_id": active["turn_id"], "chat_generation": active["generation"]},
+                    role="general_chat")
                 deadline = __import__("time").monotonic() + 7500
                 while __import__("time").monotonic() < deadline:
                     result = paths.jobs.result(job_id)
@@ -181,7 +186,7 @@ class GeneralChatService:
                     __import__("time").sleep(2)
                 raise TimeoutError("The AI answer is still pending. Reopen Chat to check again.")
             from zet.services.ai_proxy_http_service import AIProxyHttpService
-            service = AIProxyHttpService(self.app.config.ai_proxy_http_base_url)
+            service = AIProxyHttpService(app.config.ai_proxy_http_base_url)
             settings = self.settings(value)
             messages = []
             for item in context:
@@ -231,6 +236,8 @@ class GeneralChatService:
         return self.detail()
 
     def retry(self, turn_id):
+        if not self.settings()["model"].startswith("codex:") and not self.app.config.ai_proxy_http_base_url:
+            raise ValueError("Configure the AI_Proxy HTTP address in Config before using a local chat model.")
         with self.repo.lock():
             value = self.repo.read()
             turn = next((item for item in value["messages"] if item["id"] == turn_id and item["role"] == "user"), None)

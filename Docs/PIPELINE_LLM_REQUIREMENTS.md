@@ -23,6 +23,7 @@ This table reconciles all 35 registry entries. “Vision when attached” means 
 
 | Role | Producer and task | Image input | Lifecycle |
 | --- | --- | --- | --- |
+| `general_chat` | Short General Question conversation and follow-ups | Text; up to two images, vision required when attached; Codex or Ollama; skill-free | Active |
 | `character_wizard` | Character Wizard interview and template changes | 1-3 ordered references; vision required | Active |
 | `narrative_interview` | Narrative scene interview | Text; optionally one candidate image | Active |
 | `narrative_prompt` | Narrative scene prompt synthesis | Text and reference metadata | Active |

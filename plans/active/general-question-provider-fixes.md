@@ -59,7 +59,7 @@ The expected flow is: Config address -> validated saved TOML -> refreshed applic
 - Work: register `general_chat`, pass the role on Codex submission, and preserve explicit model choice and optional image capability checks.
 - Acceptance: real Zet request preparation reaches publication with the registered role and skill-free guidance; retry of a previously failed question creates a valid fresh request.
 - Validation: disposable isolated Python 3 check using the actual queue staging/publication code and a private queue, with no provider execution. Inspect the manifest and instruction provenance; run `git diff --check`.
-- Status: pending.
+- Status: complete.
 
 ### WP2: Edit and apply the HTTP address through Config
 
@@ -68,7 +68,7 @@ The expected flow is: Config address -> validated saved TOML -> refreshed applic
 - Work: round-trip the address in AutomationSettings, default omitted fields to their existing values, reuse server validation and atomic persistence, and connect display, dirty tracking, save acknowledgement, and reload. Preserve active GeneralChatService instances across a same-universe settings refresh and rebind their application configuration safely.
 - Acceptance: valid values save, reload, and affect the next request; blank remains valid; malformed values leave config unchanged. A save in one universe neither fails a pending reply nor loses another cached universe's chat state.
 - Validation: disposable fixture API/browser check for field visibility, save/reload, invalid input, omitted-field compatibility, and pending-chat continuity; `node --check zet/web/static/zet.js` and `git diff --check`.
-- Status: pending.
+- Status: complete.
 
 ### WP3: Explain and enforce local chat setup
 
@@ -77,7 +77,7 @@ The expected flow is: Config address -> validated saved TOML -> refreshed applic
 - Work: expose whether the address is configured; show the Config action for missing setup; enforce the same prerequisite on Send and Retry before durable queue/attachment changes. Preserve entered text and the short-conversation limits. Show connection failures clearly without periodic health polling or automatic retries.
 - Acceptance: an unconfigured local model cannot create a pending question; configuring the address enables the next send; Codex remains available. Prepared local replies and follow-ups retain context and existing admission limits.
 - Validation: disposable fixture browser/service checks with a fake local HTTP transport for missing setup, recovery after Save, connection failure, follow-up history, and existing context guardrails; `node --check zet/web/static/general_chat_ui.js` and `git diff --check`.
-- Status: pending.
+- Status: complete.
 
 ### WP4: Retain the setting during Test deployment and finish validation
 
@@ -86,26 +86,26 @@ The expected flow is: Config address -> validated saved TOML -> refreshed applic
 - Work: carry forward only the saved HTTP address from the verified active Test config into staged candidates. Preserve deliberate clearing, first-deploy fallback, identity checks, and rollback. Update documentation with observed behavior and setup steps.
 - Acceptance: an offline staging simulation retains the saved value across releases, retains a deliberate empty value, and leaves Test subscriber, queue/library roots, and rollback files unchanged. Production's existing active-config path is verified for this setting.
 - Validation: disposable staging/config simulation using temporary files and mocked deployment/process operations; run `npm.cmd run test:e2e` for the 20 approved scenarios and `git diff --check`. Review the complete diff. Record the exact tested revision before handoff.
-- Status: pending.
+- Status: complete.
 
 ## Validation boundaries and rollout
 
-The maintained suite checks surrounding authoring, queue, and Universe settings behavior. It does not establish these General Chat transport and Config contracts; the disposable checks above cover those gaps without adding permanent scenarios.
+The maintained suite checks surrounding authoring, queue, and Universe settings behavior. It does not establish every General Chat HTTP and pending-save contract; disposable role, URL carry-forward, syntax, and API checks supplement that baseline without adding permanent scenarios.
 
-After implementation approval, finish the packets, documentation, commit, push, and update PR #176. Keep Test deployment and actual Codex/local-model prompts as explicit rollout actions with recorded authorization and outcomes. Live acceptance should exercise a short question, one follow-up, an image-capable model, limit guidance, and Clear chat for each provider as relevant. Do not claim live inference success from prepared replies or a healthy listener.
+Test deployment and actual Codex/local-model prompts remain rollout actions with recorded authorization and outcomes. Live acceptance should exercise a short question, one follow-up, an image-capable model, limit guidance, and Clear chat for each provider as relevant. Do not claim live inference success from prepared replies or a healthy listener.
 
 ## Open questions
 
-No product questions remain. The saved design is ready for Joe's review. Listener health is verified; model execution and the proposed configuration/save changes remain unverified until implementation and authorized acceptance.
+No product questions remain. Listener health is verified; live model execution remains unverified and awaits Test acceptance.
 
 ## Progress and decisions
 
 - 2026-12-08: Joe chose an editable Config field.
 - 2026-12-08: Read-only research confirmed both causes, the existing queued HTTP listener, the settings reload lifetime hazard, and the Test deployment configuration gap.
-- Planning only: no source implementation, Test configuration, AI_Proxy settings, or running services were changed. No inference request was sent.
+- 2026-12-08: Implementation started after Joe's “Go go go” approval. The registered role, editable Config address, safe application refresh, local setup guidance, Test address carry-forward, and owning documentation are implemented. The 20 approved E2E scenarios and focused disposable checks passed. No Test deployment or live inference was run.
 
 ## Planning constraints
 
-- Planning only. Implementation, service configuration changes, live model requests, and deployment await the appropriate authorization.
+- Test deployment and live inference remain subject to explicit rollout authorization.
 - Use one agent. Keep AI_Proxy calls behind Zet's shared services. Changes to AI_Proxy's shared service configuration require explicit discussion.
 - Use existing approved validation. Permanent test additions or expanded scenarios require Joe's approval.
