@@ -1,5 +1,33 @@
 # Local testing
 
+## Luna ranking and PNG thumbnail transparency (issue 173, 2026-12-08)
+
+`npm.cmd run test:e2e` passed all 20 approved scenarios (2.3 minutes). The focused
+Character/Narrative pair passed (2/2), as did the Wizard pair (2/2). The first full
+run hit Windows `EBUSY` deleting the Character Wizard fixture, leaving the wrong
+character for Costume Wizard. Its existing cleanup now uses the same bounded
+filesystem retry as the recovery scenario; assertions and scenario scope are
+unchanged. No maintained test was added.
+
+65 disposable checks passed alpha/pixel presentation, RGBA/LA/palette/opaque
+inputs, dimensions and EXIF, original hashes, PNG/cache behavior, staged bytes,
+label ordering and reference deduplication, pending cleanup, and actual
+`AIJobService` continuation identity. A staged Vess Head container in Dev completed
+a real five-candidate `gpt-6-luna` review through AI_Proxy: transparent candidates
+were recognized without purple-background penalties, while the near-opaque
+candidate retained an opaque-background criticism. The current-prompt fallback
+was used, so this checks visible transparency rather than live prompt fidelity.
+Original source image hashes and the saved live review ID were unchanged.
+
+Disposable browser/API checks passed the Vess overview's PNG type, alpha,
+revisioned URL and reload, plus Minor Character overview/board PNG delivery and
+universe binding. Screenshots were inspected. Local pipeline preview helpers
+were exercised through their shared service. Python AST, JavaScript syntax and
+`git diff --check` passed. Evidence is under ignored `test-results/issue-173/`;
+the marked Dev session is `issue173accept`. No live-source edits or renders were
+performed. The earlier direct diagnostic established that raw PNG inputs could
+appear purple to Luna independently of AI_Proxy; it was separately authorized.
+
 ## Transparent Head Image Edit backgrounds (issue 171, 2026-12-08)
 
 The existing Character Body/Head upstream scenario passed (1/1), including a

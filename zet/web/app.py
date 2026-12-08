@@ -1357,7 +1357,7 @@ def _create_available_app(
         try:
             service = LocalCharacterOverviewService(_app(app.state.config_path), PROJECT_ROOT)
             path = service.thumbnail(character, phase, pipeline, view, costume, universe_id, v, outerwear=outerwear)
-            return FileResponse(path, media_type="image/jpeg")
+            return FileResponse(path, media_type="image/png")
         except Exception as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 

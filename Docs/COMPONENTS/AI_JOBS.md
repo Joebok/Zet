@@ -36,6 +36,13 @@ the display/default policy.
 
 ## Ownership and entry points
 
+- `local_image_ranking_service.py` prepares ranking attachments before submission:
+  original alpha measurements accompany full-resolution PNG copies composited
+  onto a neutral gray matte. Temporary copies survive staging and are cleaned up
+  on success, errors, or pending continuation exits; deterministic prompt/image
+  bytes keep replay identity stable. Candidate/evidence ownership and original
+  source hashes remain domain-owned. `AIJobService` copies the supplied bytes
+  unchanged; AI_Proxy transport applies no subscriber-specific image conversion.
 - [image_service_runtime.image_services](../../zet/services/image_service_runtime.py)
   owns per-app lazy construction of Image Generation and prompt-analysis services.
   Web startup and providers, the coordinator and workflow consumers use this same

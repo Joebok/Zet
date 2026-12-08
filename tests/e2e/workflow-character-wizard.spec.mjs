@@ -109,9 +109,9 @@ test("Character Wizard resumes a prepared interview and publishes only after acc
   } finally {
     if (completed) {
       const session = sessionId && path.resolve(sessionRoot, sessionId);
-      if (session && session.startsWith(path.resolve(sessionRoot) + path.sep)) await rm(session, { recursive: true, force: true });
+      if (session && session.startsWith(path.resolve(sessionRoot) + path.sep)) await rm(session, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
       const ownedCharacter = path.resolve(privateLibrary, "Characters", characterName);
-      if (ownedCharacter.startsWith(privateLibrary + path.sep)) await rm(ownedCharacter, { recursive: true, force: true });
+      if (ownedCharacter.startsWith(privateLibrary + path.sep)) await rm(ownedCharacter, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   }
 });

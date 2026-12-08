@@ -20,7 +20,7 @@ const base = () => "/" + character.character_id;
 const asset = () => base() + "/assets/" + view;
 const media = (cid, part = "image", assetView = view) =>
   scoped("/api/minor-characters" + base() + "/assets/" + assetView + "/candidates/" + cid + "/" + part);
-const scoped = path => path + "?universe_id=" + encodeURIComponent(universe);
+const scoped = path => path + (path.includes("?") ? "&" : "?") + "universe_id=" + encodeURIComponent(universe);
 const api = (path, method = "GET", body) => bridge.fetchJson("/api/minor-characters" + path, {
   method, bindToPage:false, ...(body === undefined ? {} : {
     headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)
@@ -340,7 +340,8 @@ function authoringReason(current) {
 
 function imageDescriptor(item, assetView, part = "image") {
   if (!item?.image) return undefined;
-  const version = item.image_version || item.id;
+  const sourceVersion = item.image_version || item.id;
+  const version = part === "thumbnail" ? `${sourceVersion}:${character.thumbnail_revision}` : sourceVersion;
   return {url:media(item.id, part, assetView) + "&v=" + encodeURIComponent(version),
     label:`${character.boards[assetView].label} slot ${item.slot}`, version};
 }
