@@ -73,6 +73,35 @@ review preparation boundary, plus a reproduced alpha-discarding thumbnail defect
 It does not prove the provider's internal decoder
 behavior or establish that every reported halo is false.
 
+### Direct Luna diagnostic, 2026-12-08
+
+Joe explicitly authorized a direct Luna call outside AI_Proxy for this diagnostic.
+Used the saved review's model, `gpt-6-luna`, with high reasoning effort and the
+exact locked original above through Codex CLI `--image`. A neutral background-only
+question provided no alpha facts, prior review, or expected color, and prohibited
+tools/metadata inspection. Luna reported a solid vivid purple background, appearing
+opaque, while acknowledging that purple could represent displayed transparency.
+
+A second call used the same question/model and a temporary full-resolution PNG
+alpha-composited onto RGB `(192,192,192)`. Luna reported uniform light gray,
+appearing opaque, and again noted that displayed appearance cannot prove alpha.
+That is correct for the deliberately opaque control; future review guidance must
+still supply original alpha facts rather than ask the model to infer them.
+
+The raw-image misinterpretation reproduces without the review prompt, thumbnail,
+or AI_Proxy staging. It therefore does not require a staging conversion to occur.
+This supports explicit compositing plus alpha facts for ranking, while leaving
+the precise internal CLI/provider decoding behavior unproven. The shared review
+code passes raw Head Edit image paths and `AIJobService.submit_text` copies their
+bytes unchanged. Do not claim that the head-transparency update introduced a new
+staging conversion: it supplied transparent images that expose this handling gap.
+
+Evidence is retained under ignored `test-results/issue-173/direct-luna/`: question,
+both full responses/CLI logs, gray control, original path/hash, dimensions, and
+alpha range. The original hash remains the recorded SHA-256 above. No source image,
+saved ranking, or live application state was modified. This two-call diagnostic
+does not replace the planned mixed-board Dev ranking acceptance.
+
 ## Desired behavior and acceptance
 
 1. Every shared ranking request presents transparent pixels consistently on a
@@ -305,8 +334,13 @@ scenario is requested. No Test acceptance/deployment is required by this plan.
 - `plans/README.md` still asks for board read-backs; the current workflow and
   AGENTS.md explicitly prohibit routine read-backs. Follow the current workflow.
 - All implementation packets remain pending approval. Plan review is the next gate.
+- Direct Luna diagnostic completed at Joe's request: raw locked Vess PNG appeared
+  purple; explicit gray composite appeared gray. This confirms the raw-input
+  presentation problem independently of staging. The one-time direct-call
+  authorization does not change normal AI_Proxy ownership of Zet requests.
 
 ## Final results
 
-Planning only. Application behavior is unchanged. Runtime regression and provider
-acceptance checks listed above have not yet run and are implementation work.
+Planning and direct diagnostic only. Application behavior is unchanged. The two
+background-only model calls above completed successfully. Runtime regression and
+mixed-board provider acceptance checks remain implementation work.
