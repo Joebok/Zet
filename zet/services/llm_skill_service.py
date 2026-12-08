@@ -11,6 +11,83 @@ from zet.services.character_template_layout_service import authoring_contract
 
 
 SKILL_ROOT = Path(__file__).resolve().parents[2] / "Config" / "LLM_Skills" / "qwen-image-2.1"
+RESOURCE_ROOT = SKILL_ROOT.parent
+MAX_PACKAGES, MAX_MODULES, MAX_DEPTH, MAX_BYTES = 4, 32, 8, 128 * 1024
+
+
+def _resolve_package(package_id: str, requested: list[str], resource_root: Path = RESOURCE_ROOT):
+    """Load bounded repository-owned resources in deterministic dependency order."""
+    if not isinstance(package_id, str) or not package_id or Path(package_id).name != package_id:
+        raise ValueError(f"Invalid LLM skill package: {package_id!r}")
+    root = (resource_root / package_id).resolve()
+    if not root.is_relative_to(resource_root.resolve()):
+        raise ValueError(f"LLM skill package escapes resource root: {package_id}")
+    try:
+        manifest_bytes = (root / "manifest.json").read_bytes()
+        manifest = json.loads(manifest_bytes)
+        version = manifest.get("resource_version", manifest.get("integration_version"))
+        if not isinstance(version, int) or version < 1:
+            raise ValueError("manifest needs a positive integer resource_version")
+        declared = manifest.get("modules", requested)
+        if not isinstance(declared, list) or any(not isinstance(x, str) for x in declared):
+            raise ValueError("manifest modules must be a list of paths")
+        requirements = manifest.get("requires", {})
+        result, visiting, visited, total = [], set(), set(), [0]
+
+        def visit(name, depth):
+            if depth > MAX_DEPTH: raise ValueError(f"LLM skill dependency depth exceeds {MAX_DEPTH}")
+            if name in visiting: raise ValueError(f"LLM skill dependency cycle at {name}")
+            if name in visited: return
+            if name not in declared: raise ValueError(f"Unknown module {name!r} in {package_id}")
+            if Path(name).is_absolute() or ".." in Path(name).parts or "\\" in name:
+                raise ValueError(f"Unsafe LLM skill module path: {name}")
+            visiting.add(name)
+            for dependency in requirements.get(name, []): visit(dependency, depth + 1)
+            path = (root / name).resolve()
+            if not path.is_relative_to(root): raise ValueError(f"LLM skill module escapes package: {name}")
+            data = path.read_bytes(); data.decode("utf-8-sig")
+            total[0] += len(data)
+            if total[0] > MAX_BYTES: raise ValueError(f"LLM skill resources exceed {MAX_BYTES} bytes")
+            result.append((name, data)); visited.add(name); visiting.remove(name)
+            if len(result) > MAX_MODULES: raise ValueError(f"LLM skill modules exceed {MAX_MODULES}")
+
+        for name in requested: visit(name, 0)
+        return manifest_bytes, manifest, result
+    except (OSError, ValueError, TypeError) as exc:
+        raise ValueError(f"Cannot prepare skill package {package_id}: {exc}") from exc
+
+
+def prepare_instructions(role_key: str, model: str, base_system: str, context: dict, schema=None, *, resource_root=RESOURCE_ROOT):
+    """Pure shared instruction preparation used by file and HTTP transports."""
+    role = get_role(role_key); validate_provider(role, model)
+    if not isinstance(context, dict): raise ValueError("LLM context must be an object")
+    system = str(base_system or "")
+    provenance = {"version": 2, "role": role.key, "application": role.skill,
+                  "context": context, "modules": [], "hashes": {}}
+    packages = []
+    profile = context.get("task_profile") or (role.task_profile if role.key == "narrative_interview" and context.get("use_staging_skill") else "")
+    if profile:
+        if profile != "narrative-staging-v1" or role.task_profile != profile:
+            raise ValueError(f"Invalid task profile for {role.key}: {profile}")
+        packages.append(("narrative-staging", ["SKILL.md"]))
+    if role.skill != "off" and role.status != "retired":
+        packages.append(("qwen-image-2.1", skill_modules(role, context.get("operation"))))
+    if len(packages) > MAX_PACKAGES: raise ValueError(f"LLM skill packages exceed {MAX_PACKAGES}")
+    composed=[]
+    for package_id, modules in packages:
+        manifest_bytes, manifest, contents = _resolve_package(package_id, modules, resource_root)
+        provenance["modules"].extend(f"{package_id}/{name}" for name, _ in contents)
+        provenance["hashes"].update({f"{package_id}/{name}": hashlib.sha256(data).hexdigest() for name, data in contents})
+        provenance.setdefault("packages", []).append({"id": package_id, "version": manifest.get("resource_version", manifest.get("integration_version")), "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest()})
+        composed.extend(f"--- {name} ---\n{data.decode('utf-8-sig')}" for name,data in contents)
+    if composed:
+        system += "\n\n" + "\n\n".join(composed)
+    if role.skill != "off" and role.status != "retired":
+        system += ("\n\nZet task routing (authoritative application contract):\n" + json.dumps({"role":role.key,"application":role.skill,"prompt_fields":role.prompt_fields,**_routing_context(context)},ensure_ascii=False)
+                   + "\nReturn the task's original response schema, not the source skill's example JSON. Zet adapters override source presentation and routing rules only; the skill controls prompt writing.")
+    provenance["system_sha256"] = hashlib.sha256(system.encode()).hexdigest()
+    if schema is not None: provenance["schema_sha256"] = hashlib.sha256(json.dumps(schema,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
+    return {"system": system, "llm_guidance": provenance}
 
 _REFERENCE_FIELDS = ("index", "role", "prompt_role", "label", "tag", "view", "source_view",
                      "body_view", "head_view", "applies_to", "preserve", "change", "ignore", "notes")
@@ -64,30 +141,18 @@ def compose_request(staging: Path, config=None, *, skill_root: Path | None = Non
     context = ask.get("llm_context", {})
     if not isinstance(context, dict):
         raise ValueError("LLM render context must be an object.")
-    provenance = {"version": 1, "role": role.key, "application": role.skill,
-                  "context": context, "modules": [], "hashes": {}}
-    if role.skill != "off" and role.status != "retired":
-        modules = skill_modules(role, context.get("operation"))
-        root = skill_root or SKILL_ROOT
-        try:
-            manifest_bytes = (root / "manifest.json").read_bytes()
-            manifest = json.loads(manifest_bytes)
-            if not isinstance(manifest.get("integration_version"), int):
-                raise ValueError("manifest.json needs an integer integration_version")
-            contents = [(name, (root / name).read_bytes()) for name in modules]
-        except (OSError, ValueError) as exc:
-            raise ValueError(f"Cannot prepare {role.label}: repair the Qwen skill package at {root}: {exc}") from exc
-        provenance.update(skill="qwen-image-2.1", integration_version=manifest["integration_version"], modules=modules,
-                          manifest_sha256=hashlib.sha256(manifest_bytes).hexdigest(),
-                          hashes={name: hashlib.sha256(data).hexdigest() for name, data in contents})
-        guidance = "\n\n".join(f"--- {name} ---\n{data.decode('utf-8-sig')}" for name, data in contents)
-        guidance += ("\n\nZet task routing (authoritative application contract):\n"
-                     + json.dumps({"role": role.key, "application": role.skill,
-                                   "prompt_fields": role.prompt_fields,
-                                   **_routing_context(context)}, ensure_ascii=False)
-                     + "\nReturn the task's original response schema, not the source skill's example JSON. "
-                       "Zet adapters override source presentation and routing rules only; the skill controls prompt writing.")
-        request["system"] = request.get("system", "") + "\n\n" + guidance
+    frozen = ask.get("llm_guidance")
+    if frozen:
+        if not isinstance(frozen, dict) or not isinstance(frozen.get("version"), int):
+            raise ValueError("Frozen LLM guidance is invalid.")
+        request["llm_guidance"] = frozen
+        write_json_atomic(path, request)
+        write_json_atomic(ask_path, ask)
+        return
+    resource_root = (skill_root.parent if skill_root else RESOURCE_ROOT)
+    prepared = prepare_instructions(role.key, request["model"], request.get("system", ""), context, request.get("schema"), resource_root=resource_root)
+    provenance = prepared["llm_guidance"]
+    request["system"] = prepared["system"]
     template_kind = role.template_contract
     if template_kind and role.status != "retired":
         requested = context.get("template_contract", template_kind)

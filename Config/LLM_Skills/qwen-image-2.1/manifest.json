@@ -1,5 +1,7 @@
 {
   "skill": "qwen-image-2-1-prompter",
+  "resource_version": 1,
+  "modules": ["SKILL.md", "references/t2i_rules.md", "references/edit_rules.md", "references/cheat_sheet.md", "adapters/contract.md", "adapters/authoring.md", "adapters/fragments.md", "adapters/review.md"],
   "source_location": "C:/Users/Joe/.codex/skills/qwen-image-2-1-prompter",
   "import_date": "2026-10-22",
   "integration_version": 1,

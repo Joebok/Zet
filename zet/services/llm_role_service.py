@@ -16,13 +16,14 @@ class LLMRole:
     status: str = "active"
     prompt_fields: tuple[str, ...] = ()
     template_contract: str = ""
+    task_profile: str = ""
 
 
 ROLES = (
     LLMRole("general_chat", "General Question chat", "Answers one short user conversation; no prompt authoring guidance.", "codex_default_model", capabilities=("text",), providers=("codex", "ollama")),
     LLMRole("prompt_rewrite", "Prompt rewriting", "Rewrites an existing image prompt from operator instructions and active references.", "ai_image_prompt_generation_model", "authoring", ("vision",), prompt_fields=("prompt",)),
     LLMRole("character_wizard", "Character Wizard", "Drafts Body, Head, and Hair facts for review.", "ai_character_wizard_model", capabilities=("vision",), template_contract="facts"),
-    LLMRole("narrative_interview", "Narrative interview", "Proposes editable scene fields and resolves intent; not a render prompt.", "ai_narrative_scene_model"),
+    LLMRole("narrative_interview", "Narrative interview", "Proposes editable scene fields and resolves intent; not a render prompt.", "ai_narrative_scene_model", task_profile="narrative-staging-v1"),
     LLMRole("narrative_prompt", "Narrative prompt writing", "Writes scene, backdrop adaptation and assembly prompts.", "ai_narrative_scene_model", "authoring", prompt_fields=("scene", "rendering")),
     LLMRole("image_prompt", "Image-to-prompt drafting", "Writes a complete generation prompt from an image.", "ai_image_prompt_generation_model", "authoring", ("vision",), prompt_fields=("prompt", "negative_prompt")),
     LLMRole("inventory_identity", "Inventory identity description", "Extracts stable identifying facts, not image-generation prose.", "codex_default_model", capabilities=("vision",), providers=("codex",)),

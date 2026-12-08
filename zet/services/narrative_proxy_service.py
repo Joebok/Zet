@@ -53,16 +53,22 @@ class NarrativeProxyService:
                          else "edit" if detail["kind"] == "assembly" or backdrop_reference(detail)
                          else "composite" if job.get("references") else "generate")
             manifest.update(llm_role=role, llm_context={"operation": operation,
+                **({"task_profile": "narrative-staging-v1"} if role == "narrative_interview" and detail["kind"] != "assembly" else {}),
                 "render_references": [{key: ref.get(key) for key in ("label", "role", "image_index")} for ref in job.get("references", [])],
                 "bindings_owned_by_zet": True, "canvas": {"width": detail["width"], "height": detail["height"]},
                 "style": detail["context"].get("style", ""), "direction": job.get("message", ""),
                 "transparent_background": (detail.get("use_transparent_background", False)
                                             if detail["kind"] == "subscene" else False)})
+            prepared_snapshot = job.get("prepared_request") or {}
+            frozen_guidance = prepared_snapshot.get("llm_guidance")
+            frozen_system = prepared_snapshot.get("system")
             manifest.update(ollama_model=job.get("model") or self.config.ai_narrative_scene_model, ollama_chat=True, json_output=True,
                             ollama_allow_unmanaged_model=True,
                             response_schema=schema, ollama_temperature=0.2, ollama_think=False,
-                            ollama_request_options={"system": "You are an illustration assistant. Keep reasoning minimal. "
+                            ollama_request_options={"system": frozen_system or "You are an illustration assistant. Keep reasoning minimal. "
                                                     "Return only the requested JSON, without explaining your process."})
+            if frozen_guidance:
+                manifest["llm_guidance"] = frozen_guidance
         else:
             request = job.get("render_request") or {}
             settings = request.get("settings", {})
@@ -107,6 +113,8 @@ class NarrativeProxyService:
                     write_bytes_atomic(staging / name, contents)
                 write_json_atomic(staging / "ask_manifest.json", manifest)
                 self.client.publish(staging, job["id"], worker)
+                published = paths.jobs.repository.get(job["id"])
+                job["prepared_request"] = published.get("request", {})
             except Exception:
                 if staging.is_dir():
                     shutil.rmtree(staging)

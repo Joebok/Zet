@@ -43,6 +43,21 @@ without enabling Qwen prompt-writing guidance.
 
 ## Repo-owned skill and update workflow
 
+Shared instruction preparation lives in `llm_skill_service.prepare_instructions`.
+Role metadata remains in `llm_role_service`; package manifests under
+`Config/LLM_Skills/<package>/` declare repository-owned resources. Resolution is
+ordered, dependency-aware and bounded; invalid references and cycles fail before
+publication. File jobs adapt at the existing File Proxy publication boundary.
+HTTP chat uses `AIProxyHttpService.prepare_chat` and persists its prepared
+attempt evidence under the owning GeneralChat state. Neither transport changes
+AI_Proxy's wire protocol. See [ADR 0080](../DECISIONS/0080-shared-llm-instruction-preparation.md).
+
+The `narrative-staging-v1` profile is selected explicitly by new non-assembly
+Narrative interviews. Assembly interviews and synthesis retain their specialized
+instructions. The profile supplies staging technique only; schemas, current
+inputs and proposal authority remain owned by Narrative. Narrative replay carries
+the saved prepared instruction snapshot when present.
+
 [Config/LLM_Skills/qwen-image-2.1](../../Config/LLM_Skills/qwen-image-2.1/README.md) contains unchanged imported skill/reference files, their import manifest, and independent Zet adapters. Runtime never reads the personal Codex skill installation. Source rules govern prompt wording, structure and length; generic concise/shortest prose restrictions and forced openings have been removed from affected authoring calls. Source templates remain protected by Zet markers, schemas, canvas choices, explicit intent and binding contracts.
 
 The contract adapter keeps application JSON fields and source-document structure, literal user text, explicit subject counts/exclusions, transparency, anatomical asymmetry and latest operator direction. Authoring, fragment and review adapters target different responsibilities. Fragment/report outputs do not become full 400–500 word scenes. Complete prompt prose follows the applicable source writing rules within its existing fields, without invented content to fill a quota. See package README for the manual update procedure; no downloads or imported scripts run during requests.
