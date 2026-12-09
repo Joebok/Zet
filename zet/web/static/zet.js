@@ -4795,7 +4795,10 @@ function setCostumeWizardSession(session) {
     const heading = document.createElement("strong");
     heading.textContent = `Front test ${index + 1} · ${render.revision_id === session.revision_id ? "current draft" : "earlier draft"} · revision ${render.revision_id}`;
     const image = document.createElement("img");
-    image.src = `${render.image_url}?v=${encodeURIComponent(render.render_id)}`;
+    const imageUrl = new URL(render.image_url, location.origin);
+    imageUrl.searchParams.set("universe_id", state.universeId);
+    imageUrl.searchParams.set("v", render.render_id);
+    image.src = imageUrl.toString();
     image.alt = `Costume Wizard front test render ${index + 1}`;
     image.tabIndex = 0;
     image.setAttribute("role", "button");
