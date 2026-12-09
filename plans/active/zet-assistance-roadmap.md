@@ -1,8 +1,8 @@
 # Zet assistance and story wizard master roadmap
 
-Status: approved active roadmap; M1 merged, M2 plan awaiting approval.
+Status: approved active roadmap; M1 merged, M2 on Test with acceptance defects.
 M1 delivery: [issue #178 completed plan](../completed/issue-178-shared-assistance-contracts.md), implementation `ddc94a76`, merged in [PR #188](https://github.com/Joebok/Zet/pull/188).
-M2 planning: [issue #179 scoped Ask plan](issue-179-scoped-ask-context.md), including two demonstration prompts; implementation not started.
+M2: [initial issue #179 plan](issue-179-scoped-ask-context.md) is implemented in part and deployed to Test at `5497e6b9`. [Acceptance and defect repair plan](issue-179-ask-test-acceptance-repair.md) is awaiting approval; do not treat M2 contracts as accepted yet.
 Coordination issue: [#177](https://github.com/Joebok/Zet/issues/177).
 Roadmap PR: [#187](https://github.com/Joebok/Zet/pull/187).
 Prepared: 2026-12-08.
@@ -216,6 +216,22 @@ Use this discovery log structure:
 | 2026-12-08 | `GeneralChatService._run/apply/retry`, coordinator `_general_chat` | HTTP evidence call lacks its import, evidence is turn-named, and delayed results are not retry-attempt fenced; local estimate omits prepared context/system | M2, M4, M9 | Repair affected chat evidence/fencing; budget exact preparation before dispatch, preserve selected-model Retry and prior attempts; use disposable HTTP checks | Proposed in M2; pending Joe's plan approval |
 | 2026-12-08 | `NarrativeSceneService.target/references`, Narrative dirty/autosave state, SourceEditorService | Normal detail/reference paths can write; browser report context is navigation evidence, not saved/draft authority | M2, M5, M9 | Extract a pure shared domain projection; freeze explicit editor snapshots with source digests. Do not invoke saving, crop production or candidate scans from Ask | Proposed in M2; no scope/dependency change |
 | 2026-12-08 | M2 concrete plan, six Luna sized packets | Add saved/editor/partial scope, per-turn immutable context and opt-in read-only consultation; no broad story retrieval, continuity or production diagnosis | M4, M5, M9 | Extend domain projections later; do not assume M2 includes study canon, ordered history or historical image attribution. Link clarification comments on #181/#182/#186. Effort remains Medium; hidden transport/pure-projection work now explicit | Plan ready for review; implementation not started |
+
+### M2 acceptance reconciliation, 2026-12-09
+
+Joe observed useful context questions
+but stale template-source reporting and queued turns without dispatch. Read-only
+inspection at deployed revision `5497e6b9` found missing direct acceptance
+coverage, competing Codex waiters, incomplete draft projections, client-supplied
+snapshot trust and divergent preparation/budget paths. Worker exhaustion remains
+a hypothesis to prove in the repair plan. Downstream M4/M5/M9 must confirm the
+repaired context/attempt APIs at pickup. The original outcomes and dependencies
+remain unchanged; repair implementation awaits Joe's approval. Codex will run
+bounded real Test acceptance after repairs and separately authorized deployment.
+
+| Date | Origin milestone / evidence | Discovery or decision | Affected later milestones | Required adjustment / approval | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-09 | M2 deployed `5497e6b9`; Joe's Test report and source/state inspection | Context can answer questions but source reporting, exact capture/preparation, and dispatch lifetime have unresolved defects | M4/M5/M9 | Repair in existing owners; directly verify every #179 criterion. Codex owns bounded real Test evaluation after repair and authorized deployment | Repair plan awaiting approval; M2 acceptance incomplete |
 
 ## Invariants, budget and approval boundaries
 

@@ -1,6 +1,12 @@
 # Scoped authoring context for Ask
 
 Status: implementation in progress on draft PR #191; final scope and budget checks remain under review.
+Test acceptance update, 2026-12-09: the initial branch is deployed to Test, but
+direct inspection found outstanding context and dispatch defects. Use the
+[Ask acceptance repair plan](issue-179-ask-test-acceptance-repair.md) for the
+remaining work. The checked packet entries below describe the initial changes;
+they do not establish acceptance of the full contracts. Earlier completion
+handoffs overstated what adjacent E2E and estimate-helper checks demonstrated.
 Issue: [#179](https://github.com/Joebok/Zet/issues/179) (M2).
 Master: [assistance roadmap](zet-assistance-roadmap.md).
 Inspected baseline: `3a2ebe82`, fetched `origin/main` on 2026-12-08.
