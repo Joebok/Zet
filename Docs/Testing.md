@@ -1,5 +1,31 @@
 # Local testing
 
+## Downtime page controls (issue 192, 2026-12-09)
+
+56 disposable backend/HTTP checks passed manual and automatic gate differences,
+fresh activity, budgets, idle-episode fencing, cross-universe ordering, stale
+enrollments, visibility, partial writes and admission errors, storage failures,
+coordinator contention, and FastAPI response contracts. A completed Image
+Generation board exercised the real domain fill adapter: its enrollment was
+consumed without changing the board's saved production record, selected slot or
+image bytes. Fake adapters and temporary roots handled all new admission work.
+
+28 disposable browser/API checks passed the actual Dev dispatch guard, waiting
+and ready-now controls, unavailable/export-only states, keyboard activation,
+overlapping clicks, persistent partial/error feedback, and stale load/action
+responses on visibility/navigation changes. Desktop and 390px screenshots were
+inspected; the controls wrapped without horizontal scrolling. UI success states
+used mocked HTTP responses because Dev downtime dispatch remains disabled.
+
+Evidence is under ignored `test-results/issue-192/`. No permanent scenario,
+normal-library mutation, live provider call, downtime render or scheduled MP4
+export was added or executed. The approved `npm.cmd run test:e2e` baseline passed
+all 20 scenarios in 2.2 minutes. That run logged one non-fatal Windows workflow
+file-read `PermissionError`; the Costume Wizard scenario and suite passed.
+Python 3 AST, JavaScript syntax and `git diff --check` passed. The final committed
+revision's repeat baseline result is retained in `validation-final.json` with
+its SHA and log, and recorded at PR delivery.
+
 ## Luna ranking and PNG thumbnail transparency (issue 173, 2026-12-08)
 
 `npm.cmd run test:e2e` passed all 20 approved scenarios (2.3 minutes). The focused

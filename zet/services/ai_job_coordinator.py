@@ -197,6 +197,14 @@ class AIJobCoordinator:
         from zet.services.storage_recovery_service import StorageRecoveryService
         self.recovery = StorageRecoveryService(app)
 
+    def run_downtime_now(self, payload):
+        """Page action serialized with both automatic coordinator hosts."""
+        from zet.services.downtime_render_service import DowntimeRenderService
+        self._refresh_host_app()
+        with file_lock(self.root / "Locks/coordinator.lock", timeout=0.05):
+            self.recovery.health.require("queue", "application", "library")
+            return DowntimeRenderService.run_now(self, payload)
+
     def _sweep(self, *, retry_failed=False):
         from zet.services.storage_health_service import StorageUnavailable
         from zet.services.ai_job_cleanup_service import AIJobCleanupService

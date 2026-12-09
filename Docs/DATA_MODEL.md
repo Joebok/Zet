@@ -68,6 +68,13 @@ retains it until a new proxy idle episode. See
 [registry](../zet/repositories/downtime_render_repository.py) and
 [ADR 0067](DECISIONS/0067-downtime-rendering.md) for ownership and consumption rules.
 
+Manual Downtime Now uses these same formats, budgets and episode claims, skipping
+only the idle threshold and cadence. The page captures universe, typed identity
+and enrollment ID for each listed image board. Manual admission and Turn All Off
+ignore replaced enrollments; neither operation creates an additional queue or
+history record. Turn All Off writes atomically per universe, with visible partial
+results across universes.
+
 Character/costume Markdown supports grouped physical sections with reserved role
 headings while retaining existing logical compiler sections. This does not change
 library path-format, image or queue versions. Current masters migrate separately

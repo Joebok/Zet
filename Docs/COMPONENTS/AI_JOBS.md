@@ -6,6 +6,16 @@ Downtime admission uses the existing background coordinator and sweep lease.
 through domain services and adds no result tracking. See
 [ADR 0067](../DECISIONS/0067-downtime-rendering.md) for the contract and failure rules.
 
+The Downtime rendering page's **Downtime Now** uses
+`AIJobCoordinator.run_downtime_now` under that same lease and the shared service
+admission loop. It skips the idle wait and minute cadence for a captured snapshot
+of listed image boards, retaining fresh idle status, current budgets, enrollment
+IDs, storage guards and idle-episode fencing. **Turn All Off** conditionally removes
+the captured enrollments through their universe repositories; it leaves queued
+jobs and creative records intact. Partial writes/admissions remain visible, and
+uncertain admission retains its episode claim. Scheduled MP4 exports keep their
+independent dispatcher and cancellation controls.
+
 Local render slots preserve queued requests across long waits. Historical slot wait-timeout errors are reconciled against current slot ownership, the original request identity, transport evidence and successful receipts. A retained result is not a new execution. AI_Proxy's additive execution status includes a 30-second heartbeat and distinguishes active ComfyUI work from a held backend; Zet treats status older than 90 seconds as unavailable. Older proxies without a heartbeat display unavailable until updated.
 
 This document owns the unified creative AI request, collection, activity and model

@@ -36,6 +36,21 @@ explicit re-enrollment. Enrollment identities fence a disable/re-enable race.
 Ordinary slot state settles a restart between the last reservation and consumption.
 Accepted jobs retain normal cancellation, harvest, retry, selection, and locking.
 
+### Manual page actions (2026-12-09, issue 192)
+
+**Downtime Now** is an explicit exception to the elapsed idle threshold and minute
+cadence. The page submits only its listed image-board snapshot; the coordinator
+revalidates fresh idle status, storage, enrollment IDs and the current allowance
+under the existing lease, then uses the same admission loop. The
+[shared time budget and idle-episode fence](0074-downtime-render-budgets.md) still
+apply. Waiting and ready-now projections can enable the action; an export-only
+estimate cannot enable image admission. Dev dispatch remains disabled.
+
+**Turn All Off** conditionally removes matching displayed enrollment IDs, atomically
+per universe. Replacement/new enrollments, queued jobs, saved images and scheduled
+MP4 exports remain unchanged. Partial failures are reported; uncertain admission
+retains its episode claim and is never automatically replayed by the browser.
+
 ## Consequences and validation
 
 No additional process, priority policy, history log, or per-render downtime tracker

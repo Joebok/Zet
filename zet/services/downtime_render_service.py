@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from zet.repositories.downtime_render_repository import DowntimeRenderRepository
 from zet.services.atomic_file_service import write_json_atomic
 from zet.services.config_service import ConfigService, ConfigServiceError
+from zet.services.storage_health_service import storage_health
 
 
 @dataclass(frozen=True)
@@ -163,6 +164,45 @@ class DowntimeRenderService:
                 rows.extend(type(self)(resolve_app(descriptor["universe_id"])).listing())
         return rows
 
+    def snapshot(self, payload):
+        """Validate all requested owners before any page action mutates state."""
+        if (not isinstance(payload, dict) or type(payload.get("show_nsfw")) is not bool
+                or not isinstance(payload.get("boards"), list)):
+            raise ValueError("Reload the listed boards before acting.")
+        hidden = self.app.universe_service.hidden_universe_ids(payload["show_nsfw"])
+        descriptors = self.app.universe_service.list_universes()
+        visible = {row["universe_id"] for row in descriptors} - hidden
+        requested = {}
+        for row in payload["boards"]:
+            if (not isinstance(row, dict) or not isinstance(row.get("universe_id"), str)
+                    or row["universe_id"] not in visible
+                    or not isinstance(row.get("enrollment_id"), str)
+                    or not 0 < len(row["enrollment_id"]) <= 128):
+                raise ValueError("A listed board is no longer available in this view. Refresh before acting.")
+            key = self.repository.key(self.identity(row.get("identity")))
+            boards = requested.setdefault(row["universe_id"], {})
+            if key in boards:
+                raise ValueError("A listed board was supplied more than once.")
+            boards[key] = row["enrollment_id"]
+        # Keep the scheduler's universe order, regardless of request ordering.
+        return {row["universe_id"]: requested[row["universe_id"]]
+                for row in descriptors if row["universe_id"] in requested}
+
+    def turn_all_off(self, resolve_app, payload):
+        requested = self.snapshot(payload)
+        result = {"outcome": "completed", "disabled": 0, "absent": 0, "changed": 0, "failed": 0}
+        for universe, entries in requested.items():
+            try:
+                target = resolve_app(universe)
+                storage_health(target.config).require("library")
+                counts = type(self)(target).repository.disable_snapshot(entries)
+                for key, count in counts.items():
+                    result[key] += count
+            except Exception:
+                logging.getLogger(__name__).exception("Could not disable downtime boards in %s", universe)
+                result.update(outcome="partial", failed=result["failed"] + len(entries))
+        return result
+
     def board_url(self, identity):
         kind = identity["kind"]
         params = {"universe_id": self.app.universe_id}
@@ -203,6 +243,25 @@ class DowntimeRenderService:
     def idle(status, minutes, now):
         return DowntimeRenderService.activity(status, minutes, now)["state"] == "eligible"
 
+    def _read_activity(self, now):
+        path = self.app.ai_proxy_service.ai_proxy_path_service.file_proxy_client.root / "Control/execution_status.json"
+        status = json.loads(path.read_text(encoding="utf-8"))
+        return self.activity(status, self.app.config.ai_harvest_downtime_idle_minutes, now)
+
+    def _context(self, has_images):
+        now = datetime.now(timezone.utc)
+        activity = self._read_activity(now)
+        previous = {}
+        if has_images:
+            marker = self.app.ai_proxy_service.ai_proxy_path_service.lifecycle.root / "downtime-check.json"
+            try:
+                previous = json.loads(marker.read_text(encoding="utf-8"))
+            except FileNotFoundError:
+                pass
+            if not isinstance(previous, dict):
+                raise ValueError("Invalid downtime cadence marker.")
+        return now, activity, previous
+
     def next_run(self, has_images, has_exports):
         """Read current activity and estimate the next eligible admission check."""
         if not has_images and not has_exports:
@@ -210,42 +269,70 @@ class DowntimeRenderService:
         if not self.enabled_for_app(self.app):
             return {"state": "disabled", "at": None}
         try:
-            path = self.app.ai_proxy_service.ai_proxy_path_service.file_proxy_client.root / "Control/execution_status.json"
-            status = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            return self._project_next_run(has_images, has_exports, *self._context(has_images))
+        except (OSError, ValueError, TypeError, KeyError, OverflowError, ConfigServiceError):
             return {"state": "unavailable", "at": None}
-        now = datetime.now(timezone.utc)
-        activity = self.activity(status, self.app.config.ai_harvest_downtime_idle_minutes, now)
+
+    def _project_next_run(self, has_images, has_exports, now, activity, previous, settings=None):
         if activity["state"] in {"busy", "blocked", "unavailable"}:
             return {"state": activity["state"], "at": None}
         estimate = activity["ready_at"]
-        if has_images:
-            marker = self.app.ai_proxy_service.ai_proxy_path_service.lifecycle.root / "downtime-check.json"
-            try:
-                previous = json.loads(marker.read_text(encoding="utf-8"))
-                checked_at = datetime.fromtimestamp(float(previous["checked_at"]), timezone.utc)
-                estimate = max(estimate, checked_at + timedelta(seconds=60))
-                if previous.get("admitted_idle_since") == activity["idle_since"].timestamp():
-                    estimate = activity["ready_at"]
-                    if has_exports:
-                        has_images = False
-                    else:
-                        return {"state": "episode_claimed", "at": None}
-            except FileNotFoundError:
-                pass
-            except (OSError, ValueError, TypeError, KeyError, OverflowError):
-                return {"state": "unavailable", "at": None}
+        if has_images and previous:
+            checked_at = datetime.fromtimestamp(float(previous["checked_at"]), timezone.utc)
+            estimate = max(estimate, checked_at + timedelta(seconds=60))
+            if previous.get("admitted_idle_since") == activity["idle_since"].timestamp():
+                estimate = activity["ready_at"]
+                if has_exports:
+                    has_images = False
+                else:
+                    return {"state": "episode_claimed", "at": None}
         if has_images and not has_exports:
-            try:
+            if settings is None:
                 settings = ConfigService.load_downtime_settings(self.app.config_path)
-                allowance = DowntimeAllowance.at(settings, max(now, estimate))
-                if allowance.remaining(max(now, estimate)) <= 0:
-                    return {"state": "outside_budget", "at": None}
-            except (OSError, ValueError, OverflowError, ConfigServiceError):
-                return {"state": "unavailable", "at": None}
+            allowance = DowntimeAllowance.at(settings, max(now, estimate))
+            if allowance.remaining(max(now, estimate)) <= 0:
+                return {"state": "outside_budget", "at": None}
         if estimate <= now:
             return {"state": "eligible", "at": None}
         return {"state": "waiting", "at": estimate.isoformat()}
+
+    def _manual_context(self, has_images):
+        if not self.enabled_for_app(self.app):
+            return "disabled", None
+        if not has_images:
+            return "empty", None
+        try:
+            now, activity, previous = self._context(True)
+            settings = (ConfigService.load_downtime_settings(self.app.config_path)
+                        if activity["state"] in {"waiting", "eligible"} else None)
+            estimate = self._project_next_run(True, False, now, activity, previous, settings)
+            if estimate["state"] not in {"waiting", "eligible"}:
+                return estimate["state"], None
+            allowance = DowntimeAllowance.at(settings, now)
+            if allowance.remaining(now) <= 0:
+                return "outside_budget", None
+            return None, (now, activity, previous, allowance)
+        except (OSError, ValueError, TypeError, KeyError, OverflowError, ConfigServiceError):
+            return "unavailable", None
+
+    def manual_availability(self, has_images):
+        reason, _ = self._manual_context(has_images)
+        return {"enabled": reason is None, "reason": reason}
+
+    @classmethod
+    def run_now(cls, coordinator, payload):
+        """Called under the same lease as automatic admission; never collect here."""
+        service = cls(coordinator.app)
+        requested = service.snapshot(payload)
+        reason, context = service._manual_context(bool(requested))
+        if reason:
+            return {"outcome": "rejected", "reason": reason}
+        now, activity, previous, allowance = context
+        previous["checked_at"] = now.timestamp()
+        marker = coordinator.root / "downtime-check.json"
+        write_json_atomic(marker, previous)
+        enrolled = ((cls(coordinator.resolve_app(universe)), entries) for universe, entries in requested.items())
+        return cls._admit(enrolled, marker, previous, activity["idle_since"].timestamp(), allowance)
 
     def fill(self, identity, limit):
         if not self.enabled_for_app(self.app):
@@ -293,17 +380,16 @@ class DowntimeRenderService:
                 service = cls(target)
                 with service.repository.locked():
                     if service.repository.read():
-                        enrolled.append(service)
+                        enrolled.append((service, None))
             except (OSError, ValueError, KeyError):
                 continue
         if not enrolled:
             return
         try:
-            path = app.ai_proxy_service.ai_proxy_path_service.file_proxy_client.root / "Control/execution_status.json"
-            status = json.loads(path.read_text(encoding="utf-8"))
+            activity = cls(app)._read_activity(now)
         except (OSError, ValueError):
             return
-        if not cls.idle(status, app.config.ai_harvest_downtime_idle_minutes, now):
+        if activity["state"] != "eligible":
             return
         try:
             settings = ConfigService.load_downtime_settings(app.config_path)
@@ -311,43 +397,62 @@ class DowntimeRenderService:
         except (OSError, ValueError, OverflowError, ConfigServiceError):
             logging.getLogger(__name__).exception("Invalid downtime configuration; image admission deferred")
             return
-        episode = datetime.fromisoformat(status["idle_since"].replace("Z", "+00:00")).timestamp()
+        episode = activity["idle_since"].timestamp()
         claimed = previous.get("admitted_idle_since") == episode
         if claimed:
             allowance.slots = 0
+        return cls._admit(enrolled, marker, previous, episode, allowance)
+
+    @classmethod
+    def _admit(cls, enrolled, marker, previous, episode, allowance):
+        """Shared admission, including partial reservations and episode fencing."""
+        claimed = previous.get("admitted_idle_since") == episode
         attempted = False
-        for service in enrolled:
-            repository = service.repository
-            with repository.locked():
-                entries = [(key, row["enrollment_id"]) for key, row in repository.read().items()]
-            for key, enrollment_id in entries:
-                try:
+        summary = {"outcome": "completed", "reserved": 0, "full": 0, "skipped": 0, "changed": 0, "failed": 0}
+        try:
+            for service, requested in enrolled:
+                if requested is not None:
+                    storage_health(service.app.config).require("library")
+                repository = service.repository
+                with repository.locked():
+                    boards = repository.read()
+                    entries = [(key, row["enrollment_id"]) for key, row in boards.items()
+                               if requested is None or requested.get(key) == row["enrollment_id"]]
+                    if requested is not None:
+                        summary["changed"] += len(requested) - len(entries)
+                for key, enrollment_id in entries:
                     with repository.locked():
                         boards = repository.read()
                         if boards.get(key, {}).get("enrollment_id") != enrollment_id:
+                            summary["changed"] += 1
                             continue
                         identity = cls.identity(boards[key]["identity"])
                         limit = allowance.remaining(datetime.now(timezone.utc))
                         if limit and not claimed:
-                            # Fence a crash or another host observing the same idle
-                            # heartbeat before any durable domain reservations.
+                            # Persist before any durable reservation, including on failure.
                             previous["admitted_idle_since"] = episode
                             write_json_atomic(marker, previous)
                             claimed = True
                         attempted = attempted or limit > 0
-                        result = service.fill(identity, limit)
+                        try:
+                            result = service.fill(identity, limit)
+                        except (ValueError, KeyError, FileNotFoundError):
+                            # Only domain prerequisite failures are safe to skip.
+                            summary["skipped"] += 1
+                            continue
                         allowance.reserved += result.reserved
+                        summary["reserved"] += result.reserved
                         if result.full:
                             boards.pop(key)
                             repository.write(boards)
-                except (ValueError, KeyError, FileNotFoundError):
-                    # Expected domain prerequisites and concurrent state changes are silent skips.
-                    continue
-                except Exception:
-                    logging.getLogger(__name__).exception("Downtime fill failed for %s", service.app.universe_id)
-                    return
-        if attempted and not allowance.reserved:
-            # Prerequisites can become ready while the proxy stays idle. Successful
-            # zero-reservation passes can safely release their episode claim.
-            previous.pop("admitted_idle_since", None)
-            write_json_atomic(marker, previous)
+                            summary["full"] += 1
+                        elif not result.reserved:
+                            summary["skipped"] += 1
+            if attempted and not allowance.reserved:
+                # A successful empty pass may retry prerequisites in this idle episode.
+                previous.pop("admitted_idle_since", None)
+                write_json_atomic(marker, previous)
+        except Exception:
+            logging.getLogger(__name__).exception("Downtime fill interrupted; reservations may already exist")
+            summary.update(outcome="partial", failed=1)
+        return summary
