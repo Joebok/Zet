@@ -67,9 +67,12 @@ def prepare_instructions(role_key: str, model: str, base_system: str, context: d
     packages = []
     profile = context.get("task_profile") or (role.task_profile if role.key == "narrative_interview" and context.get("use_staging_skill") else "")
     if profile:
-        if profile != "narrative-staging-v1" or role.task_profile != profile:
+        if profile == "scoped-consultation-v1" and role.key == "general_chat":
+            packages.append(("authoring-consultation", ["SKILL.md"]))
+        elif profile != "narrative-staging-v1" or role.task_profile != profile:
             raise ValueError(f"Invalid task profile for {role.key}: {profile}")
-        packages.append(("narrative-staging", ["SKILL.md"]))
+        else:
+            packages.append(("narrative-staging", ["SKILL.md"]))
     if role.skill != "off" and role.status != "retired":
         packages.append(("qwen-image-2.1", skill_modules(role, context.get("operation"))))
     if len(packages) > MAX_PACKAGES: raise ValueError(f"LLM skill packages exceed {MAX_PACKAGES}")

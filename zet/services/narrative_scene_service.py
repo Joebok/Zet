@@ -468,20 +468,10 @@ class NarrativeSceneService:
         for element_id in record["element_ids"]:
             element = self.element_detail(by_id[element_id])
             elements.append(element)
-        inherited = {key: parent[key] for key in VISUAL_FIELDS}
         stored_variant = record.get("universe_style_variant") or "canonical"
-        target_variant = "" if stored_variant == "inherit" else stored_variant
-        variant = target_variant or (parent.get("universe_style_variant") or "canonical")
-        if variant not in {"canonical", "environmental"}:
-            raise ValueError("Choose canonical or environmental universe style.")
-        style = universe_style(self.app.config.base_library_path, variant) if target_variant or parent.get("use_universe_style") else None
-        if style is not None:
-            inherited["style"] = style["text"]
-        effective = {key: record["visual_overrides"].get(key) or value for key, value in inherited.items()}
+        inherited, effective, style_source, style = self._effective_ask_visuals(parent, record)
         detail = {**record, "elements": elements, "inherited_context": inherited, "context": effective,
-                  "style_source": ("target override" if record["visual_overrides"].get("style") else
-                                   "target universe" if target_variant else
-                                   "universe" if style is not None else "saved scene"),
+                  "style_source": style_source,
                   "universe_style": style, "universe_style_variant": stored_variant,
                   "field_purposes": FIELD_PURPOSES,
                   "scene_title": parent["title"], "effective_models": self.effective_models(parent, record)}
@@ -511,6 +501,98 @@ class NarrativeSceneService:
                                   "ready" if saved_basis == current_basis else "stale")
         detail["prompt_current"] = detail["prompt_state"] == "ready"
         return detail
+
+    def _effective_ask_visuals(self, scene: dict, target: dict):
+        inherited = {key: scene[key] for key in VISUAL_FIELDS}
+        stored_variant = target.get("universe_style_variant") or "canonical"
+        target_variant = "" if stored_variant == "inherit" else stored_variant
+        scene_variant = scene.get("universe_style_variant") or "canonical"
+        variant = target_variant or scene_variant
+        if variant not in {"canonical", "environmental"}:
+            raise ValueError("Choose canonical or environmental universe style.")
+        style = universe_style(self.app.config.base_library_path, variant) if target_variant or scene.get("use_universe_style") else None
+        if style is not None:
+            inherited["style"] = style["text"]
+        overrides = target.get("visual_overrides", {})
+        effective = {key: overrides.get(key) or value for key, value in inherited.items()}
+        style_source = ("target override" if overrides.get("style") else
+                        "target universe" if target_variant else
+                        "universe" if style is not None else "saved scene")
+        return inherited, effective, style_source, style
+
+    def ask_context(self, story: str, scene: str, target_id: str = "", *, basis="saved", draft=None, scene_draft=None):
+        """Return a read-only authoring projection without target() repairs or persistence."""
+        if basis not in {"saved", "editor"}:
+            raise ValueError("Choose Saved values or Editor snapshot for Narrative context.")
+        parent = self.repository.read(story, scene)
+        scene_draft = scene_draft or {}
+        if set(scene_draft) - set(SCENE_FIELDS):
+            raise ValueError("Narrative shared scene draft contains unsupported fields. Refresh the context.")
+        if basis == "editor":
+            parent = {**parent, **scene_draft}
+        if not target_id:
+            allowed = set(SCENE_FIELDS)
+            draft = draft or {}
+            if set(draft) - allowed:
+                raise ValueError("Narrative scene draft contains unsupported fields. Refresh the context.")
+            detail = {key: parent[key] for key in SCENE_FIELDS if key in parent}
+            if basis == "editor":
+                detail.update(draft)
+            variant = detail.get("universe_style_variant") or "canonical"
+            if variant not in {"canonical", "environmental"}:
+                raise ValueError("Choose canonical or environmental universe style.")
+            style = universe_style(self.app.config.base_library_path, variant) if detail.get("use_universe_style") else None
+            inherited = {key: detail.get(key, "") for key in VISUAL_FIELDS}
+            if style is not None:
+                inherited["style"] = style["text"]
+            return {"scope": f"Narrative scene · {detail.get('title', parent['title'])}", "basis": basis,
+                    "intent": detail.get("intent", ""),
+                    "inherited_context": inherited, "context": inherited,
+                    "style_source": "universe" if style else "saved scene",
+                    "reference_pixels_attached": False}
+
+        record = self.repository.read(story, scene, target_id)
+        allowed = {"title", "narrative", "staging", "physical_context", "framing", "prompt",
+                   "use_transparent_background", "universe_style_variant", "element_ids", "aspect_ratio", "assembly_mode", *VISUAL_FIELDS,
+                   *(f"override_{key}" for key in VISUAL_FIELDS)}
+        draft = draft or {}
+        if set(draft) - allowed:
+            raise ValueError("Narrative target draft contains unsupported fields. Refresh the context.")
+        if basis == "editor":
+            direct = {key: value for key, value in draft.items()
+                      if key in allowed - set(VISUAL_FIELDS) and not key.startswith("override_")}
+            overrides = dict(record.get("visual_overrides", {}))
+            for key, value in draft.items():
+                if key in VISUAL_FIELDS:
+                    overrides[key] = value
+            for key in VISUAL_FIELDS:
+                field = f"override_{key}"
+                if field in draft:
+                    overrides[key] = draft[field]
+            if "element_ids" in direct:
+                assigned = {item["id"] for item in parent["elements"]}
+                ids = direct["element_ids"]
+                if (not isinstance(ids, list) or any(not isinstance(item, str) for item in ids)
+                        or len(ids) != len(set(ids)) or any(item not in assigned for item in ids)):
+                    raise ValueError("Narrative draft participants must be assigned to this scene.")
+            record = {**record, **direct, "visual_overrides": overrides}
+        inherited, effective, style_source, _ = self._effective_ask_visuals(parent, record)
+        by_id = {item["id"]: item for item in parent["elements"]}
+        elements = [self.element_detail(by_id[item_id]) for item_id in record["element_ids"] if item_id in by_id]
+        result = {"scope": f"Narrative · {parent['title']} · {record.get('title') or target_id}", "basis": basis,
+                "scene_title": parent["title"], "intent": parent.get("intent", ""), "title": record.get("title", ""),
+                "narrative": record.get("narrative", ""), "staging": record.get("staging", ""),
+                "physical_context": record.get("physical_context", ""), "framing": record.get("framing", ""),
+                "aspect_ratio": record.get("aspect_ratio", ""), "assembly_mode": record.get("assembly_mode", ""),
+                "prompt": record.get("prompt", ""), "use_transparent_background": record.get("use_transparent_background", False),
+                "inherited_context": inherited, "visual_overrides": record.get("visual_overrides", {}),
+                "context": effective, "style_source": style_source, "elements": elements,
+                "reference_pixels_attached": False}
+        if record.get("kind") == "assembly":
+            result["source_groups"] = [{"title": layer.get("label", ""), "narrative": layer.get("narrative", ""),
+                                         "role": layer.get("role", "")}
+                                        for layer in record.get("layers", []) if layer.get("visible")]
+        return result
 
     def apply_interview(self, story: str, scene: str, target: str, data: dict) -> dict:
         """Apply selected server-owned replacements, preserving unrelated current fields."""

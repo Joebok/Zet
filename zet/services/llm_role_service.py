@@ -17,6 +17,7 @@ class LLMRole:
     prompt_fields: tuple[str, ...] = ()
     template_contract: str = ""
     task_profile: str = ""
+    task_package: str = ""
 
 
 ROLES = (

@@ -154,7 +154,7 @@ class AIJobService:
 
     def submit_text(self, model, system, prompt, schema=None, images=None, *, job_id=None,
                     consumer="zet-structured", owner=None, task_type="structured_inference", options=None, workflow=None, admission=None,
-                    role=None, render_context=None):
+                    role=None, render_context=None, prepared_guidance=None):
         from zet.services.storage_health_service import storage_health, StorageUnavailable
         if not storage_health(self.paths.config).poll()["available"]:
             from zet.services.ai_workflow_service import current_workflow, AIPending
@@ -166,6 +166,14 @@ class AIJobService:
         output = "answer.txt" if schema is None else "answer.json"
         job_id = job_id or "AI_" + uuid4().hex
         self.validate_id(job_id)
+        if prepared_guidance is not None:
+            prompt_sha256 = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+            if (not isinstance(prepared_guidance, dict) or not isinstance(prepared_guidance.get("version"), int)
+                    or prepared_guidance.get("role") != role
+                    or prepared_guidance.get("context", {}) != (render_context or {})
+                    or prepared_guidance.get("system_sha256") != hashlib.sha256(system.encode("utf-8")).hexdigest()
+                    or prepared_guidance.get("prompt_sha256") != prompt_sha256):
+                raise ValueError("Prepared LLM guidance does not match the submitted role, context, system and prompt.")
         with (admission() if admission else nullcontext()), file_lock(self.lifecycle.lock_path(job_id)):
             if self.repository.is_deleted(job_id):
                 raise AIExecutionError("This AI job was deleted. Start a new attempt to retry.")
@@ -190,10 +198,14 @@ class AIJobService:
                    "task_type": task_type, **(owner or {})}
             ask["llm_role"] = role
             ask["llm_context"] = render_context or {}
+            if prepared_guidance is not None:
+                ask["llm_guidance"] = prepared_guidance
             ask["workflow"] = workflow or (owner or {}).get("pipeline") or task_type
             request = {"version": 1, "provider": provider, "model": model, "system": system,
                        "prompt": prompt, "images": files, "schema": schema, "output": output,
                        "options": options or {}, "owner": {"universe_id": self.paths.config.universe_id, **(owner or {})}}
+            if prepared_guidance is not None:
+                request["llm_guidance"] = prepared_guidance
             (staging / "prompt.md").write_text(prompt, encoding="utf-8")
             write_json_atomic(staging / "ai_request.json", request)
             write_json_atomic(staging / "ask_manifest.json", ask)
