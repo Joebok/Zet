@@ -399,6 +399,25 @@ Saved values uses `fastened`, demonstrating that draft and saved modes differ.
 
 ## Approval requested
 
-Approve the six packets, visible saved/editor/partial scope behavior, and proposed
-bounds. Implementation remains pending until Joe approves. Approval does not
-authorize new maintained tests, dependencies, merge or deployment.
+The six packets and proposed bounds were approved with “Go go go” on 2026-12-09.
+Remaining handoff: finish updating validation evidence, review the final diff,
+and move PR #191 from draft only after the implementation is ready for review.
+
+## Implementation progress and observed validation
+
+- [x] WP1: bounded envelope, source-document projection and preview endpoint.
+- [x] WP2: scene/target projection; target reads bypass detail repair and crop paths.
+- [x] WP3: opt-in consultation profile, shared preparation and full local estimate
+  breakdown including prepared instructions, history, context, image, output,
+  safety, per-message overhead and local reserve.
+- [x] WP4: per-turn context, unique HTTP attempt evidence and attempt-fenced apply.
+- [x] WP5: browser capture for Source Editor and active Narrative scene/target.
+- [x] WP6: AI Jobs, LLM roles, data model and code-map documentation updated.
+
+Observed validation on 2026-12-09: disposable Python probe confirmed ordinary
+General Question has no skill modules, scoped consultation binds only
+`authoring-consultation/SKILL.md`, and a large context causes local admission to
+reject before turn persistence. The approved `npm.cmd run test:e2e` suite passed
+20/20 in 2.4 minutes. Python AST checks, `node --check` for changed JavaScript,
+and `git diff --check` passed. E2E covers adjacent behavior, not new Ask context
+quality or live provider adherence. No maintained test or live model call was run.

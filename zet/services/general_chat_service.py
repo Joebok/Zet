@@ -60,9 +60,13 @@ class GeneralChatService:
         local = not model.startswith("codex:")
         text = "\n".join(item.get("content", "") for item in messages) + "\n" + draft
         context_total = sum(len(json.dumps(item.get("authoring_context", {}).get("context", {}), ensure_ascii=False).encode()) for item in messages) + context_bytes
-        estimate = len(text.encode("utf-8")) + context_total + images * self.IMAGE_ESTIMATE + self.OUTPUT + self.SAFETY
-        if local:
-            estimate += 512
+        instructions = self._instructions(model, any(item.get("authoring_context", {}).get("context") for item in messages) or context_bytes > 2)
+        message_bytes = sum(len(item.get("content", "").encode("utf-8")) for item in messages) + len(draft.encode("utf-8")) + context_total
+        instruction_bytes = len(instructions.encode("utf-8"))
+        image_reserve = images * self.IMAGE_ESTIMATE
+        overhead = (images + len(messages) + 1) * 8
+        local_reserve = 512 if local else 0
+        estimate = instruction_bytes + message_bytes + image_reserve + self.OUTPUT + self.SAFETY + overhead + local_reserve
         reason = ("This chat has six replies. Clear chat to start fresh." if done >= self.MAX_EXCHANGES else
                   "Chat text exceeds 8,000 characters. Shorten the question or clear chat." if chars > self.MAX_TEXT else
                   "This chat already has two images. Remove the new attachment." if images > self.MAX_IMAGES else
@@ -71,10 +75,20 @@ class GeneralChatService:
                 "characters": chars, "max_characters": self.MAX_TEXT,
                 "images": images, "max_images": self.MAX_IMAGES,
                 "estimated_context": estimate if local else None, "workspace_context_bytes": context_total,
+                "estimate_breakdown": {"instructions": instruction_bytes, "messages_and_workspace": message_bytes,
+                                       "images": image_reserve, "output": self.OUTPUT,
+                                       "safety": self.SAFETY, "message_overhead": overhead,
+                                       "local_reserve": local_reserve},
                 "max_context": self.CONTEXT if local else None,
-                "estimate_basis": "UTF-8 bytes + 2,048/image + 1,024 reply + 512 safety + 512 local overhead",
+                "estimate_basis": "Prepared system and message UTF-8 bytes + 2,048/image + 8/message + 1,024 reply + 512 safety",
                 "reason": reason, "warning": done >= 5 or chars >= 6000 or (local and estimate >= 6144),
                 "near_limit": chars >= 7200 or (local and estimate >= 7373)}
+
+    @staticmethod
+    def _instructions(model, scoped):
+        from zet.services.llm_skill_service import prepare_instructions
+        context = {"task_profile": "scoped-consultation-v1"} if scoped else {}
+        return prepare_instructions("general_chat", model, "Answer the user's question concisely.", context)["system"]
 
     def settings(self, value=None):
         value = value or self.repo.read()

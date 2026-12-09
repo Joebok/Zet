@@ -64,8 +64,11 @@ scene/target or canonical Source Editor template. Saved values and editor snapsh
 are labeled in the captured turn; references contribute labels only, never pixels.
 The `authoring-consultation` profile is opt-in and leaves context-free General
 Question skill-free. Context is bounded separately from the transcript and counts
-toward local admission. Clear remains the way to start a conversation without
-earlier chat history. These projections grant no save/apply or render authority.
+toward local admission. The local estimate reports prepared-instruction,
+conversation/context, image, output/safety and overhead allowances separately.
+It uses conservative UTF-8 accounting rather than an Ollama tokenizer. Clear
+remains the way to start a conversation without earlier chat history. These
+projections grant no save/apply or render authority.
 
 HTTP requests use `AIProxyHttpService.prepare_chat`, the shared
 `llm_skill_service.prepare_instructions` owner, and save the prepared message and
