@@ -1870,10 +1870,16 @@ window.ZetNarrativeAskContext = (mode, owner) => {
   if (mode === 'none') return {kind:'none',universe_id:owner};
   if (!route.story || !route.scene || contextState !== 'selected') return {kind:'none',universe_id:owner};
   const targetMode = Boolean(route.target);
-  const fields = [...root.querySelectorAll('[data-field]')].filter(field => field.dataset.field && !field.dataset.field.includes('model'));
-  const draft = Object.fromEntries(fields.map(field => [field.dataset.field, field.type === 'checkbox' ? field.checked : field.value]));
-  return {kind:targetMode?'narrative_target':'narrative_scene',universe_id:owner,basis:mode,
-    story:route.story,scene:route.scene,target:route.target || '',draft:mode==='editor'?draft:{}};
+  const snapshot = selector => Object.fromEntries([...root.querySelectorAll(selector)]
+    .filter(field => (field.dataset.field || field.dataset.sceneField)
+      && !(field.dataset.field || field.dataset.sceneField).includes('model')
+      && !(field.type === 'radio' && !field.checked))
+    .map(field => [field.dataset.field || field.dataset.sceneField, field.type === 'checkbox' ? field.checked : field.value]));
+  const draft = snapshot('[data-field]');
+  const sceneDraft = snapshot('[data-scene-field]');
+  return {kind:targetMode?'narrative_target':'narrative_scene',universe_id:universe,basis:mode,
+    story:route.story,scene:route.scene,target:route.target || '',draft:mode==='editor'?draft:{},
+    scene_draft:mode==='editor'?sceneDraft:{}};
 };
 listen(document, 'visibilitychange', () => { if (!document.hidden) void poll(true); });
 try {

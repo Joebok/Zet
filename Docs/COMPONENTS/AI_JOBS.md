@@ -59,23 +59,38 @@ missing. Config saves preserve existing chat service instances so pending turns
 can finish using the address captured at dispatch. Test deployments carry the
 saved address forward from the prior Test release.
 
-Ask accepts an optional per-turn read-only projection from the active Narrative
-scene/target or canonical Source Editor template. Saved values and editor snapshots
-are labeled in the captured turn; references contribute labels only, never pixels.
-The `authoring-consultation` profile is opt-in and leaves context-free General
-Question skill-free. Context is bounded separately from the transcript and counts
-toward local admission. The local estimate reports prepared-instruction,
-conversation/context, image, output/safety and overhead allowances separately.
-It uses conservative UTF-8 accounting rather than an Ollama tokenizer. Clear
-remains the way to start a conversation without earlier chat history. These
-projections grant no save/apply or render authority.
+Ask accepts a per-turn read-only projection from the selected Narrative scene or
+target, or a canonical Character/Costume Source Editor template. The server
+resolves saved values, validates an editor offer and selected line range, and
+recomputes its digest at Send. It rejects stale previews, noncanonical source
+paths, unknown fields and cross-universe offers. Narrative target projections
+reuse the same effective inheritance and style rules as target detail without
+calling its mutating getter. The dialog shows the exact current projection and
+labels each submitted turn as Saved values, Editor snapshot or no new workspace
+context. Context metadata contributes no image pixels or mutation authority.
 
-HTTP requests use `AIProxyHttpService.prepare_chat`, the shared
-`llm_skill_service.prepare_instructions` owner, and save the prepared message and
-guidance hashes under the existing universe's `GeneralChat/attempts` directory
-before dispatch. The general role remains skill-free. Attempt evidence omits
-duplicated image bytes; it refers to the existing attachment IDs and source
-hashes. AI_Proxy's wire protocol is unchanged.
+No-context turns add no authoring projection or consultation skill. Earlier
+conversation history remains until Clear. The local model budget uses a UTF-8
+estimate with prepared instructions, serialized provider messages, image,
+output, safety and framing allowances; it is not an Ollama tokenizer. Send and
+Retry build the bounded prefix for their exact turn, validate it before accepting
+the active attempt, and save its instructions, message content, context and image
+hashes under `GeneralChat/attempts`. Retry uses that failed turn's prefix and
+frozen context with a new attempt and the currently selected model. It does not
+include later turns or reread current authoring state.
+
+Codex submission records a stable job ID and attempt owner before publishing the
+file request. The short submission worker returns after publication; the existing
+`AIJobCoordinator` alone applies results or failure receipts and marks late results
+superseded. It does not keep a second waiter consuming the chat executor while
+the coordinator collects the answer. Ollama uses the same prepared instructions
+once, sends its frozen messages through `AIProxyHttpService`, and records hashes
+of the actual wire body before I/O. AI_Proxy's wire protocol is unchanged.
+HTTP bodies are not durably retained by AI_Proxy, so a hosting-process crash after
+dispatch may lose an unsaved reply; ambiguous requests are not replayed. Shared
+library storage enables sequential cross-machine viewing after sync, not
+distributed locking or automatic takeover. The Dev launcher gives each session
+a private loopback HTTP listener; copied chat state is held during Dev staging.
 HTTP bodies are not durably retained by AI_Proxy, so a hosting-process crash
 after dispatch may lose an unsaved reply; ambiguous requests are not replayed.
 Shared library storage enables sequential cross-machine viewing after sync, not

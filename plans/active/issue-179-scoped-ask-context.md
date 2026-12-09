@@ -1,6 +1,6 @@
 # Scoped authoring context for Ask
 
-Status: implementation in progress on draft PR #191; final scope and budget checks remain under review.
+Status: initial implementation is on draft PR #191 and deployed to Test, but M2 acceptance is incomplete. The linked repair implementation is validated locally and awaits authorized Test deployment and live acceptance.
 Test acceptance update, 2026-12-09: the initial branch is deployed to Test, but
 direct inspection found outstanding context and dispatch defects. Use the
 [Ask acceptance repair plan](issue-179-ask-test-acceptance-repair.md) for the

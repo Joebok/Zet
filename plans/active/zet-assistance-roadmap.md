@@ -1,11 +1,11 @@
 # Zet assistance and story wizard master roadmap
 
-Status: approved active roadmap; M1 merged, M2 on Test with acceptance defects.
+Status: approved active roadmap; M1 merged, M2 repair implementation complete and awaiting Test acceptance.
 M1 delivery: [issue #178 completed plan](../completed/issue-178-shared-assistance-contracts.md), implementation `ddc94a76`, merged in [PR #188](https://github.com/Joebok/Zet/pull/188).
-M2: [initial issue #179 plan](issue-179-scoped-ask-context.md) is implemented in part and deployed to Test at `5497e6b9`. [Acceptance and defect repair plan](issue-179-ask-test-acceptance-repair.md) is awaiting approval; do not treat M2 contracts as accepted yet.
+M2: [initial issue #179 plan](issue-179-scoped-ask-context.md) is implemented in part and deployed to Test at `5497e6b9`. Joe approved the [acceptance and defect repair plan](issue-179-ask-test-acceptance-repair.md) on 2026-12-09; its repairs and local validation are complete on the retained issue branch. The repaired revision has not been deployed to Test or accepted yet.
 Coordination issue: [#177](https://github.com/Joebok/Zet/issues/177).
 Roadmap PR: [#187](https://github.com/Joebok/Zet/pull/187).
-Prepared: 2026-12-08.
+Prepared: 2026-12-08; M2 repair follow-up: 2026-12-09.
 Inspected baseline: `45eec9fb` on `origin/main`.
 Authority: organize the endeavor and create milestone issues. Each selected milestone still needs its own implementation plan and required approval.
 Approval: Joe approved the roadmap and authorized proceeding with #177 in this chat on 2026-12-08. The coordination deliverables are complete; merge/deployment and individual milestone implementation retain their existing approval boundaries.
@@ -91,13 +91,13 @@ Use native GitHub blocked-by relationships in addition to this table. The parent
 
 - Goal: Let Ask answer a question about the active Narrative work or Character/Costume source editor using authoritative, visible context, with equivalent semantics for Codex and local models.
 - Dependencies: M1.
-- Concrete plan: [scoped Ask context](issue-179-scoped-ask-context.md), proposed on 2026-12-08 against `3a2ebe82`; six Luna sized packets and two saved/draft demonstration prompts. Awaiting Joe's approval; no implementation started.
+- Concrete plans: [initial scoped Ask implementation](issue-179-scoped-ask-context.md) and the approved [Test acceptance repair plan](issue-179-ask-test-acceptance-repair.md). WP1-WP4 repairs are implemented in the issue worktree; the approved baseline and docs/diff review remain. The repaired code has not been deployed to Test.
 - Prerequisite reconciliation: use delivered pure instruction preparation and HTTP `prepare_chat`, not the filesystem composer as a shared API. General Question remains skill-free unless a scoped consultation profile is explicitly selected. M2 extends the current profile/package binding and disclosure, repairs HTTP evidence and fences retries; total prepared-content budgeting remains M2 work.
 - Proposed context contract: domain-owned, read-only scene/target and canonical source-document projections, optional unsaved snapshots and explicit source line ranges. Normal Narrative detail reads can persist repair state, so extract shared pure effective-value logic instead of calling the mutating getter. No image pixels are inferred from reference metadata.
 - Proposed UI/lifetime: visible No workspace context / Saved values / Editor snapshot; exact projected context and immutable per-turn basis. History remains included when a turn adds no workspace context; Clear starts a context-free conversation. Snapshot preview/admission reject changed dependencies, oversized input and local budget overflow without silent trimming. See the issue plan for exact proposed bounds and approval status.
 - Exclusions: Record mutations, automatic job dispatch, entire-project retrieval, unrestricted filesystem access, story-long chat storage or diagnostic certainty about render causes.
 - Concrete packet boundaries: source envelope/projection; pure Narrative projection; consultation preparation/budget; frozen turns/attempt fencing; visible browser capture; documentation/validation. Ownership, dependencies and commands are in the linked issue plan; these are single-agent packets.
-- Acceptance and validation: retain the issue criteria; disposable prepared-response, loopback HTTP and browser checks cover new contracts, with existing S1/S3/S4 and source-editor regressions plus the approved final baseline. No new maintained scenario is assumed approved. Implementation awaits Joe's plan approval.
+- Acceptance and validation: retain the issue criteria; disposable prepared-response, loopback HTTP and browser checks cover repaired service/browser contracts, with existing S1/S3/S4 and source-editor regressions plus the approved 20-scenario baseline. No new maintained scenario was added. Repair implementation is complete; live Test acceptance awaits explicit deployment authorization.
 
 ### M3: Add reusable narrative studies for characters and other elements
 
@@ -223,15 +223,16 @@ Joe observed useful context questions
 but stale template-source reporting and queued turns without dispatch. Read-only
 inspection at deployed revision `5497e6b9` found missing direct acceptance
 coverage, competing Codex waiters, incomplete draft projections, client-supplied
-snapshot trust and divergent preparation/budget paths. Worker exhaustion remains
-a hypothesis to prove in the repair plan. Downstream M4/M5/M9 must confirm the
-repaired context/attempt APIs at pickup. The original outcomes and dependencies
-remain unchanged; repair implementation awaits Joe's approval. Codex will run
-bounded real Test acceptance after repairs and separately authorized deployment.
+snapshot trust and divergent preparation/budget paths. The approved repair plan
+addresses these in existing owners; direct checks confirm the worker no longer
+waits alongside the coordinator. Downstream M4/M5/M9 must confirm the repaired
+context/attempt APIs at pickup. The original outcomes and dependencies remain
+unchanged. Codex will run bounded real Test acceptance after repairs and a
+separately authorized deployment.
 
 | Date | Origin milestone / evidence | Discovery or decision | Affected later milestones | Required adjustment / approval | Status |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-09 | M2 deployed `5497e6b9`; Joe's Test report and source/state inspection | Context can answer questions but source reporting, exact capture/preparation, and dispatch lifetime have unresolved defects | M4/M5/M9 | Repair in existing owners; directly verify every #179 criterion. Codex owns bounded real Test evaluation after repair and authorized deployment | Repair plan awaiting approval; M2 acceptance incomplete |
+| 2026-12-09 | M2 deployed `5497e6b9`; Joe's Test report and source/state inspection | Context can answer questions but source reporting, exact capture/preparation, and dispatch lifetime have unresolved defects | M4/M5/M9 | Repair in existing owners; directly verify every #179 criterion. Codex owns bounded real Test evaluation after repair and authorized deployment | Repair plan approved; implementation underway; M2 acceptance incomplete |
 
 ## Invariants, budget and approval boundaries
 

@@ -18,9 +18,13 @@ class AIProxyHttpService:
         except (OSError, ValueError, error.URLError):
             return False
 
-    def prepare_chat(self, model: str, messages: list[dict], *, role="general_chat", context=None, base_system="", schema=None):
-        from zet.services.llm_skill_service import prepare_instructions
-        prepared = prepare_instructions(role, model, base_system, context or {}, schema)
+    def prepare_chat(self, model: str, messages: list[dict], *, role="general_chat", context=None, base_system="", schema=None,
+                     prepared_instructions=None):
+        if prepared_instructions is None:
+            from zet.services.llm_skill_service import prepare_instructions
+            prepared = prepare_instructions(role, model, base_system, context or {}, schema)
+        else:
+            prepared = dict(prepared_instructions)
         payload = [dict(message) for message in messages]
         if prepared["system"]:
             payload.insert(0, {"role": "system", "content": prepared["system"]})
@@ -33,10 +37,7 @@ class AIProxyHttpService:
         if not self.base_url:
             raise RuntimeError("Configure AIProxy.HttpBaseURL to use local chat models.")
         prepared = prepared or {"messages": messages}
-        body = json.dumps({"model": model.removeprefix("ollama:"), "messages": prepared["messages"],
-                           "stream": False,
-                           "options": {"num_ctx": 8192, "num_predict": 1024}},
-                          ensure_ascii=False).encode("utf-8")
+        body = self.request_body(model, prepared)
         req = request.Request(self.base_url + "/api/chat", body,
                               {"Content-Type": "application/json"}, method="POST")
         with request.urlopen(req, timeout=timeout) as response:
@@ -51,3 +52,9 @@ class AIProxyHttpService:
                 raise ValueError("The local model answer reached the 1,024-token limit.")
             return content, {"request_id": response.headers.get("X-AI-Proxy-Request-ID", ""),
                              "model": value.get("model", model), "done_reason": value.get("done_reason", "")}
+
+    @staticmethod
+    def request_body(model: str, prepared: dict) -> bytes:
+        return json.dumps({"model": model.removeprefix("ollama:"), "messages": prepared["messages"],
+                           "stream": False, "options": {"num_ctx": 8192, "num_predict": 1024}},
+                          ensure_ascii=False).encode("utf-8")

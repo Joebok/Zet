@@ -20,7 +20,7 @@
     <section class="general-chat-panel">
       <header><div><h2 id="general-chat-title">Quick questions</h2><p data-chat-universe></p></div><button type="button" data-chat-close>Close</button></header>
       <p data-chat-status role="status"></p><div data-chat-messages class="general-chat-messages"></div>
-      <label>Workspace context<select data-chat-context><option value="none">No workspace context</option><option value="saved">Saved values</option><option value="editor">Editor snapshot</option></select></label><p data-chat-context-summary>Chat history is still included. Clear chat to start a context-free conversation.</p>
+      <label>Workspace context<select data-chat-context><option value="none">No workspace context</option><option value="saved">Saved values</option><option value="editor">Editor snapshot</option></select></label><p data-chat-context-summary>Chat history is still included. Clear chat to start a context-free conversation.</p><details data-chat-context-detail hidden><summary>Review supplied context</summary><pre data-chat-context-preview></pre></details><div data-chat-source-range hidden><label>Source lines <input type="number" data-chat-source-start min="1" placeholder="From"></label><label>to <input type="number" data-chat-source-end min="1" placeholder="To"></label></div><button type="button" data-chat-context-refresh>Refresh context</button>
       <p data-chat-config hidden>Local chat needs the AI_Proxy address. <button type="button" data-open-chat-config>Open Config</button></p>
       <div data-chat-usage aria-live="polite"></div><label>Model<select data-chat-model aria-label="Chat model"></select></label>
       <label for="general-chat-prompt">Question</label><textarea id="general-chat-prompt" data-chat-prompt rows="3" maxlength="8000"></textarea>
@@ -2403,7 +2403,7 @@ Add prompt language here.
   <script src="/static/task_attention.js?v=20261020-template-publication"></script>
   <script src="/static/render_slots.js?v=20261020-image-cards"></script>
   <script src="/static/ai_model_picker.js?v=20261202-nsfw"></script>
-  <script src="/static/general_chat_ui.js?v=20261209-ask-context-1"></script>
+  <script src="/static/general_chat_ui.js?v=20261209-ask-repair-1"></script>
   <script src="/static/storage_status.js?v=20261017"></script>
   <script src="/static/pipeline_labels.js"></script>
   <script src="/static/universe_visibility.js?v=20261202-nsfw"></script>
@@ -2412,7 +2412,7 @@ Add prompt language here.
   <script src="/static/character_hub.js?v=20261207-fill-downtime"></script>
   <script src="/static/species_settings.js?v=1"></script>
   <script src="/static/character_wizard.js?v=20261203-inventory-universe"></script>
-  <script src="/static/zet.js?v=20261206-downtime-limits"></script>
+  <script src="/static/zet.js?v=20261209-ask-repair-1"></script>
   <script type="module" src="/static/minor_characters.js?v=20261208-png-thumbnails"></script>
   <script src="/static/local_template_improvement.js?v=20261115-unique-review-controls"></script>
   <script type="module" src="/static/character_asset_container.js?v=20261203-downtime"></script>

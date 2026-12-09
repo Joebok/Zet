@@ -102,11 +102,18 @@ class AIJobCoordinator:
     def _general_chat(app, record, jobs):
         ask = record.get("manifest", {})
         service = app.general_chat_service
-        result = jobs.result(record["ask_id"])
+        active = {"turn_id": ask.get("chat_turn_id"), "generation": ask.get("chat_generation"),
+                  "attempt_id": ask.get("chat_attempt_id")}
+        try:
+            result = jobs.result(record["ask_id"])
+        except Exception as exc:
+            service.fail(active, str(exc))
+            jobs.finish(record["ask_id"], status="FAILED", message=str(exc))
+            return
         if result:
-            service.apply({"turn_id": ask["chat_turn_id"], "generation": ask["chat_generation"], "attempt_id": ask.get("chat_attempt_id")},
-                          result[0].decode("utf-8"))
-            jobs.finish(record["ask_id"])
+            applied = service.apply(active, result[0].decode("utf-8"))
+            jobs.finish(record["ask_id"], status="APPLIED" if applied else "SUPERSEDED",
+                        message="" if applied else "The chat attempt is no longer active.")
 
     def _load(self, universe):
         from zet.app import ZetApp

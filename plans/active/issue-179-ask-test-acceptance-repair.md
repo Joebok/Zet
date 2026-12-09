@@ -3,8 +3,8 @@
 Make Ask reliable enough to evaluate on Test, with clear context selection and
 direct evidence for every acceptance criterion in [issue #179](https://github.com/Joebok/Zet/issues/179).
 This fresh repair brief supplements the [original implementation plan](issue-179-scoped-ask-context.md).
-The current request authorizes investigation and planning. Repair implementation
-awaits approval of this brief. Work stays on `codex/issue-179-scoped-ask` and PR #191.
+Joe approved implementation on 2026-12-09. Work stays on
+`codex/issue-179-scoped-ask` and PR #191.
 
 ## In scope
 
@@ -114,6 +114,34 @@ or deletion of pre-existing data is authorized.
   to GET results that may already include them. Exact request/budget comparison
   is required, including a selected source line range that fits a local request.
 
+## Implementation progress
+
+- **WP1 complete:** the active turn owns a stable file-job ID before
+  publication. Its submission worker returns once published, and the existing
+  coordinator owns answer/failure settlement. Late cleared/recovered results are
+  marked superseded. Direct disposable checks passed three sequential Codex
+  submissions and completion, terminal failure settlement and late-result fencing.
+- **WP2 complete:** Send recomputes the preview and requires its digest. Source
+  reads are canonical Character/Costume templates in the selected universe.
+  Narrative effective-style projection now belongs to `NarrativeSceneService`
+  and is shared by target detail and Ask; saved/editor overlays remain read-only.
+- **WP3 complete:** Send/Retry prepare one frozen prefix, instruction set,
+  context and ordered image evidence before accepting the active attempt. File
+  submission reuses the saved instructions; HTTP uses the same instructions and
+  records the actual wire-message/request hashes. Disposable fake-proxy checks
+  passed a Retry-prefix comparison, one system instruction, success/failure
+  settlement and local budget boundary.
+- **WP4 complete:** Ask captures on every open, refreshes on template identity
+  changes, invalidates a changed draft, carries explicit source line selection,
+  shows the exact pending projection and retains per-turn basis summaries.
+  A private browser check passed Costume -> Character, Saved -> Editor snapshot,
+  selected lines and no-context display.
+- **WP5 in progress:** affected ownership/operation docs and roadmap are updated.
+  Direct service checks, the disposable browser walkthrough, syntax checks,
+  approved E2E scenarios and final diff review pass. No Test deployment or live
+  Test provider walkthrough has run for this repair revision; Joe's explicit
+  deployment authorization is required before that planned acceptance.
+
 ## Proposed solution architecture
 
 Keep context policy with SourceEditorService and NarrativeSceneService. The Ask
@@ -142,6 +170,8 @@ reload full context or repeatedly compose guidance during polling.
 
 ### WP1 - Prove stalled-turn cause and repair dispatch lifetime
 
+Status: complete; direct lifecycle checks pass.
+
 - Files: `general_chat_service.py`, `ai_job_coordinator.py`, existing job receipt
   and failure handlers as needed. Dependencies: plan approval.
 - Capture a minimal diagnostic summary of active turns, job IDs/receipts and
@@ -162,6 +192,8 @@ reload full context or repeatedly compose guidance during polling.
   `npm.cmd run test:e2e -- fast.spec.mjs --grep "unified AI queue"`.
 
 ### WP2 - Resolve authoritative saved and draft context
+
+Status: complete; direct context checks pass.
 
 - Files: `ask_context_service.py`, `source_editor_service.py`,
   `narrative_scene_service.py`, and existing pure prompt/effective-value owners.
@@ -186,6 +218,8 @@ reload full context or repeatedly compose guidance during polling.
 
 ### WP3 - Prepare, budget and freeze a complete attempt once
 
+Status: complete; direct prepared-attempt checks pass.
+
 - Files: `general_chat_service.py`, `ai_proxy_http_service.py`, existing skill
   owner and file adapter only as needed. Dependencies: WP1/WP2 contracts.
 - Make admission use the exact prepared instructions/messages/context subsequently
@@ -207,6 +241,8 @@ reload full context or repeatedly compose guidance during polling.
   failure. These checks exercise Send/Retry, not only the estimate helper.
 
 ### WP4 - Make context lifecycle and errors visible
+
+Status: complete; disposable browser walkthrough and controller checks pass.
 
 - Files: `general_chat_ui.js`, `zet.js`, `narrative.js`, existing chat markup/CSS.
   Dependencies: WP2/WP3.
@@ -230,6 +266,8 @@ reload full context or repeatedly compose guidance during polling.
   is added; reuse `npm.cmd run test:e2e -- workflow-template-edit.spec.mjs`.
 
 ### WP5 - Direct acceptance matrix and operator handoff
+
+Status: in progress.
 
 - Files: affected docs, both issue plans, assistance roadmap and PR/issue handoff.
   Dependencies: WP1-WP4.
@@ -295,11 +333,25 @@ timing are factual checks to record during execution, not assumptions of success
 
 ## Planning validation and limitations
 
-The audit read current code/tests/docs and Test health/chat state. It changed no
-feature source, Test data or provider state. Prior successful E2E results retain
-their recorded revision only; none of the future checks above has run yet.
-Planning validation passed: 35 local links across the three affected planning
-documents resolved; five work packets and the agreed Test ownership were checked;
-the fresh brief uses standard dashes. Staged whitespace is checked before the
-plan commit. No feature checks were run in this planning turn. All work remains
-single-agent under project instructions.
+## Implementation validation and remaining acceptance
+
+- `python3 -B test-results/issue-179-repair/check_dispatch.py` passed: saved,
+  draft and no-context behavior; canonical source scope; stale digest; Narrative
+  inheritance and override; staged Codex dispatch; three sequential replies;
+  terminal failure and late-result fencing.
+- `python3 -B test-results/issue-179-repair/check_prepared_attempts.py` passed:
+  Retry prefix isolation, one frozen local instruction set, AI_Proxy body parity,
+  success/failure settlement and local admission boundary.
+- `python3 -m py_compile` passed for the six modified Python modules.
+- `node --check` passed for `general_chat_ui.js`, `zet.js` and `narrative.js`.
+- The private disposable Playwright check passed source switching, selected line
+  context, Saved/Editor basis, exact preview and draft invalidation.
+- `npm.cmd run test:e2e` passed the approved 20-scenario baseline. The targeted
+  unified AI queue and template editor scenarios also passed.
+- `git diff --check` passed. No maintained test scenario was added.
+
+These checks establish service and browser contracts for the local candidate;
+they do not establish live provider quality or Test behavior. The authorized
+Test walkthrough remains outstanding until Joe authorizes deployment of the
+published candidate SHA. Keep this repair plan active until that walkthrough and
+any resulting repairs pass. Work remains single-agent under project instructions.

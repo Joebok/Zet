@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 
 
 class AskContextService:
@@ -15,63 +16,74 @@ class AskContextService:
     def preview(self, offer: dict) -> dict:
         if not isinstance(offer, dict) or offer.get("universe_id") != self.app.universe_id:
             raise ValueError("Ask context belongs to another universe.")
+        if offer.get("basis", "none") not in {"none", "saved", "editor"}:
+            raise ValueError("Choose Saved values, Editor snapshot, or no workspace context.")
+        if offer.get("kind") != "none" and offer.get("basis", "saved") == "none":
+            raise ValueError("Select Saved values or Editor snapshot for workspace context.")
         raw = json.dumps(offer, ensure_ascii=False, sort_keys=True).encode()
         if len(raw) > self.MAX_DRAFT_BYTES:
             raise ValueError("Editor snapshot exceeds 64 KiB. Select a smaller source range.")
         kind = offer.get("kind", "none")
         if kind == "none":
-            context = {"scope": "No workspace context selected.", "basis": "none"}
+            if set(offer) - {"kind", "universe_id"}:
+                raise ValueError("No workspace context cannot include authoring fields.")
+            context = {}
         elif kind == "source_document":
             from zet.services.source_editor_service import SourceEditorService
+            if set(offer) - {"kind", "universe_id", "basis", "source", "text", "lines"}:
+                raise ValueError("Source context contains unsupported fields. Refresh the context.")
             source = offer.get("source") or {}
-            detail = SourceEditorService(self.app, self.app.config_path.resolve().parent).load(source)
-            text = str(offer.get("text", "")) if offer.get("basis") == "editor" else detail["text"]
+            if set(source) - {"source_kind", "source_path"}:
+                raise ValueError("Ask can only read a canonical Character or Costume template.")
+            if source.get("source_kind") != "character_template":
+                raise ValueError("Ask can only read a canonical Character or Costume template.")
+            editor = SourceEditorService(self.app, self.app.config_path.resolve().parent)
+            path = editor.resolve_path(str(source.get("source_path") or ""))
+            if not editor.template_kind(path):
+                raise ValueError("Ask can only read a canonical Character or Costume template in this universe.")
+            detail = editor.load({"source_kind": "character_template", "source_path": str(path)})
+            basis = offer.get("basis", "saved")
+            if basis == "editor":
+                text = offer.get("text")
+                if not isinstance(text, str):
+                    raise ValueError("Editor snapshot text is missing.")
+            else:
+                text = detail["text"]
+            if len(text.encode("utf-8")) > self.MAX_DRAFT_BYTES:
+                raise ValueError("Editor snapshot exceeds 64 KiB. Select a smaller source range.")
             lines = offer.get("lines")
-            if lines:
+            if "lines" in offer:
+                if (not isinstance(lines, (list, tuple)) or len(lines) != 2
+                        or any(type(value) is not int for value in lines)):
+                    raise ValueError("Choose a valid one-based source line range.")
                 start, end = map(int, lines)
                 if start < 1 or end < start or end > len(text.splitlines()):
                     raise ValueError("Choose a valid one-based source line range.")
                 text = "\n".join(f"{i}: {line}" for i, line in enumerate(text.splitlines()[start-1:end], start))
-            context = {"scope": detail.get("source", {}).get("source_label", detail["path"]),
-                       "basis": offer.get("basis", "saved"), "partial": bool(lines), "text": text,
+            relative = path.relative_to(Path(self.app.config.base_character_path).resolve())
+            context = {"scope": " · ".join((*relative.parts[:2], relative.name)),
+                       "basis": basis, "partial": bool(lines), "text": text,
+                       "source_revision": detail.get("master_revision", ""),
                        "reference_pixels_attached": False}
         elif kind in {"narrative_scene", "narrative_target"}:
-            story, scene, target = offer.get("story"), offer.get("scene"), offer.get("target", "")
-            service = self.app.narrative_scene_service
-            if kind == "narrative_scene":
-                detail = service.scene(story, scene)
-            else:
-                # Read records directly: target() repairs candidate selection and
-                # advisories, which are outside this consultation's authority.
-                detail = service.repository.read(story, scene, target)
-                parent = service.repository.read(story, scene)
-                by_id = {item["id"]: item for item in parent["elements"]}
-                detail["elements"] = [service.element_detail(by_id[item_id]) for item_id in detail["element_ids"] if item_id in by_id]
-                from zet.services.narrative_interview_service import VISUAL_FIELDS
-                from zet.services.universe_style_service import universe_style
-                inherited = {key: parent[key] for key in VISUAL_FIELDS}
-                variant = detail.get("universe_style_variant") or parent.get("universe_style_variant") or "canonical"
-                style = universe_style(self.app.config.base_library_path, variant) if detail.get("universe_style_variant") or parent.get("use_universe_style") else None
-                if style:
-                    inherited["style"] = style["text"]
-                detail["inherited_context"] = inherited
-                detail["context"] = {key: detail.get("visual_overrides", {}).get(key) or value for key, value in inherited.items()}
-                detail["scene_title"] = parent["title"]
-                detail["style_source"] = "target override" if detail.get("visual_overrides", {}).get("style") else "universe" if style else "saved scene"
-                if detail.get("kind") == "assembly":
-                    detail["source_groups"] = [{"title": layer.get("label", ""), "narrative": layer.get("narrative", ""), "role": layer.get("role", "")} for layer in detail.get("layers", []) if layer.get("visible")]
-            if offer.get("basis") == "editor" and isinstance(offer.get("draft"), dict):
-                allowed = {"title", "narrative", "staging", "physical_context", "framing", "prompt", "setting", "camera", "perspective", "lighting", "style"}
-                detail = {**detail, **{key: value for key, value in offer["draft"].items() if key in allowed}}
-            fields = ("title", "narrative", "staging", "physical_context", "framing", "context", "inherited_context", "visual_overrides", "style_source", "scene_title", "elements", "prompt")
-            context = {"scope": f"Narrative · {detail.get('scene_title') or detail.get('title')}",
-                       "basis": offer.get("basis", "saved"), "reference_pixels_attached": False,
-                       **{key: detail[key] for key in fields if key in detail}}
+            if set(offer) - {"kind", "universe_id", "basis", "story", "scene", "target", "draft", "scene_draft"}:
+                raise ValueError("Narrative context contains unsupported fields. Refresh the context.")
+            draft = offer.get("draft") or {}
+            scene_draft = offer.get("scene_draft") or {}
+            if not isinstance(draft, dict) or not isinstance(scene_draft, dict):
+                raise ValueError("Narrative editor snapshot must be an object.")
+            context = self.app.narrative_scene_service.ask_context(
+                str(offer.get("story") or ""), str(offer.get("scene") or ""),
+                str(offer.get("target") or "") if kind == "narrative_target" else "",
+                basis=offer.get("basis", "saved"), draft=draft, scene_draft=scene_draft)
         else:
             raise ValueError("Unsupported Ask context scope.")
         encoded = json.dumps(context, ensure_ascii=False, sort_keys=True, default=str)
         if len(encoded.encode()) > self.MAX_CONTEXT_BYTES:
             raise ValueError("Workspace context exceeds 16 KiB. Select a narrower scope.")
-        return {"context": context, "digest": hashlib.sha256(encoded.encode()).hexdigest(),
-                "summary": {"scope": context["scope"], "basis": context["basis"], "partial": context.get("partial", False),
-                            "reference_pixels_attached": False}}
+        digest = hashlib.sha256(encoded.encode()).hexdigest()
+        summary = ({"scope": context["scope"], "basis": context["basis"],
+                    "partial": context.get("partial", False), "reference_pixels_attached": False}
+                   if context else {"scope": "No workspace context selected", "basis": "none",
+                                   "partial": False, "reference_pixels_attached": False})
+        return {"context": context, "digest": digest, "summary": summary}
