@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon_io/favicon-16x16.png">
   <link rel="manifest" href="/img/favicon_io/site.webmanifest">
   <link rel="shortcut icon" href="/img/favicon_io/favicon.ico">
-  <link rel="stylesheet" href="/static/zet.css?v=20261204-fullscreen-actions">
+  <link rel="stylesheet" href="/static/zet.css?v=20261209-identity-1">
   <link rel="stylesheet" href="/static/task_capture.css?v=20261020-template-publication">
   <link rel="stylesheet" href="/static/narrative.css?v=20261202-inline-preparation">
   <link rel="stylesheet" href="/static/candidate_board.css?v=20261203-downtime">
@@ -706,6 +706,7 @@
       <div class="identity-layout">
         <section class="control-panel">
           <div class="button-row compact">
+            <button id="identity-key-new" class="primary-action" type="button">New Identity Key</button>
             <button id="identity-key-show-list" class="navigation-action" type="button">Back to Identity Key List</button>
           </div>
           <table id="identity-key-table">
@@ -723,6 +724,7 @@
         <section class="review-main">
           <div class="review-header">
             <h2 id="identity-key-title">Select or create an Identity Key</h2>
+            <button id="identity-key-cancel" class="neutral-action" type="button" disabled>Cancel</button>
           </div>
           <div class="identity-form-row">
             <label>
@@ -733,17 +735,14 @@
               Label
               <input id="identity-key-label" type="text" placeholder="Upper Body">
             </label>
-            <label>
-              Percent
-              <input id="identity-key-percent" type="number" min="1" max="100" step="1" value="100">
-            </label>
-            <button id="identity-key-create-preview" class="create-action" type="button" disabled>Create Identity Key</button>
             <button id="identity-key-save" class="primary-action" type="button" disabled>Save Identity Key</button>
           </div>
+          <p id="identity-key-editor-notice" class="status-text" role="status">Choose New Identity Key or select a saved key.</p>
+          <p class="status-text">Save or Update keeps the named crop here. Lock in the list publishes it to Inventory. Unlock before updating.</p>
           <div class="render-comparison identity-comparison">
             <section class="render-comparison-panel">
               <h3>Original</h3>
-              <div id="identity-key-original" class="render-image-viewer">No source image.</div>
+              <div id="identity-key-original" class="image-crop-host">No source image.</div>
             </section>
             <section class="render-comparison-panel">
               <h3>Crop</h3>
@@ -2419,7 +2418,8 @@ Add prompt language here.
   <script src="/static/character_hub.js?v=20261207-fill-downtime"></script>
   <script src="/static/species_settings.js?v=1"></script>
   <script src="/static/character_wizard.js?v=20261203-inventory-universe"></script>
-  <script src="/static/zet.js?v=20261209-ask-repair-1"></script>
+  <script src="/static/image_crop_editor.js?v=20261209-identity-1"></script>
+  <script src="/static/zet.js?v=20261209-identity-1"></script>
   <script type="module" src="/static/minor_characters.js?v=20261208-png-thumbnails"></script>
   <script src="/static/local_template_improvement.js?v=20261115-unique-review-controls"></script>
   <script type="module" src="/static/character_asset_container.js?v=20261203-downtime"></script>

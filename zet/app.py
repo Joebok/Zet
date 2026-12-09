@@ -1390,6 +1390,9 @@ class ZetApp:
         """Return one saved identity key."""
         return self.identity_key_service.get_identity_key(character, phase, identity_key_id)
 
+    def identity_key_editor(self, character: str, phase: str, identity_key_id: str):
+        return self.identity_key_service.editor_data(character, phase, identity_key_id)
+
     def set_identity_key_locked(self, character: str, phase: str, identity_key_id: str, locked: bool):
         return self._indexed_write(
             lambda: self.identity_key_service.set_locked(character, phase, identity_key_id, locked)
@@ -1404,6 +1407,8 @@ class ZetApp:
         crop_percent: float,
         identity_key_id: str | None = None,
         source_local_key: str | None = None,
+        *, crop_box=None, expected_source_sha256=None, expected_source_size=None,
+        expected_updated_at=None,
     ) -> IdentityKeyPreview:
         """Generate an identity key preview crop."""
         return self.identity_key_service.preview_identity_key(
@@ -1414,6 +1419,8 @@ class ZetApp:
             crop_percent,
             identity_key_id,
             source_local_key,
+            crop_box=crop_box, expected_source_sha256=expected_source_sha256,
+            expected_source_size=expected_source_size, expected_updated_at=expected_updated_at,
         )
 
     def save_identity_key(
@@ -1425,6 +1432,8 @@ class ZetApp:
         crop_percent: float,
         identity_key_id: str | None = None,
         source_local_key: str | None = None,
+        *, crop_box=None, expected_source_sha256=None, expected_source_size=None,
+        expected_updated_at=None,
     ):
         """Save or update an identity key crop."""
         return self._indexed_write(lambda: self.identity_key_service.save_identity_key(
@@ -1435,6 +1444,8 @@ class ZetApp:
             crop_percent,
             identity_key_id,
             source_local_key,
+            crop_box=crop_box, expected_source_sha256=expected_source_sha256,
+            expected_source_size=expected_source_size, expected_updated_at=expected_updated_at,
         ))
 
     def delete_identity_key(self, character: str, phase: str, identity_key_id: str):

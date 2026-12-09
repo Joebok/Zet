@@ -565,9 +565,28 @@ from catalog metadata, checked under the catalog transaction.
 
 ## Identity Key source modes
 
-Identity Key records include `source_render_mode` (`draft` or `final`) alongside the actual mode-specific `source_local_key`. Older records derive this field from that stored key on load; no source-image inspection is needed. Source picker category keys omit the mode and resolve at action time.
+Identity Key records include `source_render_mode` (`draft` or `final`) alongside
+the actual `source_local_key`, including current `inventory:<asset-id>` source
+identity. Older records derive the mode from the stored key on load. Source
+picker categories resolve eligible current locks; rectangle saves carry the
+displayed stable source key, SHA-256 and dimensions. Reopening uses the saved
+record's source path/identity rather than resolving the current category again.
 
-New saves also capture the source Inventory asset ID when available. `IdentityKeys.json` may hold a pending crop revision with a catalog publication receipt ID. Readers select that revision when the receipt exists and use the preceding record otherwise. The Identity Keys API derives `inventory_asset_id` from the approved catalog publication. See [ADR 0048](DECISIONS/0048-identity-key-publication.md).
+Rectangle records add `crop_mode: "rectangle"` and `source_image_size: [width,
+height]`; `crop_box` stores integer original-pixel `[left, top, right, bottom]`
+with exclusive right/bottom. `crop_percent` remains compatibility metadata and
+does not control rectangle geometry. Missing `crop_mode` defaults to `percent`;
+old records need no rewrite. Legacy analysis maps scaled boxes back to original
+pixels when needed. New crop revisions retain their own PNG and analysis files.
+Updates check the saved `updated_at` and displayed source identity before writing.
+
+New saves also capture the source Inventory asset ID when available. Historical
+`IdentityKeys.json` pending crop revisions remain receipt-selected as described
+in [ADR 0048](DECISIONS/0048-identity-key-publication.md). The API derives
+`inventory_asset_id` from the approved catalog publication. New edits require
+unlocking; Save/Update does not publish. Relock uses the same stable Inventory
+item/reference and records crop mode, dimensions and geometry in provenance.
+See [ADR 0081](DECISIONS/0081-identity-key-rectangle-editor.md).
 
 ## Simplified Assembly preparation (2026-10-20)
 

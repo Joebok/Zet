@@ -652,6 +652,7 @@ class EntityLibraryService:
                 "source_sha256": key.source_sha256,
                 "source_render_mode": key.source_render_mode, "crop_percent": key.crop_percent,
                 "crop_box": key.crop_box,
+                "crop_mode": key.crop_mode, "source_image_size": key.source_image_size,
             }
             connection.execute(
                 "DELETE FROM provenance WHERE asset_id=? AND relation_type='identity_key_crop'", (asset_id,)

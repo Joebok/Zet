@@ -26,3 +26,5 @@ class IdentityKey:
     updated_at: Optional[str] = None
     source_inventory_asset_id: Optional[str] = None
     inventory_asset_id: Optional[str] = None
+    crop_mode: str = "percent"
+    source_image_size: list[int] | None = None

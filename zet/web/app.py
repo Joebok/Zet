@@ -2386,6 +2386,16 @@ def _create_available_app(
         except Exception as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.get("/api/identity-keys/{identity_key_id}/editor")
+    def identity_key_editor(identity_key_id: str, character: str = Query(...), phase: str = Query(...)) -> dict[str, Any]:
+        """Restore authoritative saved source and crop geometry for the editor."""
+        zet_app = _app(app.state.config_path)
+        try:
+            data = zet_app.identity_key_editor(character, phase, identity_key_id)
+            return {**data, "identity_key": _identity_key_payload(zet_app, data["identity_key"])}
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.post("/api/identity-keys/preview")
     def identity_key_preview(payload: dict[str, Any] = Body(...), character: str = Query(...), phase: str = Query(...)) -> dict[str, Any]:
         """Generate a preview crop for an identity key."""
@@ -2399,6 +2409,10 @@ def _create_available_app(
                 float(payload.get("crop_percent") or 0),
                 str(payload.get("identity_key_id") or "") or None,
                 str(payload.get("source_local_key") or "") or None,
+                crop_box=payload.get("crop_box"),
+                expected_source_sha256=payload.get("expected_source_sha256"),
+                expected_source_size=payload.get("expected_source_size"),
+                expected_updated_at=payload.get("expected_updated_at"),
             )
             return {"preview": _identity_key_preview_payload(preview)}
         except Exception as exc:
@@ -2417,6 +2431,10 @@ def _create_available_app(
                 float(payload.get("crop_percent") or 0),
                 str(payload.get("identity_key_id") or "") or None,
                 str(payload.get("source_local_key") or "") or None,
+                crop_box=payload.get("crop_box"),
+                expected_source_sha256=payload.get("expected_source_sha256"),
+                expected_source_size=payload.get("expected_source_size"),
+                expected_updated_at=payload.get("expected_updated_at"),
             )
             return {
                 "identity_key": _identity_key_payload(zet_app, identity_key),

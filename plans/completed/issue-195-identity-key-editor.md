@@ -1,6 +1,6 @@
 # Identity Key visual crop editor
 
-Status: active - plan ready for Joe's review; implementation not started
+Status: complete - implementation and isolated validation complete; review handoff
 Related issue: [Zet #195 - Improved Identity Keys](https://github.com/Joebok/Zet/issues/195)
 Acceptance input: [Joe's workflow requirements](https://github.com/Joebok/Zet/issues/195#issuecomment-7562273031)
 Planning date: 2026-12-09
@@ -182,8 +182,8 @@ Testing. Preserve universe isolation, immutable saved bytes, stable references,
 catalog authority, receipt compatibility and finished-image policy in ADR 0045.
 
 No live/test writes, AI calls, downtime work, new packages, permanent scenarios,
-or deployment. Keep `ZET_WORKER_MODE=1`. Implementation requires Joe's approval
-because this request is planning-only. No delegation is authorized.
+or deployment. Keep `ZET_WORKER_MODE=1`. Joe approved implementation through
+review handoff with `Go go go`. No delegation is authorized.
 
 ## Luna sized implementation packets
 
@@ -202,7 +202,7 @@ because this request is planning-only. No delegation is authorized.
 - Validation: disposable isolated service checks under
   `test-results/issue-195/`, including pixel/alpha comparisons, legacy reopen,
   invalid crop rejection, stale edits and unlock/update/relock identity.
-- Status: pending.
+- Status: complete.
 
 ### WP2 - Transport the authoritative editor state
 
@@ -216,7 +216,7 @@ because this request is planning-only. No delegation is authorized.
   direct locked or cross-universe requests fail safely.
 - Validation: disposable fixture API checks; then
   `npm.cmd run test:e2e -- workflow-character-source-consumption.spec.mjs`.
-- Status: pending.
+- Status: complete.
 
 ### WP3 - Interactive rectangle control
 
@@ -232,7 +232,7 @@ because this request is planning-only. No delegation is authorized.
 - Validation: disposable browser checks with known-color/transparent fixture
   images at desktop and compact widths; inspect screenshots and pixel output;
   `node --check zet/web/static/image_crop_editor.js`.
-- Status: pending.
+- Status: complete.
 
 ### WP4 - Clear create, edit and locked-review workflows
 
@@ -250,7 +250,7 @@ because this request is planning-only. No delegation is authorized.
 - Validation: disposable Chromium create/save/reopen/edit/lock/unlock/relock
   journey against isolated fixtures; inspect desktop and compact screenshots;
   `node --check zet/web/static/zet.js`.
-- Status: pending.
+- Status: complete.
 
 ### WP5 - Regression, documentation and review handoff
 
@@ -263,7 +263,7 @@ because this request is planning-only. No delegation is authorized.
   valid; no permanent test/dependency or unrelated change; report any gaps.
 - Validation: `npm.cmd run test:e2e`, `git diff --check`, relevant JS syntax and
   Python compile checks. Run tests serially across worktrees. No live check.
-- Status: pending.
+- Status: complete.
 
 ## Validation and known gaps
 
@@ -304,15 +304,48 @@ or maintained tests were changed.
   was left untouched.
 - Created and attached the isolated issue worktree from fetched `origin/main`;
   verified root and branch before the first plan write.
-- Investigation and plan preparation complete. All implementation packets remain
-  pending. Publish the plan on this issue branch, link it from #195, and apply
-  `needs-input` plus `plan-ready` under the direct issue workflow.
-- Decision requested: approve this plan, including the explicit Save/Update then
-  Lock publication sequence, or identify a desired revision. Implementation has
-  not started. Merge and deployment require their separate authorizations.
+- The plan was published on the issue branch and linked from #195 for approval.
+  Joe approved implementation through review handoff with `Go go go`; approval
+  labels were removed and the issue returned to `in-progress`.
+- All five implementation packets are complete. Merge and deployment retain
+  their separate approval boundaries. No Test acceptance run was requested.
 
 ## Final results
 
-Planning deliverable only. Implementation, runtime validation and delivery remain
-pending plan approval. Keep this plan active until the feature is implemented and
-the actual validation and handoff results are recorded.
+Implemented exact rectangle cropping and the New/Edit/Read-only workflow, restored
+saved sources, enforced unlock-before-edit, and retained stable explicit Inventory
+publication. Updated Local Characters, Data Model, Dashboard UI, Code Map, Testing
+and ADR 0081; ADR 0048 links its superseding locked-edit decision.
+
+- `npm.cmd run test:e2e` passed all 20 approved scenarios (2.3 minutes). A final
+  clean-commit baseline is run again before PR delivery.
+- Disposable service and browser checks passed; artifacts/scripts remain ignored
+  under `test-results/issue-195/`. Desktop and 600px screenshots were inspected.
+- JavaScript syntax, Python compilation, documentation links and diff whitespace
+  checks passed. No maintained tests, dependencies or normal library data changed.
+- Explicit editor universe binding and a delayed cross-universe response check
+  were added during final review. Source requests and callback ownership include
+  the universe even when character/phase names match.
+- No live model, physical touch-device or deployed Test acceptance was performed.
+  Ready for Joe's PR review; an authorized Test deployment is the recommended
+  next product acceptance step.
+
+### Implementation observations (2026-12-09)
+
+- Saved sources use the record's own validated source path and metadata. This
+  preserves the recorded pixels instead of following an Inventory item that may
+  now point to replacement bytes. Current-source admission continues through
+  LocalAssetSourceService; no shared resolver behavior was changed.
+- Defaults in the extended dataclass already provide compatible repository
+  loading, so IdentityKeyRepository required no implementation change. Its
+  pending-publication receipt reader is preserved.
+- Browser checks caught and repaired a source-load/name-edit race by freezing
+  editor controls during loading. Read-only reopen/unlock also restores the
+  attached local preview. Compact screenshots prompted a bounded table wrap and
+  editor-first layout, avoiding clipped controls and nested review scrolling.
+- Existing source-consumption scenario passed (1 test, 10.2 seconds). Disposable
+  service checks passed exact RGBA pixels, invalid/stale requests, legacy reads
+  and missing-box restoration, immutable revisions and relock after source loss.
+  Disposable browser checks passed drawing in reverse, move/free resize, source
+  replacement, save/reopen, locked rejection, same-item relock, navigation Cancel
+  and failed-save draft retention at desktop/600px widths.
