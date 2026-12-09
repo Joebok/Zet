@@ -4870,9 +4870,38 @@ async function loadCostumeWizardSessions() {
   costumeWizardModel.textContent = costumeWizardIntakeModel = payload.model;
   costumeWizardModel.disabled = false;
   costumeWizardResume.replaceChildren(option("", "New costume draft"));
-  for (const session of payload.sessions || []) {
-    costumeWizardResume.append(option(session.session_id, `${session.name} · ${session.status}`));
+  const sessions = payload.sessions || [];
+  const suffixLengths = sessions.map(session => Math.min(6, String(session.session_id || "").length));
+  const labelFor = index => {
+    const session = sessions[index];
+    const sessionId = String(session.session_id || "");
+    const createdAt = String(session.created_at || "");
+    const created = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(createdAt)
+      ? createdAt.replace("T", " ")
+      : "creation time unavailable";
+    const suffix = sessionId ? sessionId.slice(-suffixLengths[index]) : "session ID unavailable";
+    return `${session.name} · ${session.status} · ${created} · #${suffix}`;
+  };
+  const labels = sessions.map((_, index) => labelFor(index));
+  while (true) {
+    const counts = new Map();
+    for (const label of labels) counts.set(label, (counts.get(label) || 0) + 1);
+    const duplicates = labels.map((label, index) => counts.get(label) > 1 ? index : -1).filter(index => index >= 0);
+    if (!duplicates.length) break;
+    let extended = false;
+    for (const index of duplicates) {
+      const idLength = String(sessions[index].session_id || "").length;
+      if (suffixLengths[index] < idLength) {
+        suffixLengths[index] = Math.min(idLength, suffixLengths[index] + 2);
+        labels[index] = labelFor(index);
+        extended = true;
+      }
+    }
+    if (!extended) break;
   }
+  sessions.forEach((session, index) => {
+    costumeWizardResume.append(option(session.session_id, labels[index]));
+  });
 }
 
 function clearCostumeWizardIntake() {

@@ -23,7 +23,7 @@ Older drafts display the current wizard default until their model is captured on
 
 Keep each bullet short. Use “brooch on the wearer’s left lapel” for stable placement. Save profile visibility, overlap, and hidden construction for review of the relevant Dressing view.
 
-Use **Save Draft** after manual edits. For a proposed revision, enter direction on the relevant section and click **Refine section**, then check **Accept suggested replacement** and save if it is right. If a section needs attention, retry it or supply the facts yourself. Use **Leave section empty** for an optional section with no usable evidence. To return later, choose the entry under **Resume a draft** and click **Resume**.
+Use **Save Draft** after manual edits. For a proposed revision, enter direction on the relevant section and click **Refine section**, then check **Accept suggested replacement** and save if it is right. If a section needs attention, retry it or supply the facts yourself. Use **Leave section empty** for an optional section with no usable evidence. To return later, choose the entry under **Resume a draft** and click **Resume**. Each entry shows its creation time and a short session ID suffix so drafts with the same name and status remain distinguishable.
 
 Each proposed replacement also has **Apply and save section** beside it. This accepts and saves only that replacement so you can continue refining another section without scrolling to Save Draft. Save any manual bullet edits first. Other pending proposals and their acceptance selections remain available.
 
