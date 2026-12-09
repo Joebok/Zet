@@ -406,8 +406,8 @@ Saved values uses `fastened`, demonstrating that draft and saved modes differ.
 ## Approval requested
 
 The six packets and proposed bounds were approved with “Go go go” on 2026-12-09.
-Remaining handoff: finish updating validation evidence, review the final diff,
-and move PR #191 from draft only after the implementation is ready for review.
+Implementation and Test acceptance are complete. Keep PR #191 draft for Joe's
+review; merging and production remain separate decisions.
 
 ## Implementation progress and observed validation
 
@@ -427,3 +427,16 @@ reject before turn persistence. The approved `npm.cmd run test:e2e` suite passed
 20/20 in 2.4 minutes. Python AST checks, `node --check` for changed JavaScript,
 and `git diff --check` passed. E2E covers adjacent behavior, not new Ask context
 quality or live provider adherence. No maintained test or live model call was run.
+
+Post-implementation Test acceptance on 2026-12-09: repair revision
+`a5e0836167c55ed9e119e3fda7550d38e538c2ce` passed the approved 20-scenario
+deployment suite. Codex live checks verified Saved Costume, an unsaved Editor
+snapshot, switching to Character, a second Test universe and a selected
+Narrative target. The configured local provider answered a selected Costume
+line and distinguished inherited Narrative lighting from its target override.
+The full Costume source correctly failed local admission before dispatch at the
+8,192-token budget. The Codex pending-universe request completed before the UI
+switch; the reply stayed in B and switching to A showed only A's conversation.
+Thus the live pending timing is unverified; the disposable held-response check
+provides the deterministic stale-response evidence. No maintained tests were
+added. Candidate boards and containers are outside the approved M2 scope.

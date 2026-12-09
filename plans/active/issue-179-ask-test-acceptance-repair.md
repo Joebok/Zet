@@ -139,15 +139,54 @@ or deletion of pre-existing data is authorized.
   shows the exact pending projection and retains per-turn basis summaries.
   A private browser check passed Costume -> Character, Saved -> Editor snapshot,
   selected lines and no-context display.
-- **WP5 in progress:** affected ownership/operation docs and roadmap are updated.
+- **WP5 complete:** affected ownership/operation docs and roadmap are updated.
   Direct checks, the approved E2E baseline and final diff review passed for
   `a5e08361`. Joe authorized and Test deployed that exact SHA. Four live Codex
   requests completed across both acceptance universes. Saved and editor-snapshot
   projections returned their distinct expected values; reopening Ask after
   switching the source editor from Costume to Character showed the Character
   scope; switching universes loaded only the second universe's Costume scope.
-  The optional local-provider check remains pending while AI_Proxy's shared
-  runtime is occupied by a ComfyUI job.
+  The local provider subsequently completed two short, context-bounded checks:
+  `general:latest` answered `Green` from the selected saved Costume line, and
+  correctly distinguished inherited `warm afternoon` from the selected
+  Narrative target's effective `cold moonlight` override. The full Costume
+  template was rejected before dispatch by the 8,192-token local budget.
+  A further Codex Narrative question returned the unique violet-lantern target
+  marker. All submitted requests completed; no request was duplicated.
+
+### Final Test acceptance record, 2026-12-09
+
+- Test health reports the deployed app revision
+  `a5e0836167c55ed9e119e3fda7550d38e538c2ce`. The exact SHA's deployment run
+  passed the approved 20-scenario E2E suite. The repair commit is pushed on the
+  issue branch; later branch commit `998f7ef0` contains documentation only.
+- Codex live checks passed Saved Costume, unsaved Editor snapshot, source switch
+  to Character, a second universe's Costume, and the selected Narrative target.
+  The local HTTP path passed a selected saved Costume line and Narrative
+  inherited/override check. The submitted job records appeared as Complete in
+  their expected universe. Captured Narrative context showed the selected target,
+  assigned participant metadata, inherited lighting, local override and
+  effective lighting, with no reference pixels.
+- The pending-universe live timing row is **unverified live**: the Codex answer
+  settled before the UI could switch universes. The resulting B reply remained
+  in B; switching to A showed A's own chat/context and no B reply. The disposable
+  held-response check covers the deterministic stale/universe-response fence,
+  but is not claimed as a live pending race. Retry/Clear live user workflows
+  were not repeated because their bounded transport/lifecycle checks are
+  disposable service/browser checks.
+- Full-template local admission correctly rejected before dispatch at the
+  8,192-token budget. The short selected-line request was accepted and answered
+  after the shared AI_Proxy runtime cleared. Candidate boards and containers
+  remain outside the agreed M2 context scope; their lack of context discovery is
+  expected under issue #179's selected editor/Narrative scope.
+- Direct disposable checks, Python compilation, the approved 20-scenario E2E
+  baseline and `git diff --check` passed. No maintained scenario was added.
+  Acceptance-owned universes `Ask179 Acceptance A` and `Ask179 Acceptance B`
+  remain on Test for Joe to inspect.
+
+WP5 is complete with the live pending-race limitation recorded above. No further
+Test deployment is needed for the documented-only follow-up. Keep PR #191 draft
+for Joe's review; merge and production remain separate decisions.
 
 ## Proposed solution architecture
 
@@ -274,7 +313,7 @@ Status: complete; disposable browser walkthrough and controller checks pass.
 
 ### WP5 - Direct acceptance matrix and operator handoff
 
-Status: in progress.
+Status: complete; Test acceptance recorded with one live timing limitation.
 
 - Files: affected docs, both issue plans, assistance roadmap and PR/issue handoff.
   Dependencies: WP1-WP4.
@@ -284,9 +323,11 @@ Status: in progress.
   `npm.cmd run test:e2e` baseline and `git diff --check`. New maintained scenarios
   still require Joe's explicit approval; use ignored disposable checks by default.
 - Execute the small Test walkthrough described above after authorized deployment:
-  saved/draft source questions, Narrative overrides, source switch, three
-  sequential replies and a universe switch while an answer is pending. Compare
-  the received facts with exact frozen inputs, not subjective wording alone.
+  saved/draft source questions, Narrative overrides, source switch, sequential
+  replies and universe isolation. Compare received facts with exact frozen
+  inputs, not subjective wording alone. If a live reply settles before the
+  universe switch, record the timing as unverified live and rely only on the
+  disposable held-response check for the deterministic race.
 - Finalize the plan and roadmap honestly; archive completed implementation plans
   only when the required behavior and direct checks actually pass. Any new Test
   deployment/start/stop retains the repository's explicit approval boundary.

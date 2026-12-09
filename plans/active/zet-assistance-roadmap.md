@@ -224,15 +224,19 @@ but stale template-source reporting and queued turns without dispatch. Read-only
 inspection at deployed revision `5497e6b9` found missing direct acceptance
 coverage, competing Codex waiters, incomplete draft projections, client-supplied
 snapshot trust and divergent preparation/budget paths. The approved repair plan
-addresses these in existing owners; direct checks confirm the worker no longer
-waits alongside the coordinator. Downstream M4/M5/M9 must confirm the repaired
-context/attempt APIs at pickup. The original outcomes and dependencies remain
-unchanged. Codex will run bounded real Test acceptance after repairs and a
-separately authorized deployment.
+addressed these in existing owners; direct checks confirm the worker no longer
+waits alongside the coordinator. The fix was deployed to Test at `a5e08361` and
+bounded real Test acceptance passed for saved/draft scopes, Narrative target
+projection, both provider paths, sequential Codex turns, and post-completion
+universe isolation. A live switch during a pending response was not observed
+because the response settled first; the disposable held-response check covers
+deterministic stale/universe fencing. Downstream M4/M5/M9 must confirm the
+repaired context/attempt APIs at pickup. The original outcomes and dependencies
+remain unchanged.
 
 | Date | Origin milestone / evidence | Discovery or decision | Affected later milestones | Required adjustment / approval | Status |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-09 | M2 deployed `5497e6b9`; Joe's Test report and source/state inspection | Context can answer questions but source reporting, exact capture/preparation, and dispatch lifetime have unresolved defects | M4/M5/M9 | Repair in existing owners; directly verify every #179 criterion. Codex owns bounded real Test evaluation after repair and authorized deployment | Repair plan approved; implementation underway; M2 acceptance incomplete |
+| 2026-12-09 | M2 deployed `5497e6b9`; Joe's Test report and source/state inspection; repair `a5e08361` on Test | Context could answer questions but source reporting, exact capture/preparation, and dispatch lifetime had unresolved defects; repair passes live scoped-context and provider checks | M4/M5/M9 | Reconfirm repaired context/attempt APIs at pickup. Keep M2 scope limited to selected editor/Narrative target; board/container discovery remains out of scope | Repair implemented and Test acceptance complete; live pending-switch timing unverified |
 
 ## Invariants, budget and approval boundaries
 
