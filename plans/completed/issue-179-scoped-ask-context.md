@@ -1,12 +1,14 @@
 # Scoped authoring context for Ask
 
-Status: initial implementation and the follow-up dispatch repair are on draft PR #191; repair SHA `a5e08361` is deployed to Test. Four live Codex context questions passed across two acceptance universes, including Saved/Editor distinction, source switching and universe isolation. Local-model acceptance is still pending while AI_Proxy's shared runtime is busy with ComfyUI work.
-Test acceptance update, 2026-12-09: the initial branch is deployed to Test, but
-direct inspection found outstanding context and dispatch defects. Use the
-[Ask acceptance repair plan](issue-179-ask-test-acceptance-repair.md) for the
-remaining work. The checked packet entries below describe the initial changes;
-they do not establish acceptance of the full contracts. Earlier completion
-handoffs overstated what adjacent E2E and estimate-helper checks demonstrated.
+Status: implementation and bounded Test acceptance complete on draft PR #191;
+repair SHA `a5e08361` is deployed to Test. See the [completed acceptance and
+defect repair plan](issue-179-ask-test-acceptance-repair.md) for live evidence,
+provider results and the unverified pending-switch timing.
+Test acceptance update, 2026-12-09: the initial branch exposed context and
+dispatch defects. The follow-up repair addressed them, passed direct contract
+checks, and completed the bounded Test walkthrough. The packet entries below
+describe the implemented contracts; adjacent E2E alone does not establish
+provider adherence or creative quality.
 Issue: [#179](https://github.com/Joebok/Zet/issues/179) (M2).
 Master: [assistance roadmap](zet-assistance-roadmap.md).
 Inspected baseline: `3a2ebe82`, fetched `origin/main` on 2026-12-08.
