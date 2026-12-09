@@ -1,5 +1,9 @@
 # Architectural decision records
 
+[0081 - Identity Key rectangle editor](0081-identity-key-rectangle-editor.md)
+records saved-source restoration, original-pixel crop geometry, unlock-before-edit,
+and stable Inventory publication through explicit Lock.
+
 [0080 - Shared LLM instruction preparation](0080-shared-llm-instruction-preparation.md)
 records shared resource resolution and provider preparation.
 

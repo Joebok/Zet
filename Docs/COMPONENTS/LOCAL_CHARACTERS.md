@@ -370,9 +370,30 @@ production inputs.
 
 ## Draft and Final rendering
 
-Identity Keys offer one source per available pipeline, costume and view. Preview, Create and Update resolve the current locked Final for that category, falling back to Draft. Update re-crops from the current preferred lock, and the saved record identifies the mode actually used.
+Identity Keys offer one current locked source per available pipeline, costume and
+view, preferring Final when available. **New Identity Key** stages the chosen
+image immediately. Draw a rectangle in either direction, move it, freely resize
+its edges/corners, or enter exact pixel coordinates. The preview updates locally;
+**Save Identity Key** persists the named crop without character detection or
+percentage trimming. Existing percentage API callers remain supported.
 
-In the Identity Keys table, **Lock** publishes the saved crop to Image Inventory as `<Character> <Phase> IDKEY <Identity Key label>`. Updating a locked key refreshes the image, label and crop provenance on the same Inventory item. **Unlock** archives that item and keeps the saved crop available in the Identity Keys workflow. Unlock the key before deleting it. See [ADR 0048](../DECISIONS/0048-identity-key-publication.md).
+**Update** opens **Edit Identity Key** with its actual saved source and rectangle,
+independently of the current category lock. **Update Identity Key** saves changes
+on the same key ID. A replacement source keeps the edited name and resets the
+rectangle to the replacement's full bounds. Missing source/bounds retain the
+saved crop preview and allow a deliberate replacement. Old percentage crops
+restore through recorded geometry/analysis. Unsaved navigation uses the shared
+Save/Discard/Cancel guard; failures retain the draft.
+
+**Lock** publishes the saved crop to Image Inventory as
+`<Character> <Phase> IDKEY <Identity Key label>`. Locked keys have read-only
+previews and unavailable Update actions; the service also rejects edits under
+the phase write lock. **Unlock** archives the Inventory item and keeps the saved
+crop. Unlock, update, then Lock restores the same Inventory asset ID and logical
+reference with the new crop/name. Unlock before deleting. Saved output remains
+usable/relockable after upstream selection changes or source disappearance.
+See [ADR 0081](../DECISIONS/0081-identity-key-rectangle-editor.md), which supersedes
+the locked-edit portion of [ADR 0048](../DECISIONS/0048-identity-key-publication.md).
 
 `LocalAssetStoreService` has internal mode-specific selection records, private
 Draft snapshots, and Final publication through the existing catalog transaction.

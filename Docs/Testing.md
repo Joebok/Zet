@@ -1,5 +1,30 @@
 # Local testing
 
+
+## Identity Key rectangle editor (issue 195, 2026-12-09)
+
+The approved 20-scenario fast baseline passed (2.3 minutes). The focused existing
+`workflow-character-source-consumption.spec.mjs` also passed (1 test, 10.2 seconds),
+retaining percentage creation, publication identity and upstream-unlock behavior.
+
+Disposable isolated service checks under `test-results/issue-195/` passed exact
+RGBA pixel/alpha equality, malformed/outside crop rejection, stale record/source
+rejection, immutable preceding revisions, old-field defaults, saved legacy boxes
+and missing-box restoration, source independence, locked-update rejection,
+foreign saved-path confinement, and same-item relock after source disappearance.
+Disposable Chromium checks passed reverse-direction drawing, move/free resize,
+coordinate editing, save/reopen, source replacement with retained name, locked
+read-only behavior, same-item relock, navigation Cancel, failed-save draft
+retention, and rejection of a delayed cross-universe editor response. Desktop
+and 600px screenshots were inspected; compact editor controls and crop remain
+accessible through page scrolling. JS syntax, Python compilation and diff
+whitespace checks passed.
+
+These checks use copied fixtures and prepared images only. No permanent scenario,
+dependency, live provider call, normal library edit, physical touch-device test
+or deployed Test acceptance is implied. See
+[the completed plan](../plans/completed/issue-195-identity-key-editor.md).
+
 ## Downtime Now coordinator contention follow-up (issue 192, 2026-12-09)
 
 A disposable check held the actual coordinator file lock, released it after 0.3

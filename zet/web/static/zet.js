@@ -79,10 +79,7 @@ const state = {
   identityKeys: [],
   identityKeyMode: "list",
   selectedIdentityKeyId: null,
-  identityKeySourceAssetId: null,
-  identityKeySourceLocalKey: null,
   localAssetSources: [],
-  identityKeyPreview: null,
   costumes: [],
   selectedCostumeSlug: null,
   costumeWizard: null,
@@ -528,8 +525,9 @@ const identityKeyTableBody = document.querySelector("#identity-key-table tbody")
 const identityKeyShowList = document.querySelector("#identity-key-show-list");
 const identityKeyTitle = document.querySelector("#identity-key-title");
 const identityKeyLabel = document.querySelector("#identity-key-label");
-const identityKeyPercent = document.querySelector("#identity-key-percent");
-const identityKeyCreatePreview = document.querySelector("#identity-key-create-preview");
+const identityKeyNew = document.querySelector("#identity-key-new");
+const identityKeyCancel = document.querySelector("#identity-key-cancel");
+const identityKeyNotice = document.querySelector("#identity-key-editor-notice");
 const identityKeySave = document.querySelector("#identity-key-save");
 const identityKeySource = document.querySelector("#identity-key-source");
 const identityKeyOriginal = document.querySelector("#identity-key-original");
@@ -3202,23 +3200,7 @@ function updateActionButtons(detail) {
 }
 
 function startIdentityKeyFromSelectedAsset() {
-  const detail = state.assetDetail;
-  if (!detail?.asset) {
-    return;
-  }
-  state.identityKeyMode = "update";
-  state.selectedIdentityKeyId = null;
-  state.identityKeySourceAssetId = detail.asset.asset_id;
-  state.identityKeyPreview = null;
-  identityKeyLabel.value = "";
-  identityKeyPercent.value = "100";
-  activatePage("identity-keys");
-  renderIdentityKeyUpdate({
-    source_asset_id: detail.asset.asset_id,
-    source_image_path: detail.paths?.locked_image_path || "",
-    label: "",
-    crop_percent: 100,
-  });
+  void activatePage("identity-keys").then(() => newIdentityKey());
 }
 
 async function runAssetAction(action) {
@@ -3392,6 +3374,10 @@ function updateDirtyIndicators() {
 }
 
 function editorGuardForPage(page = activePageName()) {
+  if (page === "identity-keys" && identityKeyDirty()) {
+    return {name: "Identity Key", autosave: false, save: saveIdentityKey,
+      discard: clearIdentityKeyUpdate};
+  }
   if (page === "universe-settings" && (universeSettingsNsfw.checked !== state.savedUniverseNsfw || universeSettingsArtStyle.value !== state.savedUniverseArtStyle || universeSettingsEnvironmentStyle.value !== state.savedUniverseEnvironmentStyle || currentUniverseRoleModelSnapshot() !== savedUniverseRoleModels)) {
     return {
       name: "Universe settings",
@@ -3521,6 +3507,7 @@ async function confirmProtectedEffects(title, message, effects, confirmLabel = "
 }
 
 async function guardCurrentEditor() {
+  if (activePageName() === "identity-keys" && identityMutationPending) return false;
   if (activePageName() === "auxiliary-resources" && entityLibraryCurrentView === "detail" && entityLibrarySavePromise) {
     return Boolean(await entityLibrarySavePromise);
   }
@@ -3981,9 +3968,6 @@ function setupTabs() {
     button.addEventListener("click", async () => {
       if (!button.dataset.page) return;
       closeNewMenu();
-      if (button.dataset.page === "identity-keys") {
-        state.identityKeyMode = "list";
-      }
       closeToolbarSettingsMenu();
       closeHelpMenu();
       try {
@@ -4051,271 +4035,282 @@ async function harvestAiFromToolbar() {
   }
 }
 
-async function loadIdentityKeys() {
-  if (!state.character || !state.phase) {
-    identityKeyStatus.textContent = "No character/phase selected.";
-    return;
-  }
-  identityKeyStatus.textContent = "Loading Identity Keys...";
-  const [payload, sourcePayload] = await Promise.all([
-    fetchJson(`/api/identity-keys?${currentQuery().toString()}`),
-    fetchJson(`/api/local-asset-sources?${currentQuery().toString()}`),
-  ]);
-  state.identityKeys = payload.identity_keys || [];
-  state.localAssetSources = sourcePayload.sources || [];
-  renderIdentityKeySources();
-  renderIdentityKeyTable();
-  identityKeyStatus.textContent = `${state.identityKeys.length} Identity Key(s)`;
-  if (state.identityKeyMode === "list") {
-    clearIdentityKeyUpdate();
-  }
+let identityDraft = null;
+let identityCropEditor = null;
+let identityEditorRequest = 0;
+let identityMutationPending = false;
+let identityEditorLoading = false;
+
+function identityScope() {
+  const scope = currentQuery();
+  scope.set("universe_id", state.universeId || "");
+  return scope.toString();
 }
 
-function renderIdentityKeySources(selected = identityKeySource.value) {
+function identitySnapshot() {
+  return JSON.stringify({label: identityKeyLabel.value, source: identityDraft?.source?.source_key || null,
+    box: identityDraft?.box || null});
+}
+
+function identityKeyDirty() {
+  return Boolean(identityDraft && identityDraft.owner === identityScope()
+    && !identityDraft.readOnly && identitySnapshot() !== identityDraft.baseline);
+}
+
+function ownsIdentityDraft(draft) {
+  return identityDraft === draft && draft.owner === identityScope() && activePageName() === "identity-keys";
+}
+
+function updateIdentityControls() {
+  const draft = identityDraft, busy = identityMutationPending || identityEditorLoading || draft?.saving;
+  document.querySelector("#identity-keys-page").dataset.editorOpen = String(Boolean(draft));
+  identityKeySave.textContent = draft?.id ? "Update Identity Key" : "Save Identity Key";
+  identityKeySave.disabled = !draft || busy || draft.readOnly || !draft.loaded || !draft.box
+    || !identityKeyLabel.value.trim() || !identityKeyDirty();
+  identityKeySource.disabled = !draft || busy || draft.readOnly;
+  identityKeyLabel.disabled = !draft || busy || draft.readOnly;
+  identityKeyNew.disabled = identityKeyShowList.disabled = Boolean(busy);
+  identityKeyCancel.disabled = !draft || Boolean(busy);
+  identityCropEditor?.setReadOnly(Boolean(busy || draft?.readOnly));
+}
+
+async function loadIdentityKeys() {
+  if (!state.character || !state.phase) {
+    clearIdentityKeyUpdate(); identityKeyStatus.textContent = "No character/phase selected."; return;
+  }
+  const scope = identityScope();
+  identityKeyStatus.textContent = "Loading Identity Keys...";
+  const [payload, sourcePayload] = await Promise.all([
+    fetchJson(`/api/identity-keys?${scope}`), fetchJson(`/api/local-asset-sources?${scope}`),
+  ]);
+  if (scope !== identityScope() || activePageName() !== "identity-keys") return;
+  state.identityKeys = payload.identity_keys || [];
+  state.localAssetSources = sourcePayload.sources || [];
+  if (state.identityKeyMode === "list" || (identityDraft && identityDraft.owner !== scope)) clearIdentityKeyUpdate();
+  else if (identityDraft?.id) {
+    const saved = state.identityKeys.find(item => item.identity_key_id === identityDraft.id);
+    if (!saved) clearIdentityKeyUpdate();
+    else {
+      identityDraft.readOnly = Boolean(saved.inventory_asset_id);
+      if (identityDraft.readOnly) identityKeyNotice.textContent = "Locked Identity Key. Unlock it in the list before updating.";
+      updateIdentityControls();
+    }
+  }
+  renderIdentityKeySources(); renderIdentityKeyTable();
+  identityKeyStatus.textContent = `${state.identityKeys.length} Identity Key(s)`;
+}
+
+function renderIdentityKeySources() {
   const options = [option("", "Select a locked local image")];
+  const source = identityDraft?.source;
+  if (source && identityDraft.id) options.push(option("saved", "Saved source - keep the original image"));
   for (const item of state.localAssetSources) {
     const mode = item.render_mode === "final" ? "Final" : "Draft";
     const label = [window.ZetPipelineLabel(item.pipeline), mode, item.view, item.costume].filter(Boolean).join(" · ");
     options.push(option(item.category_key, label));
   }
   identityKeySource.replaceChildren(...options);
-  identityKeySource.value = state.localAssetSources.some((item) => item.category_key === selected) ? selected : "";
-  state.identityKeySourceLocalKey = identityKeySource.value || null;
-  state.identityKeySourceAssetId = null;
+  identityKeySource.value = identityDraft?.pickerValue || "";
 }
 
 function renderIdentityKeyTable() {
   identityKeyTableBody.replaceChildren();
+  identityKeyStatus.textContent = `${state.identityKeys.length} Identity Key(s)`;
   if (!state.identityKeys.length) {
-    renderEmptyRow(identityKeyTableBody, 4, "No Identity Keys exist for this character and phase.");
-    return;
+    renderEmptyRow(identityKeyTableBody, 4, "No Identity Keys exist for this character and phase."); return;
   }
   for (const item of state.identityKeys) {
     const row = document.createElement("tr");
     row.dataset.identityKeyId = item.identity_key_id;
     row.dataset.sourceRenderMode = item.source_render_mode || "draft";
     row.classList.toggle("selected", item.identity_key_id === state.selectedIdentityKeyId);
-    const labelCell = document.createElement("td");
-    labelCell.textContent = item.label || "";
-    const viewCell = document.createElement("td");
-    viewCell.textContent = item.source_body_view || "";
-    const imageCell = document.createElement("td");
-    imageCell.className = "thumb-cell";
+    const labelCell = document.createElement("td"); labelCell.textContent = item.label || "";
+    const viewCell = document.createElement("td"); viewCell.textContent = item.source_body_view || "";
+    const imageCell = document.createElement("td"); imageCell.className = "thumb-cell";
     if (item.image_path) {
-      const image = document.createElement("img");
-      image.alt = item.label || "Identity Key";
-      image.src = fileUrl(item.image_path, item.updated_at || "");
-      image.title = item.image_path;
-      imageCell.append(image);
+      const image = document.createElement("img"); image.alt = item.label || "Identity Key";
+      image.src = fileUrl(item.image_path, item.updated_at || ""); imageCell.append(image);
     }
     const actionCell = document.createElement("td");
-    const updateButton = document.createElement("button");
-    updateButton.type = "button";
-    updateButton.className = "update-action";
-    updateButton.textContent = "Update";
-    updateButton.addEventListener("click", (event) => {
-      event.stopPropagation();
-      selectIdentityKey(item.identity_key_id);
-    });
-    const lockButton = document.createElement("button");
-    lockButton.type = "button";
-    lockButton.className = "update-action";
-    lockButton.textContent = item.inventory_asset_id ? "Unlock" : "Lock";
-    lockButton.addEventListener("click", (event) => {
-      event.stopPropagation();
-      setIdentityKeyLocked(item, lockButton);
-    });
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.className = "danger-action";
-    deleteButton.textContent = "Delete";
-    deleteButton.disabled = Boolean(item.inventory_asset_id);
+    const updateButton = document.createElement("button"); updateButton.type = "button";
+    updateButton.className = "update-action"; updateButton.textContent = "Update";
+    updateButton.disabled = Boolean(item.inventory_asset_id || identityMutationPending);
+    updateButton.title = item.inventory_asset_id ? "Unlock this Identity Key before updating it." : "Edit saved source and crop";
+    updateButton.addEventListener("click", event => { event.stopPropagation(); void selectIdentityKey(item.identity_key_id); });
+    const lockButton = document.createElement("button"); lockButton.type = "button";
+    lockButton.className = "neutral-action"; lockButton.textContent = item.inventory_asset_id ? "Unlock" : "Lock";
+    lockButton.disabled = identityMutationPending;
+    lockButton.addEventListener("click", event => { event.stopPropagation(); void setIdentityKeyLocked(item); });
+    const deleteButton = document.createElement("button"); deleteButton.type = "button";
+    deleteButton.className = "danger-action"; deleteButton.textContent = "Delete";
+    deleteButton.disabled = Boolean(item.inventory_asset_id || identityMutationPending);
     deleteButton.title = item.inventory_asset_id ? "Unlock this Identity Key before deleting it." : "";
-    deleteButton.addEventListener("click", (event) => {
-      event.stopPropagation();
-      deleteIdentityKey(item.identity_key_id);
-    });
+    deleteButton.addEventListener("click", event => { event.stopPropagation(); void deleteIdentityKey(item.identity_key_id); });
     actionCell.append(updateButton, lockButton, deleteButton);
     row.append(labelCell, viewCell, imageCell, actionCell);
-    makeSelectableRow(row, item.label || item.identity_key_id, item.identity_key_id === state.selectedIdentityKeyId, () => selectIdentityKey(item.identity_key_id));
+    makeSelectableRow(row, item.label || item.identity_key_id, item.identity_key_id === state.selectedIdentityKeyId,
+      () => { if (!identityMutationPending) void selectIdentityKey(item.identity_key_id); });
     identityKeyTableBody.append(row);
   }
 }
 
 function clearIdentityKeyUpdate() {
-  state.selectedIdentityKeyId = null;
-  state.identityKeySourceAssetId = null;
-  state.identityKeySourceLocalKey = null;
-  state.identityKeyPreview = null;
+  identityEditorRequest += 1;
+  identityEditorLoading = false;
+  identityCropEditor?.dispose(); identityCropEditor = null; identityDraft = null;
+  state.selectedIdentityKeyId = null; state.identityKeyMode = "list";
   identityKeyTitle.textContent = "Select or create an Identity Key";
   identityKeyLabel.value = "";
-  identityKeyPercent.value = "100";
-  identityKeyCreatePreview.disabled = true;
-  identityKeySave.disabled = true;
-  identityKeyOriginal.textContent = "No source image.";
-  identityKeyPreview.textContent = "No crop preview.";
+  identityKeyOriginal.textContent = "No source image."; identityKeyPreview.textContent = "No crop preview.";
+  identityKeyNotice.textContent = "Choose New Identity Key or select a saved key.";
+  renderIdentityKeySources(); updateIdentityControls();
 }
 
-function renderIdentityKeyUpdate(item) {
-  state.identityKeyMode = "update";
-  state.identityKeySourceLocalKey = item.source_local_key?.replace(/^final:/, "") || null;
-  const source = state.localAssetSources.find((candidate) => candidate.category_key === state.identityKeySourceLocalKey);
-  identityKeySource.value = source?.category_key || "";
-  identityKeyTitle.textContent = item.identity_key_id ? `Identity Key | ${item.label}` : `New Identity Key | ${item.label || "Local source"}`;
-  identityKeyLabel.value = item.label || "";
-  identityKeyPercent.value = item.crop_percent || 100;
-  renderReviewImage(
-    identityKeyOriginal,
-    item.source_image_path || "",
-    Boolean(item.source_image_path),
-    "No source image.",
-    "Identity Key source",
-    item.updated_at || "",
-    false,
-  );
-  renderReviewImage(
-    identityKeyPreview,
-    state.identityKeyPreview?.preview_path || item.image_path || "",
-    Boolean(state.identityKeyPreview?.preview_path || item.image_path),
-    "No crop preview.",
-    "Identity Key crop",
-    item.updated_at || Date.now().toString(),
-  );
-  identityKeyCreatePreview.disabled = !source;
-  identityKeySave.disabled = !source;
+function stageIdentitySource(draft, source, box = null) {
+  identityCropEditor?.dispose(); identityCropEditor = null;
+  draft.source = source; draft.box = box; draft.loaded = false;
+  if (!source) {
+    identityKeyOriginal.textContent = "Choose a replacement source.";
+    identityKeyPreview.textContent = "No crop preview.";
+    updateIdentityControls(); return;
+  }
+  identityCropEditor = window.ZetImageCropEditor.mount({
+    host: identityKeyOriginal, preview: identityKeyPreview,
+    src: fileUrl(source.image_path, source.image_sha256 || ""), cropBox: box,
+    requireCrop: Boolean(draft.id && draft.pickerValue === "saved" && !box), readOnly: draft.readOnly,
+    onChange: (next, size) => {
+      if (!ownsIdentityDraft(draft) || draft.source !== source) return;
+      draft.box = next; draft.loaded = Boolean(size);
+      if (size && !source.image_size) source.image_size = size;
+      updateIdentityControls();
+    },
+    onError: message => { if (ownsIdentityDraft(draft)) showIdentityKeyMessage(message, "error"); },
+  });
+  updateIdentityControls();
+}
+
+async function newIdentityKey() {
+  if (identityMutationPending || !await guardCurrentEditor()) return;
+  clearIdentityKeyUpdate(); state.identityKeyMode = "create";
+  identityDraft = {id: null, owner: identityScope(), source: null, box: null, loaded: false,
+    readOnly: false, pickerValue: "", baseline: identitySnapshot()};
+  identityKeyTitle.textContent = "New Identity Key";
+  identityKeyNotice.textContent = "Choose a source, draw or adjust the rectangle, then save the named crop.";
+  updateIdentityControls(); identityKeySource.focus(); renderIdentityKeyTable();
 }
 
 async function selectIdentityKey(identityKeyId) {
-  const item = state.identityKeys.find((key) => key.identity_key_id === identityKeyId);
-  if (!item) {
-    return;
-  }
-  state.selectedIdentityKeyId = identityKeyId;
-  state.identityKeySourceAssetId = item.source_asset_id;
-  state.identityKeySourceLocalKey = item.source_local_key?.replace(/^final:/, "") || null;
-  identityKeySource.value = state.identityKeySourceLocalKey || "";
-  state.identityKeyPreview = null;
-  renderIdentityKeyTable();
-  renderIdentityKeyUpdate(item);
-}
-
-async function createIdentityKeyPreview() {
-  const sourceLocalKey = state.identityKeySourceLocalKey;
-  if (!sourceLocalKey) {
-    return;
-  }
-  showIdentityKeyMessage("Creating Identity Key preview...");
-  identityKeyCreatePreview.disabled = true;
+  if (identityMutationPending || !await guardCurrentEditor()) return;
+  const request = ++identityEditorRequest, scope = identityScope();
+  identityEditorLoading = true; updateIdentityControls();
+  showIdentityKeyMessage("Loading saved source and crop...");
   try {
-    const payload = await fetchJson(`/api/identity-keys/preview?${currentQuery().toString()}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        source_local_key: sourceLocalKey,
-        identity_key_id: state.selectedIdentityKeyId,
-        label: identityKeyLabel.value || "",
-        crop_percent: Number(identityKeyPercent.value || 0),
-      }),
-    });
-    state.identityKeyPreview = payload.preview;
-    const item = state.selectedIdentityKeyId
-      ? { ...state.identityKeys.find((key) => key.identity_key_id === state.selectedIdentityKeyId), source_local_key: sourceLocalKey, source_image_path: payload.preview?.source_image_path }
-      : {
-          source_local_key: sourceLocalKey,
-          source_image_path: payload.preview?.source_image_path,
-          label: identityKeyLabel.value || "",
-          crop_percent: Number(identityKeyPercent.value || 0),
-        };
-    renderIdentityKeyUpdate(item || {});
-    showIdentityKeyMessage("Identity Key preview created.");
+    const data = await fetchJson(`/api/identity-keys/${encodeURIComponent(identityKeyId)}/editor?${scope}`);
+    if (request !== identityEditorRequest || scope !== identityScope() || activePageName() !== "identity-keys") return;
+    identityCropEditor?.dispose(); identityCropEditor = null;
+    identityEditorLoading = false;
+    const item = data.identity_key;
+    state.selectedIdentityKeyId = item.identity_key_id; state.identityKeyMode = "edit";
+    state.identityKeys = state.identityKeys.map(key => key.identity_key_id === item.identity_key_id ? item : key);
+    identityKeyLabel.value = item.label;
+    const draft = identityDraft = {id: item.identity_key_id, owner: scope, source: data.source,
+      box: data.crop_box, loaded: false, readOnly: Boolean(item.inventory_asset_id),
+      expectedUpdatedAt: item.updated_at, pickerValue: data.source ? "saved" : "", savedSource: data.source,
+      savedBox: data.crop_box, baseline: ""};
+    draft.baseline = identitySnapshot();
+    identityKeyTitle.textContent = `${draft.readOnly ? "Locked" : "Edit"} Identity Key: ${item.label}`;
+    identityKeyNotice.textContent = draft.readOnly ? "Locked Identity Key. Unlock it in the list before updating."
+      : data.notice || "Adjust the saved crop or choose a replacement source, then update this key.";
+    renderIdentityKeySources(); renderIdentityKeyTable();
+    stageIdentitySource(draft, data.source, data.crop_box);
+    if (!data.source || !data.crop_box || draft.readOnly) {
+      renderReviewImage(identityKeyPreview, item.image_path, Boolean(item.image_path), "Saved crop unavailable.", "Saved Identity Key crop", item.updated_at || "");
+    }
+    showIdentityKeyMessage(data.notice || "Saved Identity Key loaded.", data.notice ? "info" : "success");
   } catch (error) {
-    showIdentityKeyMessage(error.message, "error");
+    if (request === identityEditorRequest && scope === identityScope()) showIdentityKeyMessage(error.message, "error");
   } finally {
-    identityKeyCreatePreview.disabled = !state.identityKeySourceLocalKey;
+    if (request === identityEditorRequest) { identityEditorLoading = false; updateIdentityControls(); }
   }
 }
 
 async function saveIdentityKey() {
-  const sourceLocalKey = state.identityKeySourceLocalKey;
-  if (!sourceLocalKey) {
-    return;
-  }
-  showIdentityKeyMessage("Saving Identity Key...");
-  identityKeySave.disabled = true;
+  const draft = identityDraft;
+  if (!draft || !ownsIdentityDraft(draft) || identityKeySave.disabled || identityMutationPending) return false;
+  draft.saving = true; identityMutationPending = true; updateIdentityControls(); renderIdentityKeyTable();
+  showIdentityKeyMessage(draft.id ? "Updating Identity Key..." : "Saving Identity Key...");
   try {
-    const payload = await fetchJson(`/api/identity-keys?${currentQuery().toString()}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        source_local_key: sourceLocalKey,
-        identity_key_id: state.selectedIdentityKeyId,
-        label: identityKeyLabel.value || "",
-        crop_percent: Number(identityKeyPercent.value || 0),
-      }),
+    const payload = await fetchJson(`/api/identity-keys?${draft.owner}`, {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({source_local_key: draft.source.source_key, identity_key_id: draft.id,
+        label: identityKeyLabel.value, crop_percent: 100, crop_box: draft.box,
+        expected_source_sha256: draft.source.image_sha256, expected_source_size: draft.source.image_size,
+        expected_updated_at: draft.expectedUpdatedAt}),
     });
-    state.identityKeys = payload.identity_keys || state.identityKeys;
-    state.selectedIdentityKeyId = payload.identity_key?.identity_key_id || state.selectedIdentityKeyId;
-    state.identityKeyPreview = null;
-    renderIdentityKeyTable();
-    renderIdentityKeyUpdate(payload.identity_key);
-    showIdentityKeyMessage(payload.message || "Identity Key saved.");
+    if (!ownsIdentityDraft(draft)) return true;
+    const item = payload.identity_key;
+    draft.id = item.identity_key_id; draft.expectedUpdatedAt = item.updated_at;
+    draft.pickerValue = "saved"; draft.savedSource = draft.source; draft.savedBox = [...draft.box];
+    draft.baseline = identitySnapshot(); state.selectedIdentityKeyId = draft.id; state.identityKeyMode = "edit";
+    state.identityKeys = payload.identity_keys;
+    identityKeyTitle.textContent = `Edit Identity Key: ${item.label}`;
+    identityKeyNotice.textContent = "Saved here. Lock this key in the list to publish the named crop to Inventory.";
+    renderIdentityKeySources(); showIdentityKeyMessage("Identity Key saved. Lock it to publish to Inventory.", "success");
+    return true;
   } catch (error) {
-    showIdentityKeyMessage(error.message, "error");
+    if (ownsIdentityDraft(draft)) showIdentityKeyMessage(error.message, "error");
+    return false;
   } finally {
-    identityKeySave.disabled = !state.identityKeySourceLocalKey;
+    draft.saving = false; identityMutationPending = false; updateIdentityControls(); renderIdentityKeyTable();
   }
 }
 
-async function setIdentityKeyLocked(item, button) {
+async function setIdentityKeyLocked(item) {
+  if (identityMutationPending || !await guardCurrentEditor()) return;
   const locked = !item.inventory_asset_id;
-  if (!locked && !window.confirm(`Unlock "${item.label}" and archive its Inventory image?`)) {
-    return;
-  }
-  const scope = currentQuery().toString();
-  button.disabled = true;
+  if (!locked && !window.confirm(`Unlock "${item.label}" and archive its Inventory image?`)) return;
+  const scope = identityScope();
+  identityMutationPending = true; updateIdentityControls(); renderIdentityKeyTable();
   showIdentityKeyMessage(locked ? "Publishing Identity Key..." : "Unlocking Identity Key...");
   try {
-    const { identity_key: updated } = await fetchJson(
-      `/api/identity-keys/${encodeURIComponent(item.identity_key_id)}/lock?${scope}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ locked }),
-      },
-    );
-    if (currentQuery().toString() === scope) {
-      state.identityKeys = state.identityKeys.map((key) =>
-        key.identity_key_id === updated.identity_key_id ? updated : key
-      );
-      renderIdentityKeyTable();
-      showIdentityKeyMessage(locked ? "Identity Key published to Inventory." : "Identity Key unlocked and Inventory image archived.");
+    const {identity_key: updated} = await fetchJson(`/api/identity-keys/${encodeURIComponent(item.identity_key_id)}/lock?${scope}`, {
+      method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({locked}),
+    });
+    if (scope !== identityScope()) return;
+    state.identityKeys = state.identityKeys.map(key => key.identity_key_id === updated.identity_key_id ? updated : key);
+    if (identityDraft?.id === updated.identity_key_id) {
+      identityDraft.readOnly = locked;
+      stageIdentitySource(identityDraft, identityDraft.source, identityDraft.box);
+      if (locked || !identityDraft.source) {
+        renderReviewImage(identityKeyPreview, updated.image_path, Boolean(updated.image_path), "Saved crop unavailable.", "Saved Identity Key crop", updated.updated_at || "");
+      }
+      identityKeyTitle.textContent = `${locked ? "Locked" : "Edit"} Identity Key: ${updated.label}`;
+      identityKeyNotice.textContent = locked ? "Locked Identity Key. Unlock it in the list before updating."
+        : "Unlocked. Adjust the crop or source, update, then Lock to publish again.";
     }
+    showIdentityKeyMessage(locked ? "Identity Key published to Inventory." : "Identity Key unlocked and Inventory image archived.", "success");
   } catch (error) {
-    if (currentQuery().toString() === scope) {
-      showIdentityKeyMessage(error.message, "error");
-    }
+    if (scope === identityScope()) showIdentityKeyMessage(error.message, "error");
   } finally {
-    button.disabled = false;
+    identityMutationPending = false; updateIdentityControls(); renderIdentityKeyTable();
   }
 }
 
 async function deleteIdentityKey(identityKeyId) {
-  if (!window.confirm("Delete this Identity Key?")) {
-    return;
-  }
+  if (identityMutationPending || !await guardCurrentEditor() || !window.confirm("Delete this Identity Key?")) return;
+  const scope = identityScope();
+  identityMutationPending = true; updateIdentityControls(); renderIdentityKeyTable();
   showIdentityKeyMessage("Deleting Identity Key...");
   try {
-    const payload = await fetchJson(`/api/identity-keys/${encodeURIComponent(identityKeyId)}?${currentQuery().toString()}`, {
-      method: "DELETE",
-    });
+    const payload = await fetchJson(`/api/identity-keys/${encodeURIComponent(identityKeyId)}?${scope}`, {method: "DELETE"});
+    if (scope !== identityScope()) return;
     state.identityKeys = payload.identity_keys || [];
-    if (state.selectedIdentityKeyId === identityKeyId) {
-      clearIdentityKeyUpdate();
-    }
-    renderIdentityKeyTable();
-    showIdentityKeyMessage(payload.message || "Identity Key deleted.");
+    if (state.selectedIdentityKeyId === identityKeyId) clearIdentityKeyUpdate();
+    showIdentityKeyMessage(payload.message || "Identity Key deleted.", "success");
   } catch (error) {
-    showIdentityKeyMessage(error.message, "error");
+    if (scope === identityScope()) showIdentityKeyMessage(error.message, "error");
+  } finally {
+    identityMutationPending = false; updateIdentityControls(); renderIdentityKeyTable();
   }
 }
 
@@ -12076,8 +12071,9 @@ createIdentityFromAssetButton.addEventListener("click", startIdentityKeyFromSele
 
 
 
-identityKeyCreatePreview.addEventListener("click", createIdentityKeyPreview);
+identityKeyNew.addEventListener("click", () => { void newIdentityKey(); });
 identityKeySave.addEventListener("click", saveIdentityKey);
+identityKeyLabel.addEventListener("input", updateIdentityControls);
 
 costumeAddNew.addEventListener("click", clearCostumeForm);
 costumeDelete.addEventListener("click", deleteSelectedCostume);
@@ -12929,7 +12925,6 @@ characterSelect.addEventListener("change", async () => {
   state.selectedAuxiliaryTurnaroundId = null;
   state.selectedManifestAssetId = null;
   state.selectedIdentityKeyId = null;
-  state.identityKeySourceAssetId = null;
   state.identityKeyMode = "list";
   state.selectedCostumeSlug = null;
   state.selectedExpressionAssetId = null;
@@ -13003,7 +12998,6 @@ phaseSelect.addEventListener("change", async () => {
   state.selectedAuxiliaryTurnaroundId = null;
   state.selectedManifestAssetId = null;
   state.selectedIdentityKeyId = null;
-  state.identityKeySourceAssetId = null;
   state.identityKeyMode = "list";
   state.selectedCostumeSlug = null;
   state.selectedExpressionAssetId = null;
@@ -13109,17 +13103,22 @@ openCharacterTemplateButton.addEventListener("click", () => {
 openGoverningTemplateButton.addEventListener("click", () => {
   openSourceEditorForSource(state.assetDetail?.asset?.governing_template_source, showActionMessage);
 });
-identityKeyShowList.addEventListener("click", () => {
-  state.identityKeyMode = "list";
+async function leaveIdentityEditor() {
+  if (identityMutationPending || !await guardCurrentEditor()) return;
   clearIdentityKeyUpdate();
   renderIdentityKeyTable();
-});
+}
+identityKeyShowList.addEventListener("click", leaveIdentityEditor);
+identityKeyCancel.addEventListener("click", leaveIdentityEditor);
 identityKeySource.addEventListener("change", () => {
-  state.identityKeySourceLocalKey = identityKeySource.value || null;
-  state.identityKeySourceAssetId = null;
-  state.identityKeyPreview = null;
-  identityKeyCreatePreview.disabled = !state.identityKeySourceLocalKey;
-  identityKeySave.disabled = !state.identityKeySourceLocalKey;
+  const draft = identityDraft;
+  if (!draft || draft.readOnly || identityMutationPending) return;
+  draft.pickerValue = identityKeySource.value;
+  const source = draft.pickerValue === "saved" ? draft.savedSource
+    : state.localAssetSources.find(item => item.category_key === draft.pickerValue);
+  identityKeyNotice.textContent = source ? "Adjust the rectangle, then save the named crop."
+    : "Choose a locked local source image.";
+  stageIdentitySource(draft, source || null, draft.pickerValue === "saved" ? draft.savedBox : null);
 });
 sceneAppearanceSave.addEventListener("click", saveSceneAppearance);
 zineStorySelect.addEventListener("change", async () => {
@@ -13445,6 +13444,7 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && document.body.dataset.dashboardReady === "true") {
     document.dispatchEvent(new Event('zet:downtime-refresh'));
     if (activePageName() === 'downtime-rendering') void import('./downtime_render.js').then(module => module.loadDowntimeBoards());
+    if (activePageName() === 'identity-keys' && !identityMutationPending) void loadIdentityKeys().catch(error => showIdentityKeyMessage(error.message, "error"));
     void refreshProductionWorkSummary();
   } else if (document.hidden && state.productionWorkTimer) {
     window.clearTimeout(state.productionWorkTimer);
@@ -13594,7 +13594,8 @@ async function saveSceneAppearance() {
 }
 
 window.addEventListener('beforeunload',event=>{
-  if ((state.savedBaselines.sourceEditor && sourceEditorSnapshot()!==state.savedBaselines.sourceEditor)
+  if (identityKeyDirty() || (activePageName() === "identity-keys" && identityMutationPending)
+      || (state.savedBaselines.sourceEditor && sourceEditorSnapshot()!==state.savedBaselines.sourceEditor)
       || (state.savedBaselines.zine && zineSnapshot()!==state.savedBaselines.zine)
       || (state.savedBaselines.settings && settingsSnapshot()!==state.savedBaselines.settings)) {
     event.preventDefault();event.returnValue='';

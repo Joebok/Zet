@@ -3,6 +3,11 @@
 Status: accepted  
 Date: 2026-11-06
 
+The locked-edit behavior below is superseded by
+[ADR 0081](0081-identity-key-rectangle-editor.md): new edits require Unlock,
+Save/Update remains private, and Lock republishes the same Inventory item.
+Historical pending-publication receipts remain readable.
+
 ## Context
 
 Identity Keys are editable crops with a saved ID in a character phase. A consumer that uses the published image needs a stable binding across label and crop changes.

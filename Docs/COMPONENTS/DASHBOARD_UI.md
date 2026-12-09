@@ -1,5 +1,24 @@
 # Dashboard presentation and image input
 
+## Identity Key editor (issue 195, 2026-12-09)
+
+`image_crop_editor.js` owns image-relative draw/move/free-resize interactions,
+integer coordinate fields and alpha-preserving local preview. `zet.js` owns the
+Identity Key draft, scoped asynchronous loading, dirty navigation, Save/Update,
+and read-only publication state. Saved-source editor data comes through
+`/api/identity-keys/{id}/editor`; domain rules remain in `IdentityKeyService`.
+New selections stage immediately. Controls freeze while loading/saving so late
+responses cannot overwrite new edits; disposed image handlers cannot affect a
+replacement source. Entry and tab return refresh compact lists without a timer,
+preserving an open draft. Compact layouts show the active editor before the list;
+the editor uses page scrolling rather than a clipped nested review panel.
+
+Save/Update persists the named private crop. Lock publishes it to Inventory;
+Unlock enables editing. See [Local Characters](LOCAL_CHARACTERS.md) for workflow
+and [Data Model](../DATA_MODEL.md#identity-key-source-modes) for saved geometry.
+
+## Shared presentation and image input
+
 At compact widths, context selectors fill their allocated header columns without
 the desktop 260px cap. Desktop sizing remains capped. This keeps long Story and
 Scene names visible at the 1133x610 landscape review size.
