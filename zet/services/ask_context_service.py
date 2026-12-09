@@ -38,7 +38,31 @@ class AskContextService:
         elif kind in {"narrative_scene", "narrative_target"}:
             story, scene, target = offer.get("story"), offer.get("scene"), offer.get("target", "")
             service = self.app.narrative_scene_service
-            detail = service.scene(story, scene) if kind == "narrative_scene" else service.target(story, scene, target)
+            if kind == "narrative_scene":
+                detail = service.scene(story, scene)
+            else:
+                # Read records directly: target() repairs candidate selection and
+                # advisories, which are outside this consultation's authority.
+                detail = service.repository.read(story, scene, target)
+                parent = service.repository.read(story, scene)
+                by_id = {item["id"]: item for item in parent["elements"]}
+                detail["elements"] = [service.element_detail(by_id[item_id]) for item_id in detail["element_ids"] if item_id in by_id]
+                from zet.services.narrative_interview_service import VISUAL_FIELDS
+                from zet.services.universe_style_service import universe_style
+                inherited = {key: parent[key] for key in VISUAL_FIELDS}
+                variant = detail.get("universe_style_variant") or parent.get("universe_style_variant") or "canonical"
+                style = universe_style(self.app.config.base_library_path, variant) if detail.get("universe_style_variant") or parent.get("use_universe_style") else None
+                if style:
+                    inherited["style"] = style["text"]
+                detail["inherited_context"] = inherited
+                detail["context"] = {key: detail.get("visual_overrides", {}).get(key) or value for key, value in inherited.items()}
+                detail["scene_title"] = parent["title"]
+                detail["style_source"] = "target override" if detail.get("visual_overrides", {}).get("style") else "universe" if style else "saved scene"
+                if detail.get("kind") == "assembly":
+                    detail["source_groups"] = [{"title": layer.get("label", ""), "narrative": layer.get("narrative", ""), "role": layer.get("role", "")} for layer in detail.get("layers", []) if layer.get("visible")]
+            if offer.get("basis") == "editor" and isinstance(offer.get("draft"), dict):
+                allowed = {"title", "narrative", "staging", "physical_context", "framing", "prompt", "setting", "camera", "perspective", "lighting", "style"}
+                detail = {**detail, **{key: value for key, value in offer["draft"].items() if key in allowed}}
             fields = ("title", "narrative", "staging", "physical_context", "framing", "context", "inherited_context", "visual_overrides", "style_source", "scene_title", "elements", "prompt")
             context = {"scope": f"Narrative · {detail.get('scene_title') or detail.get('title')}",
                        "basis": offer.get("basis", "saved"), "reference_pixels_attached": False,

@@ -1866,6 +1866,15 @@ restoreProvider = window.ZetTaskCapture.registerProvider(() => {
   return {page_id:'narrative',page_name:'Narrative Scenes',source_url:source.href,universe_id:universe || null,selections,
     workflow_status: contextState==='selected' ? Object.values(detail?.jobs || {}).slice(-4).map(job=>`${job.kind}: ${job.status}`).join(' · ') || 'Ready' : contextState};
 });
+window.ZetNarrativeAskContext = (mode, owner) => {
+  if (mode === 'none') return {kind:'none',universe_id:owner};
+  if (!route.story || !route.scene || contextState !== 'selected') return {kind:'none',universe_id:owner};
+  const targetMode = Boolean(route.target);
+  const fields = [...root.querySelectorAll('[data-field]')].filter(field => field.dataset.field && !field.dataset.field.includes('model'));
+  const draft = Object.fromEntries(fields.map(field => [field.dataset.field, field.type === 'checkbox' ? field.checked : field.value]));
+  return {kind:targetMode?'narrative_target':'narrative_scene',universe_id:owner,basis:mode,
+    story:route.story,scene:route.scene,target:route.target || '',draft:mode==='editor'?draft:{}};
+};
 listen(document, 'visibilitychange', () => { if (!document.hidden) void poll(true); });
 try {
   await initialize();
@@ -1886,6 +1895,7 @@ return {
     clearInterval(pollTimer); clearTimeout(saveTimer); events.abort();
     disposeBoard();
     restoreProvider?.();
+    if (window.ZetNarrativeAskContext) delete window.ZetNarrativeAskContext;
     for (const dialog of host.querySelectorAll('dialog[open]')) dialog.close();
     for (const image of host.querySelectorAll('[data-blob]')) URL.revokeObjectURL(image.dataset.blob);
   }

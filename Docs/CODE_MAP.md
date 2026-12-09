@@ -52,6 +52,9 @@ explicit universe ownership; `general_chat_ui.js` owns the header dialog, existi
 picker integration, visible budget and active-only polling. See
 [AI Jobs](COMPONENTS/AI_JOBS.md#general-question-chat) and
 [ADR 0079](DECISIONS/0079-short-general-question-chat.md).
+`AskContextService` validates bounded scene/target and source-document previews;
+domain services retain effective-value rules. `general_chat_ui.js` captures the
+active editor snapshot and the turn stores its context digest and summary.
 The global Config pipeline-controls form saves `AIProxy.HttpBaseURL`; the Test
 release manager carries that value forward from the prior verified release.
 

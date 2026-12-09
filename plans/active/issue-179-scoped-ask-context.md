@@ -1,6 +1,6 @@
 # Scoped authoring context for Ask
 
-Status: plan ready for review; implementation not started.
+Status: implementation in progress on draft PR #191; final scope and budget checks remain under review.
 Issue: [#179](https://github.com/Joebok/Zet/issues/179) (M2).
 Master: [assistance roadmap](zet-assistance-roadmap.md).
 Inspected baseline: `3a2ebe82`, fetched `origin/main` on 2026-12-08.
@@ -15,9 +15,9 @@ saved or an editor snapshot, and whether actual image pixels are attached. Codex
 and local models receive equivalent authoritative context and consultation rules
 through AI_Proxy. Ask remains a short, read-only conversation.
 
-This request authorizes planning. Joe's approval of this plan is required before
-implementation. Six packets below are sequential single-agent work, not delegation.
-No dependencies, maintained tests, proxy changes, merge, or deployment are requested.
+Joe approved this plan with “Go go go” on 2026-12-09. The six packets are being
+implemented sequentially by one agent. No new dependencies, maintained tests,
+proxy changes, merge, or deployment are included.
 
 ## Verified current behavior and prerequisite reconciliation
 

@@ -51,7 +51,7 @@ class GeneralChatService:
     def _now():
         return datetime.now(timezone.utc).isoformat()
 
-    def _limits(self, value, draft="", image_count=0, model=None):
+    def _limits(self, value, draft="", image_count=0, model=None, context_bytes=0):
         messages = value.get("messages", [])
         done = sum(item.get("role") == "assistant" for item in messages)
         chars = sum(len(item.get("content", "")) for item in messages) + len(draft)
@@ -59,7 +59,8 @@ class GeneralChatService:
         model = model or self.settings(value)["model"]
         local = not model.startswith("codex:")
         text = "\n".join(item.get("content", "") for item in messages) + "\n" + draft
-        estimate = len(text.encode("utf-8")) + images * self.IMAGE_ESTIMATE + self.OUTPUT + self.SAFETY
+        context_total = sum(len(json.dumps(item.get("authoring_context", {}).get("context", {}), ensure_ascii=False).encode()) for item in messages) + context_bytes
+        estimate = len(text.encode("utf-8")) + context_total + images * self.IMAGE_ESTIMATE + self.OUTPUT + self.SAFETY
         if local:
             estimate += 512
         reason = ("This chat has six replies. Clear chat to start fresh." if done >= self.MAX_EXCHANGES else
@@ -69,7 +70,7 @@ class GeneralChatService:
         return {"exchanges": done, "max_exchanges": self.MAX_EXCHANGES,
                 "characters": chars, "max_characters": self.MAX_TEXT,
                 "images": images, "max_images": self.MAX_IMAGES,
-                "estimated_context": estimate if local else None,
+                "estimated_context": estimate if local else None, "workspace_context_bytes": context_total,
                 "max_context": self.CONTEXT if local else None,
                 "estimate_basis": "UTF-8 bytes + 2,048/image + 1,024 reply + 512 safety + 512 local overhead",
                 "reason": reason, "warning": done >= 5 or chars >= 6000 or (local and estimate >= 6144),
@@ -142,14 +143,15 @@ class GeneralChatService:
                 return self.detail()
             if value.get("active"):
                 raise ValueError("Wait for the current reply before sending another question.")
-            limits = self._limits(value, text, int(bool(image)))
+            context_data = context or {"context": {}, "summary": {"scope": "No workspace context", "basis": "none"}, "digest": ""}
+            context_bytes = len(json.dumps(context_data.get("context", {}), ensure_ascii=False).encode())
+            limits = self._limits(value, text, int(bool(image)), context_bytes=context_bytes)
             if limits["reason"]:
                 raise ValueError(limits["reason"])
             model = self.settings(value)["model"]
             from zet.services.ai_model_catalog_service import AIModelCatalogService
             AIModelCatalogService(self.app.config.base_ai_queue_path, config=self.app.config).validate(
                 model, required=["vision"] if image or any(x.get("images") for x in value["messages"]) else ["text"])
-            context_data = context or {"context": {}, "summary": {"scope": "No workspace context", "basis": "none"}, "digest": ""}
             turn = {"id": uuid4().hex, "role": "user", "content": text, "images": [image] if image else [], "authoring_context": context_data,
                     "created_at": self._now(), "status": "QUEUED", "operation_id": operation_id}
             value["messages"].append(turn)

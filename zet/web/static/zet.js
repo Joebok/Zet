@@ -13620,6 +13620,7 @@ document.querySelector('#open-current-universe-llm-settings')?.addEventListener(
 
 window.ZetAskContext = {capture(mode, universe) {
   if (mode === 'none') return {kind:'none',universe_id:universe};
+  if (window.ZetNarrativeAskContext) return window.ZetNarrativeAskContext(mode, universe);
   if (activePageName() === 'template-editor' && state.sourceEditor?.template_kind) {
     return {kind:'source_document',universe_id:universe,basis:mode,
       source:{source_kind:'character_template',source_path:state.sourceEditor.path},text:sourceEditorText.value};

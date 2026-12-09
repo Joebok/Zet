@@ -59,6 +59,14 @@ missing. Config saves preserve existing chat service instances so pending turns
 can finish using the address captured at dispatch. Test deployments carry the
 saved address forward from the prior Test release.
 
+Ask accepts an optional per-turn read-only projection from the active Narrative
+scene/target or canonical Source Editor template. Saved values and editor snapshots
+are labeled in the captured turn; references contribute labels only, never pixels.
+The `authoring-consultation` profile is opt-in and leaves context-free General
+Question skill-free. Context is bounded separately from the transcript and counts
+toward local admission. Clear remains the way to start a conversation without
+earlier chat history. These projections grant no save/apply or render authority.
+
 HTTP requests use `AIProxyHttpService.prepare_chat`, the shared
 `llm_skill_service.prepare_instructions` owner, and save the prepared message and
 guidance hashes under the existing universe's `GeneralChat/attempts` directory
