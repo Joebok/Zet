@@ -116,11 +116,14 @@ or deletion of pre-existing data is authorized.
 
 ## Implementation progress
 
-- **WP1 complete:** the active turn owns a stable file-job ID before
+- **WP1 repaired locally:** the active turn owns a stable file-job ID before
   publication. Its submission worker returns once published, and the existing
   coordinator owns answer/failure settlement. Late cleared/recovered results are
   marked superseded. Direct disposable checks passed three sequential Codex
-  submissions and completion, terminal failure settlement and late-result fencing.
+  submissions and completion, terminal failure settlement and late-result
+  fencing. The first real Test send exposed an integration gap at file-proxy
+  publication; the follow-up repair now passes actual FileProxyClient staging
+  and publication with frozen guidance.
 - **WP2 complete:** Send recomputes the preview and requires its digest. Source
   reads are canonical Character/Costume templates in the selected universe.
   Narrative effective-style projection now belongs to `NarrativeSceneService`
@@ -138,9 +141,10 @@ or deletion of pre-existing data is authorized.
   selected lines and no-context display.
 - **WP5 in progress:** affected ownership/operation docs and roadmap are updated.
   Direct service checks, the disposable browser walkthrough, syntax checks,
-  approved E2E scenarios and final diff review pass. No Test deployment or live
-  Test provider walkthrough has run for this repair revision; Joe's explicit
-  deployment authorization is required before that planned acceptance.
+  approved E2E scenarios and final diff review passed for `7eae1953`. The live
+  Test attempt on that SHA failed before queue publication with an unregistered
+  null LLM role. The role and frozen-guidance handoff are repaired locally; this
+  new candidate needs its own Test deployment authorization and live recheck.
 
 ## Proposed solution architecture
 
@@ -348,10 +352,23 @@ timing are factual checks to record during execution, not assumptions of success
   context, Saved/Editor basis, exact preview and draft invalidation.
 - `npm.cmd run test:e2e` passed the approved 20-scenario baseline. The targeted
   unified AI queue and template editor scenarios also passed.
+- `python3 -B test-results/issue-179-repair/check_file_proxy_submission.py`
+  passed actual `FileProxyClient` staging/publication with the registered
+  `general_chat` role, matching frozen guidance and exactly one composed system.
 - `git diff --check` passed. No maintained test scenario was added.
 
-These checks establish service and browser contracts for the local candidate;
-they do not establish live provider quality or Test behavior. The authorized
-Test walkthrough remains outstanding until Joe authorizes deployment of the
-published candidate SHA. Keep this repair plan active until that walkthrough and
-any resulting repairs pass. Work remains single-agent under project instructions.
+The first live Test question on `7eae1953` used `codex:gpt-6-luna` with Saved
+Costume context in `Ask179 Acceptance A`. It failed with `Unknown LLM role: None`
+before file-proxy publication. The failed transcript and prepared attempt are
+retained under ignored `test-results/issue-179-live-acceptance/`; a matching
+unpublished `.CHAT_...staging` directory remains in the Test queue as diagnostic
+evidence. The question was not retried or replayed. This is a confirmed defect
+in the real dispatch handoff, now repaired locally. No provider answer was
+received for that attempt.
+
+The checks establish local service/browser contracts but do not establish live
+provider quality. Deploy the new committed candidate only after Joe authorizes
+that exact SHA, then continue the bounded walkthrough from a clean acceptance
+chat without replaying the failed question. Keep this plan active until the
+walkthrough and any resulting repairs pass. Work remains single-agent under
+project instructions.

@@ -80,7 +80,12 @@ frozen context with a new attempt and the currently selected model. It does not
 include later turns or reread current authoring state.
 
 Codex submission records a stable job ID and attempt owner before publishing the
-file request. The short submission worker returns after publication; the existing
+file request. It passes the registered `general_chat` role and its already
+prepared guidance through `AIJobService`; the service checks that the frozen
+role, context, system and prompt match the submission before preserving that
+guidance in the manifest and request. `FileProxyClient` can then publish without
+composing the instructions a second time. The short submission worker returns
+after publication; the existing
 `AIJobCoordinator` alone applies results or failure receipts and marks late results
 superseded. It does not keep a second waiter consuming the chat executor while
 the coordinator collects the answer. Ollama uses the same prepared instructions

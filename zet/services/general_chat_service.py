@@ -122,6 +122,7 @@ class GeneralChatService:
                                         "Answer the user's question concisely.",
                                         {"task_profile": "scoped-consultation-v1"} if scoped else {})
         prompt = "Conversation:\n" + "\n".join(f"{item['role']}: {item['content']}" for item in provider_messages)
+        guidance["llm_guidance"]["prompt_sha256"] = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
         image_count = len(image_refs)
         local = not active["model"].startswith("codex:")
         if local:
@@ -285,7 +286,8 @@ class GeneralChatService:
                     job_id=job_id, consumer="zet-general-chat", task_type="general_chat",
                     owner={"chat_turn_id": active["turn_id"], "chat_generation": active["generation"], "chat_attempt_id": active.get("attempt_id"),
                            "chat_system_sha256": prepared["llm_guidance"]["system_sha256"], "chat_prompt_sha256": prompt_hash},
-                    role=None, render_context={})
+                    role="general_chat", render_context=prepared["llm_guidance"].get("context", {}),
+                    prepared_guidance=prepared["llm_guidance"])
                 self._mark_job_queued(active, active["job_id"])
                 return
             from zet.services.ai_proxy_http_service import AIProxyHttpService
