@@ -23,13 +23,14 @@ def create_downtime_render_router(provider, resolve_app, coordinator):
         try:
             result = coordinator.run_downtime_now(payload)
         except TimeoutError as exc:
-            raise HTTPException(409, "Downtime processing is busy. Refresh before trying again.") from exc
+            raise HTTPException(503, "Downtime status or storage timed out. Refresh before trying again.") from exc
         except (ValueError, KeyError) as exc:
             raise HTTPException(400, str(exc)) from exc
         except OSError as exc:
             raise HTTPException(503, "Downtime storage is unavailable. Refresh before trying again.") from exc
         if result["outcome"] == "rejected":
-            return JSONResponse(result, status_code=503 if result["reason"] == "unavailable" else 409)
+            status = 503 if result["reason"] == "unavailable" else 409
+            return JSONResponse(result, status_code=status)
         return result
 
     @router.post("/api/downtime-boards/turn-all-off")
