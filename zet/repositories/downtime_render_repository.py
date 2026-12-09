@@ -86,3 +86,21 @@ class DowntimeRenderRepository:
                 boards.pop(key, None)
             self.write(boards)
         return {"enabled": enabled}
+
+    def disable_snapshot(self, entries):
+        """Remove only the enrollments the user actually saw, atomically per universe."""
+        counts = {"disabled": 0, "absent": 0, "changed": 0}
+        with self.locked():
+            boards = self.read()
+            for key, enrollment_id in entries.items():
+                row = boards.get(key)
+                if row is None:
+                    counts["absent"] += 1
+                elif row["enrollment_id"] != enrollment_id:
+                    counts["changed"] += 1
+                else:
+                    boards.pop(key)
+                    counts["disabled"] += 1
+            if counts["disabled"]:
+                self.write(boards)
+        return counts

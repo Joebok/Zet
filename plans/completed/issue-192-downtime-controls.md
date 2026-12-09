@@ -1,6 +1,6 @@
 # Downtime rendering page controls
 
-Status: active, plan ready for review; implementation not started
+Status: complete, ready for review
 Related issue: [Zet #192 - Downtime Controls](https://github.com/Joebok/Zet/issues/192)
 
 ## Goal
@@ -9,7 +9,7 @@ Add **Downtime Now** and **Turn All Off** to the Downtime rendering page. Reuse
 ordinary image-board admission and enrollment ownership so the manual action has
 the same budgets, prerequisites and protection as scheduled filling.
 
-This is a planning-only delivery. Implementation requires Joe's approval. No
+Joe approved implementation with "Go go go" on 2026-12-09. No
 deployment, live render, permanent test expansion or dependency change is implied.
 
 ## Current behavior and evidence
@@ -169,7 +169,7 @@ loop, or new service hierarchy. Existing marker/enrollment formats remain intact
   frozen clocks/status and fake adapters. Include one real completed-slot domain
   case in an isolated fixture, proving full-board consumption without mutation of
   its selected/locked image or production record. No provider calls.
-- Status: pending.
+- Status: complete. Shared admission and coordinator entry verified by disposable checks.
 
 ### WP2 - Snapshot enrollment removal and HTTP actions
 
@@ -186,7 +186,7 @@ loop, or new service hierarchy. Existing marker/enrollment formats remain intact
   include mixed-universe visibility, changed enrollment IDs, repeated off,
   lease contention and a per-universe write failure. Check automatic/manual
   transport behavior and guard rejection in the real Dev fixture.
-- Status: pending.
+- Status: complete. Conditional removal, storage failures and HTTP outcomes verified.
 
 ### WP3 - Page controls and feedback
 
@@ -204,7 +204,7 @@ loop, or new service hierarchy. Existing marker/enrollment formats remain intact
   Playwright check using mocked listing/action responses for enabled UI states,
   keyboard activation, double clicks, visibility changes, result persistence
   and wrapped controls. Inspect a desktop and narrow-viewport screenshot.
-- Status: pending.
+- Status: complete. Browser/API checks and desktop/narrow screenshots verified.
 
 ### WP4 - Regression, documentation and review handoff
 
@@ -220,7 +220,8 @@ loop, or new service hierarchy. Existing marker/enrollment formats remain intact
   real render completion.
 - Validation: `npm.cmd run test:e2e` (20 approved scenarios), JS syntax,
   Python 3 AST parsing of changed Python modules, and `git diff --check`.
-- Status: pending.
+- Status: complete. Approved baseline, affected docs and final diff reviewed; final
+  committed-revision repeat validation precedes PR delivery.
 
 ## Validation and remaining risks
 
@@ -258,9 +259,44 @@ planning. The staged plan must pass `git diff --cached --check` before publishin
 - Scope decision for review: both buttons operate on listed image boards;
   scheduled MP4 exports retain separate controls. Ready-now is a known immediate
   start, even though the existing projection uses null `at` for that state.
-- Awaiting Joe's plan approval under
+- Joe approved all packets with "Go go go"; implementation resumed under
   [issue progress and plan review](../../.github/CODEX_WORKFLOW.md#issue-progress-and-plan-review).
+- WP1-WP3 complete: both page actions use the existing domain admission and
+  enrollment owners. No new process, durable format or polling loop was added.
+- Review refinement: only domain prerequisite exceptions are skipped. A failed
+  enrollment write after reservation is a partial failure and retains its claim.
+  Manual passes use one settings snapshot for projection and current allowance.
+- WP4: 56 disposable backend/HTTP and 28 browser/API checks passed. The real
+  Image Generation completed-board adapter consumed enrollment while preserving
+  saved board/selected image bytes. The actual Dev API rejected dispatch. UI
+  success cases used mocked responses; screenshots were inspected at 1400px and
+  390px with no horizontal overflow.
+- `npm.cmd run test:e2e` passed all 20 scenarios in 2.2 minutes. A non-fatal
+  Windows workflow-read PermissionError was logged during Costume Wizard; that
+  scenario and the suite passed. Preserve this observation without unrelated
+  workflow-reader changes. Final revision-bound validation is recorded in the
+  delivery and ignored `test-results/issue-192/validation-final.json`.
+- Prepared the existing declared Python/npm dependencies. A disposable fixture
+  initially placed inside the worktree was correctly rejected by Task workflow
+  storage guards; browser validation instead used the existing fixture with all
+  runtime state under the system temporary directory. No environment-policy
+  bypass or dependency change was made.
+- Updated AI Jobs, Dashboard UI, code map, data model, ADR 0067 and Testing. No
+  additional ADR or permanent test scenario was needed. No Test acceptance was
+  requested; merge and deployment remain Joe's decision.
 
 ## Final results
 
-Plan prepared. All implementation packets remain pending.
+Implemented Downtime Now and Turn All Off for the listed image-board snapshot,
+with shared budgets/admission, visibility/enrollment fencing, local feedback and
+partial failure reporting. Completed all four work packets and archived the plan.
+
+Validation: approved E2E baseline (20/20), disposable backend/HTTP (56),
+browser/API (28), inspected desktop/narrow screenshots, Python AST, JS syntax,
+added documentation link targets and diff whitespace. No permanent tests were added.
+
+Limitations: real downtime renders and MP4 export were not run. Dev dispatch
+remains disabled; success-state browser checks use mocked responses. Existing
+time budgets are estimates rather than completion deadlines. No merge or
+deployment was performed. Next action: Joe's PR review and choice of merge or
+explicit deployment to Test.

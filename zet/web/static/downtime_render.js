@@ -73,32 +73,90 @@ export function mountDowntimeToggle(host) {
 }
 
 let listSequence = 0;
+let pageSnapshot = null, pagePending = false, pageLoading = false;
+const pageHost = document.querySelector("#downtime-rendering-page");
+const actionStatus = pageHost?.querySelector("#downtime-action-status");
+const reasons = {
+  busy:"Images running...",
+  blocked:"Local execution is blocked.",
+  unavailable:"Status unavailable. Refresh before trying again.",
+  disabled:"Downtime scheduling is disabled in this session.",
+  empty:"No image boards are listed.",
+  episode_claimed:"This idle period has already been used.",
+  outside_budget:"No image slots fit the current downtime budget.",
+  waiting:"Waiting for downtime.",
+  eligible:"Ready for the next downtime check.",
+};
+
+function updatePageControls() {
+  if (!pageHost) return;
+  const ready = pageSnapshot && !pagePending && !pageLoading;
+  pageHost.querySelector("#downtime-run-now").disabled = !ready || !pageSnapshot.run_now?.enabled;
+  pageHost.querySelector("#downtime-turn-all-off").disabled = !ready || !pageSnapshot.boards.length;
+  pageHost.querySelector("#downtime-refresh").disabled = pagePending;
+  for (const button of pageHost.querySelectorAll("li button")) button.disabled = !ready;
+  pageHost.querySelector("#downtime-run-reason").textContent = pageSnapshot?.run_now?.enabled ? ""
+    : reasons[pageSnapshot?.run_now?.reason] || "Load the current boards to use Downtime Now.";
+}
+
+async function postPageAction(action, snapshot) {
+  const boards = snapshot.boards.map(({universe_id, identity, enrollment_id}) => ({universe_id, identity, enrollment_id}));
+  const response = await fetch(`/api/downtime-boards/${action}`, {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({show_nsfw:snapshot.show_nsfw, boards}),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(reasons[result.reason] || result.detail || "Could not update downtime boards.");
+  if (action === "turn-all-off") {
+    return `${result.disabled} board(s) turned off. ${result.absent} already absent, ${result.changed} changed, ${result.failed} failed.`;
+  }
+  const counts = `${result.reserved} image slot(s) queued; ${result.full} full board(s) turned off, ${result.skipped} skipped, ${result.changed} changed.`;
+  return result.outcome === "partial" ? `${counts} Processing stopped after an error; additional slots may have been reserved. Refresh before trying again.` : counts;
+}
+
+async function pageAction(message, action) {
+  if (pagePending || pageLoading || !pageSnapshot) return;
+  const snapshot = pageSnapshot, token = ++listSequence;
+  const current = () => token === listSequence && pageHost.classList.contains("active")
+    && snapshot.show_nsfw === window.ZetUniverseVisibility.enabled;
+  pagePending = true;
+  updatePageControls();
+  actionStatus.textContent = message;
+  try {
+    const result = await action(snapshot);
+    if (current()) actionStatus.textContent = result;
+  } catch (error) {
+    if (current()) actionStatus.textContent = error.message;
+  } finally {
+    pagePending = false;
+    document.dispatchEvent(new Event("zet:downtime-refresh"));
+    if (pageHost.classList.contains("active")) await loadDowntimeBoards();
+    else updatePageControls();
+  }
+}
+
 export async function loadDowntimeBoards() {
+  if (pagePending) return;
   const token = ++listSequence;
   const host = document.querySelector("#downtime-rendering-page");
+  const showNsfw = window.ZetUniverseVisibility.enabled;
+  if (pageSnapshot && pageSnapshot.show_nsfw !== showNsfw) actionStatus.textContent = "";
+  pageSnapshot = null;
+  pageLoading = true;
+  updatePageControls();
   const status = host.querySelector("#downtime-list-status");
   const nextRun = host.querySelector("#downtime-next-run");
   const list = host.querySelector("ul");
+  list.replaceChildren();
   status.textContent = "Loading enabled boards...";
   nextRun.textContent = "Next Downtime Run: Loading...";
   try {
-    const response = await fetch("/api/downtime-boards?" + new URLSearchParams({show_nsfw:window.ZetUniverseVisibility.enabled}));
+    const response = await fetch("/api/downtime-boards?" + new URLSearchParams({show_nsfw:showNsfw}));
     const data = await response.json();
-    if (token !== listSequence) return;
+    if (token !== listSequence || showNsfw !== window.ZetUniverseVisibility.enabled || !host.classList.contains("active")) return;
     if (!response.ok) throw new Error(data.detail || "Could not load enabled boards.");
-    list.replaceChildren();
     const estimate = data.next_run || {state:"unavailable"};
-    const estimateText = {
-      busy:"Images running...",
-      blocked:"Local execution is blocked.",
-      unavailable:"Status unavailable.",
-      disabled:"Downtime scheduling is disabled in this session.",
-      empty:"No downtime work is queued.",
-      episode_claimed:"This idle period has already been used.",
-      outside_budget:"No image slots fit the current downtime budget.",
-      waiting:"Waiting for downtime.",
-      eligible:"Ready for the next downtime check.",
-    }[estimate.state] || "Status unavailable.";
+    const estimateText = estimate.state === "empty" ? "No downtime work is queued." : reasons[estimate.state] || "Status unavailable.";
     const localTime = estimate.at ? new Intl.DateTimeFormat(undefined, {dateStyle:"medium", timeStyle:"short"}).format(new Date(estimate.at)) : estimateText;
     nextRun.textContent = `Next Downtime Run: ${estimate.at ? `${localTime} (estimated, assuming no new jobs)` : localTime}`;
     const workflows = {character:'Character', minor:'Minor Character', narrative:'Narrative', image:'Image Generation'};
@@ -107,30 +165,60 @@ export async function loadDowntimeBoards() {
       link.href = row.url;
       link.textContent = `${row.universe_id} · ${workflows[row.identity.kind] || row.identity.kind} · ${row.display_label || row.label || ''} · Open board`;
       off.type = "button"; off.textContent = "Turn off";
-      off.addEventListener("click", async () => {
-        off.disabled = true;
-        try { await request(row.universe_id, row.identity, {enabled:false}); await loadDowntimeBoards(); }
-        catch (error) { status.textContent = error.message; off.disabled = false; }
-      });
+      off.addEventListener("click", () => void pageAction("Turning off board...", async () => {
+        await request(row.universe_id, row.identity, {enabled:false});
+        return "Downtime filling off for this board.";
+      }));
       item.append(link, " ", off); list.append(item);
     }
     for (const row of data.exports || []) {
       const item=document.createElement('li'),link=document.createElement('a'),off=document.createElement('button');
       link.href=row.url;link.textContent=`${row.universe_id} · MP4 · ${row.label} · ${row.error||'Waiting for downtime'}`;
       off.type='button';off.textContent='Cancel scheduled export';
-      off.onclick=async()=>{off.disabled=true;try{
+      off.onclick=()=>void pageAction("Cancelling scheduled export...",async()=>{
         const response=await fetch(`/api/narrative/stories/${encodeURIComponent(row.story)}/animations/${encodeURIComponent(row.animation)}/video/schedule?`+new URLSearchParams({universe_id:row.universe_id}),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:false,enrollment_id:row.id})});
-        if(!response.ok)throw Error((await response.json()).detail);await loadDowntimeBoards();
-      }catch(error){status.textContent=error.message;off.disabled=false;}};
+        if(!response.ok)throw Error((await response.json()).detail);
+        return "Scheduled export cancelled.";
+      });
       item.append(link,' ',off);list.append(item);
     }
     status.textContent = `${data.boards.length} board(s), ${(data.exports||[]).length} scheduled MP4 export(s).`;
+    pageSnapshot = {...data, show_nsfw:showNsfw};
   } catch (error) {
     if (token === listSequence) {
       status.textContent = error.message;
       nextRun.textContent = "Next Downtime Run: Status unavailable.";
     }
+  } finally {
+    if (token === listSequence) { pageLoading = false; updatePageControls(); }
   }
 }
 
 document.querySelector('#downtime-refresh')?.addEventListener('click', () => void loadDowntimeBoards());
+pageHost?.querySelector('#downtime-run-now').addEventListener('click', () => {
+  if (pageSnapshot?.run_now?.enabled) void pageAction("Queuing downtime images...", snapshot => postPageAction("run-now", snapshot));
+});
+pageHost?.querySelector('#downtime-turn-all-off').addEventListener('click', () => {
+  if (pageSnapshot?.boards.length) void pageAction("Turning off listed boards...", snapshot => postPageAction("turn-all-off", snapshot));
+});
+document.addEventListener('zet:downtime-refresh', () => {
+  if (pageHost && (!pageHost.classList.contains('active')
+      || pageSnapshot?.show_nsfw !== window.ZetUniverseVisibility.enabled)) {
+    listSequence++;
+    pageSnapshot = null;
+    pageLoading = false;
+    actionStatus.textContent = "";
+    updatePageControls();
+  }
+});
+window.addEventListener('zet-universe-visibility', () => {
+  listSequence++;
+  pageSnapshot = null;
+  pageLoading = false;
+  if (pageHost) {
+    pageHost.querySelector('ul').replaceChildren();
+    actionStatus.textContent = "";
+    updatePageControls();
+    if (pageHost.classList.contains('active')) void loadDowntimeBoards();
+  }
+});

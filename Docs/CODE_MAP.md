@@ -106,6 +106,11 @@ The coordinator hosts the pass under its existing lease. The
 [router](../zet/web/downtime_render_router.py) and
 [shared UI](../zet/web/static/downtime_render.js) expose toggles, the localized
 next-run estimate on the overview, and the Tools page.
+The Tools page's manual actions use the same service: `AIJobCoordinator.run_downtime_now`
+holds the existing lease while shared `_admit` processes only matching listed
+enrollment IDs; `DowntimeRenderService.turn_all_off` validates visible owners and
+calls repository `disable_snapshot`. Listing exposes manual availability separately
+from the combined image/MP4 next-run display. Neither action dispatches MP4 exports.
 The listing projects current Costume and optional Outerwear names from Dressing
 container identity; saved enrollment labels remain the fallback for other board
 kinds. Costume template renames update matching Downtime identities through the

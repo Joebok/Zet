@@ -46,6 +46,26 @@ The [Candidate Board specification](CANDIDATE_BOARD.md) defines the shared UI
 standard for Render Controls, candidate cards, and review. This page records
 implementation details.
 
+## Downtime rendering controls
+
+The Tools page offers **Downtime Now**, **Turn All Off**, and Refresh. Actions
+apply to the listed image-board snapshot and captured universe visibility;
+scheduled MP4 exports retain their separate cancellation controls. Downtime Now
+is enabled only when the server can project image admission and the current
+allowance fits an image. A ready-now projection is eligible even without a future
+timestamp. The server rechecks status under the coordinator lease.
+
+Page mutations disable all page action buttons while pending. Progress and
+results appear beside the controls and survive the subsequent list refresh.
+Changing universe visibility or leaving the page invalidates stale feedback;
+the request itself can still complete. Entry, tab return, explicit refresh and
+action completion refresh the list without a new timer or automatic replay.
+
+Turn All Off preserves replacement enrollments added after the displayed snapshot
+and does not cancel queued jobs or alter selected/locked images. Per-universe
+failures and uncertain partial admission are reported without claiming rendering
+has completed. See [AI jobs](AI_JOBS.md) for backend ownership and constraints.
+
 ## Transparent thumbnail delivery (issue 173, 2026-12-08)
 
 `ImageThumbnailService` produces bounded, alpha-preserving PNG previews for

@@ -156,9 +156,16 @@
 
   <main>
     <section id="downtime-rendering-page" class="page">
-      <div class="page-title-row"><h1>Downtime rendering</h1><button id="downtime-refresh" type="button">Refresh</button></div>
+      <div class="page-title-row"><h1>Downtime rendering</h1><div class="downtime-actions">
+        <button id="downtime-run-now" type="button" class="primary-action" aria-describedby="downtime-run-reason" disabled>Downtime Now</button>
+        <button id="downtime-turn-all-off" type="button" disabled>Turn All Off</button>
+        <button id="downtime-refresh" type="button">Refresh</button>
+      </div></div>
       <p>Enabled boards fill their empty slots with Finals during AI_Proxy downtime, then turn off automatically.</p>
       <p id="downtime-next-run">Next Downtime Run: Loading...</p>
+      <p>These actions apply to the listed image boards. Scheduled MP4 exports have separate controls.</p>
+      <p id="downtime-run-reason"></p>
+      <p id="downtime-action-status" role="status" aria-live="polite"></p>
       <p id="downtime-list-status" role="status"></p>
       <ul class="recent-renders-list" aria-label="Boards enabled for downtime filling"></ul>
     </section>

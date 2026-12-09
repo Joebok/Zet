@@ -1,19 +1,43 @@
 """Thin HTTP interface to downtime enrollment; admission belongs to domain services."""
 from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi.responses import JSONResponse
 
 from zet.services.downtime_render_service import DowntimeRenderService
 
 
-def create_downtime_render_router(provider, resolve_app):
+def create_downtime_render_router(provider, resolve_app, coordinator):
     router = APIRouter()
 
     @router.get("/api/downtime-boards")
     def listing(show_nsfw: bool = True):
         owner = provider()
+        service = DowntimeRenderService(owner)
         exports = owner.story_animation_video_schedule_service.list_all(resolve_app, show_nsfw)
-        boards = DowntimeRenderService(owner).list_all(resolve_app, show_nsfw)
-        estimate = DowntimeRenderService(owner).next_run(bool(boards), bool(exports))
-        return {"boards": boards, "exports": exports, "next_run": estimate}
+        boards = service.list_all(resolve_app, show_nsfw)
+        estimate = service.next_run(bool(boards), bool(exports))
+        availability = service.manual_availability(bool(boards))
+        return {"boards": boards, "exports": exports, "next_run": estimate, "run_now": availability}
+
+    @router.post("/api/downtime-boards/run-now")
+    def run_now(payload: dict = Body(...)):
+        try:
+            result = coordinator.run_downtime_now(payload)
+        except TimeoutError as exc:
+            raise HTTPException(409, "Downtime processing is busy. Refresh before trying again.") from exc
+        except (ValueError, KeyError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+        except OSError as exc:
+            raise HTTPException(503, "Downtime storage is unavailable. Refresh before trying again.") from exc
+        if result["outcome"] == "rejected":
+            return JSONResponse(result, status_code=503 if result["reason"] == "unavailable" else 409)
+        return result
+
+    @router.post("/api/downtime-boards/turn-all-off")
+    def turn_all_off(payload: dict = Body(...)):
+        try:
+            return DowntimeRenderService(provider()).turn_all_off(resolve_app, payload)
+        except (ValueError, KeyError) as exc:
+            raise HTTPException(400, str(exc)) from exc
 
     @router.get("/api/downtime-boards/enrollment")
     def status(identity: str = Query(...), universe_id: str = Query(...)):
