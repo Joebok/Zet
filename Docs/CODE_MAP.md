@@ -770,6 +770,8 @@ The existing section `apply` action saves a single proposed replacement.
 `costume_wizard_sections.py` also owns section instructions,
 bullet validation and the mapping to the shared template. The dashboard
 uses `/api/costume-wizard` for intake, progress, editing and acceptance.
+`zet.js` labels resumable drafts with creation time and a collision-expanded
+session ID suffix while retaining the full ID as the resume value.
 See the [Costume Wizard guide](COSTUME_WIZARD_GUIDE.md).
 
 ## Character Wizard
