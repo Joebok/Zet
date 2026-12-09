@@ -15,6 +15,13 @@ def create_general_chat_router(resolve_app):
     def detail(request: Request):
         return service().detail(request.query_params.get("draft", ""), int(request.query_params.get("image_count", "0")))
 
+    @router.post("/api/general-chat/context")
+    def context(payload: dict):
+        try:
+            return resolve_app().ask_context_service.preview(payload)
+        except (ValueError, KeyError, FileNotFoundError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+
     @router.post("/api/general-chat/model")
     def set_model(payload: dict):
         try:
@@ -26,7 +33,7 @@ def create_general_chat_router(resolve_app):
     def send(payload: dict):
         try:
             image = base64.b64decode(payload.get("image", ""), validate=True) if payload.get("image") else b""
-            return service().send(payload.get("text", ""), image_bytes=image,
+            return service().send(payload.get("text", ""), image_bytes=image, context=payload.get("context"),
                                   image_name=payload.get("image_name", ""), operation_id=payload.get("operation_id", ""))
         except (ValueError, binascii.Error) as exc:
             raise HTTPException(400, str(exc)) from exc

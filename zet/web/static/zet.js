@@ -13617,3 +13617,12 @@ window.addEventListener("zet:open-inventory-image", async ({ detail }) => {
 });
 
 document.querySelector('#open-current-universe-llm-settings')?.addEventListener('click', () => runGuardedTransition(() => activatePage('universe-settings', {universeId: state.universeId})));
+
+window.ZetAskContext = {capture(mode, universe) {
+  if (mode === 'none') return {kind:'none',universe_id:universe};
+  if (activePageName() === 'template-editor' && state.sourceEditor?.template_kind) {
+    return {kind:'source_document',universe_id:universe,basis:mode,
+      source:{source_kind:'character_template',source_path:state.sourceEditor.path},text:sourceEditorText.value};
+  }
+  return {kind:'none',universe_id:universe};
+}};

@@ -104,7 +104,7 @@ class AIJobCoordinator:
         service = app.general_chat_service
         result = jobs.result(record["ask_id"])
         if result:
-            service.apply({"turn_id": ask["chat_turn_id"], "generation": ask["chat_generation"]},
+            service.apply({"turn_id": ask["chat_turn_id"], "generation": ask["chat_generation"], "attempt_id": ask.get("chat_attempt_id")},
                           result[0].decode("utf-8"))
             jobs.finish(record["ask_id"])
 

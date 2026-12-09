@@ -12,7 +12,7 @@ from uuid import uuid4
 from PIL import Image
 
 from zet.repositories.general_chat_repository import GeneralChatRepository
-from zet.services.atomic_file_service import write_bytes_atomic
+from zet.services.atomic_file_service import write_bytes_atomic, write_json_atomic
 from zet.services.workflow_storage import file_lock, validate_image
 
 _CHAT_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="zet-general-chat")
@@ -110,7 +110,7 @@ class GeneralChatService:
             write_json_atomic(self.root / "settings.json", settings)
         return self.detail()
 
-    def send(self, text, *, image_bytes=b"", image_name="", operation_id=""):
+    def send(self, text, *, image_bytes=b"", image_name="", operation_id="", context=None):
         text = str(text or "").strip()
         if not text:
             raise ValueError("Enter a question.")
@@ -149,10 +149,11 @@ class GeneralChatService:
             from zet.services.ai_model_catalog_service import AIModelCatalogService
             AIModelCatalogService(self.app.config.base_ai_queue_path, config=self.app.config).validate(
                 model, required=["vision"] if image or any(x.get("images") for x in value["messages"]) else ["text"])
-            turn = {"id": uuid4().hex, "role": "user", "content": text, "images": [image] if image else [],
+            context_data = context or {"context": {}, "summary": {"scope": "No workspace context", "basis": "none"}, "digest": ""}
+            turn = {"id": uuid4().hex, "role": "user", "content": text, "images": [image] if image else [], "authoring_context": context_data,
                     "created_at": self._now(), "status": "QUEUED", "operation_id": operation_id}
             value["messages"].append(turn)
-            value["active"] = {"turn_id": turn["id"], "generation": value["generation"],
+            value["active"] = {"turn_id": turn["id"], "generation": value["generation"], "attempt_id": uuid4().hex,
                                "model": model, "status": "QUEUED", "created_at": self._now()}
             value["revision"] += 1
             self.repo.write(value)
@@ -175,11 +176,19 @@ class GeneralChatService:
             if model.startswith("codex:"):
                 paths = app.ai_proxy_service.ai_proxy_path_service
                 job_id = "CHAT_" + uuid4().hex
-                prompt = "Conversation:\n" + "\n".join(f"{x['role']}: {x['content']}" for x in context)
-                paths.jobs.submit_text(model, "Answer the user's question concisely.", prompt, images=images,
+                messages = []
+                for item in context:
+                    scoped = item.get("authoring_context")
+                    body = item["content"] + ("\n\nZet authoring context (" + scoped.get("summary", {}).get("basis", "") + "): " + json.dumps(scoped.get("context", {}), ensure_ascii=False) if scoped and scoped.get("context") else "")
+                    messages.append({"role": item["role"], "content": body})
+                prepared = __import__("zet.services.llm_skill_service", fromlist=["prepare_instructions"]).prepare_instructions(
+                    "general_chat", model, "Answer the user's question concisely.",
+                    {"task_profile": "scoped-consultation-v1"} if user.get("authoring_context", {}).get("context") else {})
+                prompt = "Conversation:\n" + "\n".join(f"{x['role']}: {x['content']}" for x in messages)
+                paths.jobs.submit_text(model, prepared["system"], prompt, images=images,
                     job_id=job_id, consumer="zet-general-chat", task_type="general_chat",
-                    owner={"chat_turn_id": active["turn_id"], "chat_generation": active["generation"]},
-                    role="general_chat")
+                    owner={"chat_turn_id": active["turn_id"], "chat_generation": active["generation"], "chat_attempt_id": active.get("attempt_id")},
+                    role="general_chat", render_context={"task_profile": "scoped-consultation-v1"} if user.get("authoring_context", {}).get("context") else {})
                 deadline = __import__("time").monotonic() + 7500
                 while __import__("time").monotonic() < deadline:
                     result = paths.jobs.result(job_id)
@@ -198,7 +207,13 @@ class GeneralChatService:
                 if item.get("images"):
                     message["images"] = [base64.b64encode((self.root / image["path"]).read_bytes()).decode("ascii") for image in item["images"]]
                 messages.append(message)
-            prepared = service.prepare_chat(model, messages, role="general_chat")
+            for item, message in zip(context, messages):
+                scoped = item.get("authoring_context")
+                if scoped and scoped.get("context"):
+                    message["content"] += "\n\nZet authoring context (" + scoped.get("summary", {}).get("basis", "") + "): " + json.dumps(scoped["context"], ensure_ascii=False)
+            prepared = service.prepare_chat(model, messages, role="general_chat",
+                context={"task_profile": "scoped-consultation-v1"} if user.get("authoring_context", {}).get("context") else {},
+                base_system="Answer the user's question concisely.")
             prepared["model"] = model
             prepared["created_at"] = self._now()
             prepared["images"] = [{"id": image["id"], "sha256": image["sha256"]}
@@ -208,8 +223,7 @@ class GeneralChatService:
             evidence = {key: value for key, value in prepared.items() if key != "messages"}
             evidence["messages"] = [{key: value for key, value in message.items() if key != "images"}
                                     for message in prepared["messages"]]
-            write_json_atomic(evidence_root / f"{active['turn_id']}.json", evidence)
-            active["attempt_id"] = active.get("attempt_id") or uuid4().hex
+            write_json_atomic(evidence_root / f"{active['turn_id']}-{active.get('attempt_id','legacy')}.json", evidence)
             answer, evidence = service.chat(model, messages, prepared=prepared)
             evidence["llm_guidance"] = prepared["llm_guidance"]
             self.apply(active, answer, evidence)
@@ -220,7 +234,7 @@ class GeneralChatService:
         from zet.services.atomic_file_service import write_json_atomic
         with self.repo.lock():
             value = self.repo.read()
-            if value["generation"] != active["generation"] or not value.get("active") or value["active"]["turn_id"] != active["turn_id"]:
+            if value["generation"] != active["generation"] or not value.get("active") or value["active"]["turn_id"] != active["turn_id"] or (active.get("attempt_id") and value["active"].get("attempt_id") != active["attempt_id"]):
                 return False
             user = next(item for item in value["messages"] if item["id"] == active["turn_id"])
             user["status"] = "COMPLETE"
@@ -237,7 +251,7 @@ class GeneralChatService:
     def fail(self, active, error):
         with self.repo.lock():
             value = self.repo.read()
-            if value["generation"] != active["generation"] or not value.get("active") or value["active"]["turn_id"] != active["turn_id"]:
+            if value["generation"] != active["generation"] or not value.get("active") or value["active"]["turn_id"] != active["turn_id"] or (active.get("attempt_id") and value["active"].get("attempt_id") != active["attempt_id"]):
                 return
             user = next(item for item in value["messages"] if item["id"] == active["turn_id"])
             user.update(status="FAILED", error=str(error)[:1000])
@@ -262,7 +276,7 @@ class GeneralChatService:
                 raise ValueError("Only a failed question can be retried.")
             if self._limits(value)["reason"]:
                 raise ValueError(self._limits(value)["reason"])
-            active = {"turn_id": turn_id, "generation": value["generation"], "model": self.settings(value)["model"]}
+            active = {"turn_id": turn_id, "generation": value["generation"], "attempt_id": uuid4().hex, "model": self.settings(value)["model"]}
             turn.update(status="QUEUED", error="")
             value["active"] = active
             value["revision"] += 1
