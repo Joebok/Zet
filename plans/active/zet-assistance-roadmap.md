@@ -1,8 +1,8 @@
 # Zet assistance and story wizard master roadmap
 
-Status: approved active roadmap; M1 merged, M2 repair implementation has a Test-discovered follow-up fix awaiting deployment.
+Status: approved active roadmap; M1 merged, M2 dispatch repair is deployed and live Codex acceptance passed; local-model acceptance remains pending shared AI_Proxy availability.
 M1 delivery: [issue #178 completed plan](../completed/issue-178-shared-assistance-contracts.md), implementation `ddc94a76`, merged in [PR #188](https://github.com/Joebok/Zet/pull/188).
-M2: [initial issue #179 plan](issue-179-scoped-ask-context.md) is implemented in part and deployed to Test at `5497e6b9`. Joe approved the [acceptance and defect repair plan](issue-179-ask-test-acceptance-repair.md) on 2026-12-09. Its first candidate `7eae1953` reached Test but the first live Codex request exposed an unregistered file-proxy role handoff. The follow-up is repaired and locally validated on the retained issue branch; it awaits authorization to deploy a new candidate SHA.
+M2: [initial issue #179 plan](issue-179-scoped-ask-context.md) is implemented in part and deployed to Test at `5497e6b9`. Joe approved the [acceptance and defect repair plan](issue-179-ask-test-acceptance-repair.md) on 2026-12-09. Candidate `7eae1953` reached Test but the first live Codex request exposed an unregistered file-proxy role handoff. Follow-up SHA `a5e08361` is deployed to Test; four Codex context requests passed across both acceptance universes. A local-model request is waiting behind shared AI_Proxy ComfyUI work; keep M2 open until it settles or fails.
 Coordination issue: [#177](https://github.com/Joebok/Zet/issues/177).
 Roadmap PR: [#187](https://github.com/Joebok/Zet/pull/187).
 Prepared: 2026-12-08; M2 repair follow-up: 2026-12-09.
@@ -97,7 +97,7 @@ Use native GitHub blocked-by relationships in addition to this table. The parent
 - Proposed UI/lifetime: visible No workspace context / Saved values / Editor snapshot; exact projected context and immutable per-turn basis. History remains included when a turn adds no workspace context; Clear starts a context-free conversation. Snapshot preview/admission reject changed dependencies, oversized input and local budget overflow without silent trimming. See the issue plan for exact proposed bounds and approval status.
 - Exclusions: Record mutations, automatic job dispatch, entire-project retrieval, unrestricted filesystem access, story-long chat storage or diagnostic certainty about render causes.
 - Concrete packet boundaries: source envelope/projection; pure Narrative projection; consultation preparation/budget; frozen turns/attempt fencing; visible browser capture; documentation/validation. Ownership, dependencies and commands are in the linked issue plan; these are single-agent packets.
-- Acceptance and validation: retain the issue criteria; disposable prepared-response, loopback HTTP, file-proxy publication and browser checks cover repaired service/browser contracts, with existing S1/S3/S4 and source-editor regressions plus the approved 20-scenario baseline. No new maintained scenario was added. The first live Test attempt found a real dispatch defect; the follow-up fix awaits explicit deployment authorization before acceptance continues.
+- Acceptance and validation: retain the issue criteria; disposable prepared-response, loopback HTTP, file-proxy publication and browser checks cover repaired service/browser contracts, with existing S1/S3/S4 and source-editor regressions plus the approved 20-scenario baseline. No new maintained scenario was added. The first live Test attempt found a real dispatch defect; the deployed follow-up passed four Codex context questions across two universes. Local-model acceptance remains pending the shared AI_Proxy runtime.
 
 ### M3: Add reusable narrative studies for characters and other elements
 

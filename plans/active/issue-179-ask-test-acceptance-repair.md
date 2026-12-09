@@ -140,11 +140,14 @@ or deletion of pre-existing data is authorized.
   A private browser check passed Costume -> Character, Saved -> Editor snapshot,
   selected lines and no-context display.
 - **WP5 in progress:** affected ownership/operation docs and roadmap are updated.
-  Direct service checks, the disposable browser walkthrough, syntax checks,
-  approved E2E scenarios and final diff review passed for `7eae1953`. The live
-  Test attempt on that SHA failed before queue publication with an unregistered
-  null LLM role. The role and frozen-guidance handoff are repaired locally; this
-  new candidate needs its own Test deployment authorization and live recheck.
+  Direct checks, the approved E2E baseline and final diff review passed for
+  `a5e08361`. Joe authorized and Test deployed that exact SHA. Four live Codex
+  requests completed across both acceptance universes. Saved and editor-snapshot
+  projections returned their distinct expected values; reopening Ask after
+  switching the source editor from Costume to Character showed the Character
+  scope; switching universes loaded only the second universe's Costume scope.
+  The optional local-provider check remains pending while AI_Proxy's shared
+  runtime is occupied by a ComfyUI job.
 
 ## Proposed solution architecture
 
@@ -366,9 +369,27 @@ evidence. The question was not retried or replayed. This is a confirmed defect
 in the real dispatch handoff, now repaired locally. No provider answer was
 received for that attempt.
 
-The checks establish local service/browser contracts but do not establish live
-provider quality. Deploy the new committed candidate only after Joe authorizes
-that exact SHA, then continue the bounded walkthrough from a clean acceptance
-chat without replaying the failed question. Keep this plan active until the
-walkthrough and any resulting repairs pass. Work remains single-agent under
-project instructions.
+Test live execution update, 2026-12-09: the supported Test deployment reported
+healthy revision `a5e0836167c55ed9e119e3fda7550d38e538c2ce` after its isolated
+20-scenario suite passed. In `Ask179 Acceptance A`, Codex answered the Saved
+Costume question with blue and cited `Costume_Ask179_Blue_Coat_A.md`. An
+unsaved editor change to violet was visible only to an Editor snapshot query,
+which answered violet. After changing the editor source to `Character.md` and
+reopening Ask, Saved values were scoped to the Character template and the answer
+identified Rowan's brass compass and inner pocket. In `Ask179 Acceptance B`,
+Ask loaded only `Ask179 Green Coat B` and Codex answered green. The Test AI Queue
+showed all four live Codex jobs as Complete in the expected universes.
+
+The optional local check selected `general:latest`. Sending the whole Costume
+template was rejected by the documented 8,192-token local budget before a
+provider request; no job was published. A separate short question with source
+line 34 selected was accepted. Its active attempt is `RUNNING` through the
+configured AI_Proxy HTTP path, while the read-only AI_Proxy status reports the
+shared runtime busy with a ComfyUI job and two queued requests. There is no
+answer or provider failure yet. The request was not duplicated or cancelled.
+
+Codex dispatch and scoped-context behavior have live Test evidence; local-model
+acceptance remains pending the shared AI_Proxy runtime becoming available. Keep
+this plan active until that request settles or a concrete provider failure is
+recorded. Any code change after this deployed SHA requires a new exact Test
+deployment authorization. Work remains single-agent under project instructions.

@@ -1,6 +1,6 @@
 # Scoped authoring context for Ask
 
-Status: initial implementation is on draft PR #191 and deployed to Test, but M2 acceptance is incomplete. The repair's first live send exposed a Codex file-proxy role handoff defect; its local repair is validated and awaits authorization to deploy a new SHA.
+Status: initial implementation and the follow-up dispatch repair are on draft PR #191; repair SHA `a5e08361` is deployed to Test. Four live Codex context questions passed across two acceptance universes, including Saved/Editor distinction, source switching and universe isolation. Local-model acceptance is still pending while AI_Proxy's shared runtime is busy with ComfyUI work.
 Test acceptance update, 2026-12-09: the initial branch is deployed to Test, but
 direct inspection found outstanding context and dispatch defects. Use the
 [Ask acceptance repair plan](issue-179-ask-test-acceptance-repair.md) for the
