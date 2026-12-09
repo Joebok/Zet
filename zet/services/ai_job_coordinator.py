@@ -205,12 +205,19 @@ class AIJobCoordinator:
         self.recovery = StorageRecoveryService(app)
 
     def run_downtime_now(self, payload):
-        """Page action serialized with both automatic coordinator hosts."""
+        """Page action waits for routine collection, then rechecks under its lease."""
         from zet.services.downtime_render_service import DowntimeRenderService
         self._refresh_host_app()
-        with file_lock(self.root / "Locks/coordinator.lock", timeout=0.05):
+        try:
+            lease = file_lock(self.root / "Locks/coordinator.lock")
+            lease.__enter__()
+        except TimeoutError:
+            return {"outcome": "rejected", "reason": "coordinator_busy"}
+        try:
             self.recovery.health.require("queue", "application", "library")
             return DowntimeRenderService.run_now(self, payload)
+        finally:
+            lease.__exit__(None, None, None)
 
     def _sweep(self, *, retry_failed=False):
         from zet.services.storage_health_service import StorageUnavailable

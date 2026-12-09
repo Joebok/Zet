@@ -1,5 +1,14 @@
 # Local testing
 
+## Downtime Now coordinator contention follow-up (issue 192, 2026-12-09)
+
+A disposable check held the actual coordinator file lock, released it after 0.3
+seconds, and verified the manual call then reached admission once. An ASGI check
+verified acquisition timeout returns `coordinator_busy` with HTTP 409. These
+checks used temporary roots and fake admission; no queue or library was changed.
+The approved E2E baseline checks adjacent workflows but does not simulate a
+waiting manual downtime request. No permanent scenario was added.
+
 ## Downtime page controls (issue 192, 2026-12-09)
 
 56 disposable backend/HTTP checks passed manual and automatic gate differences,

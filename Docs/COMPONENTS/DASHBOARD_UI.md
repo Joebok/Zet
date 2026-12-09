@@ -687,3 +687,11 @@ an earlier dialog/universe lifetime. Clear chat stays reachable when Send is
 blocked. It reuses shared model and Image Input controls, including upload, paste
 and Inventory selection. Backend storage, budget rules and async recovery belong
 to [AI Jobs](AI_JOBS.md#general-question-chat).
+
+# Downtime page controls
+
+**Downtime Now** may wait for background collection to release the shared
+coordinator lock. Its pending message explains the wait; persistent lock
+contention and image activity have distinct responses. The request rechecks
+current eligibility after acquiring the lock and does not replay automatically.
+See [AI Jobs](AI_JOBS.md#shared-ai-jobs).

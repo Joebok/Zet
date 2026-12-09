@@ -6,9 +6,11 @@ Downtime admission uses the existing background coordinator and sweep lease.
 through domain services and adds no result tracking. See
 [ADR 0067](../DECISIONS/0067-downtime-rendering.md) for the contract and failure rules.
 
-The Downtime rendering page's **Downtime Now** uses
+The Downtime rendering page's **Downtime Now** waits up to the normal 30-second
+workflow lock bound for routine collection, then uses
 `AIJobCoordinator.run_downtime_now` under that same lease and the shared service
-admission loop. It skips the idle wait and minute cadence for a captured snapshot
+admission loop. Automatic sweeps retain their short fail-fast lock attempt. The
+manual action skips the idle wait and minute cadence for a captured snapshot
 of listed image boards, retaining fresh idle status, current budgets, enrollment
 IDs, storage guards and idle-episode fencing. **Turn All Off** conditionally removes
 the captured enrollments through their universe repositories; it leaves queued

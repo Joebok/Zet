@@ -83,6 +83,7 @@ const reasons = {
   disabled:"Downtime scheduling is disabled in this session.",
   empty:"No image boards are listed.",
   episode_claimed:"This idle period has already been used.",
+  coordinator_busy:"Background processing is still finishing. Downtime Now waited, but the coordinator remained busy. Refresh before trying again.",
   outside_budget:"No image slots fit the current downtime budget.",
   waiting:"Waiting for downtime.",
   eligible:"Ready for the next downtime check.",
@@ -196,7 +197,7 @@ export async function loadDowntimeBoards() {
 
 document.querySelector('#downtime-refresh')?.addEventListener('click', () => void loadDowntimeBoards());
 pageHost?.querySelector('#downtime-run-now').addEventListener('click', () => {
-  if (pageSnapshot?.run_now?.enabled) void pageAction("Queuing downtime images...", snapshot => postPageAction("run-now", snapshot));
+  if (pageSnapshot?.run_now?.enabled) void pageAction("Waiting for background processing, then queuing downtime images...", snapshot => postPageAction("run-now", snapshot));
 });
 pageHost?.querySelector('#downtime-turn-all-off').addEventListener('click', () => {
   if (pageSnapshot?.boards.length) void pageAction("Turning off listed boards...", snapshot => postPageAction("turn-all-off", snapshot));
