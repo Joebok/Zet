@@ -45,13 +45,21 @@ own reviewed current-master report/apply/resume/restore. See
 ## Current maintenance routes
 
 General question chat: `GeneralChatService` and `GeneralChatRepository` own
-universe-scoped transcript/model state, image snapshots, context limits, retries
-and clear fencing. `AIProxyHttpService` owns queued Ollama chat transport;
-`AIJobCoordinator` applies Codex text answers. `/api/general-chat` enforces
-explicit universe ownership; `general_chat_ui.js` owns the header dialog, existing
-picker integration, visible budget and active-only polling. See
+universe-scoped transcript/model state, immutable prepared attempts, image
+snapshots, context admission, retry prefixes and clear fencing. Codex publication
+returns the short submitter after recording a stable job/attempt owner;
+`AIJobCoordinator` alone applies its result/failure. `AIProxyHttpService` sends
+the same prepared instruction source through its configured listener.
+`/api/general-chat` enforces explicit universe ownership; `general_chat_ui.js`
+owns the header dialog, context refresh/preview, picker integration, visible
+budget and active-only polling. See
 [AI Jobs](COMPONENTS/AI_JOBS.md#general-question-chat) and
 [ADR 0079](DECISIONS/0079-short-general-question-chat.md).
+`AskContextService` validates bounded, universe-owned projections and enforces
+the preview digest at Send. `NarrativeSceneService.ask_context` owns a read-only
+projection using the same effective visual inheritance helper as target detail;
+`SourceEditorService` supplies canonical template reads. Saved/draft content,
+per-turn summary and prepared provider inputs stay bound to the submitted attempt.
 The global Config pipeline-controls form saves `AIProxy.HttpBaseURL`; the Test
 release manager carries that value forward from the prior verified release.
 

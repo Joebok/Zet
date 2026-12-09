@@ -3895,7 +3895,7 @@ if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, cha
         history.replaceState({}, '', '/?'+params);
       } catch (error) { window.ZetTaskCapture.notice(error.message); }
     }
-    const {mountNarrative} = await import('/static/narrative.js?v=20261203-downtime');
+    const {mountNarrative} = await import('/static/narrative.js?v=20261209-ask-repair-1');
     if (!pageLoadIsCurrent(pageLoad)) return false;
     const pending = mountNarrative(document.querySelector('#narrative-page'), state.universeId, async next=>{
       const requested = location.search;
@@ -9320,6 +9320,7 @@ function renderSourceEditor(detail) {
   state.savedBaselines.sourceEditor = sourceEditorSnapshot();
   setSaveState(sourceEditorSaveState, "Saved", "saved");
   showSourceEditorMessage("");
+  window.dispatchEvent(new CustomEvent("zet:source-editor-changed"));
 }
 
 async function openSelectedSourceEditor() {
@@ -12503,6 +12504,7 @@ entityLibraryModifyGenerated.addEventListener("click", modifyEntityLibraryImageW
 entityLibraryGeneratePrompt.addEventListener("click", generateEntityImagePrompt);
 entityLibraryGenerateIdentity.addEventListener("click", generateEntityIdentity);
 sourceEditorText.addEventListener("input", updateDirtyIndicators);
+sourceEditorText.addEventListener("input", () => window.dispatchEvent(new CustomEvent("zet:source-editor-draft-changed")));
 for (const control of [zineName, ...Object.values(zineSlotInputs), zineSpread1, zineSpread3, zineSpread5]) {
   control.addEventListener("input", updateDirtyIndicators);
   control.addEventListener("change", updateDirtyIndicators);
@@ -13617,3 +13619,21 @@ window.addEventListener("zet:open-inventory-image", async ({ detail }) => {
 });
 
 document.querySelector('#open-current-universe-llm-settings')?.addEventListener('click', () => runGuardedTransition(() => activatePage('universe-settings', {universeId: state.universeId})));
+
+window.ZetAskContext = {capture(mode, universe) {
+  if (mode === 'none') return {kind:'none',universe_id:universe};
+  if (window.ZetNarrativeAskContext) return window.ZetNarrativeAskContext(mode, universe);
+  if (activePageName() === 'template-editor' && state.sourceEditor?.template_kind) {
+    const start = Number(document.querySelector('[data-chat-source-start]')?.value || 0);
+    const end = Number(document.querySelector('[data-chat-source-end]')?.value || 0);
+    const selectionStart = sourceEditorText.selectionStart, selectionEnd = sourceEditorText.selectionEnd;
+    const selectedText = selectionEnd > selectionStart ? sourceEditorText.value.slice(selectionStart, selectionEnd) : "";
+    const selectedStartLine = selectedText ? sourceEditorText.value.slice(0, selectionStart).split("\n").length : 0;
+    const selectedEndLine = selectedText ? selectedStartLine + selectedText.split("\n").length - 1 : 0;
+    const lines = start > 0 || end > 0 ? [start, end] : selectedText ? [selectedStartLine, selectedEndLine] : undefined;
+    return {kind:'source_document',universe_id:universe,basis:mode, ...(lines ? {lines} : {}),
+      source:{source_kind:'character_template',source_path:state.sourceEditor.path},
+      ...(mode === 'editor' ? {text:sourceEditorText.value} : {})};
+  }
+  return {kind:'none',universe_id:universe};
+}};

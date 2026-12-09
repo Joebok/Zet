@@ -670,10 +670,20 @@ harvests, including those collected while the dashboard is on another page.
 `image_generation.js` supplies Rewrite instructions and prompt actions through the existing Candidate Board adapter. In generation view, Rewrite instructions and rewrite actions share a collapsed Rewrite prompt disclosure below Negative prompt and above Reconstruct selected image. Inputs stay editable while rewriting; changed inputs hold results for review. Pending state polls only while visible, and refreshes on entry/return. The controller fences navigation and preserves local dirty inputs during result application. See [prompt rewriting](PROMPTS.md#image-generation-prompt-rewriting-2026-12-01).
 # General question chat
 
-The global **Ask** header button opens a modal on the current page. It shows the
-universe's saved transcript and a persistent usage strip for replies, characters,
-images and estimated local context. Warnings are textual as well as colored;
-Clear chat stays reachable when Send is blocked. The UI polls only while this
-dialog is open with an active turn. Reuses the shared model and Image Input
-controls, including upload, paste and Inventory selection. Backend storage,
-budget rules and async recovery belong to [AI Jobs](AI_JOBS.md#general-question-chat).
+The global **Ask** header button opens a modal on the current page. On open it
+captures the current supported editor or selected Narrative target, and offers
+**No workspace context**, **Saved values** and **Editor snapshot**. Refresh replaces
+only the pending preview. The dialog shows the exact supplied context before Send;
+when text is selected in Source Editor before opening Ask, the selection is kept
+as an explicit line range. Every user turn displays its context basis and scope.
+Changing a template or its draft invalidates the pending snapshot. No new workspace
+context leaves prior chat history in place until Clear.
+
+The modal also shows a persistent usage strip for replies, characters, images and
+estimated local context. Send is disabled while the context preview is stale or a
+turn is active. Status distinguishes queue submission from waiting for AI. The UI
+polls only while this dialog is open with an active turn and rejects responses from
+an earlier dialog/universe lifetime. Clear chat stays reachable when Send is
+blocked. It reuses shared model and Image Input controls, including upload, paste
+and Inventory selection. Backend storage, budget rules and async recovery belong
+to [AI Jobs](AI_JOBS.md#general-question-chat).

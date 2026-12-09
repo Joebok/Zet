@@ -12,7 +12,7 @@ from uuid import uuid4
 from PIL import Image
 
 from zet.repositories.general_chat_repository import GeneralChatRepository
-from zet.services.atomic_file_service import write_bytes_atomic
+from zet.services.atomic_file_service import write_bytes_atomic, write_json_atomic
 from zet.services.workflow_storage import file_lock, validate_image
 
 _CHAT_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="zet-general-chat")
@@ -51,17 +51,32 @@ class GeneralChatService:
     def _now():
         return datetime.now(timezone.utc).isoformat()
 
-    def _limits(self, value, draft="", image_count=0, model=None):
+    def _limits(self, value, draft="", image_count=0, model=None, context_bytes=0, prepared=None):
         messages = value.get("messages", [])
         done = sum(item.get("role") == "assistant" for item in messages)
         chars = sum(len(item.get("content", "")) for item in messages) + len(draft)
         images = sum(len(item.get("images", [])) for item in messages) + image_count
         model = model or self.settings(value)["model"]
         local = not model.startswith("codex:")
-        text = "\n".join(item.get("content", "") for item in messages) + "\n" + draft
-        estimate = len(text.encode("utf-8")) + images * self.IMAGE_ESTIMATE + self.OUTPUT + self.SAFETY
-        if local:
-            estimate += 512
+        context_total = sum(len(json.dumps(item.get("authoring_context", {}).get("context", {}), ensure_ascii=False).encode()) for item in messages) + context_bytes
+        if prepared:
+            done = prepared["exchanges"]
+            chars = prepared["characters"]
+            images = len(prepared["images"])
+            context_total = prepared["workspace_context_bytes"]
+            instruction_bytes = prepared["instruction_bytes"]
+            message_bytes = prepared["message_bytes"]
+            overhead = prepared["message_overhead"]
+            image_reserve = prepared["image_reserve"]
+            local_reserve = prepared["local_reserve"]
+            estimate = prepared["estimated_context"]
+        else:
+            instruction_bytes = 0
+            message_bytes = sum(len(item.get("content", "").encode("utf-8")) for item in messages) + len(draft.encode("utf-8")) + context_total
+            image_reserve = images * self.IMAGE_ESTIMATE
+            overhead = (images + len(messages) + 1) * 8
+            local_reserve = 512 if local else 0
+            estimate = message_bytes + image_reserve + self.OUTPUT + self.SAFETY + overhead + local_reserve
         reason = ("This chat has six replies. Clear chat to start fresh." if done >= self.MAX_EXCHANGES else
                   "Chat text exceeds 8,000 characters. Shorten the question or clear chat." if chars > self.MAX_TEXT else
                   "This chat already has two images. Remove the new attachment." if images > self.MAX_IMAGES else
@@ -69,11 +84,73 @@ class GeneralChatService:
         return {"exchanges": done, "max_exchanges": self.MAX_EXCHANGES,
                 "characters": chars, "max_characters": self.MAX_TEXT,
                 "images": images, "max_images": self.MAX_IMAGES,
-                "estimated_context": estimate if local else None,
+                "estimated_context": estimate if local else None, "workspace_context_bytes": context_total,
+                "estimate_breakdown": {"instructions": instruction_bytes, "messages_and_workspace": message_bytes,
+                                       "images": image_reserve, "output": self.OUTPUT,
+                                       "safety": self.SAFETY, "message_overhead": overhead,
+                                       "local_reserve": local_reserve},
                 "max_context": self.CONTEXT if local else None,
-                "estimate_basis": "UTF-8 bytes + 2,048/image + 1,024 reply + 512 safety + 512 local overhead",
+                "estimate_basis": "Prepared system and serialized provider messages + image, output, safety and framing allowances",
                 "reason": reason, "warning": done >= 5 or chars >= 6000 or (local and estimate >= 6144),
                 "near_limit": chars >= 7200 or (local and estimate >= 7373)}
+
+    def _prepare_attempt(self, value, active):
+        from zet.services.llm_skill_service import prepare_instructions
+        messages = value.get("messages", [])
+        index = next((i for i, item in enumerate(messages) if item.get("id") == active.get("turn_id")), -1)
+        if index < 0:
+            raise ValueError("The question to prepare is no longer in this chat.")
+        prefix = messages[:index + 1]
+        provider_messages, image_refs = [], []
+        workspace_bytes = 0
+        for item in prefix:
+            content = item.get("content", "")
+            scoped = item.get("authoring_context") or {}
+            context = scoped.get("context") or {}
+            if context:
+                serialized = json.dumps(context, ensure_ascii=False, sort_keys=True)
+                workspace_bytes += len(serialized.encode("utf-8"))
+                content += f"\n\nZet authoring context ({scoped.get('summary', {}).get('basis', 'saved')}): {serialized}"
+            message = {"role": item["role"], "content": content}
+            for image in item.get("images", []):
+                image_refs.append({"id": image["id"], "path": image["path"],
+                                   "sha256": image.get("prepared_sha256", image["sha256"]),
+                                   "source_sha256": image["sha256"], "message_index": len(provider_messages)})
+            provider_messages.append(message)
+        scoped = bool((prefix[-1].get("authoring_context") or {}).get("context"))
+        guidance = prepare_instructions("general_chat", active["model"],
+                                        "Answer the user's question concisely.",
+                                        {"task_profile": "scoped-consultation-v1"} if scoped else {})
+        prompt = "Conversation:\n" + "\n".join(f"{item['role']}: {item['content']}" for item in provider_messages)
+        guidance["llm_guidance"]["prompt_sha256"] = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+        image_count = len(image_refs)
+        local = not active["model"].startswith("codex:")
+        if local:
+            wire_messages = ([{"role": "system", "content": guidance["system"]}] if guidance["system"] else []) + provider_messages
+            payload = {"model": active["model"].removeprefix("ollama:"), "messages": wire_messages, "stream": False,
+                       "options": {"num_ctx": self.CONTEXT, "num_predict": self.OUTPUT}}
+            message_bytes = len(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+        else:
+            message_bytes = len(prompt.encode("utf-8"))
+        instruction_bytes = len(guidance["system"].encode("utf-8"))
+        overhead = (len(provider_messages) + image_count + 1) * 8
+        image_reserve = image_count * self.IMAGE_ESTIMATE
+        local_reserve = 512 if local else 0
+        estimate = instruction_bytes + message_bytes + image_reserve + self.OUTPUT + self.SAFETY + overhead + local_reserve
+        return {"model": active["model"], "system": guidance["system"], "llm_guidance": guidance["llm_guidance"],
+                "messages": provider_messages, "prompt": prompt, "images": image_refs,
+                "exchanges": sum(item.get("role") == "assistant" for item in prefix),
+                "characters": sum(len(item.get("content", "")) for item in prefix),
+                "workspace_context_bytes": workspace_bytes, "instruction_bytes": instruction_bytes,
+                "message_bytes": message_bytes, "message_overhead": overhead, "image_reserve": image_reserve,
+                "local_reserve": local_reserve, "estimated_context": estimate, "created_at": self._now()}
+
+    def _save_prepared_attempt(self, active, prepared):
+        evidence_root = self.root / "attempts"
+        evidence_root.mkdir(parents=True, exist_ok=True)
+        path = evidence_root / f"{active['turn_id']}-{active['attempt_id']}.json"
+        write_json_atomic(path, prepared)
+        return path
 
     def settings(self, value=None):
         value = value or self.repo.read()
@@ -90,12 +167,17 @@ class GeneralChatService:
         value = self.repo.read()
         settings = self.settings(value)
         messages = [{**{key: item[key] for key in ("id", "role", "content", "created_at", "status", "error") if key in item},
+                     "context_summary": item.get("authoring_context", {}).get("summary"),
                      "images": [{"id": image["id"], "name": image["name"]} for image in item.get("images", [])]}
                     for item in value["messages"]]
+        active_limits = (value.get("active") or {}).get("limits")
+        if (value.get("active") or {}).get("model") != settings["model"]:
+            active_limits = None
+        last_limits = value.get("last_attempt_limits") if value.get("last_attempt_limits_model") == settings["model"] else None
         return {"universe_id": self.universe_id, "generation": value["generation"],
                 "revision": value["revision"], "model": settings["model"], "messages": messages,
                 "active": value.get("active"), "local_chat_configured": bool(self.app.config.ai_proxy_http_base_url),
-                "limits": self._limits(value, draft, image_count)}
+                "limits": active_limits or last_limits or self._limits(value, draft, image_count, model=settings["model"])}
 
     def set_model(self, model):
         model = str(model or "").strip()
@@ -110,10 +192,12 @@ class GeneralChatService:
             write_json_atomic(self.root / "settings.json", settings)
         return self.detail()
 
-    def send(self, text, *, image_bytes=b"", image_name="", operation_id=""):
+    def send(self, text, *, image_bytes=b"", image_name="", operation_id="", context=None):
         text = str(text or "").strip()
         if not text:
             raise ValueError("Enter a question.")
+        if context is not None and not isinstance(context, dict):
+            raise ValueError("Workspace context preview is invalid. Refresh the context before sending.")
         if not self.settings()["model"].startswith("codex:") and not self.app.config.ai_proxy_http_base_url:
             raise ValueError("Configure the AI_Proxy HTTP address in Config before using a local chat model.")
         if len(image_bytes) > self.MAX_IMAGE_BYTES:
@@ -135,25 +219,40 @@ class GeneralChatService:
             image = {"id": image_id, "name": Path(image_name or "image.png").name,
                      "path": path.relative_to(self.root).as_posix(),
                      "source": original.relative_to(self.root).as_posix(),
-                     "sha256": hashlib.sha256(image_bytes).hexdigest()}
+                     "sha256": hashlib.sha256(image_bytes).hexdigest(),
+                     "prepared_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
         with self.repo.lock():
             value = self.repo.read()
             if operation_id and any(item.get("operation_id") == operation_id for item in value["messages"]):
                 return self.detail()
             if value.get("active"):
                 raise ValueError("Wait for the current reply before sending another question.")
-            limits = self._limits(value, text, int(bool(image)))
-            if limits["reason"]:
-                raise ValueError(limits["reason"])
+            offer = (context or {}).get("offer") if isinstance(context, dict) else None
+            if offer is None:
+                offer = {"kind": "none", "universe_id": self.universe_id}
+            context_data = self.app.ask_context_service.preview(offer)
+            supplied_digest = (context or {}).get("digest") if isinstance(context, dict) else None
+            if context is not None and supplied_digest != context_data["digest"]:
+                raise ValueError("Workspace context changed after preview. Refresh the context before sending.")
             model = self.settings(value)["model"]
             from zet.services.ai_model_catalog_service import AIModelCatalogService
             AIModelCatalogService(self.app.config.base_ai_queue_path, config=self.app.config).validate(
                 model, required=["vision"] if image or any(x.get("images") for x in value["messages"]) else ["text"])
-            turn = {"id": uuid4().hex, "role": "user", "content": text, "images": [image] if image else [],
+            turn = {"id": uuid4().hex, "role": "user", "content": text, "images": [image] if image else [], "authoring_context": context_data,
                     "created_at": self._now(), "status": "QUEUED", "operation_id": operation_id}
             value["messages"].append(turn)
-            value["active"] = {"turn_id": turn["id"], "generation": value["generation"],
-                               "model": model, "status": "QUEUED", "created_at": self._now()}
+            active = {"turn_id": turn["id"], "generation": value["generation"], "attempt_id": uuid4().hex,
+                      "job_id": "CHAT_" + uuid4().hex, "model": model,
+                               "status": "SUBMITTING", "created_at": self._now()}
+            value["active"] = active
+            prepared = self._prepare_attempt(value, active)
+            limits = self._limits(value, model=model, prepared=prepared)
+            if limits["reason"]:
+                raise ValueError(limits["reason"])
+            active["limits"] = limits
+            value["last_attempt_limits"] = limits
+            value["last_attempt_limits_model"] = model
+            self._save_prepared_attempt(active, prepared)
             value["revision"] += 1
             self.repo.write(value)
         self.dispatch(value["active"])
@@ -165,62 +264,79 @@ class GeneralChatService:
     def _run(self, active):
         try:
             app = self.app
-            from zet.services.ai_model_catalog_service import AIModelCatalogService
-            from zet.services.ai_job_service import AIExecutionError
             value = self.repo.read()
-            user = next(item for item in value["messages"] if item["id"] == active["turn_id"])
-            context = [item for item in value["messages"] if item.get("status") == "COMPLETE" or item["id"] == active["turn_id"]]
-            images = [self.root / image["path"] for item in context for image in item.get("images", [])]
-            model = active["model"]
+            if not self._is_current(value, active):
+                return
+            attempt_path = self.root / "attempts" / f"{active['turn_id']}-{active['attempt_id']}.json"
+            prepared = json.loads(attempt_path.read_text(encoding="utf-8"))
+            model = prepared["model"]
+            image_paths = []
+            for image in prepared["images"]:
+                path = (self.root / image["path"]).resolve()
+                if not path.is_relative_to(self.root.resolve()) or not path.is_file():
+                    raise ValueError("A prepared chat image is no longer available.")
+                if hashlib.sha256(path.read_bytes()).hexdigest() != image["sha256"]:
+                    raise ValueError("A prepared chat image changed after Send. Retry the question.")
+                image_paths.append(path)
             if model.startswith("codex:"):
                 paths = app.ai_proxy_service.ai_proxy_path_service
-                job_id = "CHAT_" + uuid4().hex
-                prompt = "Conversation:\n" + "\n".join(f"{x['role']}: {x['content']}" for x in context)
-                paths.jobs.submit_text(model, "Answer the user's question concisely.", prompt, images=images,
+                job_id = active["job_id"]
+                prompt_hash = hashlib.sha256(prepared["prompt"].encode("utf-8")).hexdigest()
+                paths.jobs.submit_text(model, prepared["system"], prepared["prompt"], images=image_paths,
                     job_id=job_id, consumer="zet-general-chat", task_type="general_chat",
-                    owner={"chat_turn_id": active["turn_id"], "chat_generation": active["generation"]},
-                    role="general_chat")
-                deadline = __import__("time").monotonic() + 7500
-                while __import__("time").monotonic() < deadline:
-                    result = paths.jobs.result(job_id)
-                    if result:
-                        self.apply(active, result[0].decode("utf-8"))
-                        paths.jobs.finish(job_id)
-                        return
-                    __import__("time").sleep(2)
-                raise TimeoutError("The AI answer is still pending. Reopen Chat to check again.")
+                    owner={"chat_turn_id": active["turn_id"], "chat_generation": active["generation"], "chat_attempt_id": active.get("attempt_id"),
+                           "chat_system_sha256": prepared["llm_guidance"]["system_sha256"], "chat_prompt_sha256": prompt_hash},
+                    role="general_chat", render_context=prepared["llm_guidance"].get("context", {}),
+                    prepared_guidance=prepared["llm_guidance"])
+                self._mark_job_queued(active, active["job_id"])
+                return
             from zet.services.ai_proxy_http_service import AIProxyHttpService
+            if not self._set_active_status(active, "RUNNING"):
+                return
             service = AIProxyHttpService(app.config.ai_proxy_http_base_url)
-            settings = self.settings(value)
-            messages = []
-            for item in context:
-                message = {"role": item["role"], "content": item["content"]}
-                if item.get("images"):
-                    message["images"] = [base64.b64encode((self.root / image["path"]).read_bytes()).decode("ascii") for image in item["images"]]
-                messages.append(message)
-            prepared = service.prepare_chat(model, messages, role="general_chat")
+            messages = [dict(message) for message in prepared["messages"]]
+            for image in prepared["images"]:
+                messages[image["message_index"]].setdefault("images", []).append(base64.b64encode((self.root / image["path"]).read_bytes()).decode("ascii"))
+            wire = service.prepare_chat(model, messages, prepared_instructions={"system": prepared["system"],
+                                                   "llm_guidance": prepared["llm_guidance"]})
+            prepared = {**wire, "images": prepared["images"]}
             prepared["model"] = model
-            prepared["created_at"] = self._now()
-            prepared["images"] = [{"id": image["id"], "sha256": image["sha256"]}
-                                   for item in context for image in item.get("images", [])]
-            evidence_root = self.root / "attempts"
-            evidence_root.mkdir(parents=True, exist_ok=True)
-            evidence = {key: value for key, value in prepared.items() if key != "messages"}
-            evidence["messages"] = [{key: value for key, value in message.items() if key != "images"}
-                                    for message in prepared["messages"]]
-            write_json_atomic(evidence_root / f"{active['turn_id']}.json", evidence)
-            active["attempt_id"] = active.get("attempt_id") or uuid4().hex
-            answer, evidence = service.chat(model, messages, prepared=prepared)
-            evidence["llm_guidance"] = prepared["llm_guidance"]
-            self.apply(active, answer, evidence)
+            attempt_evidence = json.loads(attempt_path.read_text(encoding="utf-8"))
+            attempt_evidence["provider_wire_sha256"] = wire["llm_guidance"]["messages_sha256"]
+            attempt_evidence["request_sha256"] = hashlib.sha256(service.request_body(model, wire)).hexdigest()
+            write_json_atomic(attempt_path, attempt_evidence)
+            answer, evidence = service.chat(model, messages, prepared=wire)
+            self.apply(active, answer, {**evidence, "llm_guidance": prepared["llm_guidance"]})
         except Exception as exc:
             self.fail(active, str(exc))
+
+    @staticmethod
+    def _is_current(value, active):
+        current = value.get("active") or {}
+        return (value.get("generation") == active.get("generation")
+                and current.get("turn_id") == active.get("turn_id")
+                and current.get("attempt_id") == active.get("attempt_id"))
+
+    def _mark_job_queued(self, active, job_id):
+        return self._set_active_status(active, "QUEUED", job_id=job_id)
+
+    def _set_active_status(self, active, status, *, job_id=None):
+        with self.repo.lock():
+            value = self.repo.read()
+            if not self._is_current(value, active):
+                return False
+            value["active"].update(status=status)
+            if job_id:
+                value["active"]["job_id"] = job_id
+            value["revision"] += 1
+            self.repo.write(value)
+        return True
 
     def apply(self, active, answer, evidence=None):
         from zet.services.atomic_file_service import write_json_atomic
         with self.repo.lock():
             value = self.repo.read()
-            if value["generation"] != active["generation"] or not value.get("active") or value["active"]["turn_id"] != active["turn_id"]:
+            if not self._is_current(value, active):
                 return False
             user = next(item for item in value["messages"] if item["id"] == active["turn_id"])
             user["status"] = "COMPLETE"
@@ -237,7 +353,7 @@ class GeneralChatService:
     def fail(self, active, error):
         with self.repo.lock():
             value = self.repo.read()
-            if value["generation"] != active["generation"] or not value.get("active") or value["active"]["turn_id"] != active["turn_id"]:
+            if not self._is_current(value, active):
                 return
             user = next(item for item in value["messages"] if item["id"] == active["turn_id"])
             user.update(status="FAILED", error=str(error)[:1000])
@@ -257,14 +373,27 @@ class GeneralChatService:
             raise ValueError("Configure the AI_Proxy HTTP address in Config before using a local chat model.")
         with self.repo.lock():
             value = self.repo.read()
+            if value.get("active"):
+                raise ValueError("Wait for the current reply before retrying another question.")
             turn = next((item for item in value["messages"] if item["id"] == turn_id and item["role"] == "user"), None)
             if not turn or turn.get("status") != "FAILED":
                 raise ValueError("Only a failed question can be retried.")
-            if self._limits(value)["reason"]:
-                raise ValueError(self._limits(value)["reason"])
-            active = {"turn_id": turn_id, "generation": value["generation"], "model": self.settings(value)["model"]}
+            active = {"turn_id": turn_id, "generation": value["generation"], "attempt_id": uuid4().hex,
+                      "job_id": "CHAT_" + uuid4().hex, "model": self.settings(value)["model"], "status": "SUBMITTING"}
+            from zet.services.ai_model_catalog_service import AIModelCatalogService
+            turn_index = next(i for i, item in enumerate(value["messages"]) if item.get("id") == turn_id)
+            AIModelCatalogService(self.app.config.base_ai_queue_path, config=self.app.config).validate(
+                active["model"], required=["vision"] if any(item.get("images") for item in value["messages"][:turn_index + 1]) else ["text"])
             turn.update(status="QUEUED", error="")
             value["active"] = active
+            prepared = self._prepare_attempt(value, active)
+            limits = self._limits(value, model=active["model"], prepared=prepared)
+            if limits["reason"]:
+                raise ValueError(limits["reason"])
+            active["limits"] = limits
+            value["last_attempt_limits"] = limits
+            value["last_attempt_limits_model"] = active["model"]
+            self._save_prepared_attempt(active, prepared)
             value["revision"] += 1
             self.repo.write(value)
         self.dispatch(active)

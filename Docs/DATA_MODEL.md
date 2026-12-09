@@ -4,7 +4,11 @@
 
 `<universe>/_state/GeneralChat/settings.json` stores the versioned selected model.
 `conversation.json` stores the universe ID, Clear generation, revision, ordered
-messages, at most one active turn, and terminal errors. Private original image
+messages, at most one active turn, and terminal errors. New user turns may retain
+an optional bounded `authoring_context` snapshot with scope, saved/editor basis,
+digest and summary; old version-1 turns without it remain context-free. Each
+active attempt has a distinct ID, and HTTP preparation evidence is retained under
+that turn/attempt identity. Private original image
 snapshots and normalized 1,024-pixel model copies live below `attachments/`; paths
 are relative and never returned by the API. Codex queue attempts retain existing
 AI job ownership and receipts. Ollama request/result status is recorded with the

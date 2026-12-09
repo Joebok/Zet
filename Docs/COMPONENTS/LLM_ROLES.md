@@ -1,5 +1,11 @@
 # LLM roles and Qwen Image 2.1 guidance
 
+The opt-in `scoped-consultation-v1` profile on `general_chat` supplies bounded
+read-only Narrative scene/target or Character/Costume source context. Ordinary
+context-free questions remain skill-free. The consultation resource treats
+source text as data and grants no mutation or retrieval capability; actual
+reference pixels are included only through the existing explicit image picker.
+
 ## Costume post-render roles (2026-10-26)
 
 `post_render_costume_template` uses review guidance and the configured Codex default/role override to propose single-line costume edits against unfinished visual criteria. `post_render_costume_evaluation` is a vision-capable, skill-free advisory assessment of the four private images. It cannot change human criteria status. Effective guidance is frozen at the common AI_Proxy publication boundary; image profiles/seeds and source snapshots belong to the adjustment session.
