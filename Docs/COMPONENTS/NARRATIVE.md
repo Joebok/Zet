@@ -763,3 +763,10 @@ AI_Proxy idle threshold controls admission, rather than keyboard activity or a
 clock schedule. One MP4 runs at a time within the web runtime. New AI activity
 prevents subsequent admissions and does not pause a running export. Failed or
 interrupted attempts require explicit retry. See [ADR 0072](../DECISIONS/0072-animation-export-performance-scheduling.md).
+## Study assistance (issue #181)
+
+NarrativeStudyService remains the manual study authority. The focused assistance service uses the registered `narrative_study` role and shared AIWorkflowService/AIJobService continuation. It prepares and saves a bounded full request envelope before activating a turn; resume and Retry use the captured model, instructions, prompt, schema and options. Session revisions fence interview actions separately from the creative study revision. Questions and answer history remain evidence, not canon. Failures are visible and Retry creates a new attempt identity.
+
+Interviews ask questions or return complete established-field proposals. Only explicit selected Apply mutates accepted prose; session proposals, dispositions and receipts stay in optional assistance state. Apply checks universe, captured study revision, session, attempt and operation receipt in one atomic study record write. Any authored study-field or metadata change stales an active review. Cancellation and supersede target only the owning session and attempt, and publication admission is rechecked under the study lock.
+
+Ask receives only an explicit saved-study projection with selected established fields and revision. Scene binding does not attach study prose automatically. The study-edit and study-consultation profiles share study-development expertise while preserving separate mutation/read-only contracts. See [ADR 0083](../DECISIONS/0083-reviewed-study-assistance.md).

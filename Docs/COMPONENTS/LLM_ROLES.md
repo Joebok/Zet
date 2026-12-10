@@ -141,3 +141,6 @@ earlier sessions.
 ## Prompt rewriting (2026-12-01)
 
 `prompt_rewrite` is an authoring role inheriting `ai_image_prompt_generation_model`, with the existing Config role override. Attached active references require vision capability; text-only requests require text capability. Its strict response field is `prompt`. Downstream mode selects generation or edit guidance, independently of the fact that text is being rewritten. See [prompt rewriting](PROMPTS.md#image-generation-prompt-rewriting-2026-12-01).
+## Narrative study development (issue #181)
+
+`narrative_study` is text-only and uses `study-edit-v1` with the repository-owned study-development expertise. General Question Ask may explicitly attach selected accepted study fields and uses `study-consultation-v1`, combining that expertise with the read-only consultation contract. Config disclosures resolve the role package through the same shared preparation owners. Frozen requests retain their captured instructions and Retry reuses the original prepared envelope. See [Narrative study assistance](NARRATIVE.md#study-assistance-issue-181).

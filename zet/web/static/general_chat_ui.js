@@ -20,7 +20,21 @@
     if(!data.active&&pollTimer){clearInterval(pollTimer);pollTimer=null;}
   }
   function updatePreview(data=state){if(!data)return;const l=data.limits, chars=l.characters+prompt.value.length, imgs=l.images+Number(Boolean(selectedFile)), contextBytes=capturedContext?.context?new TextEncoder().encode(JSON.stringify(capturedContext.context)).length+48:0, estimate=l.estimated_context===null?null:l.estimated_context+new TextEncoder().encode(prompt.value).length+contextBytes+(selectedFile?2048:0), contextPending=contextChoice.value!=="none"&&!capturedContext;const textBlocked=chars>l.max_characters||imgs>l.max_images,blocked=Boolean(l.reason)||textBlocked||contextPending||(estimate!==null&&estimate>l.max_context);const b=l.estimate_breakdown||{};$("[data-chat-usage]").textContent=`${l.exchanges}/${l.max_exchanges} replies · ${chars.toLocaleString()}/${l.max_characters.toLocaleString()} characters · ${imgs}/${l.max_images} images${estimate===null?"":` · ~${estimate.toLocaleString()}/${l.max_context.toLocaleString()} local context estimate (instructions ${b.instructions||0}, conversation/context ${b.messages_and_workspace||0}, images ${b.images||0}, output/safety ${((b.output||0)+(b.safety||0)).toLocaleString()})`}`;const warning=l.exchanges>=5||chars>=6000||(estimate!==null&&estimate>=6144),near=chars>=7200||(estimate!==null&&estimate>=7373);$("[data-chat-limit]").className=near?"chat-near-limit":warning?"chat-warning":"";$("[data-chat-limit]").textContent=!data.local_chat_configured&&!data.model.startsWith("codex:")?"Configure the AI_Proxy HTTP address in Config to use this local model.":blocked?(l.reason||(contextPending?"Refresh or remove the selected workspace context before sending.":imgs>l.max_images?"This chat already has two images. Remove the new attachment.":"Chat text exceeds 8,000 characters. Shorten the question or clear chat.")):near?"This chat is nearly at its limit. Clear chat to start fresh.":warning?"This chat is getting long. Finish up or clear chat to start fresh.":"";$("[data-chat-send]").disabled=Boolean(data.active)||blocked||!prompt.value.trim()||(!data.local_chat_configured&&!data.model.startsWith("codex:"));}
-  opener.addEventListener("click",async()=>{owner=document.querySelector("#universe-select")?.value||"";if(!owner)return;const token=++lifecycle;dialog.showModal();contextChoice.value="saved";$("[data-chat-source-start]").value="";$("[data-chat-source-end]").value="";contextOffer={kind:"none",universe_id:owner};capturedContext=null;$('[data-chat-context-summary]').textContent="Capturing current workspace…";try{const data=await api(`/api/general-chat?universe_id=${encodeURIComponent(owner)}`);if(token!==lifecycle)return;render(data);}catch(e){if(token===lifecycle)$("[data-chat-status]").textContent=e.message;}const catalog=await fetch("/api/ai/models").then(r=>r.json()).catch(()=>({models:[]}));if(token!==lifecycle)return;model.replaceChildren(...(catalog.models||[]).filter(x=>["codex","ollama"].includes(x.provider)).map(x=>new Option(x.id,x.id)));model.value=state?.model||"";window.ZetModelPicker?.attach(model,{required:[]});window.ZetModelPicker?.sync(model);await captureContext();});
+  async function openChat(contextMode="saved") {
+    owner=document.querySelector("#universe-select")?.value||""; if(!owner)return;
+    const token=++lifecycle; dialog.showModal(); contextChoice.value=contextMode;
+    $("[data-chat-source-start]").value=""; $("[data-chat-source-end]").value="";
+    contextOffer={kind:"none",universe_id:owner}; capturedContext=null;
+    $('[data-chat-context-summary]').textContent="Capturing current workspace…";
+    try { const data=await api(`/api/general-chat?universe_id=${encodeURIComponent(owner)}`); if(token!==lifecycle)return; render(data); }
+    catch(e) { if(token===lifecycle)$("[data-chat-status]").textContent=e.message; }
+    const catalog=await fetch("/api/ai/models").then(r=>r.json()).catch(()=>({models:[]})); if(token!==lifecycle)return;
+    model.replaceChildren(...(catalog.models||[]).filter(x=>["codex","ollama"].includes(x.provider)).map(x=>new Option(x.id,x.id)));
+    model.value=state?.model||""; window.ZetModelPicker?.attach(model,{required:[]}); window.ZetModelPicker?.sync(model);
+    await captureContext();
+  }
+  opener.addEventListener("click",()=>openChat());
+  window.ZetOpenGeneralChat=openChat;
   const contextChoice = $("[data-chat-context]");
   async function captureContext() {
     const token=++captureSerial, session=lifecycle, capturedOwner=owner;

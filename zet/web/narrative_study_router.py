@@ -42,4 +42,29 @@ def create_narrative_study_router(app_provider):
             raise HTTPException(409, "Study request belongs to another universe.")
         return {"study": call(app.narrative_study_service.update_study, study_id, data)}
 
+    @router.get("/{study_id}/assistance")
+    def assistance_detail(study_id: str):
+        return call(app_provider().narrative_study_assistance_service.detail, study_id)
+
+    @router.post("/{study_id}/assistance")
+    def assistance_start(study_id: str, data: dict = Body(...)):
+        return call(app_provider().narrative_study_assistance_service.start, study_id, data)
+
+    @router.post("/{study_id}/assistance/answer")
+    def assistance_answer(study_id: str, data: dict = Body(...)):
+        return call(app_provider().narrative_study_assistance_service.answer, study_id, data)
+
+    @router.post("/{study_id}/assistance/retry")
+    def assistance_retry(study_id: str, data: dict = Body(...)):
+        return call(app_provider().narrative_study_assistance_service.retry, study_id, data)
+
+    @router.post("/{study_id}/assistance/cancel")
+    def assistance_cancel(study_id: str, data: dict = Body(...)):
+        return call(app_provider().narrative_study_assistance_service.cancel, study_id, data)
+
+    @router.post("/{study_id}/assistance/apply")
+    def assistance_apply(study_id: str, data: dict = Body(...)):
+        app = app_provider()
+        return {"study": call(app.narrative_study_service.assistance_apply, study_id, data)}
+
     return router

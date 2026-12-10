@@ -13623,6 +13623,7 @@ document.querySelector('#open-current-universe-llm-settings')?.addEventListener(
 
 window.ZetAskContext = {capture(mode, universe) {
   if (mode === 'none') return {kind:'none',universe_id:universe};
+  if (mode === 'study' && window.ZetNarrativeStudyAskContext) return window.ZetNarrativeStudyAskContext();
   if (window.ZetNarrativeAskContext) return window.ZetNarrativeAskContext(mode, universe);
   if (activePageName() === 'template-editor' && state.sourceEditor?.template_kind) {
     const start = Number(document.querySelector('[data-chat-source-start]')?.value || 0);

@@ -153,7 +153,10 @@ class PipelineControlService:
         for role in role_models(self.config, scope="global"):
             role_def = next(item for item in ROLES if item.key == role["key"])
             modules = skill_modules(role_def)
-            package = "qwen-image-2.1" if role_def.skill != "off" else "narrative-staging" if role_def.task_profile else "authoring-consultation" if role_def.key == "general_chat" else ""
+            package = ("qwen-image-2.1" if role_def.skill != "off" else
+                       "study-development" if role_def.key == "narrative_study" else
+                       "narrative-staging" if role_def.task_profile == "narrative-staging-v1" else
+                       "authoring-consultation" if role_def.key == "general_chat" else "")
             module_names = modules or (["SKILL.md"] if package else [])
             templates = [self._llm_template(name, str(RESOURCE_ROOT / package / name)) for name in module_names]
             if role["key"] == "prompt_condense":

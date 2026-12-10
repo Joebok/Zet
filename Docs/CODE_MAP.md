@@ -874,3 +874,6 @@ owns layered prompt/reference composition; Wizard retains its private FRONT adap
 Source discovery and overview/Compare/Turnaround consumers expose combined outfits.
 See [data contracts](DATA_MODEL.md#optional-outerwear-containers-issue-147) and
 [ADR 0077](DECISIONS/0077-layered-outerwear.md).
+## Narrative study assistance (issue #181)
+
+`NarrativeStudyAssistanceService` owns bounded questions/proposals, frozen request envelopes, attempt lifecycle and the registered durable continuation; `NarrativeStudyService` owns accepted-field projection and atomic selective apply. `llm_role_service`/`llm_skill_service` bind the study-development resource. `AskContextService` projects explicitly selected saved study fields. The study router and `narrative_studies.js` expose start, answer, retry, cancel and apply through the guarded universe route family. Existing `AIWorkflowService`/`AIJobService` own publication, continuation and collection. See [Narrative](COMPONENTS/NARRATIVE.md#study-assistance-issue-181) and [ADR 0083](DECISIONS/0083-reviewed-study-assistance.md).
