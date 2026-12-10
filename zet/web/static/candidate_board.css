@@ -12,6 +12,20 @@
   min-width: 0;
 }
 .zet-candidate-board .zcb-controls { margin-bottom: .75rem; }
+.zet-candidate-board .zcb-controls-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(180px,220px); gap:1rem; align-items:start; }
+.zet-candidate-board .zcb-prompt-column { min-width:0; }
+.zet-candidate-board [data-part="authoring"] textarea { box-sizing:border-box; width:100%; max-width:none; min-height:14rem; }
+.zet-candidate-board [data-part="fields"] textarea { box-sizing:border-box; width:100%; min-height:14rem; }
+.zet-candidate-board .zcb-render-shortcuts { display:flex; flex-direction:column; align-items:stretch; gap:.5rem; }
+.zet-candidate-board .zcb-render-shortcuts > .zcb-action,
+.zet-candidate-board .zcb-render-shortcuts > .zcb-downtime { width:100%; }
+.zet-candidate-board .zcb-render-shortcuts button { width:100%; justify-content:flex-start; }
+.zet-candidate-board .zcb-downtime { display:flex; flex-direction:column; align-items:stretch; gap:.35rem; margin:0; }
+.zet-candidate-board .zcb-downtime-button { color:var(--render-upscale); background:var(--render-upscale-soft); border-color:var(--render-upscale); }
+.zet-candidate-board .zcb-downtime-button:hover:not(:disabled) { background:var(--render-upscale-hover); }
+.zet-candidate-board [data-part="toolbar"] { margin-top:.5rem; }
+.zet-candidate-board .zcb-controls-bottom { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.zet-candidate-board .zcb-controls-bottom .zcb-bulk { margin-inline-start:0; }
 .zet-candidate-board .zcb-operation-status { min-height: 1.4em; margin-block: .5rem; }
 .zet-candidate-board .zcb-operation-status[data-feedback="bulk"]:empty { display: none; }
 .zet-candidate-board [data-part="board-status"] [role="status"][data-status="error"],
@@ -26,13 +40,12 @@
 .zet-candidate-board .zcb-fields { margin-top: .5rem; }
 .zet-candidate-board [data-part="toolbar"] { margin-top: 12px; }
 .zet-candidate-board [data-part="toolbar"] { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
-.zet-candidate-board .zcb-downtime { display:inline-flex; align-items:center; gap:.5rem; }
 .zet-candidate-board .zcb-aspect-ratio { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin: .5rem 0; }
 .zet-candidate-board .zcb-aspect-ratio label { display: grid; gap: .25rem; margin: 0; }
 .zet-candidate-board .zcb-aspect-ratio input { box-sizing: border-box; width: 8rem; max-width: 100%; }
 .zet-candidate-board .zcb-aspect-ratio small { color: var(--text-muted); max-width: 48ch; }
 #image-generation-page .zet-candidate-board [data-part="authoring"] label { display: grid; gap: .25rem; margin-block: .4rem; }
-.zet-candidate-board [data-part="authoring"] textarea { box-sizing: border-box; width: min(100%, 72ch); min-height: 7rem; }
+.zet-candidate-board [data-part="authoring"] textarea { box-sizing:border-box; width:100%; max-width:none; min-height:14rem; }
 .zet-candidate-board [data-part="authoring"] .zcb-prompt-optional textarea { min-height: 3.5rem; }
 .zet-candidate-board .zcb-radio-group {
   display: flex;
@@ -167,6 +180,10 @@
     overflow: auto;
   }
 }
+@media (max-width:760px) {
+  .zet-candidate-board .zcb-controls-main { grid-template-columns:minmax(0,1fr); }
+  .zet-candidate-board .zcb-render-shortcuts { display:flex; flex-direction:column; }
+}
 @media (pointer: coarse) {
   .zet-candidate-board button, .zet-candidate-review button { min-width: 44px; min-height: 44px; }
 }
@@ -179,4 +196,3 @@
 .zet-candidate-board [data-part="authoring"] section { margin-block: .75rem; }
 
 .zcb-downtime { display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-top:0.75rem; }
-.zcb-downtime button[aria-pressed='true'] { background:var(--accent, #5b377d); color:white; }

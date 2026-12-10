@@ -1,6 +1,6 @@
 # Candidate Board preparation and render layout
 
-Status: implementation in progress - review handoff prepared
+Status: implementation in progress - revised UI awaiting browser visual acceptance
 Related issue: [Zet #199](https://github.com/Joebok/Zet/issues/199)
 Planning baseline: `origin/main` at `fb066a07`, inspected 2026-12-10.
 Branch: `codex/issue-199-candidate-board-preparation`
@@ -13,8 +13,9 @@ inputs and actions used most often immediately accessible. Apply common layout
 rules through the existing shared components. Give Narrative subscene, backdrop
 and final assembly preparation deliberate layouts for their different tasks.
 
-This request authorizes planning only. Approval of this plan is required before
-implementation. No merge or deployment is authorized.
+Joe approved implementation with “Go go go” on 2026-12-10. The branch remains
+unmerged. Joe separately authorized deployment of the initial candidate to Test;
+the Test release is running that recorded revision.
 
 ## Current behavior and ownership
 
@@ -328,12 +329,27 @@ deployment or additional product decisions must be separately authorized.
 - 2026-12-10: read the issue and current code/docs/tests; applied `in-progress`;
   fetched main and established the attached issue worktree before repository writes.
   No retained worker claim for #199 was found; the separate #156 claim was untouched.
-- 2026-12-10: Joe resolved the shared-input editing decision. No remaining product
-  ambiguity was identified during planning. All implementation packets are pending.
+- 2026-12-10: Joe resolved the shared-input editing decision and approved
+  implementation. The initial candidate passed the approved 20-scenario suite and
+  was deployed to Test as `8bfda5eb`; this later feedback changes the branch again.
+- 2026-12-10: Joe requested Target preparation before Shared scene direction, a wider
+  Scene title, removal of Interview input role captions, a wide left prompt with
+  stacked render actions at the right, and a bottom row for Luna/delete actions.
+  Rename every existing downtime enrollment button, including Character overview,
+  to Downtime Fill and use the shared Upscale purple tokens. Joe confirmed there
+  was no additional downtime button beyond Candidate Boards and Character overview.
+- The latest branch revision passes the approved 20-scenario baseline. Desktop and
+  compact browser layout inspection remains to be performed before marking the plan
+  complete or the draft PR ready. The already deployed Test release still runs the
+  earlier revision and has not been changed by this follow-up.
 
 ## Final results
 
-Planning only. No application or test code changed; no application tests, browser
-walkthrough, model calls or deployment were run. Plan validation and publication
-results are recorded in the issue review handoff. Implementation requires approval.
+The latest implementation is committed on the issue branch. Shared Render Controls
+put prompt/settings on the left, four render shortcuts and Downtime Fill on the
+right, then place Luna Review/delete actions below review criteria. All existing
+downtime controls, including Character overview, share the new label and purple
+style. Narrative preparation order, Scene title width and interview role captions
+match the follow-up request. The approved 20-scenario suite, changed-file syntax
+checks and `git diff --check` pass. Browser visual acceptance remains outstanding.
 

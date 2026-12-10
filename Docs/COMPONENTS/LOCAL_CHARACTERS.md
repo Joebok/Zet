@@ -65,7 +65,7 @@ FRONT as the reference view; the selector follows the same display order.
 The card title links to its owning Asset Container; a locked image opens the shared
 fullscreen viewer through a universe-confined original-image endpoint. The Base
 Images summary keeps the Character.md editor action available while collapsed.
-Each group with an unlocked view offers **Fill in Downtime**. It enables the
+Each group with an unlocked view offers **Downtime Fill**. It enables the
 existing per-view enrollment for all currently unlocked views, including views
 with missing render prerequisites; ordinary downtime admission evaluates those
 prerequisites later. Fully locked groups omit the action. The service rechecks
@@ -129,8 +129,9 @@ Render actions are explicit: Draft 1, Draft 4, Final 1, or Final 4. The pipeline
 prepares the prompt and ordered references; the common image-production path queues
 on demand and returns harvested results to the owning slots. Candidate review uses
 the shared board actions for selection, locking, retry, regeneration, and clearing.
-All five boards use the shared action row: blue Draft 1/4, green Final 1/4, outlined
-Delete Drafts, and solid-red Delete Non-Selected. Bulk actions preview affected
+All five boards use the shared controls layout: prompt/settings on the left, stacked
+Draft 1/4 and Final 1/4 shortcuts plus Downtime Fill on the right, and Luna Review
+with outlined Delete Drafts and solid-red Delete Non-Selected below review criteria. Bulk actions preview affected
 slots and candidate images, and fence commit to the current container revision. Delete Non-Selected keeps
 selected and locked candidates; both actions wait for affected renders to settle.
 The up arrow on a completed, unlocked Draft queues a Qwen upscale. The Draft

@@ -1,4 +1,4 @@
-import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261203-downtime";
+import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261210-render-controls";
 import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-workspace-shell";
 
 const api = "/api/image-generation";

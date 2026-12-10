@@ -15,7 +15,8 @@ export function mountDowntimeToggle(host) {
   group.className = "zcb-downtime";
   const control = document.createElement("button");
   control.type = "button";
-  control.textContent = "Fill in downtime";
+  control.textContent = "Downtime Fill";
+  control.className = "zcb-downtime-button";
   control.setAttribute("aria-pressed", "false");
   const status = document.createElement("span");
   status.setAttribute("role", "status");

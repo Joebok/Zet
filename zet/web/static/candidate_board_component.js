@@ -37,8 +37,8 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
   const board = document.createElement('section');
   board.className = 'zet-candidate-board';
   board.innerHTML = `<section aria-label="Render Controls" class="zcb-controls">
-    <h2>Render Controls</h2><div data-part="authoring"></div><div data-part="fields"></div>
-    <div data-part="toolbar"></div><div data-part="board-status"></div>
+    <h2>Render Controls</h2><div class="zcb-controls-main"><div class="zcb-prompt-column"><div data-part="authoring"></div><div data-part="fields"></div></div><div class="zcb-render-shortcuts" data-part="shortcuts"></div></div>
+    <div data-part="board-status"></div><div data-part="toolbar"></div>
   </section><div class="zcb-grid" data-part="grid"></div>`;
   const dialog = document.createElement('dialog');
   dialog.className = 'zet-candidate-review';
@@ -59,10 +59,10 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
       </div></aside>
     </div>`;
   boardHost.append(board);
-  const downtime = mountDowntimeToggle(board.querySelector('.zcb-controls'));
-  dialogHost.append(dialog);
   const part = (root, name) => root.querySelector(`[data-part="${name}"]`);
   const view = name => part(dialog, name);
+  const downtime = mountDowntimeToggle(part(board, 'shortcuts'));
+  dialogHost.append(dialog);
   const grid = part(board, 'grid');
   const zoom = window.ZetReviewImageZoom.attach(dialog, () => [...dialog.querySelectorAll('.zcb-pictures img')]);
   const cards = new Map();
@@ -287,11 +287,13 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     }
     const ratio = board.querySelector('[name="aspect_ratio"]');
     if (ratio && document.activeElement !== ratio && ratio.value !== String(aspect?.value ?? '')) ratio.value = aspect?.value ?? '';
+    const shortcuts = part(board, 'shortcuts');
+    patch(shortcuts, actions.filter(action => action.key.startsWith('render-')).map(action => actionMarkup(action)).join(''));
+    shortcuts.append(downtime.element);
     const toolbar = part(board, 'toolbar');
-    patch(toolbar, `<div class="zcb-tools">${actions.filter(action => (!action.placement || action.placement.includes('controls')) && action.group !== 'bulk' && (!split || action.group !== 'prompt')).map(action => actionMarkup(action)).join('')}
-      <div class="zcb-bulk">${actions.filter(action => action.group === 'bulk').map(action => actionMarkup(action)).join('')}</div></div>`);
+    patch(toolbar, `<div class="zcb-controls-bottom">${actions.filter(action => (!action.placement || action.placement.includes('controls')) && action.group !== 'bulk' && !action.key.startsWith('render-') && (!split || action.group !== 'prompt')).map(action => actionMarkup(action)).join('')}
+      ${actions.some(action => action.group === 'bulk') ? `<div class="zcb-bulk">${actions.filter(action => action.group === 'bulk').map(action => actionMarkup(action)).join('')}</div>` : ''}</div>`);
     decorate(toolbar);
-    toolbar.append(downtime.element);
     const status = part(board, 'board-status');
     const luna = model.lunaReview;
     const startError = feedback.get('luna');

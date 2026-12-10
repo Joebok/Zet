@@ -6447,6 +6447,8 @@ button:enabled:active, .button-link:active { filter: brightness(.92); }
 .downtime-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .character-hub-downtime-action { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
 .character-hub-downtime-action [role="status"] { color:var(--text-muted); font-size:.875rem; }
+.character-hub-downtime-button { color:var(--render-upscale); background:var(--render-upscale-soft); border-color:var(--render-upscale); }
+.character-hub-downtime-button:hover:not(:disabled) { background:var(--render-upscale-hover); }
 .character-hub-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(125px,100%),1fr)); gap:10px; }
 .character-hub-card { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; align-items:start; gap:7px; padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); text-decoration:none; overflow-wrap:anywhere; }
 .character-hub-image-button { border:0; padding:0; cursor:zoom-in; background:transparent; width:100%; }
