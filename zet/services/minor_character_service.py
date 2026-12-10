@@ -819,12 +819,16 @@ class MinorCharacterService(QuickCharacterWizardService):
                 "editable": {field: sections[key] for field, key in fields.items()},
                 "prompt": self._board(value, view)["prompt"]}
 
-    def _set_prompt(self, value, view, body):
+    def _set_prompt(self, value, view, body, *, model=None):
         board = self._board(value, view)
         previous_prompt = board.get("prompt", "")
         basis = self._prompt_basis(value, view) if body.strip() else {}
         prompt = compose_style(body, basis["style"]) if basis.get("style") else body.strip()
         board.update(prompt=prompt, prompt_body=body, prompt_basis=basis)
+        if model:
+            board["prompt_provenance"] = {"model": model, "edited": False}
+        elif prompt != previous_prompt and board.get("prompt_provenance", {}).get("model"):
+            board["prompt_provenance"]["edited"] = True
         if prompt != previous_prompt:
             self._obsolete_review(board)
 
@@ -1003,7 +1007,7 @@ class MinorCharacterService(QuickCharacterWizardService):
                 if not unchanged:
                     status, result = "OBSOLETE", {"error": "Authoring inputs changed during this request."}
                 elif "written_prompt" in result:
-                    self._set_prompt(value, view, result.pop("written_prompt"))
+                    self._set_prompt(value, view, result.pop("written_prompt"), model=result.get("effective_model"))
             if field == "intake_job" and status == "COMPLETE":
                 try:
                     status, result = self._apply_intake(value, current, result)

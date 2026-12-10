@@ -1,6 +1,6 @@
 # Candidate Board UI specification
 
-All four active board families expose **Fill in downtime** in shared Render
+All four active board families expose **Downtime Fill** in shared Render
 Controls. It can be enabled before prerequisites are ready. The toggle turns off
 after the empty slots receive queued Finals, or when an already-full board is
 checked. Skipped boards with remaining empty slots stay enabled. Clearing slots
@@ -29,14 +29,28 @@ beside the results, with the same prompt, render, review, and bulk-action groups
 On compact screens, prompt editing and advanced settings can collapse. Primary
 render actions, availability reasons, and progress remain visible.
 
+The shared production shell stacks Preparation, Render Controls and the candidate
+grid vertically at all widths. Preparation expands to full width and grows with
+its content so the page scrolls naturally. Put the wide prompt on the left and
+stack Draft 1/4, Final 1/4 and Downtime Fill on the right. Align that shortcut
+column with the bottom of Render Controls on desktop; on compact screens it
+returns to the full-width flow. Put Luna Review and delete actions in a horizontal
+row below review criteria. Every Downtime Fill
+control, including Character overview, uses the shared Upscale color treatment.
+Saved prompt attribution belongs beside the prompt field; transient
+job status remains in the prompt feedback region. Show the saved author as
+`by <model>`; after an LLM-authored prompt is changed, replace that suffix with
+` - manual edits`. Do not infer authorship from the selected model. Workflow-specific optional
+disclosures may remain when they expose distinct editing tasks.
+
 | Group | Shared presentation | What the asset provides |
 | --- | --- | --- |
 | Next render prompt | Prompt authoring or preview, with an expandable editor or preview and status | **Write Prompt** where it synthesizes a prompt, **Preview Prompt** where the pipeline compiles from current inputs, and an editor where the operator supplies text. Include **Save Prompt** when required. Preserve saved or unsaved drafts per workflow. |
 | Aspect ratio | Always-visible, compact control above render shortcuts. Subscribers may mark it read-only and explain where inherited sizing is changed. | Provide the next render ratio. Narrative backdrop and assembly targets inherit the scene canvas. |
-| Render settings | Labeled settings and their save actions in the **Prompt and render settings** disclosure, above the action row. A workflow may place related fields in one responsive row. | Effective dimensions where available, source readiness, and relevant recipe or input controls. Keep interviews, source management, and unrelated authoring outside the action row. |
+| Render settings | Labeled settings and their save actions remain visible beside prompt authoring. A workflow may place related fields in one responsive row. | Effective dimensions where available, source readiness, and relevant recipe or input controls. Keep interviews, source management, and unrelated authoring outside the action row. |
 | New renders | **Draft 1**, **Draft 4**, **Final 1**, **Final 4**. Prefix each label with the shared regenerate glyph. Use soft teal for Draft and solid deep violet for Final on both labeled render and glyph-only slot buttons. | Supply readiness and disabled reasons. Each button reserves its stated count from the same pool of empty slots and sets the quality of the new candidates. |
 | Board assessment | **Luna Review** and one **Review Status** line directly above **Review criteria** when criteria are available | Supply criteria, lifecycle status, and results for the current board. The control requests advice on existing candidates. Reviews use one current prompt for all finished images. Visual-only reviews identify skipped prompt fidelity, and obsolete results are labeled as previous reviews. |
-| Bulk actions | Separate destructive group at the trailing edge on desktop and on its own wrapped row as needed. Keep labels such as **Delete Drafts** and **Delete Non-Selected** explicit. | Supply the exact supported operations, eligibility, preview and commit handlers. Name the affected board, slots and effects. |
+| Bulk actions | Place Luna Review and the destructive actions in a horizontal row below review criteria, wrapping as needed. Keep labels such as **Delete Drafts** and **Delete Non-Selected** explicit. | Supply the exact supported operations, eligibility, preview and commit handlers. Name the affected board, slots and effects. |
 | Feedback | A local status region beside the relevant group | Supply actionable prerequisite, pending, completion or failure messages. Prompt authoring, rendering, and Luna Review each have distinct status. |
 
 **Delete Non-Selected** requires a selected or locked candidate in an occupied

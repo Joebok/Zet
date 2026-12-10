@@ -37,8 +37,8 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
   const board = document.createElement('section');
   board.className = 'zet-candidate-board';
   board.innerHTML = `<section aria-label="Render Controls" class="zcb-controls">
-    <h2>Render Controls</h2><div data-part="authoring"></div><div data-part="fields"></div>
-    <div data-part="toolbar"></div><div data-part="board-status"></div>
+    <h2>Render Controls</h2><div class="zcb-controls-main"><div class="zcb-prompt-column"><div data-part="authoring"></div><div data-part="fields"></div></div><div class="zcb-render-shortcuts" data-part="shortcuts"></div></div>
+    <div data-part="board-status"></div><div data-part="toolbar"></div>
   </section><div class="zcb-grid" data-part="grid"></div>`;
   const dialog = document.createElement('dialog');
   dialog.className = 'zet-candidate-review';
@@ -59,10 +59,10 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
       </div></aside>
     </div>`;
   boardHost.append(board);
-  const downtime = mountDowntimeToggle(board.querySelector('.zcb-controls'));
-  dialogHost.append(dialog);
   const part = (root, name) => root.querySelector(`[data-part="${name}"]`);
   const view = name => part(dialog, name);
+  const downtime = mountDowntimeToggle(part(board, 'shortcuts'));
+  dialogHost.append(dialog);
   const grid = part(board, 'grid');
   const zoom = window.ZetReviewImageZoom.attach(dialog, () => [...dialog.querySelectorAll('.zcb-pictures img')]);
   const cards = new Map();
@@ -252,7 +252,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
         : field.type === 'select' ? `<select ${attrs}>${(field.options || []).map(option =>
           `<option value="${escape(option.value)}">${escape(option.label)}</option>`).join('')}</select>`
           : `<input ${attrs} type="${field.type === 'checkbox' ? 'checkbox' : 'text'}" placeholder="${escape(field.placeholder)}" ${field.suggestions ? `list="${list}"` : ''}>`;
-      return `<label>${escape(field.label)}${input}</label>${field.suggestions ?
+      return `<label><span>${escape(field.label)}${field.caption ? ` <small class="zcb-field-caption" aria-hidden="true">${escape(field.caption)}</small>` : ''}</span>${input}</label>${field.suggestions ?
         `<datalist id="${list}">${field.suggestions.map(value => `<option value="${escape(value)}"></option>`).join('')}</datalist>` : ''}`;
     };
     const actions = boardActions();
@@ -266,15 +266,15 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
         : fieldMarkup(field)).join('')}${promptDisclosure ? `<details class="zcb-prompt-optional"><summary>${escape(promptDisclosure.label)}</summary>
       ${(promptDisclosure.fields || []).map(fieldMarkup).join('')}<div class="zcb-tools">${actions.filter(action => action.group === promptDisclosure.group).map(action => actionMarkup(action)).join('')}</div>
       <div role="status" data-feedback="prompt"></div></details>` : ''}<div class="zcb-tools">${actions.filter(action => action.group === 'prompt').map(action => actionMarkup(action)).join('')}</div>
-      ${promptDisclosure ? '' : '<div role="status" data-feedback="prompt"></div>'}${controls.promptDetails ? `<details><summary>Saved prompt details</summary><p>${escape(controls.promptDetails)}</p></details>` : ''}</section>` : '');
+      ${promptDisclosure ? '' : '<div role="status" data-feedback="prompt"></div>'}</section>` : '');
     if (split) {
       showControlFeedback(authoring.querySelector('[data-feedback="prompt"]'), promptFeedback());
       decorate(authoring);
     }
     const aspect = controls.aspectRatio;
-    patch(host, aspect || fields.length || settingsActions.length ? `${aspect ? `<div class="zcb-aspect-ratio"><label>Aspect ratio${aspect.readOnly ? `<input type="text" value="${escape(aspect.value)}" readonly aria-describedby="zcb-aspect-note">` : `<input type="text" name="aspect_ratio" value="${escape(aspect.value)}" aria-label="Aspect ratio">`}</label>${aspect.description ? `<small id="zcb-aspect-note">${escape(aspect.description)}</small>` : ''}</div>` : ''}${fields.length || settingsActions.length ? `<details><summary>Prompt and render settings</summary>
-      ${fields.length ? `<div class="zcb-fields ${controls.fieldsLayout === 'inline' ? 'zcb-fields-inline' : ''}">${fields.map(fieldMarkup).join('')}</div>` : ''}
-      ${settingsActions.length ? `<div class="zcb-tools zcb-settings-actions">${settingsActions.map(action => actionMarkup(action)).join('')}</div>` : ''}</details>` : ''}` : '');
+    patch(host, aspect || fields.length || settingsActions.length ? `${aspect ? `<div class="zcb-aspect-ratio"><label>Aspect ratio${aspect.readOnly ? `<input type="text" value="${escape(aspect.value)}" readonly aria-describedby="zcb-aspect-note">` : `<input type="text" name="aspect_ratio" value="${escape(aspect.value)}" aria-label="Aspect ratio">`}</label>${aspect.description ? `<small id="zcb-aspect-note">${escape(aspect.description)}</small>` : ''}</div>` : ''}${fields.length || settingsActions.length ? `<section class="zcb-fields ${controls.fieldsLayout === 'inline' ? 'zcb-fields-inline' : ''}">
+      ${fields.length ? `${fields.map(fieldMarkup).join('')}` : ''}
+      ${settingsActions.length ? `<div class="zcb-tools zcb-settings-actions">${settingsActions.map(action => actionMarkup(action)).join('')}</div>` : ''}</section>` : ''}` : '');
     const fieldsByName = new Map([...(controls.promptFields || []), ...(promptDisclosure?.fields || []), ...fields].map(field => [field.key, field]));
     for (const control of board.querySelectorAll('[name]')) {
       const field = fieldsByName.get(control.name);
@@ -287,9 +287,12 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     }
     const ratio = board.querySelector('[name="aspect_ratio"]');
     if (ratio && document.activeElement !== ratio && ratio.value !== String(aspect?.value ?? '')) ratio.value = aspect?.value ?? '';
+    const shortcuts = part(board, 'shortcuts');
+    patch(shortcuts, actions.filter(action => action.key.startsWith('render-')).map(action => actionMarkup(action)).join(''));
+    shortcuts.append(downtime.element);
     const toolbar = part(board, 'toolbar');
-    patch(toolbar, `<div class="zcb-tools">${actions.filter(action => (!action.placement || action.placement.includes('controls')) && action.group !== 'bulk' && (!split || action.group !== 'prompt')).map(action => actionMarkup(action)).join('')}
-      <div class="zcb-bulk">${actions.filter(action => action.group === 'bulk').map(action => actionMarkup(action)).join('')}</div></div>`);
+    patch(toolbar, `<div class="zcb-controls-bottom">${actions.filter(action => (!action.placement || action.placement.includes('controls')) && action.group !== 'bulk' && !action.key.startsWith('render-') && (!split || action.group !== 'prompt')).map(action => actionMarkup(action)).join('')}
+      ${actions.some(action => action.group === 'bulk') ? `<div class="zcb-bulk">${actions.filter(action => action.group === 'bulk').map(action => actionMarkup(action)).join('')}</div>` : ''}</div>`);
     decorate(toolbar);
     const status = part(board, 'board-status');
     const luna = model.lunaReview;
@@ -298,7 +301,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     const reviewNote = startError?.status === 'error' ? startError.message
       : luna?.status === 'OBSOLETE' ? (luna?.obsolete_reason || 'Previous review: candidates or prompt changed')
       : luna?.status === 'FAILED' ? luna.error : '';
-    patch(status, `${split ? '' : `<div role="status" data-feedback="prompt"></div>${controls.promptDetails ? `<details><summary>Saved prompt details</summary><p>${escape(controls.promptDetails)}</p></details>` : ''}`}<p>${escape(controls.renderStatus)}</p>
+    patch(status, `${split ? '' : `<div role="status" data-feedback="prompt"></div>`}<p>${escape(controls.renderStatus)}</p>
       ${luna || actions.some(action => action.group === 'luna' || action.key === 'luna-review')
         ? `<p role="status">Review Status: ${reviewStatus}${reviewNote ? ` · ${escape(reviewNote)}` : ''}</p>` : ''}
       ${model.lunaReview?.criteria?.includes('Prompt fidelity skipped') ? '<p role="status">Prompt fidelity skipped</p>' : ''}

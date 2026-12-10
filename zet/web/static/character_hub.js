@@ -25,7 +25,7 @@
     const h=document.createElement("h3"); h.textContent=group.label; title.append(h);
     if(group.views.some(item=>!item.locked)) {
       const action=document.createElement("div"); action.className="character-hub-downtime-action";
-      const button=document.createElement("button"); button.type="button"; button.textContent="Fill in Downtime";
+      const button=document.createElement("button"); button.type="button"; button.className="character-hub-downtime-button"; button.textContent="Downtime Fill";
       const feedback=document.createElement("span"); feedback.setAttribute("role","status");
       const context=state.context, generation=state.generation;
       const groupKey=JSON.stringify([context.universeId,context.character,context.phase,group.pipeline,group.costume||"",group.outerwear||""]);

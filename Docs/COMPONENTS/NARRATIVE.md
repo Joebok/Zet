@@ -29,12 +29,16 @@ target list, selected subscene and backdrop thumbnails open in the viewer while
 their titles navigate to the target workspace. Previous/next stays within the
 image set shown by the relevant story or scene list.
 
-Narrative mounts the shared Candidate Board for Render Controls, slots, and review. The Narrative adapter supplies workflow actions, frozen evidence, and progress. Prompt authoring keeps the model picker and Write Prompt above the editable prompt and render settings. Render Controls include
+Narrative mounts the shared Candidate Board for Render Controls, slots, and review. The Narrative adapter supplies workflow actions, frozen evidence, and progress. Prompt authoring keeps the model picker and Write Prompt above the editable prompt and render settings. Target Preparation places Interview first and pairs local visual overrides with editable shared scene values in a collapsed-by-default Shared visual context. Target interview-model overrides use the existing scene/target inheritance rules. Assembly mode is shown with prompt authoring. Render Controls include
 blue Draft 1/4, green Final 1/4, outlined Delete Drafts, and solid-red Delete
 Non-Selected. Draft deletion retains its protected-effects preview. Delete
 Non-Selected previews its exact slots and preserves selected/locked candidates;
 non-selected deletion waits for affected renders to settle. Draft deletion cancels
 matching Draft work using its existing job cleanup path.
+Final assembly source cards flow into two columns when the viewport allows. Each
+card places a full-size clickable thumbnail beside candidate selection and layer
+controls. The saved composite card follows the source cards and uses a matching
+thumbnail size. Remove Layer uses the destructive-action treatment.
 
 After a failed mutation, the adapter reloads target detail before enabling a retry.
 Transport failures show an unknown outcome so a committed action is not presented

@@ -658,7 +658,10 @@ resulting status and saved fields. The continuation applies to blank shared
 fields only when the source and template still match. Frozen
 ImageRenderRequests belong to individual candidates. Successful upscales retain
 a separate completed request with the exact Final prompt and frozen Draft input.
-Records without that request keep their original generation evidence. Official
+Records without that request keep their original generation evidence. Boards may
+also retain `prompt_provenance` with the effective model that wrote the current
+prompt and an `edited` flag. Manual edits preserve that model and set the flag;
+existing records need no migration. Official
 views own journaled catalog locks. New STYLE locks are private. Previously
 published STYLE records are preserved until an explicit unlock or approved
 bulk removal retires their binding. Legacy session files stay
@@ -666,7 +669,7 @@ in their original storage. See [ADR 0050](DECISIONS/0050-minor-character-asset-c
 
 ## Prompt rewrite state (2026-12-01)
 
-`_state/PromptRewriteJobs/<request-id>/request.json` is a version 1 universe-owned record with frozen context, model, operator instructions, ordered snapshot descriptors/hashes and mutable status/output. Reference bytes live beside it. Shared AI job records own effective instruction provenance. Image Generation version 2 assets optionally store backend-owned `prompt_rewrite` request identity, captured basis and latest atomic application receipt (`before`, `after`, `undone`). Editable instructions live in `authoring.rewrite_instructions`. Existing assets need no migration.
+`_state/PromptRewriteJobs/<request-id>/request.json` is a version 1 universe-owned record with frozen context, model, operator instructions, ordered snapshot descriptors/hashes and mutable status/output. Reference bytes live beside it. Shared AI job records own effective instruction provenance. Image Generation version 2 assets optionally store backend-owned `prompt_rewrite` request identity, captured basis and latest atomic application receipt (`before`, `after`, `undone`, and the writing `model`). Editable instructions live in `authoring.rewrite_instructions`. Existing assets need no migration.
 
 ## Animation soundtrack version 3
 

@@ -23,7 +23,6 @@ test("live Narrative final assembly synthesis and render", async ({ page }) => {
     [ids.subscene, "The traveler reaches the forest gate, full body visible.", "render-1216x832.png"],
   ]) {
     await page.goto(`/narrative?story=${ids.story}&scene=${ids.scene}&target=${target}`);
-    await page.getByText("Prompt and render settings", { exact: true }).click();
 
     await page.getByRole("textbox", { name: "Final Qwen prompt" }).fill(prompt);
     await page.getByRole("button", { name: "Save direction inputs" }).click();

@@ -133,15 +133,11 @@ test("narrative interview, prompt, render, retry, and final assembly persist", a
   for (const [index, targetId] of targets.entries()) {
     await page.goto(`/narrative?story=${ids.story}&scene=${ids.scene}&target=${targetId}`);
     if (index === 0) {
-      await page.getByText("Prompt and render settings", { exact: true }).click();
-
       await page.getByRole("textbox", { name: "Final Qwen prompt" }).fill("A quiet forest path, soft daylight.");
       await page.getByRole("button", { name: "Save direction inputs" }).click();
       await page.getByRole("button", { name: "Draft 1" }).click();
       await answerRender(page, scene, targetId, image(1184, 896));
     } else {
-      await page.getByText("Prompt and render settings", { exact: true }).click();
-
       await page.getByRole("textbox", { name: "Final Qwen prompt" }).fill("The traveler reaches the forest gate.");
       await page.getByRole("button", { name: "Save direction inputs" }).click();
       await page.getByRole("button", { name: "Draft 1" }).click();
