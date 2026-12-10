@@ -303,8 +303,10 @@ Use one implementation agent. Packets below are execution units, not delegation.
   `image_generation_prompt_rewrite_service.py`.
 - Work: move source/composite cards into the requested order and responsive layout;
   add full-size image buttons, match thumbnail wells, arrange selection and role
-  controls, and style Remove Layer. Show model attribution beside prompt labels and
-  switch authored prompts to the manual edits caption after edits.
+  controls, style Remove Layer, and distinguish the composite card with a green
+  background. Show model attribution beside prompt labels and switch authored
+  prompts to the manual edits caption after edits. Align the shared shortcut column
+  with the bottom of Render Controls on desktop, retaining full-width compact flow.
 - Acceptance: assembly displays image-left/control-right cards in up to two
   columns when space permits, followed by the matching composite preview card;
   image buttons open full size; controls stack as requested; prompt author captions
@@ -323,6 +325,10 @@ Use one implementation agent. Packets below are execution units, not delegation.
   Cards use two columns at desktop width, stack at compact width, and keep 240 by
   180 thumbnails with the requested controls. The previews use representative
   markup; Joe's Test acceptance review remains pending.
+- Joe requested a stronger green background on the composite card and bottom
+  alignment for the shared render shortcut column. The CSS updates were inspected
+  in generated 1600px desktop and 600px compact previews; shortcuts align with
+  the Render Controls card bottom on desktop, and compact controls remain full width.
 
 ## Validation and acceptance matrix
 
@@ -376,7 +382,11 @@ deployment or additional product decisions must be separately authorized.
 - The assembly-card and prompt-attribution revision `b3c9eccb` is deployed to Test.
   Its updater-required E2E baseline passed 20/20 scenarios in 2.3 minutes, and the
   dashboard health check passed at `127.0.0.1:8082`. Joe's Test acceptance review
-  remains pending.
+  remains pending. The later composite tint and shortcut alignment updates are on
+  the issue branch and have not been deployed.
+- 2026-12-10: Joe requested a darker green composite-card background and bottom
+  alignment for the Draft/Final shortcut column. Desktop and compact preview
+  inspection passed; these CSS changes have not been deployed to Test.
 
 ## Final results
 

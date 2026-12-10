@@ -201,7 +201,7 @@ button.candidate-regen-final { color:var(--success); border-color:var(--success)
 #assembly-raw:not([hidden]) { display:block; }
 .narrative-assembly-preview .narrative-composite-open { width:100%; max-width:240px; padding:0; border:0; }
 .narrative-composite-open:has(#assembly-raw[hidden]) { display:none; }
-.narrative-assembly-preview { display:grid; grid-template-columns:minmax(120px,240px) minmax(0,1fr); gap:1rem; align-items:center; padding:.75rem; border:1px solid var(--border); border-radius:8px; margin-top:.75rem; }
+.narrative-assembly-preview { display:grid; grid-template-columns:minmax(120px,240px) minmax(0,1fr); gap:1rem; align-items:center; padding:.75rem; border:1px solid var(--border); border-radius:8px; margin-top:.75rem; background:color-mix(in srgb,var(--success) 28%,var(--surface)); }
 .narrative-assembly-preview > div { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
 #assembly-layers { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,42rem),1fr)); gap:.75rem; margin-top:.75rem; }
 .narrative-layer .narrative-image-open { display:block; width:100%; max-width:240px; padding:0; overflow:hidden; }

@@ -11,12 +11,15 @@
   padding: .75rem;
   min-width: 0;
 }
-.zet-candidate-board .zcb-controls { margin-bottom: .75rem; }
-.zet-candidate-board .zcb-controls-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(180px,220px); gap:1rem; align-items:start; }
-.zet-candidate-board .zcb-prompt-column { min-width:0; }
+.zet-candidate-board .zcb-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(180px,220px); column-gap:1rem; margin-bottom:.75rem; }
+.zet-candidate-board .zcb-controls > h2 { grid-column:1 / -1; }
+.zet-candidate-board .zcb-controls-main { display:contents; }
+.zet-candidate-board .zcb-prompt-column { grid-column:1; min-width:0; }
+.zet-candidate-board .zcb-controls > [data-part="board-status"],
+.zet-candidate-board .zcb-controls > [data-part="toolbar"] { grid-column:1; }
 .zet-candidate-board [data-part="authoring"] textarea { box-sizing:border-box; width:100%; max-width:none; min-height:14rem; }
 .zet-candidate-board [data-part="fields"] textarea { box-sizing:border-box; width:100%; min-height:14rem; }
-.zet-candidate-board .zcb-render-shortcuts { display:flex; flex-direction:column; align-items:stretch; gap:.5rem; }
+.zet-candidate-board .zcb-render-shortcuts { display:flex; grid-column:2; grid-row:2 / span 3; flex-direction:column; align-items:stretch; gap:.5rem; align-self:end; }
 .zet-candidate-board .zcb-render-shortcuts > .zcb-action,
 .zet-candidate-board .zcb-render-shortcuts > .zcb-downtime { width:100%; }
 .zet-candidate-board .zcb-render-shortcuts button { width:100%; justify-content:flex-start; }
@@ -182,8 +185,12 @@
   }
 }
 @media (max-width:760px) {
-  .zet-candidate-board .zcb-controls-main { grid-template-columns:minmax(0,1fr); }
-  .zet-candidate-board .zcb-render-shortcuts { display:flex; flex-direction:column; }
+  .zet-candidate-board .zcb-controls { grid-template-columns:minmax(0,1fr); }
+  .zet-candidate-board .zcb-controls-main { display:contents; }
+  .zet-candidate-board .zcb-prompt-column,
+  .zet-candidate-board .zcb-controls > [data-part="board-status"],
+  .zet-candidate-board .zcb-controls > [data-part="toolbar"] { grid-column:1; }
+  .zet-candidate-board .zcb-render-shortcuts { display:flex; grid-column:1; grid-row:auto; flex-direction:column; align-self:stretch; }
 }
 @media (pointer: coarse) {
   .zet-candidate-board button, .zet-candidate-review button { min-width: 44px; min-height: 44px; }

@@ -32,8 +32,10 @@ render actions, availability reasons, and progress remain visible.
 The shared production shell stacks Preparation, Render Controls and the candidate
 grid vertically at all widths. Preparation expands to full width and grows with
 its content so the page scrolls naturally. Put the wide prompt on the left and
-stack Draft 1/4, Final 1/4 and Downtime Fill on the right. Put Luna Review and
-delete actions in a horizontal row below review criteria. Every Downtime Fill
+stack Draft 1/4, Final 1/4 and Downtime Fill on the right. Align that shortcut
+column with the bottom of Render Controls on desktop; on compact screens it
+returns to the full-width flow. Put Luna Review and delete actions in a horizontal
+row below review criteria. Every Downtime Fill
 control, including Character overview, uses the shared Upscale color treatment.
 Saved prompt attribution belongs beside the prompt field; transient
 job status remains in the prompt feedback region. Show the saved author as
