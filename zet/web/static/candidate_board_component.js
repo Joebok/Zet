@@ -252,7 +252,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
         : field.type === 'select' ? `<select ${attrs}>${(field.options || []).map(option =>
           `<option value="${escape(option.value)}">${escape(option.label)}</option>`).join('')}</select>`
           : `<input ${attrs} type="${field.type === 'checkbox' ? 'checkbox' : 'text'}" placeholder="${escape(field.placeholder)}" ${field.suggestions ? `list="${list}"` : ''}>`;
-      return `<label>${escape(field.label)}${input}${field.caption ? `<small>${escape(field.caption)}</small>` : ''}</label>${field.suggestions ?
+      return `<label><span>${escape(field.label)}${field.caption ? ` <small class="zcb-field-caption" aria-hidden="true">${escape(field.caption)}</small>` : ''}</span>${input}</label>${field.suggestions ?
         `<datalist id="${list}">${field.suggestions.map(value => `<option value="${escape(value)}"></option>`).join('')}</datalist>` : ''}`;
     };
     const actions = boardActions();

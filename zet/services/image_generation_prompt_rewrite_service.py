@@ -34,7 +34,7 @@ class ImageGenerationPromptRewriteService:
             result = {"revision": board["revision"], "basis": self.basis(board), "receipt": state.get("receipt")}
             if state.get("request_id"):
                 job = self.core.read(state["request_id"])
-                result.update({key: job.get(key) for key in ("id", "status", "error", "prompt")})
+                result.update({key: job.get(key) for key in ("id", "status", "error", "prompt", "model")})
                 result["captured_basis"] = state["basis"]
             return result
 
@@ -88,7 +88,8 @@ class ImageGenerationPromptRewriteService:
                         expected = payload.get("basis") if payload.get("explicit") else state["basis"]
                         if job["status"] != "READY" or self.basis(board) != expected:
                             raise RenderSlotConflict("Rewrite ready; inputs changed. Review before replacing the prompt.")
-                        state["receipt"] = {"request_id": request_id, "before": board["inputs"].get("prompt", ""), "after": job["prompt"]}
+                        state["receipt"] = {"request_id": request_id, "before": board["inputs"].get("prompt", ""),
+                                             "after": job["prompt"], "model": job.get("model")}
                         board["inputs"]["prompt"] = job["prompt"]
                     else:
                         raise ValueError("Unknown rewrite action.")

@@ -144,7 +144,8 @@ export function narrativeBoardModel({detail, scopeKey, revision, drafts, busy, l
       placeholder: 'Default: ' + defaultModel, value: value('prompt_model'), suggestions: models}],
     aspectRatio:{value:detail.kind === 'subscene' ? value('aspect_ratio') : detail.scene_canvas,readOnly:detail.kind !== 'subscene',description:detail.kind !== 'subscene' ? 'Inherited from the scene canvas. Change it in Scene settings.' : ''}, fields: [
       ...(!unmodified ? [{key: 'prompt', label: 'Final Qwen prompt', type: 'textarea', value: value('prompt'), disabled: llmBusy,
-        caption: [detail.prompt_provenance?.model && `by ${detail.prompt_provenance.model}`,
-          (detail.prompt_provenance?.edited || drafts.has('prompt')) && 'Manually edited'].filter(Boolean).join(' · ')}] : []),
+        caption: detail.prompt_provenance?.model
+          ? (detail.prompt_provenance.edited || (drafts.has('prompt') && value('prompt') !== detail.prompt)
+            ? ' - manual edits' : `by ${detail.prompt_provenance.model}`) : ''}] : []),
     ], readiness: {draft: renderReason, final: renderReason}, promptStatus, promptOperation, promptDetails, renderStatus}};
 }

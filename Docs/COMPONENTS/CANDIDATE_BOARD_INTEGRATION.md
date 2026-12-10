@@ -66,8 +66,9 @@ without dropping revision or attempt checks.
   Supported types are text, textarea, select, and checkbox. Optional
   renderControls.promptFields places the prompt actions and feedback in a
   noncollapsible Prompt authoring section. Text fields can provide suggestions
-  and a placeholder. Optional `caption` text stays beside its field for saved
-  attribution or concise guidance. Suggestions allow free-form input. The component
+  and a placeholder. Optional `caption` text stays beside its field label for
+  saved attribution or concise guidance. Replace an LLM author suffix with
+  ` - manual edits` when the authored prompt changes. Suggestions allow free-form input. The component
   supplies the four render shortcuts. Provide known disabled reasons in
   `renderControls.readiness` by shortcut key such as `render-draft-4` or
   mode such as `draft`. Supply `promptStatus` and `renderStatus` as needed.

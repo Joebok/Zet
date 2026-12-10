@@ -36,7 +36,9 @@ stack Draft 1/4, Final 1/4 and Downtime Fill on the right. Put Luna Review and
 delete actions in a horizontal row below review criteria. Every Downtime Fill
 control, including Character overview, uses the shared Upscale color treatment.
 Saved prompt attribution belongs beside the prompt field; transient
-job status remains in the prompt feedback region. Workflow-specific optional
+job status remains in the prompt feedback region. Show the saved author as
+`by <model>`; after an LLM-authored prompt is changed, replace that suffix with
+` - manual edits`. Do not infer authorship from the selected model. Workflow-specific optional
 disclosures may remain when they expose distinct editing tasks.
 
 | Group | Shared presentation | What the asset provides |

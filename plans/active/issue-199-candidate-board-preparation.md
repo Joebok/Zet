@@ -151,10 +151,15 @@ Candidate grid
 - Each assembly source is a compact card: thumbnail left, source title, candidate
   choice, `Use current selection`, role and removal controls right. Retain
   skipped-source and pinned-image information and existing Add source/element actions.
-- Place the saved composite in its own compact card near the source list, with
-  thumbnail left and `Edit composite` plus `Refresh raw composite` right. Keep its
-  availability/progress/error feedback in that card. Do not change the meaning of
-  refreshing, repin sources automatically or add a new bulk refresh action.
+- Place the saved composite in its own compact card below the source cards, with
+  a thumbnail matching their 240 by 180 image well and `Edit composite` plus
+  `Refresh raw composite` to its right. Keep its availability/progress/error
+  feedback in that card. Do not change the meaning of refreshing, repin sources
+  automatically or add a new bulk refresh action.
+- Source cards flow into two columns when the viewport has room. Put each image on
+  the left and its controls on the right; make the thumbnail open at full size.
+  Stack candidate selection above `Use current selection`, with Role and the red
+  `Remove layer` action stacked in a separate column beside those controls.
 - Keep precise placement, depth, opacity, visibility and masking in the existing
   full-viewport editor. `openImageEditor` moves and restores the actual controls;
   update its CSS/DOM assumptions for the new card wrappers so Save, Cancel,
@@ -168,13 +173,13 @@ owns its preparation, scene saves and image editor. Do not create alternate boar
 parallel editors, new service layers or new persistence.
 
 Use the existing `promptFields` ordering to place assembly mode before prompt
-authoring actions. Add only a small optional field-caption property for attribution
-if needed, handled once by shared field markup and documented in the integration
-contract. Migrate the two current `promptDetails` producers (Narrative and Minor
-Characters); preserve non-provenance guidance where useful. Keep attribution
-accurate when the only available model record belongs to a text job rather than
-the saved prompt. No server/schema work is expected; discuss any newly discovered
-data-model requirement before expanding this UI-only plan.
+authoring actions. Add a small optional field-caption property for attribution,
+handled once by shared field markup and documented in the integration contract.
+Narrative already stores the saved prompt model. Minor Character must retain the
+effective model alongside an LLM-written prompt and mark a changed prompt as edited;
+Image Generation rewrite receipts must retain their model. Never infer authorship
+from the currently selected model or an unrelated text job. When an LLM-authored
+prompt is manually changed, replace its author caption with ` - manual edits`.
 
 Preserve universe isolation, selection and lock protection, ordered bindings,
 frozen production records, prompt freshness/readiness, attempt fencing and existing
@@ -289,6 +294,36 @@ Use one implementation agent. Packets below are execution units, not delegation.
   visual acceptance matrix below. Do not execute the optional live scenario.
 - Status: implemented; validation recorded below.
 
+### WP7 - Assembly card and prompt attribution follow-up
+
+- Dependencies: WP1-WP6.
+- Files: `narrative.js`, `narrative.css`, `candidate_board_component.js`,
+  `candidate_board.css`, `narrative_candidate_board.js`, `minor_characters.js`,
+  `minor_character_service.py`, `image_generation.js`, and
+  `image_generation_prompt_rewrite_service.py`.
+- Work: move source/composite cards into the requested order and responsive layout;
+  add full-size image buttons, match thumbnail wells, arrange selection and role
+  controls, and style Remove Layer. Show model attribution beside prompt labels and
+  switch authored prompts to the manual edits caption after edits.
+- Acceptance: assembly displays image-left/control-right cards in up to two
+  columns when space permits, followed by the matching composite preview card;
+  image buttons open full size; controls stack as requested; prompt author captions
+  reflect saved prompt provenance in each prompt-editing board.
+- Validation: approved E2E baseline, changed-file syntax checks and
+  `git diff --check`; inspect desktop and compact Narrative layouts.
+- Status: implemented; validation recorded below.
+
+### WP7 validation (2026-12-10)
+
+- `npm.cmd run test:e2e`: 20/20 approved scenarios passed in 2.2 minutes.
+- `node --check` passed for changed Narrative, shared Candidate Board, Minor
+  Character and Image Generation JavaScript modules. Python 3 AST parsing and
+  `git diff --check` passed.
+- Inspected generated desktop (1920px) and compact (600px) assembly card previews.
+  Cards use two columns at desktop width, stack at compact width, and keep 240 by
+  180 thumbnails with the requested controls. The previews use representative
+  markup; Test acceptance has not been performed for this follow-up.
+
 ## Validation and acceptance matrix
 
 The existing approved suite provides surrounding workflow regression, not complete
@@ -338,10 +373,11 @@ deployment or additional product decisions must be separately authorized.
   Rename every existing downtime enrollment button, including Character overview,
   to Downtime Fill and use the shared Upscale purple tokens. Joe confirmed there
   was no additional downtime button beyond Candidate Boards and Character overview.
-- The latest branch revision passes the approved 20-scenario baseline. Desktop and
-  compact browser layout inspection remains to be performed before marking the plan
-  complete or the draft PR ready. The already deployed Test release still runs the
-  earlier revision and has not been changed by this follow-up.
+- The earlier branch revision passed the approved 20-scenario baseline and was
+  deployed to Test as `773bc78f`. Joe's latest assembly-card and prompt-attribution
+  follow-up has not been deployed. The updated branch passes the same baseline and
+  desktop/compact assembly-card previews were inspected; Test acceptance remains
+  the next review step.
 
 ## Final results
 
@@ -351,5 +387,8 @@ right, then place Luna Review/delete actions below review criteria. All existing
 downtime controls, including Character overview, share the new label and purple
 style. Narrative preparation order, Scene title width and interview role captions
 match the follow-up request. The approved 20-scenario suite, changed-file syntax
-checks and `git diff --check` pass. Browser visual acceptance remains outstanding.
+checks and `git diff --check` pass. The second assembly-card and prompt-attribution
+follow-up adds responsive card layout, full-size thumbnails, and saved-author
+captions across the prompt-editing board families. Test acceptance for the latest
+follow-up remains outstanding.
 

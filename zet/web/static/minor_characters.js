@@ -430,7 +430,9 @@ function boardModel(current) {
       entries:Object.fromEntries((luna?.entries || []).map((entry, index) => [entry.candidate_id, {rank:index+1, assessment:entry.review}]))},
     renderControls:{aspectRatio:{value:edits.get("aspect_ratio") ?? current.aspect_ratio},fields:[
       {key:"prompt", label:"Prompt text", type:"textarea", value:promptDrafts.get(promptKey()) ?? current.prompt_body ?? "",
-        caption: current.prompt_provenance?.model ? `by ${current.prompt_provenance.model}${current.prompt_provenance.edited ? ' · Manually edited' : ''}` : ''},
+        caption: current.prompt_provenance?.model
+          ? (current.prompt_provenance.edited || (promptDrafts.has(promptKey()) && promptDrafts.get(promptKey()) !== current.prompt_body)
+            ? ' - manual edits' : `by ${current.prompt_provenance.model}`) : ''},
     ], readiness:{draft:renderReason, final:renderReason}, promptStatus:promptState, promptOperation,
     renderStatus:renderReason || (view === "STYLE" ? `Source reference · ${character.source.label}` : `Locked Style reference · slot ${lockedStyle?.slot ?? ""}`)},
   };

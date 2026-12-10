@@ -131,7 +131,9 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
       downtime:{universe_id:owner, identity:{kind:'image', asset_id:data.asset_id}, label:data.name},
       selectedId:candidateId(selection()),
       renderControls:{
-        promptFields:[field("prompt", "Prompt", "textarea"),
+        promptFields:[{...field("prompt", "Prompt", "textarea"),
+          caption:rewrite?.receipt?.model && !rewrite.receipt.undone
+            ? (input.prompt === rewrite.receipt.after ? `by ${rewrite.receipt.model}` : ' - manual edits') : ''},
           {...field("negative_prompt", "Negative prompt", "textarea"), collapsed:true, rows:2}],
         ...(view() === "generate" ? {promptDisclosure:{label:"Rewrite prompt", group:"rewrite", fields:[
           {key:"rewrite_instructions", label:"Rewrite instructions", type:"textarea", rows:2, value:author().rewrite_instructions || ""},

@@ -35,6 +35,10 @@ Non-Selected. Draft deletion retains its protected-effects preview. Delete
 Non-Selected previews its exact slots and preserves selected/locked candidates;
 non-selected deletion waits for affected renders to settle. Draft deletion cancels
 matching Draft work using its existing job cleanup path.
+Final assembly source cards flow into two columns when the viewport allows. Each
+card places a full-size clickable thumbnail beside candidate selection and layer
+controls. The saved composite card follows the source cards and uses a matching
+thumbnail size. Remove Layer uses the destructive-action treatment.
 
 After a failed mutation, the adapter reloads target detail before enabling a retry.
 Transport failures show an unknown outcome so a committed action is not presented
