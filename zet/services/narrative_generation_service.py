@@ -15,7 +15,7 @@ from PIL import Image
 
 from zet.models.narrative import NarrativeCandidate, new_id
 from zet.services.atomic_file_service import write_bytes_atomic
-from zet.services.narrative_prompt_service import assemble_prompt, llm_request, prompt_input_basis
+from zet.services.narrative_prompt_service import assemble_prompt, llm_request, prompt_input_basis, visual_elements
 from zet.services.narrative_interview_service import interview_review
 from zet.services.narrative_proxy_service import CONSUMER, NarrativeProxyService
 from zet.services.image_render_request import draft_upscale_request, verify_upscale_output
@@ -937,4 +937,7 @@ class NarrativeGenerationService:
 
 
 def detail_without_jobs(detail):
-    return {key: deepcopy(value) for key, value in detail.items() if key not in {"jobs", "candidates", "slots", "assembly_sources"}}
+    value = {key: deepcopy(item) for key, item in detail.items() if key not in {"jobs", "candidates", "slots", "assembly_sources"}}
+    if "elements" in value:
+        value["elements"] = visual_elements(value["elements"])
+    return value

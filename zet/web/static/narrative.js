@@ -4,6 +4,7 @@ import {mountProductionWorkspace} from './production_workspace.js?v=20261124-wor
 /** Mounted Narrative editor; all listeners and polling belong to this mount. */
 import {mountCandidateBoard, confirmCandidateDeletion} from './candidate_board.js?v=20261203-downtime';
 import {isNarrativeActive, narrativeBoardModel} from './narrative_candidate_board.js?v=20261115-candidate-identities';
+import {mountNarrativeStudies} from './narrative_studies.js?v=issue180';
 export async function mountNarrative(host, requestedUniverse = '', onContext = null) {
 let disposed = false;
 let pollTimer = null;
@@ -13,6 +14,7 @@ function listen(target, type, callback, options = {}) {
   target.addEventListener(type, callback, {...options, signal: events.signal});
 }
 const root = host.querySelector('#narrative-root');
+const studiesMount = mountNarrativeStudies(requestedUniverse || new URLSearchParams(location.search).get('universe_id') || '');
 root.replaceChildren();
 const message = host.querySelector('#narrative-message');
 const params = new URLSearchParams(location.search);
@@ -1451,6 +1453,7 @@ async function editElement(id) {
     <label class="narrative-field">Type<select name="kind">${['subject','prop','environment'].map(kind=>`<option ${kind===elementDraft.kind ? 'selected' : ''}>${kind}</option>`).join('')}</select></label>
     <label class="narrative-field" for="element-appearance">Appearance notes</label><small id="element-appearance-role" class="narrative-field-role">Interview input · Interview may propose changes · Shared across subscenes</small><textarea id="element-appearance" name="appearance" aria-describedby="element-appearance-role element-appearance-help">${esc(elementDraft.appearance)}</textarea><small id="element-appearance-help" class="narrative-field-help">${esc(scene.field_purposes.appearance)}</small>
     <label class="narrative-field">Reference role<select name="reference_role">${['appearance','costume','object shape','environment','style'].map(role=>`<option ${role===elementDraft.reference_role ? 'selected' : ''}>${role}</option>`).join('')}</select></label>
+    <label class="narrative-field">Reusable study<select name="study_id"><option value="">No linked study</option></select></label>
     <p id="element-reference-label">${elementDraft.reference_key ? 'Current reference: '+esc(elementDraft.reference_key) : elementDraft.asset_id ? 'Reference image attached' : 'Text only — no reference image'}</p>
     <div class="narrative-actions"><button type="button" id="choose-reference">Choose from Image Inventory</button><button type="button" id="remove-reference">Remove reference</button></div>
     <div class="narrative-reference-import"><div id="element-reference-input-zone" aria-label="Import a scene element reference"></div>
@@ -1461,6 +1464,11 @@ async function editElement(id) {
       <label hidden>Reference image file<input id="element-reference-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label></div>
     <div class="narrative-actions"><button class="primary">Save element</button><button type="button" data-close="element-dialog">Cancel</button></div></form>`;
   dialog.showModal();
+  if (id) {
+    const studies = await api(`/api/narrative-studies?universe_id=${encodeURIComponent(universe)}`);
+    const picker = dialog.querySelector('[name="study_id"]');
+    picker.innerHTML += studies.studies.map(study=>`<option value="${study.id}" ${study.id===elementDraft.study_id?'selected':''}>${esc(study.title)} · ${esc(study.kind)}</option>`).join('');
+  }
   const referenceFile = dialog.querySelector('#element-reference-file');
   const referenceZone = dialog.querySelector('#element-reference-input-zone');
   const referenceImport = dialog.querySelector('#element-reference-import');
@@ -1802,6 +1810,7 @@ listen(host,'submit',event=>{
       case 'element-form': {
         const url = `/api/narrative/stories/${route.story}/scenes/${route.scene}/elements`;
         const element=await api(url+(elementDraft.id ? '/'+elementDraft.id : ''),elementDraft.id ? 'PATCH' : 'POST',{...fields,asset_id:elementDraft.asset_id,reference_key:elementDraft.asset_id ? '' : elementDraft.reference_key || ''});
+        if (elementDraft.id && fields.study_id !== (elementDraft.study_id || '')) await api(`/api/narrative/stories/${route.story}/scenes/${route.scene}/elements/${element.id}/study`,'PUT',{study_id:fields.study_id,universe_id:universe,binding_revision:elementDraft.study_binding_revision || 0});
         if (route.target && !detail.element_ids.includes(element.id)) await api(base(),'PATCH',{element_ids:[...detail.element_ids,element.id]});
         host.querySelector('#element-dialog').close(); await loadPage(); break;
       }
@@ -1902,6 +1911,7 @@ return {
     disposeBoard();
     restoreProvider?.();
     if (window.ZetNarrativeAskContext) delete window.ZetNarrativeAskContext;
+    studiesMount.unmount();
     for (const dialog of host.querySelectorAll('dialog[open]')) dialog.close();
     for (const image of host.querySelectorAll('[data-blob]')) URL.revokeObjectURL(image.dataset.blob);
   }

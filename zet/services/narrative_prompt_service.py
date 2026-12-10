@@ -18,12 +18,21 @@ def prompt_input_basis(detail: dict) -> str:
         "backdrop_link_mode", "backdrop_adaptation", "assembly_mode", "source_groups",
     )
     inputs = {key: detail[key] for key in keys if key in detail}
+    if "elements" in inputs:
+        inputs["elements"] = visual_elements(inputs["elements"])
     if "layers" in detail:
         layer_keys = ("id", "target_id", "candidate_id", "element_id", "label", "narrative", "role",
                       "fit", "cutout", "visible", "strokes", "x", "y", "scale", "z", "opacity")
         inputs["layers"] = [{key: layer[key] for key in layer_keys if key in layer} for layer in detail["layers"] if layer["id"] not in detail.get("skipped_layer_ids", [])]
     encoded = json.dumps(inputs, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def visual_elements(elements: list[dict]) -> list[dict]:
+    """Keep study ownership/presentation metadata out of visual request inputs."""
+    return [{key: value for key, value in element.items()
+             if key not in {"study_id", "study_binding_revision", "study"}}
+            for element in elements]
 
 
 def object_schema(properties: dict) -> dict:

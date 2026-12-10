@@ -1258,6 +1258,8 @@ def _create_available_app(
 
     app.include_router(create_minor_character_router(lambda: _app(app.state.config_path).minor_character_service))
     app.include_router(create_narrative_router(lambda: _app(app.state.config_path)))
+    from zet.web.narrative_study_router import create_narrative_study_router
+    app.include_router(create_narrative_study_router(lambda: _app(app.state.config_path)))
     from zet.web.downtime_render_router import create_downtime_render_router
     app.include_router(create_downtime_render_router(
         lambda: _app(app.state.config_path), resolve_job_app, app.state.ai_job_coordinator))

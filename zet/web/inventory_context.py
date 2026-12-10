@@ -1,7 +1,7 @@
 """HTTP surfaces whose actions read or write universe-owned Inventory records."""
 
 INVENTORY_API_ROOTS = (
-    "/api/entity-library", "/api/image-catalog", "/api/file",
+    "/api/entity-library", "/api/image-catalog", "/api/file", "/api/narrative-studies",
     "/api/narrative", "/api/image-generation", "/api/character-containers",
     "/api/minor-characters", "/api/character-wizard", "/api/costume-wizard",
     "/api/identity-keys", "/api/general-chat",

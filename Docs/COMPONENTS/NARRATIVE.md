@@ -1,5 +1,16 @@
 # Narrative dashboard scenes
 
+Manual reusable studies are owned by `NarrativeStudyService` and stored under
+`NarrativeStudies/<id>/study.json` in each universe. The Narrative Studies dialog
+supports standalone manual studies, optional explicit catalog/Minor Character
+source links, revision-fenced edits, and scene-element study binding. Established
+material remains separate from notes and questions. Element bindings do not
+copy study prose into the scene. `narrative_prompt_service.visual_elements`
+strips binding metadata from visual freshness and captured inputs; M3 does not
+automatically supply study content to Ask or render prompts. See the
+[completed issue #180 plan](../../plans/completed/issue-180-narrative-studies.md)
+and [ADR 0082](../DECISIONS/0082-narrative-study-ownership.md).
+
 Narrative provides prose-oriented authoring and generation independent of Scene Builder's templates, schemas, and pipeline records. It shares universe configuration, the image library, and infrastructure, not the structured-scene authoring lifecycle. [ADR 0002](../DECISIONS/0002-independent-narrative-workflow.md) records this boundary.
 
 Narrative targets use one eight-slot board, one selection and one lock across
