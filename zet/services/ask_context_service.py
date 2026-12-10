@@ -76,13 +76,17 @@ class AskContextService:
                 str(offer.get("story") or ""), str(offer.get("scene") or ""),
                 str(offer.get("target") or "") if kind == "narrative_target" else "",
                 basis=offer.get("basis", "saved"), draft=draft, scene_draft=scene_draft)
+        elif kind == "narrative_study":
+            if set(offer) - {"kind", "universe_id", "study_id", "fields"}:
+                raise ValueError("Study context contains unsupported fields.")
+            context = self.app.narrative_study_service.context_snapshot(str(offer.get("study_id") or ""), offer.get("fields"))
         else:
             raise ValueError("Unsupported Ask context scope.")
         encoded = json.dumps(context, ensure_ascii=False, sort_keys=True, default=str)
         if len(encoded.encode()) > self.MAX_CONTEXT_BYTES:
             raise ValueError("Workspace context exceeds 16 KiB. Select a narrower scope.")
         digest = hashlib.sha256(encoded.encode()).hexdigest()
-        summary = ({"scope": context["scope"], "basis": context["basis"],
+        summary = ({"scope": context.get("title", context.get("scope", "")), "basis": "saved",
                     "partial": context.get("partial", False), "reference_pixels_attached": False}
                    if context else {"scope": "No workspace context selected", "basis": "none",
                                    "partial": False, "reference_pixels_attached": False})

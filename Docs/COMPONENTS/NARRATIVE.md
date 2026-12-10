@@ -763,3 +763,8 @@ AI_Proxy idle threshold controls admission, rather than keyboard activity or a
 clock schedule. One MP4 runs at a time within the web runtime. New AI activity
 prevents subsequent admissions and does not pause a running export. Failed or
 interrupted attempts require explicit retry. See [ADR 0072](../DECISIONS/0072-animation-export-performance-scheduling.md).
+## Study assistance (issue #181)
+
+NarrativeStudyService remains the manual study authority. The focused assistance service uses the registered `narrative_study` role and shared AIWorkflowService/AIJobService continuation. Interviews ask questions or return complete established-field proposals. Only explicit selected apply mutates accepted prose; session proposals and dispositions stay in optional assistance state, and study revision checks reject stale application. A manual prose edit stales the active review.
+
+Ask receives only an explicit saved-study projection with selected established fields and revision. Scene binding does not attach study prose automatically. The study-edit and study-consultation profiles share study-development expertise while preserving separate mutation/read-only contracts.

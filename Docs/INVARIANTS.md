@@ -300,3 +300,6 @@ this does not make an unlocked candidate a current source.
 Character board progress can reconcile an existing attempt and apply its verified result. An interrupted attempt becomes available for explicit retry. Container lock publication holds the container lock through the catalog receipt and board finalization.
 
 For new Narrative assembly work, subscene layers whose current source has no selected or locked completed image are skipped even if an independent pinned copy exists. Saved layer membership/placement is retained. Effective membership participates in prompt freshness. Frozen jobs, retries and completed-image selection/locking remain governed by their captured production records, independent of this new-work gate.
+## Reviewed study assistance
+
+Questions and unaccepted or rejected suggestions are evidence, never established study facts. Applying selected proposals checks universe, study revision, session and attempt ownership, and commits prose and review receipt together. Manual changes stale the review; late results cannot restore applicability. Study selection for Ask is explicit and revision-captured. Study assistance does not change visual freshness, render inputs, references, or completed image evidence.

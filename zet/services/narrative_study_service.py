@@ -69,6 +69,55 @@ class NarrativeStudyService:
             record = self.repository.read(study_id)
         return deepcopy(record)
 
+    def context_snapshot(self, study_id, fields):
+        """Read an explicit accepted-field projection for a caller-selected study."""
+        if not isinstance(fields, list) or not fields or len(set(fields)) != len(fields) or set(fields) - set(ESTABLISHED_FIELDS):
+            raise ValueError("Choose one or more valid established study fields.")
+        record = self.get_study(study_id)
+        values = {field: record.get("established", {}).get(field, "") for field in fields}
+        return {"kind": "narrative_study", "study_id": record["id"], "title": record["title"],
+                "study_kind": record["kind"], "revision": record["revision"],
+                "fields": values, "excluded_fields": [field for field in ESTABLISHED_FIELDS if field not in fields]}
+
+    def assistance_apply(self, study_id, data):
+        if not isinstance(data, dict) or set(data) - {"universe_id", "study_revision", "session_revision", "attempt_id", "choices", "operation_id"}:
+            raise ValueError("Study proposal apply contains unsupported fields.")
+        if data.get("universe_id") != self.universe_id:
+            raise ValueError("Study proposal belongs to another universe.")
+        choices = data.get("choices")
+        if not isinstance(choices, list) or len(choices) != len(set(choices)):
+            raise ValueError("Choose valid proposal rows.")
+        with self.repository.lock():
+            record = self.repository.read(study_id)
+            session = record.get("assistance") or {}
+            if (record["revision"] != data.get("study_revision") or session.get("revision") != data.get("session_revision")
+                    or session.get("attempt_id") != data.get("attempt_id") or session.get("status") != "REVIEW"):
+                raise NarrativeStudyConflict("Study or proposal changed. Reload before applying.")
+            receipt = session.get("apply_receipt")
+            if receipt and receipt["operation_id"] == data.get("operation_id"):
+                if receipt["choices"] != choices:
+                    raise NarrativeStudyConflict("This apply operation was already used with different choices.")
+                return deepcopy(record)
+            proposals = session.get("proposals", [])
+            by_id = {item["id"]: item for item in proposals}
+            if set(choices) - set(by_id):
+                raise ValueError("The review contains an unknown proposal.")
+            updated = deepcopy(record)
+            established = updated["established"]
+            dispositions = []
+            for item in proposals:
+                accepted = item["id"] in choices
+                dispositions.append({"id": item["id"], "accepted": accepted})
+                if accepted:
+                    established[item["field"]] = self._text(item["value"])
+            self._validate_size(updated)
+            updated["revision"] += int(established != record["established"])
+            updated["updated_at"] = self._stamp()
+            updated["assistance"].update(status="IDLE", revision=session["revision"] + 1,
+                dispositions=dispositions, proposals=[], apply_receipt={"operation_id": data.get("operation_id"), "choices": choices})
+            self.repository.write(updated)
+        return deepcopy(updated)
+
     def create_study(self, data):
         if set(data) - {"universe_id", "title", "kind", "established", "notes", "questions", "source_links", "supporting_asset_ids"}:
             raise ValueError("Study contains unsupported fields.")
@@ -168,6 +217,8 @@ class NarrativeStudyService:
             original = {k: v for k, v in record.items() if k not in {"revision", "updated_at"}}
             if comparable == original:
                 return deepcopy(record)
+            if updated.get("assistance") and updated.get("established") != record.get("established"):
+                updated["assistance"].update(status="STALE", revision=updated["assistance"].get("revision", 0) + 1)
             updated["revision"] += 1
             updated["updated_at"] = self._stamp()
             self.repository.write(updated)

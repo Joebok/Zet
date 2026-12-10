@@ -227,6 +227,8 @@ class ZetApp:
         self.narrative_scene_service = NarrativeSceneService(self)
         from zet.services.narrative_study_service import NarrativeStudyService
         self.narrative_study_service = NarrativeStudyService(self)
+        from zet.services.narrative_study_assistance_service import NarrativeStudyAssistanceService
+        self.narrative_study_assistance_service = NarrativeStudyAssistanceService(self)
         from zet.services.ask_context_service import AskContextService
         self.ask_context_service = AskContextService(self)
         from zet.services.narrative_reference_service import NarrativeReferenceService

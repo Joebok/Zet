@@ -754,3 +754,6 @@ retain type and a temporary test-base choice, while accepted templates contain n
 base pairing. See [ADR 0077](DECISIONS/0077-layered-outerwear.md).
 `COSTUME_OUTERWEAR_FITMENT` is an optional marked section. Old Costume and Outerwear
 masters remain readable; authored content is valid only on Outerwear masters.
+## Narrative study assistance
+
+Universe `NarrativeStudies/<id>/study.json` remains version 1. Optional `assistance` state records the current session and review lifecycle; records without it remain valid manual studies. Immutable provider attempt artifacts are stored beneath the study's assistance directory. Established prose remains governed by the existing study field and total limits. Apply atomically updates selected established values, the study revision when content changes, proposal dispositions and the operation receipt. Session revision is independent from study revision. See [Narrative](COMPONENTS/NARRATIVE.md#study-assistance-issue-181).

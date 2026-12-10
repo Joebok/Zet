@@ -117,10 +117,12 @@ class GeneralChatService:
                                    "sha256": image.get("prepared_sha256", image["sha256"]),
                                    "source_sha256": image["sha256"], "message_index": len(provider_messages)})
             provider_messages.append(message)
-        scoped = bool((prefix[-1].get("authoring_context") or {}).get("context"))
+        latest_context = ((prefix[-1].get("authoring_context") or {}).get("context") or {})
+        study_context = latest_context.get("kind") == "narrative_study"
+        scoped = bool(latest_context)
         guidance = prepare_instructions("general_chat", active["model"],
                                         "Answer the user's question concisely.",
-                                        {"task_profile": "scoped-consultation-v1"} if scoped else {})
+                                        {"task_profile": "study-consultation-v1" if study_context else "scoped-consultation-v1"} if scoped else {})
         prompt = "Conversation:\n" + "\n".join(f"{item['role']}: {item['content']}" for item in provider_messages)
         guidance["llm_guidance"]["prompt_sha256"] = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
         image_count = len(image_refs)

@@ -518,14 +518,9 @@ this plan; if Joe requests it, finish it before final PR handoff.
 
 ## Planning results
 
-Planning complete; implementation awaits Joe's approval. The plan and reconciled
+Implementation is in progress on the authorized `Go go go` direction; draft review handoff follows the current candidate commit. The plan and reconciled
 roadmap contain 39 verified local links; all seven packets have explicit pending
 status, dependencies, files, acceptance and validation. Document dash checks and
-`git diff --check` passed. Final staged whitespace validation is required before
-the planning commit. Publish the committed plan on this issue branch and link it
-from #181 with `needs-input` plus `plan-ready`; clarify proposed downstream
-contracts on #182/#183. GitHub comments record publication results.
+`git diff --check` passed. The approved E2E baseline passed all 20 scenarios on the candidate before the final Ask option edit. Python compilation, JavaScript syntax and `git diff --check` passed. New study workflow behavior still needs direct disposable API/provider/browser checks; no real provider run occurred. The branch is committed and pushed for draft PR review.
 
-No feature implementation, provider request, render, permanent test, merge or
-deployment has occurred. E2E and disposable behavior checks were not run for this
-documentation-only revision; the commands above remain implementation checks.
+No provider request, render, permanent test, merge or deployment occurred. The maintained E2E suite covers adjacent approved workflows and does not directly verify study proposals or Ask integration. Record remaining checks explicitly in the PR handoff.
