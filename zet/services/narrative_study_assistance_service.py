@@ -6,7 +6,6 @@ from uuid import uuid4
 
 from zet.services.ai_workflow_service import AIWorkflowService
 from zet.services.llm_role_service import resolve_role_model
-from zet.services.workflow_storage import write_json_atomic
 
 
 class NarrativeStudyAssistanceService:
@@ -81,6 +80,19 @@ class NarrativeStudyAssistanceService:
         guidance = prepare_instructions("narrative_study", session["model"], "Develop the author's narrative study.",
                                         {"task_profile": "study-edit-v1"}, self.SCHEMA)
         guidance["llm_guidance"]["prompt_sha256"] = hashlib.sha256(prompt.encode()).hexdigest()
+        session_root = self.repository.path(study_id).parent / "assistance" / session_id / attempt_id
+        session_root.mkdir(parents=True, exist_ok=True)
+        prepared = {"model": session["model"], "role": "narrative_study", "context": {"task_profile": "study-edit-v1"},
+                    "study_revision": session["study_revision"], "prompt": prompt, "system": guidance["system"],
+                    "schema": self.SCHEMA, "llm_guidance": guidance["llm_guidance"]}
+        request_path = session_root / "request.json"
+        if request_path.exists():
+            prepared = json.loads(request_path.read_text(encoding="utf-8"))
+            prompt, guidance["system"] = prepared["prompt"], prepared["system"]
+            guidance["llm_guidance"] = prepared["llm_guidance"]
+        else:
+            from zet.services.atomic_file_service import write_json_atomic
+            write_json_atomic(request_path, prepared)
         try:
             result, _ = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
                 session["model"], guidance["system"], prompt, self.SCHEMA,
@@ -111,6 +123,8 @@ class NarrativeStudyAssistanceService:
                 return
             live.update(status="QUESTIONS" if questions else "REVIEW", revision=live["revision"] + 1,
                         questions=questions, proposals=rows)
+            from zet.services.atomic_file_service import write_json_atomic
+            write_json_atomic(session_root / "result.json", {"questions": questions, "proposals": rows})
             self.repository.write(current)
 
     def answer(self, study_id, data):
@@ -118,11 +132,14 @@ class NarrativeStudyAssistanceService:
         if session.get("status") != "QUESTIONS" or data.get("session_revision") != session.get("revision"):
             from zet.services.narrative_study_service import NarrativeStudyConflict
             raise NarrativeStudyConflict("Study questions changed. Reload before answering.")
-        answers = data.get("answers")
+        answers = data.get("answers") if isinstance(data, dict) else None
         if not isinstance(answers, list) or len(answers) != len(session["questions"]) or any(not isinstance(x, str) or len(x.encode()) > 8192 for x in answers):
             raise ValueError("Answer each question or leave it explicitly unknown.")
         study = self.studies.get_study(study_id)
-        session.update(status="RUNNING", revision=session["revision"] + 1, answers=answers, attempt_id=uuid4().hex)
+        if session.get("turns", 0) >= self.MAX_TURNS:
+            raise ValueError("This study interview reached eight turns. Start a new session to continue.")
+        session.update(status="RUNNING", revision=session["revision"] + 1, turns=session.get("turns", 0) + 1,
+                        answers=answers, attempt_id=uuid4().hex)
         self._save_session(study_id, session, study["revision"])
         self._submit(study_id, session)
         return session

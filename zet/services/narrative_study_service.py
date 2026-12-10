@@ -90,14 +90,14 @@ class NarrativeStudyService:
         with self.repository.lock():
             record = self.repository.read(study_id)
             session = record.get("assistance") or {}
+            receipt = session.get("apply_receipt")
+            if receipt and receipt.get("operation_id") == data.get("operation_id"):
+                if receipt.get("choices") != choices:
+                    raise NarrativeStudyConflict("This apply operation was already used with different choices.")
+                return deepcopy(record)
             if (record["revision"] != data.get("study_revision") or session.get("revision") != data.get("session_revision")
                     or session.get("attempt_id") != data.get("attempt_id") or session.get("status") != "REVIEW"):
                 raise NarrativeStudyConflict("Study or proposal changed. Reload before applying.")
-            receipt = session.get("apply_receipt")
-            if receipt and receipt["operation_id"] == data.get("operation_id"):
-                if receipt["choices"] != choices:
-                    raise NarrativeStudyConflict("This apply operation was already used with different choices.")
-                return deepcopy(record)
             proposals = session.get("proposals", [])
             by_id = {item["id"]: item for item in proposals}
             if set(choices) - set(by_id):

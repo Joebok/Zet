@@ -516,6 +516,28 @@ this plan; if Joe requests it, finish it before final PR handoff.
   is updated with M3 merge and M4 proposed contracts/effort. Publication and final
   document validation are recorded below once observed.
 
+## Focused check follow-up (2026-12-09)
+
+A disposable Python 3 check with temporary study storage and prepared structured
+responses passed interview questions, an explicit unknown answer, complete-field
+proposal validation, selective apply, operation idempotency/conflict, explicit
+Ask projection, immutable per-attempt request artifacts, and stale review fencing
+after manual edits. The check exposed that duplicate Apply evaluated the now
+terminal session before its receipt; receipt lookup now occurs first, so an
+identical operation is safe to retry while changed choices conflict.
+
+Instruction preparation passed for `codex:gpt-6-luna` and `general:latest`:
+edit and read-only Ask profiles resolve the same study-development resource hash
+while preserving distinct role contracts. Python compilation, changed JavaScript
+syntax checks and `git diff --check` passed again. No provider execution, Test
+release, permanent test or production/library mutation was used.
+
+The check does not establish live provider routing/quality, process-restart
+recovery, cancellation races, HTTP universe-boundary behavior, or full browser
+journey. The approved E2E suite covers adjacent workflows only. These limitations
+remain visible in the PR; Test deployment is not needed to run the prepared
+contract checks above.
+
 ## Planning results
 
 Implementation is in progress on the authorized `Go go go` direction; draft review handoff follows the current candidate commit. The plan and reconciled
