@@ -54,9 +54,13 @@ def create_narrative_study_router(app_provider):
     def assistance_answer(study_id: str, data: dict = Body(...)):
         return call(app_provider().narrative_study_assistance_service.answer, study_id, data)
 
+    @router.post("/{study_id}/assistance/retry")
+    def assistance_retry(study_id: str, data: dict = Body(...)):
+        return call(app_provider().narrative_study_assistance_service.retry, study_id, data)
+
     @router.post("/{study_id}/assistance/cancel")
-    def assistance_cancel(study_id: str):
-        return call(app_provider().narrative_study_assistance_service.cancel, study_id)
+    def assistance_cancel(study_id: str, data: dict = Body(...)):
+        return call(app_provider().narrative_study_assistance_service.cancel, study_id, data)
 
     @router.post("/{study_id}/assistance/apply")
     def assistance_apply(study_id: str, data: dict = Body(...)):

@@ -1,5 +1,34 @@
 # Local testing
 
+## Reviewed narrative study assistance (issue 181, 2026-12-09)
+
+The approved fast baseline passed all 20 scenarios in 2.4 minutes on an isolated
+temporary port. Port 8765 already had an independent E2E fixture server, so the
+temporary test config and API helper used port 8775 for this run and were restored
+afterward. The first isolated run passed 19/20; its final Character management
+archive hit a transient Windows file lock. That scenario passed alone on rerun,
+then all 20 passed on the full repeat.
+
+Disposable checks under ignored `test-results/issue-181/` passed bounded admission,
+two-universe isolation, stale review fencing, scoped cancellation, browser
+question/answer/selective Apply, frozen Retry, Ask handoff, process restart and
+normal File Proxy collection. Manual create/update still works for prop, environment
+and other studies without an assistance session or provider call. A before/after hash comparison of 12 representative
+story, scene/target, character-source and reference-image files was unchanged
+across the browser study workflow. No selected/locked completed image was present
+in that fixture; the approved Narrative rendering/finishing scenarios passed in
+the baseline.
+
+The authorized isolated Dev walkthrough used six real provider calls across
+Codex and Ollama. Codex returned questions, accepted one bounded answer, produced
+a motivation proposal that was selectively applied, and answered a read-only Ask
+from that saved field. Ollama returned a motivation unrelated to the supplied
+purpose; it was left pending. A local-model Ask using the accepted Codex field
+returned through the local HTTP proxy. The complete Dev ledger records request
+identities, sizes, hashes and creative-quality limits. The first Ollama study
+response took 163.393 seconds. No Test deployment or
+permanent test scenario was added. See the [completed plan](../plans/completed/issue-181-reviewed-study-assistance.md).
+
 
 ## Identity Key rectangle editor (issue 195, 2026-12-09)
 

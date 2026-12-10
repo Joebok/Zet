@@ -1,5 +1,9 @@
 # Architectural decision records
 
+[0083 - Reviewed narrative study assistance](0083-reviewed-study-assistance.md)
+records frozen interview requests, same-record selective apply, and explicit
+read-only study context for Ask.
+
 [0082 - Reusable narrative study ownership](0082-narrative-study-ownership.md)
 records stable universe-scoped studies, explicit links and visual-production
 separation.

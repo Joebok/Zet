@@ -80,7 +80,7 @@ class AIWorkflowService:
     def _cancelled(self, task_id):
         return (self.local_root / "Cancelled" / (task_id + ".json")).is_file()
 
-    def cancel_matching(self, predicate):
+    def cancel_matching(self, predicate, *, reason="Owning Draft images were deleted."):
         """Fence matching continuations and their attributed queued AI requests."""
         from pathlib import Path
         from zet.services.workflow_storage import supersede_task
@@ -96,7 +96,7 @@ class AIWorkflowService:
             paths.jobs.validate_id(task_id)
             marker = self.local_root / "Cancelled" / (task_id + ".json")
             with file_lock(marker.with_suffix(".lock")):
-                write_json_atomic(marker, {"id": task_id, "reason": "Owning Draft images were deleted."})
+                write_json_atomic(marker, {"id": task_id, "reason": reason})
             cancelled.add(task_id)
         if cancelled:
             for job in paths.jobs.repository.all():
@@ -110,7 +110,7 @@ class AIWorkflowService:
                 if not task.exists():
                     task = paths.file_proxy_client.running_root / ask_id
                 supersede_task(Path(paths.config.base_ai_queue_path), task,
-                               "Owning Draft images were deleted.", state_root=paths.lifecycle.storage_root)
+                               reason, state_root=paths.lifecycle.storage_root)
         return cancelled
 
     def submit(self, target, args, *, service, owner=None, key=None, initial=None):
@@ -218,9 +218,13 @@ class AIWorkflowService:
                 record.update(status="RUNNING", error="")
                 record["updated_at"] = datetime.now(timezone.utc).isoformat()
                 self._save(path, record)
-                token = current_workflow.set({"id": task_id, "counts": {}, "request_ids": record.get("request_ids", []), "owner": record["owner"], "service": record["service"]})
+                service_obj = self._service(record["service"])
+                admission = None
+                if record["service"] == "narrative_study":
+                    admission = lambda: service_obj.admission(*record["args"])
+                token = current_workflow.set({"id": task_id, "counts": {}, "request_ids": record.get("request_ids", []), "owner": record["owner"], "service": record["service"], "admission": admission})
                 try:
-                    target = getattr(self._service(record["service"]), record["method"])
+                    target = getattr(service_obj, record["method"])
                     if initial:
                         initial()
                     else:
@@ -229,8 +233,18 @@ class AIWorkflowService:
                 except AIPending:
                     record["status"] = "CANCELLED" if self._cancelled(task_id) else "WAITING"
                 except Exception as exc:
+                    if record["service"] == "narrative_study":
+                        try:
+                            service_obj._fail(*record["args"], exc)
+                        except Exception:
+                            pass
                     if self._cancelled(task_id):
-                        record.update(status="CANCELLED", error="Owning Draft images were deleted.")
+                        marker = self.local_root / "Cancelled" / (task_id + ".json")
+                        try:
+                            reason = json.loads(marker.read_text(encoding="utf-8")).get("reason", "Workflow was cancelled.")
+                        except (OSError, ValueError):
+                            reason = "Workflow was cancelled."
+                        record.update(status="CANCELLED", error=reason)
                     elif health.check_error(exc):
                         record.update(status="PAUSED_STORAGE", error="Storage unavailable; resumption is automatic")
                     else:

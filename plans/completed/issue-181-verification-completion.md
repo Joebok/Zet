@@ -1,6 +1,6 @@
 # Complete issue #181 verification and delivery
 
-Status: proposed completion plan, awaiting Joe's review. No repair work started under this plan.
+Status: implementation and verification complete; review handoff pending.
 Prepared: 2026-12-09. Inspected candidate: `fe9f60455f9e55df9727fdd03caa37d1e5892cce`.
 Issue: [#181](https://github.com/Joebok/Zet/issues/181). Draft: [PR #198](https://github.com/Joebok/Zet/pull/198).
 Worktree: `C:/Users/Joe/.codex/worktrees/issue-181/Zet`, branch `codex/issue-181-study-assistance`.
@@ -17,9 +17,10 @@ the product and architecture baseline. This brief owns completion sequencing and
 evidence. Its scope includes repairs needed to meet that baseline; it does not
 add features, dependencies or permanent scenarios. Implement with one agent.
 
-This planning turn changes documentation only. Approval of this brief permits
-its repair and verification packets. Merge, Production updates, and Test
-deployment remain separate actions under [the workflow](../../.github/CODEX_WORKFLOW.md).
+Joe approved this brief on 2026-12-09, including its bounded Dev provider gate.
+Implementation and verification below followed that approval. Merge, Production
+updates, and Test deployment remain separate actions under
+[the workflow](../../.github/CODEX_WORKFLOW.md).
 
 ## Current evidence and its limits
 
@@ -39,7 +40,7 @@ The previous claim that focused verification was complete was too broad. These
 checks are useful supporting evidence, but several approved behaviors are absent
 or incomplete in the current code.
 
-## Findings that must be resolved before final verification
+## Initial findings
 
 1. `NarrativeStudyAssistanceService` and its router have no frozen Retry action.
    Failed continuations can leave the visible study session `RUNNING`, because
@@ -74,12 +75,15 @@ or incomplete in the current code.
    still describes proposed M4 contracts. Documentation needs an accurate delivery
    and evidence account before handoff.
 
+The completion work addressed these findings in the existing service, workflow,
+Ask and UI owners. The completed plan records the implementation and evidence.
+
 Authoritative owners are the existing study service/repository, focused
 assistance service, shared instruction/role owners, `AIWorkflowService`,
 `AIJobService`, Ask owners, and mounted study controller. Reuse them. Do not
 create another executor, study store or provider integration.
 
-## Proposed verification approach
+## Verification approach
 
 Repair service contracts before using browser success as acceptance evidence.
 Freeze one prepared envelope at admission and reuse all of its inputs for resume
@@ -92,11 +96,10 @@ File Proxy publication, inventory, collection and continuation. For Ask local
 HTTP, capture a loopback HTTP request and inspect its actual payload. Route
 interception may test failure presentation, but cannot establish the happy path.
 
-Recommended final acceptance includes one bounded real study interview and one
-Ask follow-up per supported provider through AI_Proxy in the authorized Dev
-environment. This is a proposed required gate in this brief; Joe's decision is
-open below. It requires no Test deployment. Shared AI_Proxy changes are outside
-scope; report a concrete provider blocker if encountered.
+Final acceptance included one bounded real study interview and one Ask follow-up
+per supported provider through AI_Proxy in the authorized Dev environment. Joe
+approved this gate. It required no Test deployment. Shared AI_Proxy changes were
+outside scope.
 
 ## Luna sized work packets
 
@@ -114,7 +117,7 @@ scope; report a concrete provider blocker if encountered.
   visibly; malformed, unknown-field and mixed-stage replies fail cleanly.
 - Validation: disposable `check_admission.py`, including unknown keys/types,
   exact budget boundary and saved-envelope replay after resource changes.
-- Status: pending.
+- Status: complete.
 
 ### WP2 - Complete attempt lifecycle and frozen Retry
 
@@ -131,7 +134,7 @@ scope; report a concrete provider blocker if encountered.
 - Validation: disposable `check_lifecycle.py` through real workflow/job objects,
   including prepared failures, restart gap, duplicate actions and cancellation
   before publication and during a held response.
-- Status: pending.
+- Status: complete.
 
 ### WP3 - Complete apply ownership and HTTP isolation
 
@@ -147,7 +150,7 @@ scope; report a concrete provider blocker if encountered.
   with two valid universes, matching study IDs and distinct record owners; test
   detail/start/answer/retry/cancel/apply, header/query disagreement, malformed IDs,
   manual title/notes/link edits and atomic-write failure recovery.
-- Status: pending.
+- Status: complete.
 
 ### WP4 - Repair browser and Ask journeys
 
@@ -167,7 +170,7 @@ scope; report a concrete provider blocker if encountered.
   prepared replies; desktop and 600px screenshots, keyboard actions, failure/
   Retry, stale view, delayed response, dirty navigation and modal focus checks.
   JS syntax and focused source-editor context regression included.
-- Status: pending.
+- Status: complete.
 
 ### WP5 - Verify real transport and process recovery
 
@@ -186,11 +189,11 @@ scope; report a concrete provider blocker if encountered.
 - Validation: disposable `check_transport.mjs` and `check_restart.py`, saving
   request/answer inventories, hashes, process logs and results. Reuse fixture
   `--fixture-root`/`--resume-fixtures`; never kill an unrelated service.
-- Status: pending.
+- Status: complete.
 
 ### WP6 - Bounded provider acceptance in Dev
 
-- Dependencies: WP5 and Joe's decision on the proposed acceptance gate.
+- Dependencies: WP5; Joe approved the six-call real-provider gate.
 - Files: Dev session evidence and acceptance ledger; no live/test source edits.
 - Work: stage/launch the issue worktree following
   [Dev environment](../../Docs/DEV_ENVIRONMENT.md). Use one incomplete text study
@@ -204,7 +207,10 @@ scope; report a concrete provider blocker if encountered.
 - Validation: browser/API journey plus private proxy and Zet logs, immutable
   request/result evidence and before/after study values. Keep worker mode and all
   Dev roots; no downtime renders, scheduled exports or Test deployment.
-- Status: proposed gate, awaiting scope decision.
+- Status: complete. Joe approved the six-call Dev gate. Codex completed question,
+  continuation, selective Apply and Ask; Ollama completed interview and Ask. Its
+  unrelated proposal was left pending. See the evidence ledger for timings and
+  the creative-quality limitation.
 
 ### WP7 - Final regression, documentation and review handoff
 
@@ -225,11 +231,11 @@ scope; report a concrete provider blocker if encountered.
   baseline, changed Python/JS checks, link checks and `git diff --check`; review
   the diff for unintended dependencies, tests or creative-data changes. Repeat
   only affected checks if later documentation-only changes occur.
-- Status: pending.
+- Status: complete. Draft PR #198 is ready for Joe review.
 
 ## Evidence ledger and completion rules
 
-Create `test-results/issue-181/verification-ledger.json` during execution with
+The ignored `test-results/issue-181/verification-ledger.json` records
 rows for domain admission/apply, workflow retry/cancel, HTTP isolation, browser,
 Ask, provider transport, process recovery, visual integrity and final baseline.
 Each row records the full SHA, command, evidence files, whether a boundary was
@@ -242,12 +248,13 @@ release is needed for WP1-WP5. If Joe later requests Test acceptance, perform it
 against the committed branch before final delivery under the normal deployment
 authorization rules. Merge and deploy only on Joe's explicit request.
 
-## Open question
+## Approved gate decision
 
-Should completion require WP6's bounded real Codex and local-provider walkthrough
-in Dev? Recommended: yes, with up to six calls total. The alternative is to leave
-actual provider execution explicitly unverified and seek a conditional review
-handoff after WP1-WP5 and final regression. Neither choice requires Test deployment.
+Joe approved the bounded WP6 real-provider Dev walkthrough, including the six-call
+cap. It passed the transport and author-controlled Apply/Ask acceptance. The local
+model's study proposal was unrelated to the established purpose and remains
+unaccepted; creative grounding is an explicit limitation, not a passing quality
+claim. No Test deployment was required.
 
 ## Planning validation
 
@@ -255,4 +262,29 @@ Read-only inspection compared the approved plan with candidate `fe9f6045`, its
 service/router/UI/Ask owners, and PR metadata. The worktree is clean before this
 brief; fetched main has no commits absent from this branch. No code, provider
 work, behavioral checks, merge or deployment ran during this planning turn.
-Document validation passed: 44 local links across this brief, the original plan and the roadmap; seven completion packets; no en/em dashes in this brief; `git diff --check` passed. No behavioral checks were run for this documentation-only revision.
+The original planning snapshot records its own planning checks; final behavioral and document validation is recorded below and in the ignored evidence ledger.
+
+## Completion results (2026-12-09)
+
+Disposable service, guarded HTTP, browser, queue publication/collection, retry,
+cancellation, restart and selected-field Ask checks passed. Manual create/update
+checks also passed for prop, environment and other studies with no assistance
+session or provider call. A 12-file before/after
+hash comparison of isolated story, scene/target, character-source and reference
+image data found no changes during the browser study workflow. The approved E2E
+baseline passed 20/20 on its final repeat (2.4 minutes); a transient Windows file
+lock in the first 19/20 run passed on focused and full repeats. The temporary
+alternate test port was restored after the baseline.
+
+The Dev acceptance used six calls: two Codex interview turns, two Codex Ask calls
+(the second followed a disposable harness-path failure), one Ollama interview and
+one Ollama Ask. Codex's selected motivation was applied. Ollama's unrelated
+proposal remains pending. The captured Ollama Ask request was 2,572 message bytes,
+1,717 system bytes and an estimated 6,353 context tokens; it used only the
+accepted motivation. Its cold interview took 163.393 seconds. The exact request
+artifacts, hashes, job IDs and output files are listed in the ignored ledger.
+
+No selected/locked completed image existed in the isolated study fixture, so a
+study-action hash comparison of such a selected image remains unverified. Existing
+Narrative image generation, rendering and finishing scenarios passed in the
+approved baseline. No permanent test, dependency, merge or deployment was added.

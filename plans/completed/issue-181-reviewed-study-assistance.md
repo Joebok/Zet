@@ -1,12 +1,8 @@
 # Reviewed assistance for narrative studies
 
-Completion status (2026-12-09): implementation and verification are incomplete.
-The [verification and delivery completion brief](issue-181-verification-completion.md)
-owns remaining repairs, evidence requirements and the open provider-acceptance
-decision. Earlier focused passes below establish only their named boundaries;
-they do not establish full acceptance or readiness to merge.
+Completion status (2026-12-09): implementation and verification complete; draft PR #198 is ready for review. The [verification and delivery completion brief](issue-181-verification-completion.md) records the final acceptance evidence and limits. Earlier focused passes below establish only their named boundaries.
 
-Status: active, plan ready for Joe's review; implementation not started.
+Status: implementation complete; review handoff pending.
 Related issue: [#181](https://github.com/Joebok/Zet/issues/181), M4 of [#177](https://github.com/Joebok/Zet/issues/177).
 Prepared: 2026-12-09. Inspected baseline: `00b844c7d741ab81f1850c7ed196be916f6897cb` (`origin/main`).
 Worktree: `C:/Users/Joe/.codex/worktrees/issue-181/Zet`.
@@ -19,11 +15,9 @@ and selectively accepted suggestions. Manual authoring remains available before,
 during and after assistance. Closing the UI or restarting Zet preserves the
 session. Accepted prose remains the study's source of truth.
 
-This request authorizes investigation, this plan, roadmap reconciliation and
-issue workflow publication. Implementation requires Joe's approval under
-[the issue workflow](../../.github/CODEX_WORKFLOW.md#issue-progress-and-plan-review).
-No merge, deployment, permanent test, dependency or shared AI_Proxy change is
-included. Packets below are single-agent work units, not delegation authority.
+Joe approved implementation and the bounded Dev acceptance gate on 2026-12-09.
+The work completed under this plan is in draft PR #198. Merge and deployment
+remain separate approval decisions under [the issue workflow](../../.github/CODEX_WORKFLOW.md#issue-progress-and-plan-review). No permanent test, dependency or shared AI_Proxy change was added.
 
 Out of scope: automatic canon, inferred psychology/relationships from artwork,
 visual-template edits, renders, story continuity, automatic scene enrichment,
@@ -114,10 +108,13 @@ requires neither a source link nor an image.
    are not attached as accepted context. Manual studies still work if AI or all
    later milestones are unavailable.
 
-## Architecture and proposed contracts
+## Architecture and delivered contracts
 
-These are proposed M4 interfaces, not delivered APIs. Establish them in WP1
-before the transport, UI and Ask packets use them.
+The approved interface is implemented: the guarded assistance route family
+owns start, detail, answer, retry, cancel and apply. The focused assistance
+service owns prepared requests and session lifecycle; the study service owns
+accepted projection and atomic apply. Existing workflow/job services own
+execution.
 
 ### Domain and atomic persistence
 
@@ -329,7 +326,8 @@ same-universe resources, 400 for invalid shape/bounds. No new unguarded route.
 ## Implementation packets
 
 Each packet is Luna sized: one bounded responsibility, explicit interfaces,
-dependencies and an acceptance checkpoint. Commands below are planned, not run.
+dependencies and an acceptance checkpoint. Commands below identify focused
+evidence; observed results are recorded after the packet list.
 Disposable scripts live only under ignored `test-results/issue-181/`.
 
 ### WP1 - Study session aggregate, projection and atomic apply
@@ -345,7 +343,7 @@ Disposable scripts live only under ignored `test-results/issue-181/`.
   manual edits preserve session evidence and invalidate old applicability.
 - Validation: `python3 -B test-results/issue-181/check_study_contract.py` with
   temporary roots, malformed replies, failure injection and repeated Apply.
-- Status: pending.
+- Status: complete.
 
 ### WP2 - Shared expertise, role binding and Config disclosure
 
@@ -360,7 +358,7 @@ Disposable scripts live only under ignored `test-results/issue-181/`.
   attaches to the text-only helper. Frozen v1/v2 envelopes remain unchanged.
 - Validation: `python3 -B test-results/issue-181/check_preparation.py` for both
   supported model families, old profiles and invalid bindings/resources.
-- Status: pending.
+- Status: complete.
 
 ### WP3 - Durable bounded turns, frozen Retry and cancellation
 
@@ -378,7 +376,7 @@ Disposable scripts live only under ignored `test-results/issue-181/`.
 - Validation: `python3 -B test-results/issue-181/check_lifecycle.py` using real
   preparation/publication with private queues and prepared result files; include
   cancel-before-publication, storage failure and restart windows.
-- Status: pending.
+- Status: complete.
 
 ### WP4 - Thin study assistance routes
 
@@ -392,7 +390,7 @@ Disposable scripts live only under ignored `test-results/issue-181/`.
   is harmless; API start does not force image/source availability.
 - Validation: `python3 -B test-results/issue-181/check_http.py` against the
   isolated fixture/ASGI app with held prepared replies.
-- Status: pending.
+- Status: complete.
 
 ### WP5 - Explicit accepted-study Ask integration
 
@@ -408,7 +406,7 @@ Disposable scripts live only under ignored `test-results/issue-181/`.
 - Validation: `python3 -B test-results/issue-181/check_ask.py` including loopback
   HTTP wire capture and File Proxy inventory hashes; disposable browser context
   precedence/refresh/Clear/universe-switch checks.
-- Status: pending.
+- Status: complete.
 
 ### WP6 - Study interview and review UI
 
@@ -425,7 +423,7 @@ Disposable scripts live only under ignored `test-results/issue-181/`.
 - Validation: `node --check` on changed JS; disposable
   `node test-results/issue-181/check_browser.mjs` with prepared replies and
   screenshots inspected at desktop and 600px width.
-- Status: pending.
+- Status: complete.
 
 ### WP7 - Reconciliation, representative regression and review handoff
 
@@ -441,7 +439,7 @@ Disposable scripts live only under ignored `test-results/issue-181/`.
 - Validation: focused approved commands below, approved 20-scenario baseline,
   link checks and `git diff --check`; final diff review for accidental source,
   production-record, dependency or maintained-test changes.
-- Status: pending.
+- Status: complete.
 
 ## Validation and acceptance matrix
 
@@ -518,9 +516,10 @@ this plan; if Joe requests it, finish it before final PR handoff.
 - Created/attached the isolated issue worktree and verified its root and branch
   before writing this plan. The retained scheduled-worker claim belongs to
   issue #156; it was neither recovered nor replaced for this direct request.
-- Issue #181 was marked `in-progress` at investigation start. The master roadmap
-  is updated with M3 merge and M4 proposed contracts/effort. Publication and final
-  document validation are recorded below once observed.
+- Issue #181 was marked `in-progress` at investigation start. The M4 roadmap
+  entry and affected component, invariant, data-model, role and testing docs were
+  reconciled with delivered behavior. Publication and final document validation
+  are recorded in the completion plan.
 
 ## Focused check follow-up (2026-12-09)
 
@@ -547,17 +546,45 @@ the same attempt and preserved model, system, prompt and guidance bytes before
 accepting the prepared result. These are local prepared-response checks, not a
 live provider or Test deployment.
 
-The checks do not establish actual external provider execution/quality,
-all browser accessibility/responsive states, or a server process kill/restart
-while the external AI_Proxy is running. The approved E2E suite covers adjacent
-workflows only. Test deployment is unnecessary for these prepared contracts and
-remains a separate acceptance decision.
+The historical planning checks did not establish actual provider execution,
+quality or process restart. The completion plan records the final verification
+and remaining limits.
 
-## Planning results
+## Completion verification (2026-12-09)
 
-Implementation is in progress on the authorized `Go go go` direction; draft review handoff follows the current candidate commit. The plan and reconciled
-roadmap contain 39 verified local links; all seven packets have explicit pending
-status, dependencies, files, acceptance and validation. Document dash checks and
-`git diff --check` passed. The approved E2E baseline passed all 20 scenarios on the candidate before the final Ask option edit. Python compilation, JavaScript syntax and `git diff --check` passed. New study workflow behavior still needs direct disposable API/provider/browser checks; no real provider run occurred. The branch is committed and pushed for draft PR review.
+All issue behavior is implemented in the study, assistance, workflow, Ask and
+browser owners. The completion plan's WP1-WP6 are complete; WP7 covers final
+commit, push, board update and draft PR handoff. No new permanent scenario,
+dependency, Test deployment or production/library mutation was used.
 
-No provider request, render, permanent test, merge or deployment occurred. The maintained E2E suite covers adjacent approved workflows and does not directly verify study proposals or Ask integration. Record remaining checks explicitly in the PR handoff.
+Disposable service checks passed bounded request admission, malformed response
+handling, frozen retry, scoped cancel/supersede, publication admission, receipt
+identity, stale review rejection, cross-universe mutation rejection and
+process-restart resumption through actual File Proxy collection. The browser
+check passed create/save, a question and answer, pending proposal review,
+selective Apply, accepted-field Ask handoff, editor-basis preservation, failed
+attempt Retry and unchanged frozen request fields. A 12-file before/after hash
+comparison covering story/scene/target records, character source records and
+reference images found no visual-data changes.
+
+The approved E2E suite passed 20/20 on its final repeat (2.4 minutes), with the
+same Character management scenario passing alone after a transient Windows file
+lock in the first 19/20 run. Because an unrelated E2E fixture already owned
+port 8765, the suite used a temporary isolated port 8775 configuration; those
+test-only edits were restored. `git diff --check`, Python compilation and the
+changed JavaScript syntax checks passed.
+
+The approved real-provider Dev gate used six calls. Codex returned questions,
+accepted one bounded answer, produced a motivation proposal that was selectively
+applied, and answered a read-only Ask from that saved field. Ollama returned a
+motivation unrelated to the supplied purpose; it remains unaccepted. Ollama also
+answered a read-only Ask using the accepted Codex motivation. This verifies both
+provider transports and the author-controlled Apply path, but does not establish
+that local-model study proposals are creative or grounded. Its cold model load
+took 163.393 seconds. The ignored verification ledger records request
+identities, sizes, hashes, artifacts and limits.
+
+No selected/locked completed image was present in the isolated study fixture;
+image byte equality for a study action against a selected/locked completed image
+remains unverified. Existing Narrative render/finishing baseline scenarios pass.
+No Test acceptance was requested, so deployment is not part of this completion.

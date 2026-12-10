@@ -71,7 +71,8 @@ class NarrativeStudyService:
 
     def context_snapshot(self, study_id, fields):
         """Read an explicit accepted-field projection for a caller-selected study."""
-        if not isinstance(fields, list) or not fields or len(set(fields)) != len(fields) or set(fields) - set(ESTABLISHED_FIELDS):
+        if (not isinstance(fields, list) or not fields or any(not isinstance(item, str) for item in fields)
+                or len(set(fields)) != len(fields) or set(fields) - set(ESTABLISHED_FIELDS)):
             raise ValueError("Choose one or more valid established study fields.")
         record = self.get_study(study_id)
         values = {field: record.get("established", {}).get(field, "") for field in fields}
@@ -80,23 +81,31 @@ class NarrativeStudyService:
                 "fields": values, "excluded_fields": [field for field in ESTABLISHED_FIELDS if field not in fields]}
 
     def assistance_apply(self, study_id, data):
-        if not isinstance(data, dict) or set(data) - {"universe_id", "study_revision", "session_revision", "attempt_id", "choices", "operation_id"}:
+        allowed = {"universe_id", "study_revision", "session_revision", "attempt_id", "session_id", "choices", "operation_id"}
+        if not isinstance(data, dict) or set(data) - allowed:
             raise ValueError("Study proposal apply contains unsupported fields.")
         if data.get("universe_id") != self.universe_id:
             raise ValueError("Study proposal belongs to another universe.")
         choices = data.get("choices")
-        if not isinstance(choices, list) or len(choices) != len(set(choices)):
+        operation_id = data.get("operation_id")
+        if (not isinstance(choices, list) or any(not isinstance(x, str) for x in choices)
+                or len(choices) != len(set(choices)) or not isinstance(operation_id, str)
+                or not operation_id.strip() or len(operation_id) > 128):
             raise ValueError("Choose valid proposal rows.")
         with self.repository.lock():
             record = self.repository.read(study_id)
             session = record.get("assistance") or {}
             receipt = session.get("apply_receipt")
-            if receipt and receipt.get("operation_id") == data.get("operation_id"):
-                if receipt.get("choices") != choices:
+            if receipt and receipt.get("operation_id") == operation_id:
+                if (receipt.get("choices") != choices or receipt.get("attempt_id") != data.get("attempt_id")
+                        or receipt.get("session_id") != data.get("session_id")
+                        or receipt.get("session_revision") != data.get("session_revision")):
                     raise NarrativeStudyConflict("This apply operation was already used with different choices.")
                 return deepcopy(record)
             if (record["revision"] != data.get("study_revision") or session.get("revision") != data.get("session_revision")
-                    or session.get("attempt_id") != data.get("attempt_id") or session.get("status") != "REVIEW"):
+                    or record["revision"] != session.get("study_revision")
+                    or session.get("attempt_id") != data.get("attempt_id")
+                    or session.get("id") != data.get("session_id") or session.get("status") != "REVIEW"):
                 raise NarrativeStudyConflict("Study or proposal changed. Reload before applying.")
             proposals = session.get("proposals", [])
             by_id = {item["id"]: item for item in proposals}
@@ -114,7 +123,9 @@ class NarrativeStudyService:
             updated["revision"] += int(established != record["established"])
             updated["updated_at"] = self._stamp()
             updated["assistance"].update(status="IDLE", revision=session["revision"] + 1,
-                dispositions=dispositions, proposals=[], apply_receipt={"operation_id": data.get("operation_id"), "choices": choices})
+                dispositions=dispositions, proposals=[], apply_receipt={"operation_id": operation_id, "choices": choices,
+                    "attempt_id": data["attempt_id"], "session_id": data["session_id"],
+                    "session_revision": data["session_revision"]})
             self.repository.write(updated)
         return deepcopy(updated)
 
@@ -217,8 +228,11 @@ class NarrativeStudyService:
             original = {k: v for k, v in record.items() if k not in {"revision", "updated_at"}}
             if comparable == original:
                 return deepcopy(record)
-            if updated.get("assistance") and updated.get("established") != record.get("established"):
-                updated["assistance"].update(status="STALE", revision=updated["assistance"].get("revision", 0) + 1)
+            session = updated.get("assistance") or {}
+            if (session.get("status") in {"RUNNING", "QUESTIONS", "REVIEW"}
+                    and any(updated.get(key) != record.get(key) for key in
+                            ("title", "kind", "established", "notes", "questions", "source_links", "supporting_asset_ids"))):
+                session.update(status="STALE", revision=session.get("revision", 0) + 1)
             updated["revision"] += 1
             updated["updated_at"] = self._stamp()
             self.repository.write(updated)
