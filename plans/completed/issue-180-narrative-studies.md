@@ -3,7 +3,7 @@
 Status: implementation complete on issue branch; draft PR review pending.
 Acceptance follow-up: disposable browser and API verification passed after fixing
 the study creation transport contract and unavailable-source retention. Test
-deployment validation is recorded below.
+deployment validation passed for `f37bc7496d8c1d755a16f60ecc6d43cda42ec3e3`.
 Related issue: [#180](https://github.com/Joebok/Zet/issues/180), M3 of [#177](https://github.com/Joebok/Zet/issues/177).
 Master: [assistance roadmap](zet-assistance-roadmap.md).
 Prepared: 2026-12-09 against fetched `origin/main` at `23aae9d8`.
@@ -484,6 +484,12 @@ checked directly; selected-image hashes and completed production-evidence bytes
 were not separately mutated or hash-compared in this acceptance run. Existing
 visual production workflows remain covered by S1/S3 and the approved baseline.
 No live inference/render or Test creative-library records were created.
+
+Test deployment: `Update_Test.ps1 -Action Deploy` staged the committed issue
+worktree revision `f37bc7496d8c1d755a16f60ecc6d43cda42ec3e3`. The wrapper's
+approved 20-scenario baseline passed and its health check reported that same
+revision ready at `http://127.0.0.1:8082` (boot `d4b50b318c914f419f68e88cfde679d5`).
+No study records were written to the Test creative library.
 
 Cross-universe validation used a mismatched universe identifier on a source-link
 payload in the isolated fixture. A source ID originating in a separately
