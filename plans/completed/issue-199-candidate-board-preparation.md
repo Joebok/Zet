@@ -1,6 +1,6 @@
 # Candidate Board preparation and render layout
 
-Status: implementation in progress - revised UI awaiting browser visual acceptance
+Status: complete
 Related issue: [Zet #199](https://github.com/Joebok/Zet/issues/199)
 Planning baseline: `origin/main` at `fb066a07`, inspected 2026-12-10.
 Branch: `codex/issue-199-candidate-board-preparation`
@@ -13,10 +13,8 @@ inputs and actions used most often immediately accessible. Apply common layout
 rules through the existing shared components. Give Narrative subscene, backdrop
 and final assembly preparation deliberate layouts for their different tasks.
 
-Joe approved implementation with “Go go go” on 2026-12-10. The branch remains
-unmerged. Joe separately authorized deployment of the initial candidate to Test;
-the Test release is running that recorded revision.
-
+Joe approved implementation with “Go go go” on 2026-12-10. Joe accepted the final
+Test deployment and authorized production deployment after merge.
 ## Current behavior and ownership
 
 - [production_workspace.js](../../zet/web/static/production_workspace.js) owns
@@ -324,7 +322,7 @@ Use one implementation agent. Packets below are execution units, not delegation.
 - Inspected generated desktop (1920px) and compact (600px) assembly card previews.
   Cards use two columns at desktop width, stack at compact width, and keep 240 by
   180 thumbnails with the requested controls. The previews use representative
-  markup; Joe's Test acceptance review remains pending.
+  markup; Joe accepted the Test result after reviewing the deployed UI.
 - Joe requested a stronger green background on the composite card and bottom
   alignment for the shared render shortcut column. The CSS updates were inspected
   in generated 1600px desktop and 600px compact previews; shortcuts align with
@@ -379,25 +377,25 @@ deployment or additional product decisions must be separately authorized.
   Rename every existing downtime enrollment button, including Character overview,
   to Downtime Fill and use the shared Upscale purple tokens. Joe confirmed there
   was no additional downtime button beyond Candidate Boards and Character overview.
-- The assembly-card and prompt-attribution revision `b3c9eccb` is deployed to Test.
-  Its updater-required E2E baseline passed 20/20 scenarios in 2.3 minutes, and the
-  dashboard health check passed at `127.0.0.1:8082`. Joe's Test acceptance review
-  remains pending. The later composite tint and shortcut alignment updates are on
-  the issue branch and have not been deployed.
-- 2026-12-10: Joe requested a darker green composite-card background and bottom
-  alignment for the Draft/Final shortcut column. Desktop and compact preview
-  inspection passed; these CSS changes have not been deployed to Test.
-
+- The assembly-card and prompt-attribution revision `b3c9eccb` was deployed to Test;
+  its updater-required E2E baseline passed 20/20 scenarios in 2.3 minutes.
+- Joe requested the darker green composite-card background and bottom alignment
+  for the Draft/Final shortcut column. Desktop and compact previews were inspected.
+- The final candidate `209900ccb120d58e4fb4932c078131e94b64fda0` was deployed from this
+  worktree after fetching `origin/main`; this branch was seven commits ahead and
+  contained all fetched main changes. The Test updater passed all 20 approved E2E
+  scenarios in 2.4 minutes, `git diff --check` passed, and health passed at
+  `127.0.0.1:8082` with boot ID `540d95a4b5dd4962b5c05b7e8523066d`. Joe accepted
+  the Test result after reviewing the deployed UI.
 ## Final results
 
-The latest implementation is committed on the issue branch. Shared Render Controls
-put prompt/settings on the left, four render shortcuts and Downtime Fill on the
-right, then place Luna Review/delete actions below review criteria. All existing
-downtime controls, including Character overview, share the new label and purple
-style. Narrative preparation order, Scene title width and interview role captions
-match the follow-up request. The approved 20-scenario suite, changed-file syntax
-checks and `git diff --check` pass. The second assembly-card and prompt-attribution
-follow-up adds responsive card layout, full-size thumbnails, and saved-author
-captions across the prompt-editing board families. Revision `b3c9eccb` is deployed
-to Test and healthy; Joe's acceptance remains outstanding.
-
+Shared Render Controls place prompt/settings on the left, the four Draft/Final
+shortcuts and Downtime Fill on the right, and Luna Review/delete actions below
+review criteria. Downtime Fill uses the Upscale purple style across Candidate Boards
+and Character overview. Narrative preparation order, Scene title width and field
+captions match the request. Assembly source cards use responsive two-column layout,
+full-size clickable thumbnails and right-side controls; the saved composite card is
+green-tinted. Prompt captions show saved model attribution and switch to the manual
+edits label after direct edits. The approved E2E baseline passed 20/20 on the final
+Test candidate; visual previews were inspected at desktop and compact widths, and
+Test health passed. Joe accepted the Test result. No live model/render check was run.
