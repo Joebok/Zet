@@ -1,5 +1,11 @@
 # Reviewed assistance for narrative studies
 
+Completion status (2026-12-09): implementation and verification are incomplete.
+The [verification and delivery completion brief](issue-181-verification-completion.md)
+owns remaining repairs, evidence requirements and the open provider-acceptance
+decision. Earlier focused passes below establish only their named boundaries;
+they do not establish full acceptance or readiness to merge.
+
 Status: active, plan ready for Joe's review; implementation not started.
 Related issue: [#181](https://github.com/Joebok/Zet/issues/181), M4 of [#177](https://github.com/Joebok/Zet/issues/177).
 Prepared: 2026-12-09. Inspected baseline: `00b844c7d741ab81f1850c7ed196be916f6897cb` (`origin/main`).
