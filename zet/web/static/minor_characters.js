@@ -429,9 +429,9 @@ function boardModel(current) {
     lunaReview:{status:luna?.status, error:luna?.error, criteria:luna?.prompt || current.luna_criteria,
       entries:Object.fromEntries((luna?.entries || []).map((entry, index) => [entry.candidate_id, {rank:index+1, assessment:entry.review}]))},
     renderControls:{aspectRatio:{value:edits.get("aspect_ratio") ?? current.aspect_ratio},fields:[
-      {key:"prompt", label:"Prompt text", type:"textarea", value:promptDrafts.get(promptKey()) ?? current.prompt_body ?? ""},
+      {key:"prompt", label:"Prompt text", type:"textarea", value:promptDrafts.get(promptKey()) ?? current.prompt_body ?? "",
+        caption: current.prompt_provenance?.model ? `by ${current.prompt_provenance.model}${current.prompt_provenance.edited ? ' · Manually edited' : ''}` : ''},
     ], readiness:{draft:renderReason, final:renderReason}, promptStatus:promptState, promptOperation,
-    promptDetails:job?.action === "write-prompt" ? modelLabel(job) : "",
     renderStatus:renderReason || (view === "STYLE" ? `Source reference · ${character.source.label}` : `Locked Style reference · slot ${lockedStyle?.slot ?? ""}`)},
   };
 }

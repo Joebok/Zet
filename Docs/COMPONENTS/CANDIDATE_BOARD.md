@@ -29,6 +29,14 @@ beside the results, with the same prompt, render, review, and bulk-action groups
 On compact screens, prompt editing and advanced settings can collapse. Primary
 render actions, availability reasons, and progress remain visible.
 
+The shared production shell stacks Preparation, Render Controls and the candidate
+grid vertically at all widths. Preparation expands to full width and grows with
+its content so the page scrolls naturally. Keep the action row spaced from prompt
+fields; the downtime toggle remains in the row after Final 4 where the workflow
+provides it. Saved prompt attribution belongs beside the prompt field; transient
+job status remains in the prompt feedback region. Workflow-specific optional
+disclosures may remain when they expose distinct editing tasks.
+
 | Group | Shared presentation | What the asset provides |
 | --- | --- | --- |
 | Next render prompt | Prompt authoring or preview, with an expandable editor or preview and status | **Write Prompt** where it synthesizes a prompt, **Preview Prompt** where the pipeline compiles from current inputs, and an editor where the operator supplies text. Include **Save Prompt** when required. Preserve saved or unsaved drafts per workflow. |

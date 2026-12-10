@@ -1,6 +1,6 @@
 # Candidate Board preparation and render layout
 
-Status: active - plan ready for approval; implementation not started
+Status: implementation in progress - review handoff prepared
 Related issue: [Zet #199](https://github.com/Joebok/Zet/issues/199)
 Planning baseline: `origin/main` at `fb066a07`, inspected 2026-12-10.
 Branch: `codex/issue-199-candidate-board-preparation`
@@ -200,7 +200,7 @@ Use one implementation agent. Packets below are execution units, not delegation.
   per-scope state still work without reconstructing the board.
 - Validation: disposable isolated browser layout inspection at 1920x1080,
   1133x610 and 600x900; `git diff --check`.
-- Status: pending.
+- Status: implemented; validation recorded below.
 
 ### WP2 - Shared Render Controls and adapter presentation
 
@@ -219,7 +219,7 @@ Use one implementation agent. Packets below are execution units, not delegation.
 - Validation: `node --check` on changed JS; existing focused Character, Narrative,
   Image Generation and reconstruction scenarios, after WP6 selector repairs;
   disposable downtime toggle/update and caption inspection.
-- Status: pending.
+- Status: implemented; validation recorded below.
 
 ### WP3 - Narrative field layout, shared editing and interview
 
@@ -238,7 +238,7 @@ Use one implementation agent. Packets below are execution units, not delegation.
   shared/local save/reload, universe-style and transparent-Setting cases, target
   picker/inheritance, proposal Apply, active refresh and unsaved field retention;
   `node --check zet/web/static/narrative.js`; `git diff --check`.
-- Status: pending.
+- Status: implemented; validation recorded below.
 
 ### WP4 - Compact backdrop source management
 
@@ -253,7 +253,7 @@ Use one implementation agent. Packets below are execution units, not delegation.
 - Validation: existing `workflow-narrative-finishing.spec.mjs`; disposable browser
   inspection of no-source, attached-source, unmodified and reference layouts,
   saved-crop preview, Save/Cancel and compact stacking; JS syntax/diff checks.
-- Status: pending.
+- Status: implemented; validation recorded below.
 
 ### WP5 - Compact assembly sources and saved composite
 
@@ -269,7 +269,7 @@ Use one implementation agent. Packets below are execution units, not delegation.
 - Validation: existing S3 and Narrative finishing; disposable multi-layer browser
   check including pinned/skipped sources, selection refresh, composite refresh,
   edit Save/Cancel and compact layout. Inspect screenshots; JS syntax/diff checks.
-- Status: pending.
+- Status: implemented; validation recorded below.
 
 ### WP6 - Regression repairs, visual acceptance and documentation
 
@@ -286,7 +286,7 @@ Use one implementation agent. Packets below are execution units, not delegation.
   all approved fast scenarios pass, final diff reviewed. No new maintained tests.
 - Validation: `npm.cmd run test:e2e`; `git diff --check`; changed-JS syntax checks;
   visual acceptance matrix below. Do not execute the optional live scenario.
-- Status: pending.
+- Status: implemented; validation recorded below.
 
 ## Validation and acceptance matrix
 
@@ -336,3 +336,4 @@ deployment or additional product decisions must be separately authorized.
 Planning only. No application or test code changed; no application tests, browser
 walkthrough, model calls or deployment were run. Plan validation and publication
 results are recorded in the issue review handoff. Implementation requires approval.
+

@@ -73,9 +73,9 @@ const label = (key, value, textarea = true, name = title(key)) => {
   const id = `narrative-${key}`;
   const roleId = `${id}-role`;
   const helpId = `${id}-help`;
-  return `<label class="narrative-field" for="${id}">${esc(name)}</label>${help ? `<small id="${roleId}" class="narrative-field-role">Interview input · Interview may propose changes</small>` : inputOnly ? '<small class="narrative-field-role">Interview input · Edited here only</small>' : key === 'prompt' ? '<small class="narrative-field-role">Prompt output · Editable before rendering</small>' : ''}${textarea
+  return `<label class="narrative-field narrative-field-group" for="${id}"><span>${esc(name)}${help ? '<small class="narrative-field-role">Interview input · Interview may propose changes</small>' : inputOnly ? '<small class="narrative-field-role">Interview input · Edited here only</small>' : ''}</span>${textarea
   ? `<textarea data-field="${key}" id="${id}" ${help ? `aria-describedby="${roleId} ${helpId}"` : ''}>${esc(value)}</textarea>`
-  : `<input data-field="${key}" id="${id}" value="${esc(value)}">`}${help ? `<small id="${helpId}" class="narrative-field-help">${esc(help)}</small>` : ''}`;
+  : `<input data-field="${key}" id="${id}" value="${esc(value)}">`}${help ? `<small id="${helpId}" class="narrative-field-help">${esc(help)}</small>` : ''}</label>`;
 };
 
 function status(text, error = false) { if (disposed) return; message.textContent = text; message.classList.toggle('error', error); }
@@ -113,6 +113,11 @@ function sceneModelControl(key, labelText) {
   return `<label class="narrative-field">${labelText}<input data-field="${key}" id="narrative-${key}" data-ai-model-picker list="narrative-model-options" value="${esc(detail[key] || effective)}"></label><small>Effective model: ${esc(effective)}${detail[key] ? ' · Scene override' : ` · Inherited from ${esc(inherited)}`}</small><button type="button" data-clear-model="${key}" ${detail[key] ? '' : 'disabled'}>Use inherited model</button>`;
 }
 function refreshSceneModelControls() {
+  if (route.target) {
+    const field=root.querySelector('#narrative-interview_model');
+    if(field){const effective=detail.effective_models?.effective?.interview_model||modelOptions.model;field.value=detail.interview_model||effective;window.ZetModelPicker?.sync(field);}
+    return;
+  }
   for (const key of ['interview_model','prompt_model']) {
     const field = root.querySelector(`#narrative-${key}`);
     const note = field?.parentElement?.nextElementSibling;
@@ -831,9 +836,8 @@ async function openImageEditor(kind){
 function assemblyHtml() {
   return `<section class="narrative-card"><h2>Sources and placement</h2><label class="narrative-field">Add source<select id="assembly-source">${detail.assembly_sources.map((source,index)=>`<option value="${source.id}">${esc(source.title)} · ${source.kind} ${index+1}</option>`).join('')}</select></label>
     <button data-action="add-layer">Add selected image</button><label class="narrative-field">Scene element<select id="assembly-element"><option value="">Choose an element</option>${detail.assembly_element_sources.map(item=>`<option value="${esc(item.id)}" ${item.available?'':'disabled'}>${esc(item.name)}${item.reason ? ` · ${esc(item.reason)}` : ''}</option>`).join('')}</select></label><button data-action="add-element-layer">Add element</button><p class="narrative-muted">Choose a completed image below if the source has no selection. Select a layer, then drag it or use the corner handle to resize.</p>
-    <button data-action="edit-assembly">Edit</button><div id="assembly-layers"></div><label class="assembly-placement-only narrative-field">Active layer<select id="assembly-active-layer"></select></label><p class="assembly-placement-only" id="assembly-size"></p><div class="assembly-placement-only" id="assembly-canvas" style="aspect-ratio:${esc(detail.scene_canvas.replace(':','/'))}"></div>
-    <div class="narrative-actions"><button data-action="preview-composite">Refresh raw composite</button></div>
-    <small id="assembly-preview-status" role="status"></small><img id="assembly-raw" alt="Raw composite preview" hidden></section>`;
+    <div class="narrative-assembly-preview"><img id="assembly-raw" alt="Raw composite preview" hidden><div><button data-action="edit-assembly">Edit composite</button><button data-action="preview-composite">Refresh raw composite</button><small id="assembly-preview-status" role="status"></small></div></div>
+    <div id="assembly-layers"></div><label class="assembly-placement-only narrative-field">Active layer<select id="assembly-active-layer"></select></label><p class="assembly-placement-only" id="assembly-size"></p><div class="assembly-placement-only" id="assembly-canvas" style="aspect-ratio:${esc(detail.scene_canvas.replace(':','/'))}"></div></section>`;
 }
 
 function layerField(layer, key, labelText, step = '.01') {
@@ -1131,7 +1135,6 @@ function scenePreparationHtml(scene) {
     : `<input id="narrative-scene-${key}" data-scene-field="${key}" value="${esc(value)}">`}`;
   return `<details class="narrative-card narrative-scene-preparation"><summary>Shared scene direction</summary><p class="narrative-muted">These inputs are shared by the scene's targets. Save them here without leaving the candidate board. Scene intent is planning context; target prompt writing uses the target's moment and effective shared visual settings.</p>
     ${input('title','Scene title',scene.title,false)}${input('intent','Scene intent',scene.intent)}
-    ${visualFields.map(key=>input(key,title(key),scene[key])).join('')}
     ${input('canvas','Scene canvas',scene.canvas,false)}
     <label><input type="checkbox" data-scene-field="use_universe_style" ${scene.use_universe_style ? 'checked' : ''}> Use universe style</label>
     <fieldset class="narrative-radio-group"><legend>Universe style</legend><label><input type="radio" name="scene-universe-style" data-scene-field="universe_style_variant" value="canonical" ${scene.universe_style_variant==='canonical'?'checked':''}> Canonical</label><label><input type="radio" name="scene-universe-style" data-scene-field="universe_style_variant" value="environmental" ${scene.universe_style_variant==='environmental'?'checked':''}> Environmental</label></fieldset>
@@ -1149,15 +1152,12 @@ function renderTarget(targets, scene) {
       ${label('title',detail.title,false)}${label('narrative',detail.narrative,true,backdrop ? 'Describe the environment' : 'Describe what is happening')}
       ${label('staging',detail.staging,true,backdrop ? 'Environment composition' : 'Interaction and staging')}${label('physical_context',detail.physical_context)}
       ${detail.kind === 'subscene' ? `<label><input type="checkbox" id="narrative-use_transparent_background" data-field="use_transparent_background" ${detail.use_transparent_background ? 'checked' : ''}> Use transparent background</label><p class="narrative-muted">Interview and prompt writing use transparency instead of visible scenery, including Setting. Camera, subject lighting and required supports still apply. Use Write Prompt or Update Prompt to refresh existing prompt text; Render sends your edited prompt exactly as entered.</p>` : ''}
-      ${label('framing',detail.framing,false)}
+      ${label('framing',detail.framing,true)}
       <div class="narrative-actions"><button aria-label="Save direction inputs" data-action="save">Save inputs</button><button class="danger" data-action="delete">Delete ${assembly ? 'assembly' : backdrop ? 'backdrop' : 'subscene'}</button></div></section>
     ${assembly ? `<section class="narrative-card"><h2>Scene text</h2><button data-action="scene-text-raw">Edit raw composite text draft</button></section>`+assemblyHtml() : `<section class="narrative-card"><h2>Participants and references</h2><div id="narrative-elements">${elementsHtml(detail.elements,true)}</div>
       <div class="narrative-actions"><button data-action="assign-elements">Assign scene elements</button><button data-action="new-element">New element / library reference</button></div></section>`}
-    <section class="narrative-card"><h2>Shared visual context</h2><p class="narrative-muted">Interview input · Interview may propose changes. Shared values apply across this scene; local overrides replace them for this target.</p>
-      <p class="narrative-muted">Style source: ${esc(detail.style_source || 'saved scene')}</p>
-      <dl class="narrative-context">${visualFields.map(key=>`<dt>${title(key)} · Shared</dt><dd data-shared-visual="${key}"></dd><dt>${title(key)} · Effective</dt><dd data-effective-visual="${key}"></dd>`).join('')}</dl>
-      <details><summary id="narrative-overrides-summary">Local overrides</summary>${visualFields.map(key=>label(`override_${key}`,detail.visual_overrides[key] || '',true,`${title(key)} override (blank inherits)`)).join('')}<button aria-label="Save local overrides" data-action="save">Save inputs</button></details></section>
-    <section class="narrative-card"><h2>Interview</h2><p class="narrative-muted" id="narrative-interview-effective"></p><p id="narrative-interview-status" role="status" aria-live="polite"></p><div id="narrative-interview" class="narrative-history"></div>
+    <details id="narrative-visual-context" class="narrative-card"><summary>Shared visual context</summary><p class="narrative-muted">Interview input · Shared scene values apply to every target; enter a local override only for this target.</p><div class="narrative-visual-rows">${visualFields.map(key=>`<div class="narrative-visual-row"><div>${label(`override_${key}`,detail.visual_overrides[key] || '',true,title(key))}</div><div class="narrative-shared-row"><label class="narrative-field-group"><span>${title(key)} · Shared</span><textarea data-scene-field="${key}">${esc(scene[key] || '')}</textarea></label></div></div>`).join('')}</div><p class="narrative-muted">Style source: ${esc(detail.style_source || 'saved scene')}. Blank local values inherit the shared value.</p><button aria-label="Save visual inputs" data-action="save">Save inputs</button></details>
+    <section class="narrative-card" id="narrative-interview-panel"><h2>Interview</h2>${detail.effective_models ? sceneModelControl('interview_model','Interview model') : ''}<p class="narrative-muted" id="narrative-interview-effective"></p><p id="narrative-interview-status" role="status" aria-live="polite"></p><div id="narrative-interview" class="narrative-history"></div>
     <label class="narrative-field" for="narrative-direction">Answer or direct a revision</label><textarea id="narrative-direction" placeholder="Describe what is happening, answer a question, or ask for a change."></textarea>
       ${detail.kind === 'subscene' ? `<label class="narrative-field" for="narrative-interview-image">Image for this interview</label><select id="narrative-interview-image" aria-describedby="narrative-interview-image-help"><option value="">None</option></select><small id="narrative-interview-image-help">Used for this turn only. Requires a vision-capable interview model.</small><div id="narrative-interview-image-preview"></div><p class="narrative-muted" id="narrative-interview-replay-image"></p>` : ''}
       <div class="narrative-actions"><button class="primary" data-action="interview">Continue interview</button><button data-action="rerun_interview">Re-run last interview</button><button data-action="restart_interview" title="Clear interview history and start again from current inputs">Restart interview</button></div><div id="narrative-interview-failure"></div><div id="narrative-pending-reviews"></div><p class="narrative-muted">Interview revisions are proposals until you Apply them. Answers are optional; edit directly or generate whenever you are ready. Restart interview clears the conversation and pending proposals, keeping your current inputs and images.</p></section></div>
@@ -1171,6 +1171,8 @@ function renderTarget(targets, scene) {
   const workspace = mountProductionWorkspace({root, title:targetTitle,
     preparation:[root.querySelector('.narrative-scene-preparation'), preparation, modelList, modelError],
     activity:[message], results:[boardHost]});
+  const interviewPanel=root.querySelector('#narrative-interview-panel');
+  if(interviewPanel)workspace.element.querySelector('.production-preparation-content').prepend(interviewPanel);
   workspace.setScope(JSON.stringify([universe,route.story,route.scene,route.target]), !hasImages);
   sourceVisibility();
   mountBoard();
@@ -1221,16 +1223,8 @@ function renderInterviewReview() {
 }
 
 function refreshVisualContext() {
-  const overrides = visualFields.filter(key=>Boolean(host.querySelector(`[data-field="override_${key}"]`)?.value));
-  host.querySelector('#narrative-overrides-summary').textContent = `Local overrides${overrides.length ? ` · ${overrides.length}: ${overrides.map(title).join(', ')}` : ' · None'}`;
-  for (const key of visualFields) {
-    const override = host.querySelector(`[data-field="override_${key}"]`).value;
-    host.querySelector(`[data-shared-visual="${key}"]`).textContent = detail.inherited_context[key] || 'Not specified';
-    const transparent = detail.kind === 'subscene' && host.querySelector('#narrative-use_transparent_background')?.checked;
-    host.querySelector(`[data-effective-visual="${key}"]`).textContent = key === 'setting' && transparent
-      ? `Visible scenery suppressed · Use transparent background. Saved setting: ${override || detail.inherited_context[key] || 'Not specified'} · ${override ? 'Local override' : 'Shared'}`
-      : `${override || detail.inherited_context[key] || 'Not specified'} · ${override ? 'Local override' : 'Shared'}`;
-  }
+  const styleField=host.querySelector('[data-scene-field="style"]');
+  if(styleField) styleField.title=`Style source: ${detail.style_source || 'saved scene'}`;
 }
 
 function updateLive() {
@@ -1377,7 +1371,7 @@ async function save(editorCommit=false) {
     }
     revision++;
     if (updated !== detail) Object.assign(detail,updated);
-    if (!route.target && detail.effective_models) refreshSceneModelControls();
+    if (detail.effective_models) refreshSceneModelControls();
     if (pendingLayers) detail.layers = pendingLayers;
     if (pendingAdaptation) detail.backdrop_adaptation = pendingAdaptation;
     const option = root.querySelector(`#narrative-target-select option[value="${updated.id}"]`);

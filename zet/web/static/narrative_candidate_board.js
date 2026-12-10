@@ -120,11 +120,7 @@ export function narrativeBoardModel({detail, scopeKey, revision, drafts, busy, l
     promptState === 'unknown' && hasSavedPrompt && 'Prompt readiness is unknown. Save or update it before rendering.',
     promptState === 'ready' && 'Prompt ready for current preparation.',
   ].filter(Boolean).join(' · ');
-  const promptDetails = [
-    pendingInterviews && 'Write Prompt uses saved, applied interview inputs.',
-    detail.prompt_provenance?.model && 'Saved prompt: ' + detail.prompt_provenance.model,
-    (detail.prompt_provenance?.edited || drafts.has('prompt')) && 'Manually edited',
-  ].filter(Boolean).join(' · ');
+  const promptDetails = pendingInterviews ? 'Write Prompt uses saved, applied interview inputs.' : '';
   const promptOperation = writing && (isNarrativeActive(writing.status)
     ? {status:'running', message:'Prompt request accepted. Waiting for the illustrator response.'}
     : ['FAILED', 'INTERRUPTED'].includes(writing.status)
@@ -143,11 +139,12 @@ export function narrativeBoardModel({detail, scopeKey, revision, drafts, busy, l
     lunaReview: {status: luna.status, criteria: luna.prompt, error: luna.error,
       entries: Object.fromEntries((['COMPLETE', 'OBSOLETE'].includes(luna.status) ? luna.entries || [] : [])
         .map((entry, index) => [entry.candidate_id, {rank: index + 1, assessment: entry.review}]))},
-    renderControls: {promptFields: [{key: 'prompt_model', label: 'Prompt model', type: 'text',
+    renderControls: {promptFields: [...(assembly ? [{key: 'assembly_mode', label: 'Assembly mode', type: 'radio', value: value('assembly_mode'),
+        options: assemblyModes.map(([value, label]) => ({value, label}))}] : []), {key: 'prompt_model', label: 'Prompt model', type: 'text',
       placeholder: 'Default: ' + defaultModel, value: value('prompt_model'), suggestions: models}],
     aspectRatio:{value:detail.kind === 'subscene' ? value('aspect_ratio') : detail.scene_canvas,readOnly:detail.kind !== 'subscene',description:detail.kind !== 'subscene' ? 'Inherited from the scene canvas. Change it in Scene settings.' : ''}, fields: [
-      ...(!unmodified ? [{key: 'prompt', label: 'Final Qwen prompt', type: 'textarea', value: value('prompt'), disabled: llmBusy}] : []),
-      ...(assembly ? [{key: 'assembly_mode', label: 'Assembly mode', type: 'radio', value: value('assembly_mode'),
-        options: assemblyModes.map(([value, label]) => ({value, label}))}] : []),
+      ...(!unmodified ? [{key: 'prompt', label: 'Final Qwen prompt', type: 'textarea', value: value('prompt'), disabled: llmBusy,
+        caption: [detail.prompt_provenance?.model && `by ${detail.prompt_provenance.model}`,
+          (detail.prompt_provenance?.edited || drafts.has('prompt')) && 'Manually edited'].filter(Boolean).join(' · ')}] : []),
     ], readiness: {draft: renderReason, final: renderReason}, promptStatus, promptOperation, promptDetails, renderStatus}};
 }

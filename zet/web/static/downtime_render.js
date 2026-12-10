@@ -60,6 +60,7 @@ export function mountDowntimeToggle(host) {
   const visible = () => { if (!document.hidden && group.closest(".page")?.classList.contains("active")) void refresh(); };
   document.addEventListener("zet:downtime-refresh", visible);
   return {
+    element: group,
     update(next, active) {
       group.hidden = !next;
       const nextKey = JSON.stringify(next);
