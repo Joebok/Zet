@@ -24,7 +24,10 @@ export function mountDowntimeToggle(host) {
   host.append(group);
   let scope, key, enabled = false, wasActive = false, disposed = false, pending = false;
   let sequence = 0;
-  function show() { control.setAttribute("aria-pressed", String(enabled)); }
+  function show() {
+    control.setAttribute("aria-pressed", String(enabled));
+    control.textContent = enabled ? "Downtime Fill ON" : "Downtime Fill";
+  }
   async function refresh() {
     if (!scope || pending) return;
     const token = ++sequence, captured = scope;
@@ -49,7 +52,7 @@ export function mountDowntimeToggle(host) {
       if (disposed || token !== sequence) return;
       enabled = result.enabled;
       show();
-      status.textContent = enabled ? "Enabled for the next downtime fill." : "Downtime filling off.";
+      status.textContent = "";
     } catch (error) {
       if (!disposed && token === sequence) status.textContent = error.message;
     } finally {
