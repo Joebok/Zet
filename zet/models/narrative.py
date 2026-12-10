@@ -26,6 +26,8 @@ class NarrativeElement:
     reference_key: str = ""
     appearance: str = ""
     reference_role: str = "appearance"
+    study_id: str = ""
+    study_binding_revision: int = 0
 
 
 @dataclass

@@ -1,0 +1,174 @@
+"""Manual authoring, identity links and revision fencing for narrative studies."""
+from copy import deepcopy
+from datetime import datetime, timezone
+import json
+
+from zet.models.narrative_study import ESTABLISHED_FIELDS, STUDY_KINDS, NarrativeStudy
+from zet.repositories.narrative_study_repository import NarrativeStudyRepository
+
+
+class NarrativeStudyConflict(ValueError):
+    pass
+
+
+class NarrativeStudyService:
+    FIELD_LIMIT = 16 * 1024
+    TOTAL_LIMIT = 128 * 1024
+    MAX_LINKS = 16
+
+    def __init__(self, app):
+        self.app = app
+        self.universe_id = str(app.universe_id)
+        self.repository = NarrativeStudyRepository(app.config.base_library_path, self.universe_id)
+
+    @staticmethod
+    def _stamp():
+        return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+    @classmethod
+    def _content(cls, value):
+        if not isinstance(value, dict):
+            raise ValueError("Established material must be an object.")
+        if set(value) - set(ESTABLISHED_FIELDS):
+            raise ValueError("Study contains an unsupported established field.")
+        result = {}
+        for key, text in value.items():
+            if not isinstance(text, str):
+                raise ValueError("Study fields must be plain text.")
+            if len(text.encode("utf-8")) > cls.FIELD_LIMIT:
+                raise ValueError("Each study field is limited to 16 KiB.")
+            result[key] = text
+        return result
+
+    @classmethod
+    def _validate_size(cls, record):
+        authored = {key: record.get(key, "") for key in ("title", "notes", "questions")}
+        authored["established"] = record.get("established", {})
+        if len(json.dumps(authored, ensure_ascii=False).encode("utf-8")) > cls.TOTAL_LIMIT:
+            raise ValueError("Study prose is limited to 128 KiB total.")
+
+    def list_studies(self, query="", kind="", offset=0, limit=50):
+        if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("Study list pagination is invalid.")
+        query = str(query or "").strip().casefold()
+        if kind and kind not in STUDY_KINDS:
+            raise ValueError("Choose a valid study kind.")
+        with self.repository.lock():
+            if not self.repository.root.exists():
+                return {"studies": [], "total": 0}
+            rows = []
+            for path in self.repository.root.glob("*/study.json"):
+                record = self.repository.read(path.parent.name)
+                if (not kind or record["kind"] == kind) and (not query or query in record["title"].casefold()):
+                    rows.append({key: record[key] for key in ("id", "revision", "title", "kind", "updated_at")})
+        rows.sort(key=lambda row: (row["title"].casefold(), row["id"]))
+        return {"studies": rows[offset:offset + limit], "total": len(rows)}
+
+    def get_study(self, study_id):
+        with self.repository.lock():
+            record = self.repository.read(study_id)
+        return deepcopy(record)
+
+    def create_study(self, data):
+        if set(data) - {"universe_id", "title", "kind", "established", "notes", "questions", "source_links", "supporting_asset_ids"}:
+            raise ValueError("Study contains unsupported fields.")
+        if data.get("universe_id", self.universe_id) != self.universe_id:
+            raise ValueError("Study request belongs to another universe.")
+        title = data.get("title")
+        kind = data.get("kind", "character")
+        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
+            raise ValueError("Enter a study title of up to 200 characters.")
+        if kind not in STUDY_KINDS:
+            raise ValueError("Choose a valid study kind.")
+        now = self._stamp()
+        record = vars(NarrativeStudy(title=title.strip(), kind=kind, universe_id=self.universe_id,
+                                     established=self._content(data.get("established", {})),
+                                     notes=self._text(data.get("notes", "")),
+                                     questions=self._text(data.get("questions", "")),
+                                     created_at=now, updated_at=now))
+        record["source_links"] = self._links(data.get("source_links", []), {})
+        record["supporting_asset_ids"] = self._assets(data.get("supporting_asset_ids", []), {})
+        self._validate_size(record)
+        with self.repository.lock():
+            self.repository.write(record)
+        return deepcopy(record)
+
+    @classmethod
+    def _text(cls, value):
+        if not isinstance(value, str):
+            raise ValueError("Study fields must be plain text.")
+        if len(value.encode("utf-8")) > cls.FIELD_LIMIT:
+            raise ValueError("Each study field is limited to 16 KiB.")
+        return value
+
+    def _links(self, links, old):
+        if not isinstance(links, list) or len(links) > self.MAX_LINKS:
+            raise ValueError("A study can have up to 16 source links.")
+        result, seen = [], set()
+        entities = {row["entity_id"]: row for row in self.app.entity_library_service.list_entities()}
+        minors = {row["character_id"]: row for row in self.app.minor_character_service.list_characters()}
+        for raw in links:
+            if not isinstance(raw, dict) or raw.get("kind") not in {"catalog_entity", "minor_character"}:
+                raise ValueError("Choose a supported study source.")
+            if (set(raw) - {"kind", "source_id", "universe_id", "label_at_link"}
+                    or raw.get("universe_id", self.universe_id) != self.universe_id):
+                raise ValueError("Study source link belongs to another universe or contains unsupported fields.")
+            kind, sid = raw["kind"], str(raw.get("source_id") or "")
+            key = (kind, sid)
+            if key in seen:
+                continue
+            seen.add(key)
+            source = entities.get(sid) if kind == "catalog_entity" else minors.get(sid)
+            previous = next((item for item in old.get("source_links", [])
+                             if item.get("kind") == kind and item.get("source_id") == sid), None)
+            if source is None and previous is None:
+                raise ValueError("New source links must select an available source in this universe.")
+            label = source.get("name") if kind == "catalog_entity" and source else source.get("name") if source else previous.get("label_at_link", "Unavailable source")
+            result.append({"kind": kind, "source_id": sid, "universe_id": self.universe_id,
+                           "label_at_link": str(label)[:200]})
+        return result
+
+    def _assets(self, values, old):
+        if not isinstance(values, list) or len(values) > self.MAX_LINKS:
+            raise ValueError("A study can have up to 16 supporting images.")
+        result = list(dict.fromkeys(str(value) for value in values))
+        current = {row["asset_id"] for row in self.app.entity_library_service.list_assets()}
+        retained = set(old.get("supporting_asset_ids", []))
+        if any(not value or (value not in current and value not in retained) for value in result):
+            raise ValueError("New supporting images must be selected from this universe.")
+        return result
+
+    def update_study(self, study_id, data):
+        allowed = {"revision", "universe_id", "title", "kind", "established", "notes", "questions", "source_links", "supporting_asset_ids"}
+        if set(data) - allowed or data.get("universe_id", self.universe_id) != self.universe_id:
+            raise ValueError("Study update contains unsupported or foreign fields.")
+        with self.repository.lock():
+            record = self.repository.read(study_id)
+            if data.get("revision") != record["revision"]:
+                raise NarrativeStudyConflict("Study changed. Reload it before saving.")
+            updated = deepcopy(record)
+            if "title" in data:
+                title = data["title"]
+                if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
+                    raise ValueError("Enter a study title of up to 200 characters.")
+                updated["title"] = title.strip()
+            if "kind" in data:
+                if data["kind"] not in STUDY_KINDS:
+                    raise ValueError("Choose a valid study kind.")
+                updated["kind"] = data["kind"]
+            for key in ("established", "notes", "questions"):
+                if key in data:
+                    updated[key] = self._content(data[key]) if key == "established" else self._text(data[key])
+            if "source_links" in data:
+                updated["source_links"] = self._links(data["source_links"], record)
+            if "supporting_asset_ids" in data:
+                updated["supporting_asset_ids"] = self._assets(data["supporting_asset_ids"], record)
+            self._validate_size(updated)
+            comparable = {k: v for k, v in updated.items() if k not in {"revision", "updated_at"}}
+            original = {k: v for k, v in record.items() if k not in {"revision", "updated_at"}}
+            if comparable == original:
+                return deepcopy(record)
+            updated["revision"] += 1
+            updated["updated_at"] = self._stamp()
+            self.repository.write(updated)
+        return deepcopy(updated)

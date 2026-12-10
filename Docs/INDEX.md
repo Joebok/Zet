@@ -18,6 +18,7 @@ The V5 history recovery on 2026-10-11 restored the approved fast E2E suite and r
 | Maintain the active Character, Narrative or queue/recovery path | [Current maintenance routes](CODE_MAP.md#current-maintenance-routes) | Owning component, source and mapped existing scenario |
 | Change identifiers, storage, or configuration | [Data model](DATA_MODEL.md) | [Invariants](INVARIANTS.md), [library](COMPONENTS/LIBRARY.md) |
 | Change character or scene prompts | [Prompts](COMPONENTS/PROMPTS.md) | [Narrative](COMPONENTS/NARRATIVE.md); [Scene Builder](COMPONENTS/SCENE_BUILDER.md) for historical structured-workflow context |
+| Author reusable narrative studies | [Narrative](COMPONENTS/NARRATIVE.md) | [Data model](DATA_MODEL.md), [ADR 0082](DECISIONS/0082-narrative-study-ownership.md) |
 | Create a character and run its first Body and Head jobs | [Character Wizard operator guide](CHARACTER_WIZARD_GUIDE.md) | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) |
 | Create and operate a Minor Character workspace | [Minor Characters guide](MINOR_CHARACTERS_GUIDE.md) | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) |
 | Draft a costume and run a private FRONT test | [Costume Wizard guide](COSTUME_WIZARD_GUIDE.md) | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) |

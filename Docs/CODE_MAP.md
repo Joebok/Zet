@@ -44,6 +44,13 @@ own reviewed current-master report/apply/resume/restore. See
 
 ## Current maintenance routes
 
+Manual narrative studies: `NarrativeStudyService` and `NarrativeStudyRepository`
+own universe-scoped versioned authoring and source links. `NarrativeSceneService`
+owns explicit element bindings. `narrative_study_router.py` and
+`narrative_studies.js` provide the manual dashboard; `narrative_prompt_service.py`
+excludes study bindings from visual freshness and production evidence. See
+[Narrative](COMPONENTS/NARRATIVE.md) and ADR 0082.
+
 General question chat: `GeneralChatService` and `GeneralChatRepository` own
 universe-scoped transcript/model state, immutable prepared attempts, image
 snapshots, context admission, retry prefixes and clear fencing. Codex publication

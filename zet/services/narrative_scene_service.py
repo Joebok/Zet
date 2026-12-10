@@ -13,6 +13,7 @@ from zet.repositories.narrative_repository import NarrativeRepository
 from zet.services.entity_library_service import EntityLibraryServiceError
 from zet.services.narrative_canvas_service import canvas_dimensions
 from zet.services.narrative_interview_service import FIELD_PURPOSES, MOMENT_FIELDS, VISUAL_FIELDS
+from zet.services.narrative_prompt_service import visual_elements
 from zet.services.universe_style_service import universe_style
 
 
@@ -314,6 +315,30 @@ class NarrativeSceneService:
             self.persist(record, story, scene)
             return element
 
+    def set_element_study(self, story: str, scene: str, element_id: str, data: dict) -> dict:
+        """Bind/unbind a saved element without changing its visual description."""
+        if set(data) - {"study_id", "universe_id", "binding_revision"}:
+            raise ValueError("Study binding contains unsupported fields.")
+        if data.get("universe_id") != self.app.universe_id:
+            raise ValueError("Study binding belongs to another universe.")
+        with self.repository.lock():
+            record = self.repository.read(story, scene)
+            element = next((item for item in record["elements"] if item["id"] == element_id), None)
+            if element is None:
+                raise KeyError("Element not found.")
+            element.setdefault("study_id", "")
+            element.setdefault("study_binding_revision", 0)
+            if data.get("binding_revision") != element["study_binding_revision"]:
+                raise ValueError("Study binding changed. Reload the scene before saving.")
+            study_id = str(data.get("study_id") or "")
+            if study_id:
+                self.app.narrative_study_service.get_study(study_id)
+            if study_id != element["study_id"]:
+                element["study_id"] = study_id
+                element["study_binding_revision"] += 1
+                self.persist(record, story, scene)
+            return dict(element)
+
     def delete_element(self, story: str, scene: str, element_id: str) -> None:
         with self.repository.lock():
             record = self.repository.read(story, scene)
@@ -586,7 +611,7 @@ class NarrativeSceneService:
                 "aspect_ratio": record.get("aspect_ratio", ""), "assembly_mode": record.get("assembly_mode", ""),
                 "prompt": record.get("prompt", ""), "use_transparent_background": record.get("use_transparent_background", False),
                 "inherited_context": inherited, "visual_overrides": record.get("visual_overrides", {}),
-                "context": effective, "style_source": style_source, "elements": elements,
+                "context": effective, "style_source": style_source, "elements": visual_elements(elements),
                 "reference_pixels_attached": False}
         if record.get("kind") == "assembly":
             result["source_groups"] = [{"title": layer.get("label", ""), "narrative": layer.get("narrative", ""),

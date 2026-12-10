@@ -1,5 +1,13 @@
 # Architectural decision records
 
+[0082 - Reusable narrative study ownership](0082-narrative-study-ownership.md)
+records stable universe-scoped studies, explicit links and visual-production
+separation.
+
+[0082 - Reusable narrative study ownership](0082-narrative-study-ownership.md)
+records stable universe-scoped studies, explicit links and visual-production
+separation.
+
 [0081 - Identity Key rectangle editor](0081-identity-key-rectangle-editor.md)
 records saved-source restoration, original-pixel crop geometry, unlock-before-edit,
 and stable Inventory publication through explicit Lock.

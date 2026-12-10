@@ -42,6 +42,11 @@ These are supported by implementation and repository instructions, with earlier 
 
 ## 1. Reusable behavior belongs behind the web layer
 
+Narrative study IDs are optional references from scene elements. Study edits or
+binding changes must not modify visual appearance, source bindings, prompt
+freshness, frozen render inputs or completed image records. Later model-context
+consumers must explicitly select and capture study revisions.
+
 - **Rule/why:** [AGENTS](../AGENTS.md) requires reusable workflow logic in services/repositories/models or pipeline scripts, with new dashboard actions exposed through `ZetApp`, `AssetRef`, or a focused service. UI technology must not own business transitions. Retired Streamlit and standalone Render Console receive no new features.
 - **Implementation/impact:** [zet/app.py](../zet/app.py), [web routers](../zet/web/), [services](../zet/services/). Existing `RenderConsoleQueue` remains queue support used by the current web app; its presence does not revive the standalone UI.
 - **Verify:** Review dependency direction and the service interface. S1/S3 exercise dashboard authoring/job actions; no complete static web/backend boundary check remains.

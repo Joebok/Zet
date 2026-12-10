@@ -4,6 +4,7 @@ Status: approved active roadmap; M1 merged; M2 repair is deployed to Test and th
 M1 delivery: [issue #178 completed plan](../completed/issue-178-shared-assistance-contracts.md), implementation `ddc94a76`, merged in [PR #188](https://github.com/Joebok/Zet/pull/188).
 M2: [initial issue #179 plan](../completed/issue-179-scoped-ask-context.md) and [acceptance/defect repair plan](../completed/issue-179-ask-test-acceptance-repair.md) are complete. Candidate `7eae1953` exposed an unregistered file-proxy role handoff. Repair SHA `a5e08361` is deployed to Test; Codex and `general:latest` answered scoped-context questions across both acceptance universes. Full-template local admission correctly rejected at the 8,192-token budget. A live universe switch during a pending answer settled too quickly to observe; disposable held-response checks cover deterministic fencing.
 Coordination issue: [#177](https://github.com/Joebok/Zet/issues/177).
+M3 delivery: [issue #180 completed plan](../completed/issue-180-narrative-studies.md), implementation branch `codex/issue-180-narrative-studies`; approved 2026-12-09 and prepared for draft PR review. Focused S1/S3 and the approved 20-scenario baseline passed. A disposable API/browser acceptance check verified shared binding, prompt readiness after study edits, and unavailable-source retention; selected-image hashes and completed evidence bytes were not directly compared.
 Roadmap PR: [#187](https://github.com/Joebok/Zet/pull/187).
 Prepared: 2026-12-08; M2 repair follow-up: 2026-12-09.
 Inspected baseline: `45eec9fb` on `origin/main`.
@@ -104,17 +105,17 @@ Use native GitHub blocked-by relationships in addition to this table. The parent
 - Goal: Provide an independently useful manual study library for major characters, minor characters and other narrative elements, separate from visual description templates and image metadata.
 - Dependencies: none.
 - Exclusions: LLM interviews, importing appearance templates as psychology, compulsory migration, general world encyclopedia, graph database, or automatic application of study changes to existing scenes.
-- Planning/implementation packet outline:
-  - WP1: Study ownership, identity and persistence - new focused model/repository/service as justified by existing patterns; document versioning and safe source links.
-  - WP2: Manual study workspace and element binding - existing `narrative_scene_service.py`, `minor_character_service.py` and relevant character navigation only as needed; UI and routes call backend owners.
-  - WP3: Lifecycle/projection contracts and evidence - `zet/models/narrative.py`, `Docs/DATA_MODEL.md`, `Docs/COMPONENTS/NARRATIVE.md`, code map; use disposable identity/revision checks.
-- Acceptance and validation: use the linked issue's checkable completion criteria and the shared validation rules below. Before implementation, replace this outline with a separate Luna sized issue plan naming final files/interfaces, dependencies, per-packet acceptance and commands.
+- Delivered implementation: [issue #180 completed plan](../completed/issue-180-narrative-studies.md), six Luna sized packets. Candidate branch is under draft PR review; effort remained Medium.
+- Ownership: `NarrativeStudyService` and a focused model/repository, with version-1 records at universe `NarrativeStudies/<id>/study.json`. Reuse atomic JSON and locking. Studies have stable IDs and fenced revisions; established prose, notes and questions stay separate.
+- Source identity: UI/service explicitly select existing catalog entity IDs (including zero-image entities) or Minor Character collection IDs. No directory-name inference or new major-character ID registry. Missing saved sources retain the study and last-label evidence; dedicated missing-source checks remain unverified.
+- Binding: optional scene-element study ID and binding revision; no copied prose or reverse binding store. Existing full-element prompt hashing and frozen job detail use a shared study-free visual projection. M3 adds no study content to Ask or render prompts. Digest equivalence remains unverified by a dedicated check.
+- Acceptance and validation: the concrete plan maps #180 criteria to disposable storage/link/binding/HTTP/browser checks and approved existing Narrative, Minor Character, Character Wizard and management regressions, followed by the approved baseline. No maintained test expansion, study deletion, live inference or deployment is proposed.
 
 ### M4: Add reviewed LLM assistance for narrative character studies
 
 - Goal: Help Joe develop or refine a narrative study through bounded interviews and reviewable suggestions while retaining manual authorship and a reusable study as the source of truth.
 - Dependencies: M1, M2, M3.
-- M1/M2 reconciliation: M1's staging resource and shared preparation are merged, but it has no study contract or apply authority. M2 proposes a versioned frozen context envelope and distinct read-only consultation profile with attempt evidence; these remain pending approval/delivery. M4 should extend domain-owned study projection and use its own edit contract, not treat the short Ask transcript or staging skill as study canon. Confirm actual delivered contracts at pickup.
+- M1/M2 reconciliation: M1 and M2, including the M2 repair, are on current main at M3 planning (`23aae9d8`). M2 has bounded saved/editor source/Narrative projections and per-attempt evidence; the acceptance limits remain recorded below. Neither milestone supplies study canon or apply authority. M4 should extend the delivered domain projection and M3's revision-fenced study owner with its own edit contract; the short Ask transcript and staging skill are not study canon. M3's proposed v1 schema is pending approval/delivery, so confirm actual contracts at pickup.
 - Exclusions: Autonomous canon generation, relationship inference from names or images, story continuity management, visual-template edits or compulsory model calls.
 - Planning/implementation packet outline:
   - WP1: Study interview skill, bounded request and durable session - shared M1 owners plus M3 study service; reuse allowed continuation patterns.
@@ -126,6 +127,7 @@ Use native GitHub blocked-by relationships in addition to this table. The parent
 
 - Goal: Give authors and assistants a shared, editable account of story intent and what is true at each scene without changing reusable character studies or leaking later events into earlier scenes.
 - Dependencies: M2, M3.
+- M3 planning reconciliation: consume stable study IDs/revisions, keeping story interpretation and ordered state outside reusable established prose/notes/questions. Scene-element binding does not imply automatic model context. M3 deliberately excludes study metadata from existing visual freshness, production snapshots and Ask target projections; M5 must add relevant captured context explicitly. The M3 schema remains proposed until approved and delivered.
 - Exclusions: Full simulation, automatic historical reconstruction, literary manuscript management, exhaustive world database or automatic rewriting of scenes after reorder.
 - Planning/implementation packet outline:
   - WP1: Story continuity data and domain ownership - `zet/models/narrative.py`, narrative repository/scene service and M3 study references.
@@ -237,6 +239,14 @@ remain unchanged.
 | Date | Origin milestone / evidence | Discovery or decision | Affected later milestones | Required adjustment / approval | Status |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-09 | M2 deployed `5497e6b9`; Joe's Test report and source/state inspection; repair `a5e08361` on Test | Context could answer questions but source reporting, exact capture/preparation, and dispatch lifetime had unresolved defects; repair passes live scoped-context and provider checks | M4/M5/M9 | Reconfirm repaired context/attempt APIs at pickup. Keep M2 scope limited to selected editor/Narrative target; board/container discovery remains out of scope | Repair implemented and Test acceptance complete; live pending-switch timing unverified |
+
+### M3 planning reconciliation, 2026-12-09
+
+| Date | Origin milestone / evidence | Discovery or decision | Affected later milestones | Required adjustment / approval | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-09 | M3 acceptance follow-up on `codex/issue-180-narrative-studies`; see completed plan | Disposable API/browser acceptance check found and fixed study-create universe transport rejection and loss of unavailable source links during prose edits. Two elements shared one study; scene appearance stayed unchanged and saved prompt state remained ready across binding and study edits. The approved 20-scenario baseline passed again. Selected-image hashes and completed evidence bytes were not directly compared. Test deployment revision is recorded in the completed plan. | M4-M8 | Extend delivered service and ID/revision contracts. M4 owns selective study proposals; M5 adds scoped story state; M7 maps studies explicitly. No name/image inference. | Implemented; draft PR review pending |
+| 2026-12-09 | `prompt_input_basis`, `NarrativeSceneService.ask_context`, generation capture | Whole element dictionaries feed some hashes and context snapshots, so binding metadata could change visual behavior if exposed indiscriminately | M4, M5, M7-M9 | M3 delivers one shared visual projection that strips only study metadata. Later context consumers must explicitly capture relevant study IDs/revisions; do not inject biographies into render inputs or rewrite completed evidence | Implemented in #180; preserve the projection contract |
+| 2026-12-09 | Current main and #178/#179 closed; roadmap acceptance evidence | M1/M2 delivery supersedes the earlier proposed-only roadmap language; M3 remains independent and has no unmet prerequisite | M4, M5 | Reconcile M4 charter and linked #181/#182 clarification comments at plan publication; retain M2's documented live pending-switch timing limit | Reconciled for planning; milestone implementation still requires approval |
 
 ## Invariants, budget and approval boundaries
 

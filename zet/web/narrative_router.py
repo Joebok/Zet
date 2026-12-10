@@ -41,6 +41,11 @@ def create_narrative_router(app_provider):
     def storyboard_preview(data: dict = Body(...)):
         return call(storyboards().preview, data.get("content", ""))
 
+    @router.put("/stories/{story}/scenes/{scene}/elements/{element}/study")
+    def element_study(story: str, scene: str, element: str, data: dict = Body(...)):
+        app = app_provider()
+        return call(app.narrative_scene_service.set_element_study, story, scene, element, data)
+
     @router.post("/storyboards/import")
     def storyboard_import(data: dict = Body(...)):
         return call(storyboards().import_storyboard, data.get("content", ""), data.get("digest", ""))
