@@ -322,7 +322,7 @@ Use one implementation agent. Packets below are execution units, not delegation.
 - Inspected generated desktop (1920px) and compact (600px) assembly card previews.
   Cards use two columns at desktop width, stack at compact width, and keep 240 by
   180 thumbnails with the requested controls. The previews use representative
-  markup; Test acceptance has not been performed for this follow-up.
+  markup; Joe's Test acceptance review remains pending.
 
 ## Validation and acceptance matrix
 
@@ -373,11 +373,10 @@ deployment or additional product decisions must be separately authorized.
   Rename every existing downtime enrollment button, including Character overview,
   to Downtime Fill and use the shared Upscale purple tokens. Joe confirmed there
   was no additional downtime button beyond Candidate Boards and Character overview.
-- The earlier branch revision passed the approved 20-scenario baseline and was
-  deployed to Test as `773bc78f`. Joe's latest assembly-card and prompt-attribution
-  follow-up has not been deployed. The updated branch passes the same baseline and
-  desktop/compact assembly-card previews were inspected; Test acceptance remains
-  the next review step.
+- The assembly-card and prompt-attribution revision `b3c9eccb` is deployed to Test.
+  Its updater-required E2E baseline passed 20/20 scenarios in 2.3 minutes, and the
+  dashboard health check passed at `127.0.0.1:8082`. Joe's Test acceptance review
+  remains pending.
 
 ## Final results
 
@@ -389,6 +388,6 @@ style. Narrative preparation order, Scene title width and interview role caption
 match the follow-up request. The approved 20-scenario suite, changed-file syntax
 checks and `git diff --check` pass. The second assembly-card and prompt-attribution
 follow-up adds responsive card layout, full-size thumbnails, and saved-author
-captions across the prompt-editing board families. Test acceptance for the latest
-follow-up remains outstanding.
+captions across the prompt-editing board families. Revision `b3c9eccb` is deployed
+to Test and healthy; Joe's acceptance remains outstanding.
 
