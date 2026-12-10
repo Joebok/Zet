@@ -340,6 +340,12 @@ character and phase, like the other disclosures. Data refreshes
 on entry/context change without recurring or tab visibility polling. The former
 `local-overview` page and `/local-character-overview` URL map to this hub.
 
+When startup restores Character Development as the selected workspace, and when
+switching back from Story Telling, the dashboard opens Character Overview
+regardless of the last Character Development page saved in workspace preferences.
+The selected character and phase context is preserved; explicit page routes
+continue to open their requested page.
+
 Dynamic proposal controls have unique accessible names that include their action,
 row position, and affected field or correction. Nested image review scope choices
 identify their parent correction, and replacement actions identify their section.

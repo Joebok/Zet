@@ -2361,7 +2361,7 @@ async function switchWorkspace(workspace) {
       if (navigationRequest !== state.navigationRequest || workspaceTransitionGeneration !== state.pageGeneration) return false;
     }
     const fallback = workspace === "character" ? "onboarding" : workspace === "local" ? "onboarding" : (state.selectedStorySlug ? "scenes" : "stories");
-    const target = state.lastWorkspacePages[workspace] || fallback;
+    const target = workspace === "character" ? fallback : state.lastWorkspacePages[workspace] || fallback;
     await activatePage(target, { skipAutosave: true });
   });
 }
@@ -12642,7 +12642,8 @@ async function main() {
         renderTargetId: params.get("render_target_id") || "main",
       });
     } else if (workspacePreferences) {
-      await activatePage(state.lastWorkspacePages[state.workspace], { skipAutosave: true });
+      const landingPage = state.workspace === "character" ? "onboarding" : state.lastWorkspacePages[state.workspace];
+      await activatePage(landingPage, { skipAutosave: true });
     } else if (!selectedPhaseReady()) {
       state.workspace = "character";
       await activatePage("onboarding", { skipAutosave: true });
