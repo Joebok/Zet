@@ -1,6 +1,9 @@
 # Reusable manual narrative studies
 
 Status: implementation complete on issue branch; draft PR review pending.
+Acceptance follow-up: disposable browser and API verification passed after fixing
+the study creation transport contract and unavailable-source retention. Test
+deployment validation is recorded below.
 Related issue: [#180](https://github.com/Joebok/Zet/issues/180), M3 of [#177](https://github.com/Joebok/Zet/issues/177).
 Master: [assistance roadmap](zet-assistance-roadmap.md).
 Prepared: 2026-12-09 against fetched `origin/main` at `23aae9d8`.
@@ -462,14 +465,36 @@ claim is relevant to this manual milestone.
 
 Validation: the isolated service probe passed image-free CRUD, source association,
 listing and stale revision rejection. Focused S1/S3, Minor Character, Character
-Wizard and Character management scenarios passed. The full approved 20-scenario
-`npm.cmd run test:e2e` baseline passed. Python compilation, JavaScript syntax,
-`git diff --check` and the earlier 37-link documentation check passed. Dedicated
-missing-source, foreign-record, binding digest and browser screenshot checks
-remain unverified. No live inference/render, library mutation, merge or deployment
-was performed.
+Wizard and Character management scenarios passed. The approved 20-scenario
+`npm.cmd run test:e2e` baseline passed again after the acceptance fixes. A
+disposable Playwright scenario in the isolated Test fixture passed image-free
+study creation, character and Minor Character links, exact-ID rename retention,
+deleted-source retention through prose edits, foreign-universe link rejection,
+two elements bound to one study, stale revision rejection, unchanged scene
+appearance, and ready prompt state after binding and study edits. The browser
+journey confirmed the unavailable link remains selected when editing the study,
+and exercised unbinding plus image-free environment authoring. The scenario was
+removed after the run and is not a maintained test. `git diff --check` passed.
+
+The HTTP create-path check exposed that the route's `universe_id` was rejected by
+the service, and the browser journey exposed that unavailable links were omitted
+from source selectors, causing a prose save to detach them. Both defects were
+fixed in this follow-up. Prompt readiness and unchanged scene appearance were
+checked directly; selected-image hashes and completed production-evidence bytes
+were not separately mutated or hash-compared in this acceptance run. Existing
+visual production workflows remain covered by S1/S3 and the approved baseline.
+No live inference/render or Test creative-library records were created.
+
+Cross-universe validation used a mismatched universe identifier on a source-link
+payload in the isolated fixture. A source ID originating in a separately
+registered foreign universe was not used. Supported catalog rename and deletion
+paths were exercised; Minor Character rename is covered by its approved existing
+scenario, while its study-link identity was checked before deletion of the
+catalog entity.
 
 ## Final results
 
 Implementation is complete on the issue branch and ready for draft PR review.
-Follow the master discovery log for remaining contract limits.
+Follow the master discovery log for remaining contract limits. This acceptance
+follow-up does not add a permanent test scenario or claim image-hash preservation
+from a direct destructive-operation test.

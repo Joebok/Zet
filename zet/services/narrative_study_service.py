@@ -70,8 +70,10 @@ class NarrativeStudyService:
         return deepcopy(record)
 
     def create_study(self, data):
-        if set(data) - {"title", "kind", "established", "notes", "questions", "source_links", "supporting_asset_ids"}:
+        if set(data) - {"universe_id", "title", "kind", "established", "notes", "questions", "source_links", "supporting_asset_ids"}:
             raise ValueError("Study contains unsupported fields.")
+        if data.get("universe_id", self.universe_id) != self.universe_id:
+            raise ValueError("Study request belongs to another universe.")
         title = data.get("title")
         kind = data.get("kind", "character")
         if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
@@ -108,6 +110,9 @@ class NarrativeStudyService:
         for raw in links:
             if not isinstance(raw, dict) or raw.get("kind") not in {"catalog_entity", "minor_character"}:
                 raise ValueError("Choose a supported study source.")
+            if (set(raw) - {"kind", "source_id", "universe_id", "label_at_link"}
+                    or raw.get("universe_id", self.universe_id) != self.universe_id):
+                raise ValueError("Study source link belongs to another universe or contains unsupported fields.")
             kind, sid = raw["kind"], str(raw.get("source_id") or "")
             key = (kind, sid)
             if key in seen:
