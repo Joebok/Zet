@@ -532,11 +532,20 @@ while preserving distinct role contracts. Python compilation, changed JavaScript
 syntax checks and `git diff --check` passed again. No provider execution, Test
 release, permanent test or production/library mutation was used.
 
-The check does not establish live provider routing/quality, process-restart
-recovery, cancellation races, HTTP universe-boundary behavior, or full browser
-journey. The approved E2E suite covers adjacent workflows only. These limitations
-remain visible in the PR; Test deployment is not needed to run the prepared
-contract checks above.
+Additional fixture verification passed API create/read and foreign-universe
+rejection, plus a disposable Playwright journey that selected a study, opened
+assistance, reviewed a prepared proposal, submitted selected Apply and observed
+the authored field refresh. A held provider response race confirmed Cancel fences
+the late proposal. Recreating the assistance service after `AIPending` resumed
+the same attempt and preserved model, system, prompt and guidance bytes before
+accepting the prepared result. These are local prepared-response checks, not a
+live provider or Test deployment.
+
+The checks do not establish actual external provider execution/quality,
+all browser accessibility/responsive states, or a server process kill/restart
+while the external AI_Proxy is running. The approved E2E suite covers adjacent
+workflows only. Test deployment is unnecessary for these prepared contracts and
+remains a separate acceptance decision.
 
 ## Planning results
 
