@@ -300,7 +300,8 @@ class NarrativeStoryWizardService:
         receipt = self.app.narrative_storyboard_import_service._receipt(identity)
         if not receipt:
             return {"status": "reserved", "session_revision": session["revision"]}
-        return {**receipt, "digest": session["publication"].get("digest", receipt.get("digest")),
+        return {**receipt, "status": session["publication"].get("status", receipt.get("status")),
+                "digest": session["publication"].get("digest", receipt.get("digest")),
                 "session_revision": session["revision"]}
 
     def publish(self, session_id, data):
