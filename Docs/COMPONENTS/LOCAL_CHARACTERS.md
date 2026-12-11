@@ -1255,6 +1255,10 @@ matching approved published base-only Dressing view for outerwear, and Assembly
 for ordinary Dressing. Missing inputs block preparation without fallback.
 Different combinations keep separate boards, selections, settings and locks.
 The same outerwear template can serve several base costumes in its character/phase.
+Template Improvement carries this combination identity through analysis, proposal
+reload, decisions, and acceptance, so revision and candidate checks use the
+displayed base-plus-outerwear container. Accepted edits still target the selected
+governing masters; accepting an Outerwear edit updates its shared master.
 
 All three non-FRONT modes remain supported. Rotate uses the combined dressed
 reference first and the base-only target-view image second. Frozen requests retain
