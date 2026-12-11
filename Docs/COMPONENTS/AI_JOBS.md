@@ -311,15 +311,20 @@ replaced only when the available values change. Retained-failure deletion shows
 pending and failed states in the affected row and preserves the recovery item
 after a rejected delete.
 
-### Deleting retained failures
+<a id="deleting-retained-failures"></a>
+
+### Cancelling jobs and deleting retained failures
 
 `DELETE /api/ai/jobs/{job_id}`, through `ZetApp.delete_failed_ai_job`, delegates
 to [AIJobCleanupService](../../zet/services/ai_job_cleanup_service.py). AI Queue
-offers a confirmed **Delete job** action beside the status on `HARVEST_FAILED` and
-`RECOVERY_REQUIRED` rows. Once confirmed, the service commits a durable deletion
-marker without rechecking workflow status or waiting for collection locks. Ask and
-Running work does not block deletion; disk cleanup stays pending until those
-transport folders disappear. Cleanup rejects explicit foreign-producer metadata,
+offers **Cancel job** for locally owned active rows, regardless of age, and
+**Delete job** on `HARVEST_FAILED` and `RECOVERY_REQUIRED` rows. Both confirmed
+actions discard the answer using the same durable deletion fence. No age timeout
+automatically cancels a job. The service commits intent without rechecking workflow
+status or waiting for collection locks and returns `cleanup_pending` separately.
+The confirmation explains that an already running provider may finish but its
+answer will not be applied. No global interrupt or Running-folder deletion occurs.
+Cleanup rejects explicit foreign-producer metadata,
 conflicting job identities and linked/junction paths, and removes only known
 job-scoped transport/local-state files. Missing ownership metadata does not prevent
 deletion. Missing files are harmless.
@@ -332,10 +337,24 @@ Cleanup includes Answer, Inbox, Debug, manual queue payloads, matching archived
 payloads, staging/partial transfers, Jobs, Routes, Receipts, StructuredResults and
 parent Followup reservations/queue markers. It never follows output destinations
 into the library or deletes domain workflow records, images or shared lock files.
-The row disappears as soon as deletion is committed. Coordinator sweeps remove
-pending payloads under the coordinator and common job locks; busy locks/files
+The row disappears as soon as deletion is committed; the local recovery journal
+also records DELETED. Coordinator sweeps settle matching pending Character,
+Minor Character, Narrative, Image Generation and General Question owners through
+their existing collectors/failure handling before removing request metadata.
+Obsolete attempts do not alter replacements or completed candidates. Registered
+continuations encounter the existing terminal execution error on resume.
+The request remains available for retrying a blocked owner settlement.
+
+`FileProxyClient.withdraw_queued` atomically renames an owned Ask to its hidden
+withdrawn sibling, sharing the transport primitive with Candidate Board queued
+cancellation. A dispatcher claim race leaves Running work fenced until it exits.
+Replacement execution attempts are also fenced using verified logical ownership.
+Coordinator sweeps remove pending payloads under the coordinator and common job
+locks, acquiring domain locks before job locks; busy locks/files
 are retried automatically, including after restart. Cleanup errors stay in the
-deletion marker for diagnostics and never restore the queue row. Disk cleanup
+deletion marker for diagnostics and never restore the queue row. Late synced
+transport payloads are eligible for cleanup even after an earlier cleanup finished.
+Disk cleanup
 requires the coordinator to be running and storage to be available.
 Shared `Superseded` markers are validated against `Zet_File_Proxy_State` under
 the shared queue; producer-local markers use the configured local lifecycle root.

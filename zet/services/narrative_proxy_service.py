@@ -121,6 +121,8 @@ class NarrativeProxyService:
                 raise
 
     def poll(self, story: str, scene: str, target: str, job: dict) -> tuple[str, bytes | str | None]:
+        if self.app.ai_proxy_service.ai_proxy_path_service.jobs.repository.is_deleted(job["id"]):
+            return "FAILED", "AI job cancelled; its output was discarded."
         if job.get("kind") == "image":
             expected = {"consumer": CONSUMER, "universe_id": self.config.universe_id,
                         "narrative_story_id": story, "narrative_scene_id": scene,

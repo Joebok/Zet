@@ -283,7 +283,9 @@ class AIQueueQueryService:
         offset = 0
         if cursor:
             offset = next((index + 1 for index, row in enumerate(rows) if row["ask_id"] == cursor), len(rows))
-        items = rows[offset:offset + limit]
+        items = [{**row, "can_cancel": row["status"] not in self.TERMINAL | {"HARVEST_FAILED", "RECOVERY_REQUIRED"}
+                  and str(row.get("producer_id") or socket.gethostname()).casefold() == socket.gethostname().casefold()}
+                 for row in rows[offset:offset + limit]]
         return {"items": items, "total": len(rows), "next_cursor": items[-1]["ask_id"] if offset + limit < len(rows) else None,
                 "recent_harvests": [row for row in all_rows if row["status"] in self.TERMINAL][:20],
                 "counts": {state: sum(row["status"] == state for row in all_rows) for state in

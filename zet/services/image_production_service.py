@@ -23,7 +23,9 @@ class ImageProductionService:
 
     def was_withdrawn(self, ask_id):
         client = self.app.ai_proxy_service.ai_proxy_path_service.file_proxy_client
-        return bool(ask_id and client.withdrawn_path(ask_id).is_dir())
+        jobs = self.app.ai_proxy_service.ai_proxy_path_service.jobs
+        return bool(ask_id and not jobs.repository.is_deleted(ask_id)
+                    and client.withdrawn_path(ask_id).is_dir())
 
     def cancel_queued(self, ask_id: str, expected: dict, commit) -> None:
         """Withdraw the published Ask before committing its owner's slot change."""
@@ -57,7 +59,8 @@ class ImageProductionService:
                 raise ValueError("Queued render ownership does not match this slot.")
             if bundle == ready:
                 try:
-                    ready.rename(withdrawn)
+                    if not client.withdraw_queued(ask_id):
+                        raise RenderAlreadyStarted("Render already started.")
                 except OSError:
                     if already_started():
                         raise RenderAlreadyStarted("Render already started.") from None
@@ -234,6 +237,8 @@ class ImageProductionService:
 
     def collect_bytes(self, ask_id: str, expected: dict[str, Any], *, allow_legacy_owner: bool = True) -> tuple[str, bytes | str | None]:
         paths = self.app.ai_proxy_service.ai_proxy_path_service
+        if paths.jobs.repository.is_deleted(ask_id):
+            return "FAILED", "AI job cancelled; its output was discarded."
         answer = paths.answer_path(ask_id)
         if answer.is_dir():
             blocked = paths.file_proxy_client.answer_blocked_reason(answer)

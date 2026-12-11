@@ -291,6 +291,8 @@ class AIJobService:
         return self.inspect(job_id)["status"]
 
     def execution_status(self, job_id):
+        if self.repository.is_deleted(job_id):
+            return "DELETED", {}
         receipt = self.lifecycle.read_receipt(job_id)
         if receipt:
             return "HARVESTED", {**receipt, "ask_id": job_id, "status": receipt.get("answer_status", "SUCCESS")}

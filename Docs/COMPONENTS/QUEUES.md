@@ -93,13 +93,17 @@ All local-producer universes are shown by default. Its current and recent-histor
 APIs do not depend on derived library-index generations. See [Shared AI jobs](AI_JOBS.md)
 for paging, filters, handlers and the shared model popup.
 
-The confirmed per-row **Delete job** action removes retained
-`HARVEST_FAILED` / `RECOVERY_REQUIRED` payloads and job-scoped state through
-`AIJobCleanupService`. It refuses active work and explicit foreign ownership,
-allows cleanup when ownership metadata is absent, preserves library assets and
-workflow records, and keeps a minimal producer-local deletion fence against late
-answers. Partial cleanup remains visible for retry. See
-[deletion behavior](AI_JOBS.md#deleting-retained-failures) for the exact boundary.
+The confirmed per-row **Cancel job** action discards active work regardless of
+age; **Delete job** discards retained `HARVEST_FAILED` / `RECOVERY_REQUIRED`
+payloads. Both use `AIJobCleanupService` and reject explicit foreign ownership.
+The durable producer-local fence immediately hides the row and blocks late
+answers. Background cleanup withdraws queued Asks atomically and waits for
+Running workers to release their files. Pending owners settle through existing
+domain collectors; completed creative assets remain intact. Missing ownership
+metadata does not prevent retained-payload cleanup. Deferred cleanup errors are
+kept in the marker for diagnostics and retried by the coordinator. See
+[cancellation and deletion](AI_JOBS.md#cancelling-jobs-and-deleting-retained-failures)
+for the exact boundary.
 
 `python3 -B -m zet.scripts.manage_storage --config config.toml` reports configured
 storage, index pages/generations, shared queue size, and retention candidates.
