@@ -68,6 +68,7 @@ class NarrativeRepository:
         else:
             record.setdefault("source_provenance", {})
             record.setdefault("scene_text_style_override", {})
+            record.setdefault("revision", 1)
         return record
 
     def write(self, record, story: str, scene: str = "", target: str = "") -> dict:

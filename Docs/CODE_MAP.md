@@ -44,6 +44,13 @@ own reviewed current-master report/apply/resume/restore. See
 
 ## Current maintenance routes
 
+Narrative story continuity: `NarrativeContinuityService` owns optional story
+participant/fact records, validation, review and bounded context resolution.
+`NarrativeSceneService` supplies assigned target context to prompt preparation;
+`AskContextService` admits explicit story discussion offers. Story editing and
+scene review controls live in `narrative.js`; the service API is in
+`narrative_router.py`. See [Narrative](COMPONENTS/NARRATIVE.md#story-continuity-issue-182).
+
 Manual narrative studies: `NarrativeStudyService` and `NarrativeStudyRepository`
 own universe-scoped versioned authoring and source links. `NarrativeSceneService`
 owns explicit element bindings. `narrative_study_router.py` and

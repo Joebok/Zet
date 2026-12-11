@@ -4,6 +4,7 @@
   const $ = selector => dialog.querySelector(selector);
   const prompt = $("[data-chat-prompt]"), model = $("[data-chat-model]"), file = $("[data-chat-file]");
   let owner = "", state = null, selectedFile = null, pollTimer = null, contextOffer = {kind:"none"}, capturedContext = null, lifecycle = 0, captureSerial = 0;
+  const contextName = basis => ({none:"No workspace context",saved:"Saved values",editor:"Editor snapshot",study:"Selected narrative study",story:"Narrative story continuity"}[basis]||"Saved values");
   const api = async (path, options = {}) => {
     const response = await fetch(path, {...options, headers:{"Content-Type":"application/json", "X-Zet-Universe":owner, ...(options.headers || {})}});
     const data=await response.json(); if(!response.ok)throw new Error(data.detail||"Chat request failed."); return data;
@@ -13,7 +14,7 @@
     $("[data-chat-config]").hidden=data.local_chat_configured||data.model.startsWith("codex:");
     if(model.value!==data.model)model.value=data.model;
     const list=$("[data-chat-messages]"); list.replaceChildren();
-    for(const message of data.messages){const article=document.createElement("article");article.className=`chat-${message.role}`;const heading=document.createElement("strong");heading.textContent=message.role==="assistant"?"Answer":"You";const body=document.createElement("p");body.textContent=message.content;article.append(heading,body);if(message.role==="user"&&message.context_summary){const context=document.createElement("small");context.className="chat-context-summary";context.textContent=message.context_summary.basis==="none"?"No new workspace context · prior chat history may remain":`${message.context_summary.basis==="editor"?"Editor snapshot":"Saved values"} · ${message.context_summary.scope}${message.context_summary.partial?" · selected source range":""}`;article.append(context);}for(const image of message.images||[]){const img=document.createElement("img");img.src=`/api/general-chat/image/${image.id}?universe_id=${encodeURIComponent(owner)}`;img.alt=image.name;article.append(img);}if(message.status==="FAILED"){const error=document.createElement("p");error.textContent=message.error||"The request failed.";article.append(error);const retry=document.createElement("button");retry.textContent="Retry";retry.disabled=!data.local_chat_configured&&!data.model.startsWith("codex:");retry.onclick=async()=>{const token=lifecycle;try{const reply=await api(`/api/general-chat/retry/${message.id}`,{method:"POST",body:"{}"});if(token===lifecycle)render(reply);}catch(e){if(token===lifecycle)$("[data-chat-limit]").textContent=e.message;}};article.append(retry);}list.append(article);}
+    for(const message of data.messages){const article=document.createElement("article");article.className=`chat-${message.role}`;const heading=document.createElement("strong");heading.textContent=message.role==="assistant"?"Answer":"You";const body=document.createElement("p");body.textContent=message.content;article.append(heading,body);if(message.role==="user"&&message.context_summary){const context=document.createElement("small");context.className="chat-context-summary";context.textContent=message.context_summary.basis==="none"?"No new workspace context · prior chat history may remain":`${contextName(message.context_summary.basis)} · ${message.context_summary.scope}${message.context_summary.partial?" · selected source range":""}${message.context_summary.basis==="story"?" · whole-story view includes later scenes and restricted facts; earlier chat turns excluded":""}`;article.append(context);}for(const image of message.images||[]){const img=document.createElement("img");img.src=`/api/general-chat/image/${image.id}?universe_id=${encodeURIComponent(owner)}`;img.alt=image.name;article.append(img);}if(message.status==="FAILED"){const error=document.createElement("p");error.textContent=message.error||"The request failed.";article.append(error);const retry=document.createElement("button");retry.textContent="Retry";retry.disabled=!data.local_chat_configured&&!data.model.startsWith("codex:");retry.onclick=async()=>{const token=lifecycle;try{const reply=await api(`/api/general-chat/retry/${message.id}`,{method:"POST",body:"{}"});if(token===lifecycle)render(reply);}catch(e){if(token===lifecycle)$("[data-chat-limit]").textContent=e.message;}};article.append(retry);}list.append(article);}
     updatePreview(data);
     $("[data-chat-status]").textContent=data.active?(data.active.status==="SUBMITTING"?"Submitting to AI Queue…":"Waiting for AI…"):"";
     if(data.active&&!pollTimer){const token=lifecycle,capturedOwner=owner;pollTimer=setInterval(async()=>{try{if(dialog.open&&token===lifecycle&&capturedOwner===owner){const d=await api(`/api/general-chat?universe_id=${encodeURIComponent(capturedOwner)}&draft=${encodeURIComponent(prompt.value)}&image_count=${Number(Boolean(selectedFile))}`);if(token!==lifecycle||capturedOwner!==owner)return;render(d);if(!d.active){clearInterval(pollTimer);pollTimer=null;}}}catch{}},1800);}
@@ -21,6 +22,9 @@
   }
   function updatePreview(data=state){if(!data)return;const l=data.limits, chars=l.characters+prompt.value.length, imgs=l.images+Number(Boolean(selectedFile)), contextBytes=capturedContext?.context?new TextEncoder().encode(JSON.stringify(capturedContext.context)).length+48:0, estimate=l.estimated_context===null?null:l.estimated_context+new TextEncoder().encode(prompt.value).length+contextBytes+(selectedFile?2048:0), contextPending=contextChoice.value!=="none"&&!capturedContext;const textBlocked=chars>l.max_characters||imgs>l.max_images,blocked=Boolean(l.reason)||textBlocked||contextPending||(estimate!==null&&estimate>l.max_context);const b=l.estimate_breakdown||{};$("[data-chat-usage]").textContent=`${l.exchanges}/${l.max_exchanges} replies · ${chars.toLocaleString()}/${l.max_characters.toLocaleString()} characters · ${imgs}/${l.max_images} images${estimate===null?"":` · ~${estimate.toLocaleString()}/${l.max_context.toLocaleString()} local context estimate (instructions ${b.instructions||0}, conversation/context ${b.messages_and_workspace||0}, images ${b.images||0}, output/safety ${((b.output||0)+(b.safety||0)).toLocaleString()})`}`;const warning=l.exchanges>=5||chars>=6000||(estimate!==null&&estimate>=6144),near=chars>=7200||(estimate!==null&&estimate>=7373);$("[data-chat-limit]").className=near?"chat-near-limit":warning?"chat-warning":"";$("[data-chat-limit]").textContent=!data.local_chat_configured&&!data.model.startsWith("codex:")?"Configure the AI_Proxy HTTP address in Config to use this local model.":blocked?(l.reason||(contextPending?"Refresh or remove the selected workspace context before sending.":imgs>l.max_images?"This chat already has two images. Remove the new attachment.":"Chat text exceeds 8,000 characters. Shorten the question or clear chat.")):near?"This chat is nearly at its limit. Clear chat to start fresh.":warning?"This chat is getting long. Finish up or clear chat to start fresh.":"";$("[data-chat-send]").disabled=Boolean(data.active)||blocked||!prompt.value.trim()||(!data.local_chat_configured&&!data.model.startsWith("codex:"));}
   async function openChat(contextMode="saved") {
+    if (window.ZetNarrativeAskContext && !contextChoice.querySelector('option[value="story"]')) {
+      const option = document.createElement('option'); option.value = 'story'; option.textContent = 'Narrative story continuity'; contextChoice.append(option);
+    }
     owner=document.querySelector("#universe-select")?.value||""; if(!owner)return;
     const token=++lifecycle; dialog.showModal(); contextChoice.value=contextMode;
     $("[data-chat-source-start]").value=""; $("[data-chat-source-end]").value="";
@@ -36,6 +40,9 @@
   opener.addEventListener("click",()=>openChat());
   window.ZetOpenGeneralChat=openChat;
   const contextChoice = $("[data-chat-context]");
+  if (window.ZetNarrativeAskContext && !contextChoice.querySelector('option[value="story"]')) {
+    const option = document.createElement('option'); option.value = 'story'; option.textContent = 'Narrative story continuity'; contextChoice.append(option);
+  }
   async function captureContext() {
     const token=++captureSerial, session=lifecycle, capturedOwner=owner;
     capturedContext=null;
@@ -52,9 +59,15 @@
       contextOffer=offer;
       capturedContext=captured;
       const summary=captured.summary;
+      const explanation={
+        saved:"Latest saved values in this workspace are attached.",
+        editor:"Current unsaved editor values in this workspace are attached.",
+        study:"Only the established fields selected for this study are attached.",
+        story:"Whole-story author view: later scenes and restricted facts can be included. Earlier chat turns are excluded. This is not a spoiler-safe scene or target view."
+      }[summary.basis]||"";
       $('[data-chat-context-summary]').textContent=summary.basis==="none"
         ?"No new workspace context is attached. Earlier chat history remains until you Clear chat."
-        :`${summary.basis==="editor"?"Editor snapshot":"Saved values"} · ${summary.scope}${summary.partial?" · selected source range":""}. Reference metadata only; no reference pixels attached.`;
+        :`${contextName(summary.basis)} · ${summary.scope}${summary.partial?" · selected source range":""}. ${explanation}${summary.basis==="story"?"":" Reference pixels are not attached."}`;
       const details=$('[data-chat-context-detail]');
       details.hidden=summary.basis==="none";
       $("[data-chat-context-preview]").textContent=summary.basis==="none"?"":JSON.stringify(captured.context,null,2);

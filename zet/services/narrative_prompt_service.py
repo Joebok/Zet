@@ -15,7 +15,7 @@ def prompt_input_basis(detail: dict) -> str:
         "use_transparent_background", "aspect_ratio", "scene_canvas",
         "context", "inherited_context", "style_source", "universe_style",
         "universe_style_variant", "visual_overrides", "elements", "source_snapshot",
-        "backdrop_link_mode", "backdrop_adaptation", "assembly_mode", "source_groups",
+        "backdrop_link_mode", "backdrop_adaptation", "assembly_mode", "source_groups", "continuity_context",
     )
     inputs = {key: detail[key] for key in keys if key in detail}
     if "elements" in inputs:
@@ -89,6 +89,8 @@ def llm_request(detail: dict, kind: str, message: str = "", *, interview_evidenc
     context["shared_visual_context"] = detail.get("inherited_context", detail["context"])
     context["style_source"] = detail.get("style_source", "saved scene")
     context["local_overrides"] = detail.get("visual_overrides", {})
+    if detail.get("continuity_context"):
+        context["story_continuity"] = detail["continuity_context"]
     context["visual_sources"] = {key: "override" if context["local_overrides"].get(key) else "shared" for key in VISUAL_FIELDS}
     if detail.get("style_source") == "universe":
         context["visual_sources"]["style"] = "universe"
@@ -151,8 +153,9 @@ def llm_request(detail: dict, kind: str, message: str = "", *, interview_evidenc
             "Apply the user's latest direction and use interview history to avoid repeating answered questions. "
             "Return proposals, conflicts and questions as JSON."
         )
+        history = [] if detail.get("continuity_context") else detail["interview"]
         context["history"] = [{key: item.get(key, "") for key in ("role", "text")}
-                              for item in detail["interview"]]
+                              for item in history]
         schema = deepcopy(INTERVIEW_SCHEMA)
         proposal_schema = schema["properties"]["proposals"]["items"]
         proposal_schema["properties"]["element_label"] = {

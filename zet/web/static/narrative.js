@@ -479,6 +479,7 @@ async function loadPageContent() {
     root.innerHTML = `<h1>${esc(detail.title)}</h1><section class="narrative-card">${label('title',detail.title,false)}${label('brief',detail.brief)}<button type="button" id="scene-text-story-style">Scene text style</button>
       <div class="narrative-actions"><button data-action="save">Save story</button><button class="danger" data-action="delete">Delete story</button></div></section>
       <section class="narrative-card"><h2>Story animation</h2><p>Create an animation from locked final assemblies, with an optional soundtrack. Camera motion and confirmed text visibility can be edited per shot.</p><button type="button" id="open-story-animation">Open Animation workspace</button><div id="story-animation-workspace" hidden></div></section>
+      <section class="narrative-card" id="story-continuity"><h2>Story continuity</h2><p>Record participants, scene bindings and anchored facts as version 1 JSON. Facts are scoped when Ask and Narrative assistance use them.</p><label>Continuity record<textarea id="continuity-json" rows="18" spellcheck="false"></textarea></label><label>Review continuity through scene<select id="continuity-scene">${detail.scenes.map(scene=>`<option value="${esc(scene.id)}">${esc(scene.title)}</option>`).join('')}</select></label><div class="narrative-actions"><button type="button" id="save-continuity">Save continuity</button><button type="button" id="review-continuity">Acknowledge review</button><button type="button" id="preview-continuity">Preview story context</button></div><pre id="continuity-status" role="status"></pre></section>
       <section class="narrative-card"><h2>New scene</h2><form id="new-narrative-scene" class="narrative-inline"><input aria-label="Scene title" name="title" required placeholder="Scene title"><button class="primary">Create scene</button></form>
       <details id="scene-copy"><summary>Copy scene</summary><form id="copy-narrative-scene">
         <label>Source story<select name="source_story_id" aria-label="Copy source story" required></select></label>
@@ -489,6 +490,28 @@ async function loadPageContent() {
       </form></details></section>
       <div class="narrative-grid" id="narrative-story-scenes" data-fullscreen-set></div>`;
     renderStoryScenes(detail.scenes);
+    let continuityWorkspace = null;
+    const continuityEditor = host.querySelector('#continuity-json'), continuityStatus = host.querySelector('#continuity-status');
+    continuityEditor.value = JSON.stringify({version:1,participants:[],scenes:{},facts:[],reviews:{}}, null, 2);
+    host.querySelector('#save-continuity').addEventListener('click', () => action(async () => {
+      let continuity;
+      try { continuity = JSON.parse(continuityEditor.value); } catch { throw new Error('Continuity must be valid JSON.'); }
+      continuityWorkspace ||= await api(`/api/narrative/stories/${route.story}/continuity`);
+      continuityWorkspace = await api(`/api/narrative/stories/${route.story}/continuity`, 'PUT', {revision:continuityWorkspace.revision, continuity});
+      continuityEditor.value = JSON.stringify(continuityWorkspace.continuity, null, 2);
+      continuityStatus.textContent = 'Continuity saved.';
+    }));
+    host.querySelector('#preview-continuity').addEventListener('click', () => action(async () => {
+      continuityWorkspace ||= await api(`/api/narrative/stories/${route.story}/continuity`);
+      const preview = await api(`/api/narrative/stories/${route.story}/continuity/preview`, 'POST', {purpose:'story_discussion'});
+      continuityStatus.textContent = JSON.stringify(preview.context, null, 2);
+    }));
+    host.querySelector('#review-continuity').addEventListener('click', () => action(async () => {
+      continuityWorkspace ||= await api(`/api/narrative/stories/${route.story}/continuity`);
+      continuityWorkspace = await api(`/api/narrative/stories/${route.story}/continuity/${host.querySelector('#continuity-scene').value}/review`, 'POST', {revision:continuityWorkspace.revision});
+      continuityEditor.value = JSON.stringify(continuityWorkspace.continuity, null, 2);
+      continuityStatus.textContent = 'Scene continuity review acknowledged.';
+    }));
     const copyBox = host.querySelector('#scene-copy'), copyForm = host.querySelector('#copy-narrative-scene');
     const storyChoice = copyForm.elements.source_story_id, sceneChoice = copyForm.elements.source_scene_id;
     const copyTitle = copyForm.elements.title, copyStatus = host.querySelector('#scene-copy-status');
@@ -1317,6 +1340,7 @@ async function save(editorCommit=false) {
   const url = base();
   const epoch = boardEpoch;
   const payload = {};
+  if (route.story && !route.scene && detail.continuity) payload.revision = detail.revision;
   const changed = [...dirty];
   const scenePayload = {};
   const changedScene = [...sceneDirty];
@@ -1868,6 +1892,7 @@ restoreProvider = window.ZetTaskCapture.registerProvider(() => {
 });
 window.ZetNarrativeAskContext = (mode, owner) => {
   if (mode === 'none') return {kind:'none',universe_id:owner};
+  if (mode === 'story') return route.story ? {kind:'narrative_story',universe_id:universe,story:route.story,purpose:'story_discussion'} : {kind:'none',universe_id:owner};
   if (!route.story || !route.scene || contextState !== 'selected') return {kind:'none',universe_id:owner};
   const targetMode = Boolean(route.target);
   const snapshot = selector => Object.fromEntries([...root.querySelectorAll(selector)]
