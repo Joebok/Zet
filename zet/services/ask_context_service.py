@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+import hashlib
 
 
 class AskContextService:
@@ -106,4 +107,55 @@ class AskContextService:
                     "partial": context.get("partial", False), "reference_pixels_attached": False}
                    if context else {"scope": "No workspace context selected", "basis": "none",
                                    "partial": False, "reference_pixels_attached": False})
-        return {"context": context, "digest": digest, "summary": summary}
+        choices = self._image_choices(kind, offer, context)
+        return {"context": context, "digest": digest, "summary": summary, "image_choices": choices}
+
+    def _image_choices(self, kind, offer, context):
+        ids = []
+        if kind in {"narrative_scene", "narrative_target"}:
+            story, scene, target_id = str(offer.get("story") or ""), str(offer.get("scene") or ""), str(offer.get("target") or "")
+            service = self.app.narrative_scene_service
+            if kind == "narrative_target" and offer.get("basis", "saved") == "editor":
+                parent = service.repository.read(story, scene)
+                draft = offer.get("draft") or {}
+                if "element_ids" in draft:
+                    eligible = set(draft["element_ids"])
+                    target = service.repository.read(story, scene, target_id)
+                    ids.extend(service.element_asset(element).get("asset_id") for element in service.repository.read(story, scene)["elements"]
+                               if element["id"] in eligible and service.element_asset(element))
+            elif kind == "narrative_target":
+                target = service.repository.read(story, scene, target_id)
+                ids.extend(service.element_asset(element).get("asset_id") for element_id in target.get("element_ids", [])
+                           for element in service.repository.read(story, scene)["elements"] if element["id"] == element_id and service.element_asset(element))
+            else:
+                ids.extend(service.element_asset(element).get("asset_id") for element in service.repository.read(story, scene)["elements"] if service.element_asset(element))
+        elif kind == "narrative_study":
+            ids.extend(self.app.narrative_study_service.get_study(str(offer.get("study_id") or "")).get("supporting_asset_ids", []))
+        assets = self.app.entity_library_service
+        result, seen = [], set()
+        for asset_id in ids:
+            if not asset_id or asset_id in seen:
+                continue
+            seen.add(asset_id)
+            try:
+                asset = assets.get_asset(asset_id)
+                path = Path(asset["image_path"]).resolve()
+                result.append({"asset_id": asset_id, "label": asset.get("label") or asset.get("file_name") or asset_id,
+                               "checksum": asset.get("checksum") or hashlib.sha256(path.read_bytes()).hexdigest()})
+            except (KeyError, OSError, ValueError):
+                continue
+        return result
+
+    def context_image(self, offer, digest, asset_id, checksum):
+        current = self.preview(offer)
+        if current["digest"] != digest:
+            raise ValueError("Workspace context changed. Refresh before attaching an image.")
+        choice = next((item for item in current["image_choices"] if item["asset_id"] == asset_id), None)
+        if not choice or choice["checksum"] != checksum:
+            raise ValueError("This image is no longer available in the selected context.")
+        asset = self.app.entity_library_service.get_asset(asset_id)
+        path = Path(asset["image_path"])
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != checksum:
+            raise ValueError("This image changed. Refresh the context before attaching it.")
+        return data, choice["label"]
