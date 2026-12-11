@@ -62,7 +62,8 @@ def create_character_asset_container_router(resolve_app, image_generation_provid
     def start_template_review(pipeline: str, payload: dict = Body(...), character: str = Query(...),
                               phase: str = Query(...), costume: str = Query(""), universe_id: str = Query(""), outerwear: str = Query("")):
         try:
-            return template_service(universe_id).start_review(character, phase, pipeline, costume, payload)
+            return template_service(universe_id).start_review(
+                character, phase, pipeline, costume, payload, outerwear=outerwear)
         except (CharacterContainerTemplateError, CharacterAssetContainerError, ValueError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -72,7 +73,7 @@ def create_character_asset_container_router(resolve_app, image_generation_provid
                                costume: str = Query(""), universe_id: str = Query(""), outerwear: str = Query("")):
         try:
             return template_service(universe_id).decide(character, phase, pipeline, costume,
-                proposal_id, payload.get("selected_ids"))
+                proposal_id, payload.get("selected_ids"), outerwear=outerwear)
         except (CharacterContainerTemplateError, CharacterAssetContainerError, ValueError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -84,6 +85,7 @@ def create_character_asset_container_router(resolve_app, image_generation_provid
             return template_service(universe_id).propose(character, phase, pipeline, costume,
                 str(payload.get("view") or ""), str(payload.get("candidate_id") or ""),
                 direction=str(payload.get("direction") or ""), model=str(payload.get("model") or ""),
+                outerwear=outerwear,
                 expected_revision=payload.get("expected_revision", -1))
         except (CharacterContainerTemplateError, CharacterAssetContainerError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -93,7 +95,8 @@ def create_character_asset_container_router(resolve_app, image_generation_provid
                          phase: str = Query(...), costume: str = Query(""),
                          universe_id: str = Query(""), outerwear: str = Query("")):
         try:
-            return template_service(universe_id).latest(character, phase, pipeline, costume)
+            return template_service(universe_id).latest(
+                character, phase, pipeline, costume, outerwear=outerwear)
         except (CharacterContainerTemplateError, CharacterAssetContainerError) as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -115,9 +118,9 @@ def create_character_asset_container_router(resolve_app, image_generation_provid
             record = instance.detail(character, phase, pipeline, costume, proposal_id, outerwear=outerwear)
             if record.get("schema_version") == 2:
                 return instance.accept_review(character, phase, pipeline, costume,
-                    proposal_id, confirm=payload.get("confirm") is True)
+                    proposal_id, confirm=payload.get("confirm") is True, outerwear=outerwear)
             return instance.accept(character, phase, pipeline, costume, proposal_id,
-                confirm=payload.get("confirm") is True)
+                confirm=payload.get("confirm") is True, outerwear=outerwear)
         except (CharacterContainerTemplateError, CharacterAssetContainerError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 

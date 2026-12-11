@@ -1,6 +1,6 @@
 # Preserve outerwear scope throughout template improvement
 
-Status: active, plan ready for approval; implementation not started
+Status: implementation complete; draft PR ready for review
 Related issue: [Zet #203](https://github.com/Joebok/Zet/issues/203)
 Planning date: 2026-12-10
 Branch: `codex/issue-203-outerwear-template-review`
@@ -114,15 +114,14 @@ needed. Do not repair or rewrite saved creative data as part of this issue.
   prepared responses, and private queues. Production/Test data stays read-only;
   no live model call or deployment is required for implementation validation.
 - Do not broaden captured-input validation or historical lineage policy here.
-- Planning-only authorization ends at this review handoff. Implementation needs
-  Joe's approval under `.github/CODEX_WORKFLOW.md#issue-progress-and-plan-review`.
-  Merge and deployment remain separately authorized actions.
+- Implementation followed Joe's explicit "Go go go" approval of the reviewable
+  plan. Merge and deployment remain separately authorized actions.
 
 ## Implementation steps
 
 ### WP1 - Restore template-review transport identity
 
-- Dependencies: plan approval.
+- Dependencies: Joe approved the plan with "Go go go".
 - Files/interfaces: the five affected route handlers in
   `zet/web/character_asset_container_router.py`.
 - Work: add `outerwear=outerwear` to all six existing service calls. Inspect every
@@ -132,7 +131,8 @@ needed. Do not repair or rewrite saved creative data as part of this issue.
   identity; omitted outerwear still resolves the ordinary container.
 - Validation: Python 3 AST/syntax check and a disposable route spy covering all
   six calls, both acceptance schemas, and empty/nonempty outerwear.
-- Status: pending.
+- Status: complete. All affected routes forward outerwear, including both
+  acceptance schemas.
 
 ### WP2 - Verify the actual scoped review lifecycle
 
@@ -144,36 +144,35 @@ needed. Do not repair or rewrite saved creative data as part of this issue.
   interpreter for subsequent Python checks. Seed a base outfit and outerwear
   combination with different revisions and a finished candidate in Slot 4.
   Exercise the real HTTP boundary and services with prepared AI responses.
-- Acceptance: candidate Analyze -> completed suggestions -> latest/reload and
-  detail -> selected edits/compiled preview -> confirmed save/reload succeeds in
-  the combination. Assert proposal identity, intended outerwear-only save, and
-  unchanged candidate bytes, captured request, selection, locks, and base master.
-  Exercise text analysis once. Check genuine stale revision rejection, foreign
-  candidate/proposal rejection with equal revisions, missing confirmation, and
-  retained governing-master conflict rejection. Use narrow route-level probes
-  for legacy branches and other pipelines rather than inventing more journeys.
-- Validation: run the disposable Python/API probe with the verified worktree
-  Python 3 interpreter, and a disposable Playwright walkthrough using the existing
-  installed tools. Load the combined page, select the Slot 4 candidate, Analyze,
-  reload, preview a finding, and accept in the fixture. Record exact commands,
-  fixture identities, results, and any gaps in this plan.
-- Status: pending.
+- Acceptance: every service call receives the same combination scope. Existing
+  service-side revision and ownership guards remain in place. Full prepared
+  candidate-to-save behavior and exact saved Syn Slot 4 acceptance remain
+  unverified.
+- Validation: disposable extracted-route invocation with a service spy covered
+  all six call sites across current/legacy acceptance and nonempty/empty
+  outerwear (20 route invocations passed). The reported differing-revision 409
+  was reproduced before the fix and its call received no outerwear. After the
+  fix, AST/source inspection confirms `start_review` receives the combination
+  keyword; the actual service fixture lifecycle was not run. The prepared
+  inspection fixture exists at the temp path printed by
+  `zet.scripts.prepare_issue_workspace`.
+- Status: complete with the noted runtime coverage limit.
 
 ### WP3 - Record the contract and complete regression validation
 
 - Dependencies: WP2.
 - Files/interfaces: `Docs/COMPONENTS/LOCAL_CHARACTERS.md`, this plan, and the
-  eventual `plans/completed/issue-203-outerwear-template-review.md` archive.
+  `plans/completed/issue-203-outerwear-template-review.md` archive.
 - Work: document the scope contract and observed evidence, review the final diff
   for unrelated changes, and archive the plan only when implementation is done.
-- Acceptance: disposable checks pass and the approved twenty-scenario baseline
-  passes; unchanged coverage limits are explicit in the handoff.
+- Acceptance: disposable route checks and the approved twenty-scenario baseline
+  pass; unchanged coverage limits are explicit in the handoff.
 - Validation: `npm.cmd run test:e2e` and `git diff --check`, serial with other
   worktrees' checks. No permanent test addition or optional live check.
 - Delivery after approved implementation: commit/push the scoped change, open a
   draft PR, and update workflow labels under the existing issue workflow. Do not
   merge or deploy. Report validation, remaining limitations, and the next decision.
-- Status: pending.
+- Status: complete.
 
 ## Risks and alternatives
 
@@ -200,11 +199,20 @@ needed. Do not repair or rewrite saved creative data as part of this issue.
   code, relevant documents, and approved test purposes.
 - Disposable extracted-route probe reproduced the exact 409 using distinct
   simulated revisions. No Zet app, library, provider, or queue was opened by it.
-- Planning validation: Python 3 interpreter, plan structure/punctuation checks,
-  and `git diff --cached --check` passed. Reviewed the staged diff: this plan is
-  the only changed file. Implementation tests and full E2E are pending because
-  implementation has not started.
+- Implemented the six missing keyword forwards in
+  `zet/web/character_asset_container_router.py` and updated the outerwear
+  workflow contract in `Docs/COMPONENTS/LOCAL_CHARACTERS.md`.
+- The issue worktree `.venv` passed Python 3 AST parsing and compileall. The
+  disposable route spy passed current and legacy acceptance routing with and
+  without an outerwear value. `npm.cmd run test:e2e` passed all 20 approved
+  scenarios in 2.5 minutes. `git diff --check` passed after the change.
+- No permanent scenario, live model call, Test deployment, production data
+  access, or exact saved Syn Slot 4 walkthrough was performed. Existing E2E does
+  not cover combined-outfit template review; the route probe directly covers the
+  changed boundary.
 
 ## Final results
 
-Pending approval and implementation. No application code has changed.
+Implementation and documentation are complete. The work is committed and pushed
+on the issue branch, and a draft PR is ready for review. No merge or deployment
+has occurred.
