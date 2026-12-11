@@ -332,12 +332,17 @@ class NarrativeStoryWizardService:
             if request_digest != data["digest"]:
                 raise ValueError("Storyboard changed after preview. Review it again before publishing.")
             if not publication:
-                session["publication"] = {"version": 1, "digest": request_digest, "storyboard_digest": preview["digest"], "status": "building"}
+                session["publication"] = {"version": 1, "digest": request_digest, "storyboard_digest": preview["digest"],
+                    "accepted_revision": session["revision"], "status": "building"}
                 session["revision"] += 1
                 session["updated_at"] = self._now()
                 self.repository.write(session)
         result = self.app.narrative_storyboard_import_service.import_storyboard(
-            raw, preview["digest"], identity=self._publication_identity(session_id))
+            raw, preview["digest"], identity=self._publication_identity(session_id),
+            evidence={"session_id": session_id, "universe_id": self.app.universe_id,
+                "revision": (session.get("publication") or {}).get("accepted_revision", session["revision"]),
+                "accepted": storyboard(session),
+                "review": review})
         self._apply_publication_elements(session_id, result["story_id"], review)
         self._apply_publication_continuity(session_id, result["story_id"], review)
         with self.repository.lock():
@@ -350,25 +355,48 @@ class NarrativeStoryWizardService:
         return {**result, "status": "complete", "url": f"/?page=narrative&workspace=story&story={result['story_id']}"}
 
     def _apply_publication_elements(self, session_id, story_id, review):
+        importer = self.app.narrative_storyboard_import_service
+        identity = self._publication_identity(session_id)
         session = self.repository.read(session_id)
-        scene_by_key = {row["key"]: row["id"] for row in session["scenes"]} if all("id" in row for row in session["scenes"]) else None
-        receipt = self.app.narrative_storyboard_import_service._receipt(self._publication_identity(session_id)) or {}
+        receipt = importer._receipt(identity) or {}
         scene_ids = receipt.get("scene_ids", [])
-        if scene_by_key is None:
-            scene_by_key = {key: scene_id for key, scene_id in zip((row["key"] for row in session["scenes"]), scene_ids)}
+        scene_by_key = dict(zip((row["key"] for row in session["scenes"]), scene_ids))
         for row in review.get("elements", []):
             scene_id = scene_by_key[row["scene_key"]]
             scene = self.app.narrative_scene_service.repository.read(story_id, scene_id)
-            element = next(item for item in scene["elements"] if item["id"] == self.app.narrative_storyboard_import_service._id(
-                self._publication_identity(session_id), f"scene:{row['scene_key']}:element:{row['element_key']}"))
+            element = next(item for item in scene["elements"] if item["id"] == importer._id(
+                identity, f"scene:{row['scene_key']}:element:{row['element_key']}"))
             desired = {"asset_id": row["asset_id"], "reference_key": row["reference_key"]}
-            if any(element.get(key, "") != value for key, value in desired.items()):
-                self.app.narrative_scene_service.save_element(story_id, scene_id, desired | {"name": element["name"]}, element["id"])
+            self._apply_binding_step(receipt, "element:" + row["scene_key"] + ":" + row["element_key"],
+                {"asset_id": element.get("asset_id", ""), "reference_key": element.get("reference_key", "")}, desired,
+                lambda: self.app.narrative_scene_service.save_element(story_id, scene_id, desired | {"name": element["name"]}, element["id"]))
             if row["study_id"]:
                 element = next(item for item in self.app.narrative_scene_service.repository.read(story_id, scene_id)["elements"] if item["id"] == element["id"])
-                self.app.narrative_scene_service.set_element_study(story_id, scene_id, element["id"], {
-                    "study_id": row["study_id"], "universe_id": self.app.universe_id,
-                    "binding_revision": element.get("study_binding_revision", 0)})
+                self._apply_binding_step(receipt, "study:" + row["scene_key"] + ":" + row["element_key"],
+                    {"study_id": element.get("study_id", "")}, {"study_id": row["study_id"]},
+                    lambda: self.app.narrative_scene_service.set_element_study(story_id, scene_id, element["id"], {
+                        "study_id": row["study_id"], "universe_id": self.app.universe_id,
+                        "binding_revision": element.get("study_binding_revision", 0)}))
+
+    def _apply_binding_step(self, receipt, key, before, expected, apply):
+        steps = receipt.setdefault("binding_operations", {})
+        step = steps.get(key)
+        before_digest = digest(before)
+        expected_digest = digest(expected)
+        if step and step.get("status") == "complete":
+            if step.get("post_digest") != expected_digest or before_digest != expected_digest:
+                raise ValueError("A reviewed publication binding changed after it was applied. Open the partial story and keep it for manual completion.")
+            return
+        if step and before_digest != step.get("pre_digest") and before_digest != expected_digest:
+            raise ValueError("A publication binding changed during recovery. Review the partial story before continuing.")
+        if not step:
+            step = {"status": "applying", "pre_digest": before_digest, "post_digest": expected_digest}
+            steps[key] = step
+            self.app.narrative_storyboard_import_service._write_receipt(receipt)
+        if before_digest != expected_digest:
+            apply()
+        step["status"] = "complete"
+        self.app.narrative_storyboard_import_service._write_receipt(receipt)
 
     def _apply_publication_continuity(self, session_id, story_id, review):
         source = review.get("continuity") or {"participants": [], "scenes": {}, "facts": []}
@@ -403,7 +431,9 @@ class NarrativeStoryWizardService:
                 "audience": participant_ids.get(row["audience"], row["audience"]), "visible": row["visible"]})
         story = self.app.narrative_scene_service.repository.read(story_id)
         continuity = {"version": 1, "participants": participants, "scenes": scene_map, "facts": facts, "reviews": {}}
-        self.app.narrative_continuity_service.save(story_id, {"revision": story.get("revision", 1), "continuity": continuity})
+        self._apply_binding_step(receipt, "continuity", story.get("continuity") or {
+            "version": 1, "participants": [], "scenes": {}, "facts": [], "reviews": {}}, continuity,
+            lambda: self.app.narrative_continuity_service.save(story_id, {"revision": story.get("revision", 1), "continuity": continuity}))
 
     def keep_partial(self, session_id, data):
         if not isinstance(data, dict) or set(data) != {"digest"}:

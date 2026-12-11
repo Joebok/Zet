@@ -34,12 +34,16 @@ class NarrativeStoryboardImportService:
         return {"digest": digest, "identity": owner, "title": data["title"], "scene_count": len(data["scenes"]), "scenes": data["scenes"], "warnings": warnings,
                 "existing_story_id": story_id if story else "", "existing_story_title": story["title"] if story else ""}
 
-    def import_storyboard(self, raw, expected_digest, *, identity=""):
+    def import_storyboard(self, raw, expected_digest, *, identity="", evidence=None):
         preview = self.preview(raw, identity=identity)
         if expected_digest != preview["digest"]: raise ValueError("Storyboard changed after preview. Review it again before importing.")
+        evidence_raw = json.dumps(evidence, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8") if evidence is not None else b""
+        evidence_digest = hashlib.sha256(evidence_raw).hexdigest() if evidence_raw else ""
         with self.repository.lock():
             receipt = self._receipt(preview["identity"])
             if receipt:
+                if receipt.get("digest") != preview["digest"] or (receipt.get("evidence_digest", "") and receipt["evidence_digest"] != evidence_digest):
+                    raise ValueError("The publication source or reviewed mappings changed. Preserve the partial story and resolve it before continuing.")
                 if receipt.get("status") == "kept_partial":
                     raise ValueError("This partial story was kept for manual completion and cannot resume publication.")
                 try:
@@ -51,8 +55,17 @@ class NarrativeStoryboardImportService:
             source_path = self.root / preview["identity"] / "source.json"
             if not source_path.exists():
                 write_bytes_atomic(source_path, raw.encode("utf-8"))
+            evidence_path = self.root / preview["identity"] / "publication.json"
+            if evidence_raw and evidence_path.exists() and hashlib.sha256(evidence_path.read_bytes()).hexdigest() != evidence_digest:
+                raise ValueError("The accepted publication evidence changed. Preserve the receipt and review this story before continuing.")
+            if evidence_raw and not evidence_path.exists():
+                write_bytes_atomic(evidence_path, evidence_raw)
             story_id = receipt.get("story_id") if receipt else self._id(preview["identity"], "story")
-            receipt = receipt or {"digest": preview["digest"], "identity": preview["identity"], "story_id": story_id, "status": "building", "scene_ids": []}
+            receipt = receipt or {"digest": preview["digest"], "identity": preview["identity"], "story_id": story_id, "status": "building", "scene_ids": [], "operations": {}}
+            if receipt.get("digest") != preview["digest"] or (receipt.get("evidence_digest", "") and receipt["evidence_digest"] != evidence_digest):
+                raise ValueError("The publication source or reviewed mappings changed. Preserve the partial story and resolve it before continuing.")
+            receipt["evidence_digest"] = evidence_digest
+            receipt.setdefault("operations", {})
             receipt["status"] = "building"
             self._write_receipt(receipt)
             repo = self.repository
@@ -68,6 +81,10 @@ class NarrativeStoryboardImportService:
                 self._preflight_building(repo, story, story_id, data, preview["identity"])
             for si, spec in enumerate(data["scenes"]):
                 scene_id = self._id(preview["identity"], f"scene:{spec['key']}")
+                operation = receipt["operations"].get(scene_id)
+                if not operation:
+                    receipt["operations"][scene_id] = {"status": "applying", "source_key": spec["key"]}
+                    self._write_receipt(receipt)
                 scene_path = repo.path(story_id, scene_id)
                 if not scene_path.exists():
                     scene = asdict(NarrativeScene(spec["title"], id=scene_id))
@@ -133,7 +150,10 @@ class NarrativeStoryboardImportService:
                     repo.write(story, story_id)
                 if scene_id not in receipt["scene_ids"]:
                     receipt["scene_ids"].append(scene_id)
-                    self._write_receipt(receipt)
+                final_scene = repo.read(story_id, scene_id)
+                scene_fingerprint = hashlib.sha256(json.dumps(final_scene, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+                receipt["operations"][scene_id] = {"status": "complete", "source_key": spec["key"], "post_digest": scene_fingerprint}
+                self._write_receipt(receipt)
             receipt["status"] = "complete"
             self._write_receipt(receipt)
             return {"story_id": story_id, "created": True}
