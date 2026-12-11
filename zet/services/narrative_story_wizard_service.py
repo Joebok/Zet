@@ -107,6 +107,8 @@ class NarrativeStoryWizardService:
             raise ValueError("Save the current story wizard fields and revision.")
         with self.repository.lock():
             value = self.repository.read(session_id)
+            if value.get("publication"):
+                raise ValueError("This wizard draft has been published or publication has started. Open its Narrative story to continue editing.")
             if data["revision"] != value["revision"]:
                 raise ValueError("Story wizard changed. Reload and reconcile your edits before saving.")
             draft = deepcopy(value)
@@ -204,7 +206,83 @@ class NarrativeStoryWizardService:
         if not validation["valid"]:
             return {"valid": False, **validation}
         raw = json.dumps(storyboard(value), ensure_ascii=False, indent=2) + "\n"
-        return self.app.narrative_storyboard_import_service.preview(raw)
+        return self.app.narrative_storyboard_import_service.preview(raw, identity=self._publication_identity(session_id))
+
+    @staticmethod
+    def _publication_identity(session_id):
+        return "wizard-" + session_id
+
+    def publication_status(self, session_id):
+        session = self.repository.read(session_id)
+        if not session.get("publication"):
+            return {"status": "not_started", "session_revision": session["revision"]}
+        identity = self._publication_identity(session_id)
+        receipt = self.app.narrative_storyboard_import_service._receipt(identity)
+        if not receipt:
+            return {"status": "reserved", "session_revision": session["revision"]}
+        return {**receipt, "session_revision": session["revision"]}
+
+    def publish(self, session_id, data):
+        if not isinstance(data, dict) or set(data) != {"revision", "digest"}:
+            raise ValueError("Confirm the current wizard revision and preview digest.")
+        with self.repository.lock():
+            session = self.repository.read(session_id)
+            publication = session.get("publication")
+            if publication:
+                if publication.get("digest") != data["digest"]:
+                    raise ValueError("This wizard publication has a different saved preview. Review its current status.")
+                if publication.get("status") == "complete":
+                    receipt = self.publication_status(session_id)
+                    return {"story_id": receipt["story_id"], "created": False, "status": "complete"}
+                if publication.get("status") == "kept_partial":
+                    raise ValueError("This partial story was kept for manual completion; publication cannot resume.")
+            elif data["revision"] != session["revision"]:
+                raise ValueError("Story wizard changed. Refresh the publication preview.")
+            elif (session.get("pending") or {}).get("status") in {"RUNNING", "QUESTIONS", "REVIEW"}:
+                raise ValueError("Resolve or cancel the pending wizard proposal before publishing.")
+            validation = self.validate(session_id)
+            if not validation["valid"]:
+                raise ValueError("Complete the storyboard before publishing: " + " ".join(validation["issues"]))
+            raw = json.dumps(storyboard(session), ensure_ascii=False, indent=2) + "\n"
+            preview = self.app.narrative_storyboard_import_service.preview(raw, identity=self._publication_identity(session_id))
+            if preview["digest"] != data["digest"]:
+                raise ValueError("Storyboard changed after preview. Review it again before publishing.")
+            if not publication:
+                session["publication"] = {"version": 1, "digest": preview["digest"], "status": "building"}
+                session["revision"] += 1
+                session["updated_at"] = self._now()
+                self.repository.write(session)
+        result = self.app.narrative_storyboard_import_service.import_storyboard(
+            raw, data["digest"], identity=self._publication_identity(session_id))
+        with self.repository.lock():
+            session = self.repository.read(session_id)
+            session["publication"]["status"] = "complete"
+            session["publication"]["story_id"] = result["story_id"]
+            session["revision"] += 1
+            session["updated_at"] = self._now()
+            self.repository.write(session)
+        return {**result, "status": "complete", "url": f"/?page=narrative&workspace=story&story={result['story_id']}"}
+
+    def keep_partial(self, session_id, data):
+        if not isinstance(data, dict) or set(data) != {"digest"}:
+            raise ValueError("Confirm the current publication receipt before keeping its partial story.")
+        with self.repository.lock():
+            session = self.repository.read(session_id)
+            publication = session.get("publication") or {}
+            if publication.get("digest") != data["digest"]:
+                raise ValueError("Wizard publication changed. Refresh its recovery status.")
+            if publication.get("status") == "complete":
+                raise ValueError("The published story is complete and already available in Narrative.")
+            publication["status"] = "kept_partial"
+            session["revision"] += 1
+            session["updated_at"] = self._now()
+            self.repository.write(session)
+        identity = self._publication_identity(session_id)
+        receipt = self.app.narrative_storyboard_import_service._receipt(identity)
+        if receipt:
+            receipt["status"] = "kept_partial"
+            self.app.narrative_storyboard_import_service._write_receipt(receipt)
+        return self.publication_status(session_id)
 
     def export(self, session_id, revision):
         value = self.repository.read(session_id)
@@ -223,6 +301,8 @@ class NarrativeStoryWizardService:
             raise ValueError("Storyboard request contains unsupported fields.")
         with self.repository.lock():
             session = self.repository.read(session_id)
+            if session.get("publication"):
+                raise ValueError("This wizard draft is frozen for publication.")
             if data.get("revision") != session["revision"]:
                 raise ValueError("Draft changed. Reload before requesting a proposal.")
             scope = data.get("scope")
@@ -359,6 +439,8 @@ class NarrativeStoryWizardService:
         from zet.services.atomic_file_service import write_json_atomic
         with self.repository.lock():
             session = self.repository.read(session_id)
+            if session.get("publication"):
+                raise ValueError("This wizard draft is frozen for publication.")
             pending = session.get("pending") or {}
             if data["revision"] != session["revision"] or data["attempt_id"] != pending.get("attempt_id") or pending.get("status") != "FAILED":
                 raise ValueError("Only the current failed request can be retried.")
@@ -387,6 +469,8 @@ class NarrativeStoryWizardService:
             raise ValueError("Cancel the current storyboard request and revision.")
         with self.repository.lock():
             session = self.repository.read(session_id)
+            if session.get("publication"):
+                raise ValueError("This wizard draft is frozen for publication.")
             pending = session.get("pending") or {}
             if data["revision"] != session["revision"] or data["attempt_id"] != pending.get("attempt_id") or pending.get("status") != "RUNNING":
                 raise ValueError("Storyboard request changed before cancellation.")
@@ -404,6 +488,8 @@ class NarrativeStoryWizardService:
             raise ValueError("Resolve the current proposal and draft revision.")
         with self.repository.lock():
             session = self.repository.read(session_id)
+            if session.get("publication"):
+                raise ValueError("This wizard draft is frozen for publication.")
             pending = session.get("pending") or {}
             receipt = session.get("receipts", {}).get(data["attempt_id"])
             if receipt is not None:
@@ -453,6 +539,8 @@ class NarrativeStoryWizardService:
             raise ValueError("Enter an answer up to 8 KiB.")
         with self.repository.lock():
             session = self.repository.read(session_id)
+            if session.get("publication"):
+                raise ValueError("This wizard draft is frozen for publication.")
             pending = session.get("pending") or {}
             if data["revision"] != session["revision"] or data["attempt_id"] != pending.get("attempt_id") or pending.get("status") != "QUESTIONS":
                 raise ValueError("Questions or draft changed. Refresh before answering.")

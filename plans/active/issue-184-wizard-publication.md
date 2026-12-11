@@ -1,11 +1,11 @@
 # Publish reviewed story wizard drafts into Narrative
 
-Status: active, plan ready for Joe's review; implementation not started.
+Status: implementation in progress; candidate review handoff pending validation and PR creation.
 Related issue: [#184, M7](https://github.com/Joebok/Zet/issues/184).
 Master: [assistance roadmap](zet-assistance-roadmap.md). Downstream: [#185, M8](https://github.com/Joebok/Zet/issues/185).
 Prepared: 2026-12-11. Inspected fetched `origin/main`: `f061f7db254ecc9f7bb3d59d17823483bb995ad2`.
 Ownership: `codex/issue-184-wizard-publication`, isolated worktree `C:/Users/Joe/.codex/worktrees/issue-184/Zet`.
-Authority: planning and publication of this review copy only. Approval of this plan is required before code changes.
+Authority: Joe approved the plan with Go go go on 2026-12-11. Implement the approved scope through draft PR review; merge and deployment remain unapproved.
 
 ## Goal and usable stopping point
 
@@ -176,12 +176,12 @@ S1 covers ordinary authoring/save/reload; S3 covers prompt/render/retry/assembly
 
 No live provider/render check is needed for publication. If Joe requests Test deployment or live creative acceptance later, record its authorization and revision separately; synthetic/fixture results do not establish creative quality or actual deployed state.
 
-Observed during planning, 2026-12-11:
+Observed planning and implementation evidence, 2026-12-11:
 
 - CLI confirmed M6 merged and fetched main; worktree/feature branch verified before writes. No retained #184 worker claim or existing #184 branch/worktree was found; another issue's worker state was left untouched.
 - The repository's open-PR listing was empty during reconciliation, so no pending PR interface changes were available to integrate into this plan.
 - Disposable verified Python 3 check used the actual portable example, importer and repository in a temporary directory: PASS, 2 scenes / 6 targets; exact-byte repeat reopened the same destination; a completed-story manual brief edit survived; targets had no prompts/jobs/candidates/layers/selections. Temporary data was removed automatically.
-- Current source/route/schema/test assertions were inspected. All 35 local Markdown links across the plan and reconciled roadmap resolve; seven implementation packets are present; new text has no en/em dashes; `git diff --cached --check` passed. No application implementation or E2E run was performed for this planning-only request.
+- Current source/route/schema/test assertions were inspected. All 35 local Markdown links across the plan and reconciled roadmap resolved; seven implementation packets were prepared; new text has no en/em dashes; staged whitespace check passed. These are planning checks only.
 
 ## Risks, decisions and approval
 
@@ -193,6 +193,12 @@ Observed during planning, 2026-12-11:
 
 ## Progress and final result
 
-Planning complete; code packets pending approval. Roadmap reconciled with merged M6 and the proposed M7 contracts; publish a linked clarification on #185 and paired `needs-input`/`plan-ready` labels on #184. Preserve `in-progress` for started issue work and trust the board Action after successful commands.
+Implementation is ongoing. The initial approved scope includes seven packets. The delivered candidate currently completes visual-only session publication, separate session/file identities, receipt replay, frozen wizard state, status/partial retention, API and UI handoff. The proposed Inventory/study/continuity review mappings and per-operation pre/post journal are not implemented. Preserve these as explicit known gaps and resolve before describing M7 as complete. Merge and deployment remain unauthorized. Keep the plan active until the remaining required outcomes are delivered or Joe approves a revised scope.
 
-Required next action: Joe approves or revises this concrete plan. Implementation, tests, merge and deployment have not been performed by this planning request. After implementation, replace this section with revision-bound outcomes and archive the milestone plan while keeping the master roadmap active.
+
+## Implementation checkpoint, 2026-12-11
+
+- Delivered in the current candidate: wizard session publication identity distinct from file digest identity; importer path reuse; wizard preview/apply/status/keep-partial routes; complete repeat returns the same story; completed wizard edits are fenced; ordinary story URL handoff; basic publication UI.
+- Disposable Python fixture using the actual wizard, importer and Narrative repositories passed: 2-scene publish, status, repeat reopen and wizard freeze. Another disposable importer fixture passed distinct same-export session destinations, file identity preservation and no image work.
+- Approved baseline `npm.cmd run test:e2e`: 20/20 passed in 2.4 minutes. Python 3 compilation, `node --check zet/web/static/narrative.js`, and `git diff --check` passed at the recorded run.
+- Open scope gaps: optional reviewed Inventory/study/continuity mappings and previews; a complete per-write pre/post journal and manual-edit conflict classification; crash-safe pointer/receipt reconciliation and browser review of recovery. Current status is in-progress, not complete. No permanent scenario or dependency was added.

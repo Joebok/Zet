@@ -823,3 +823,7 @@ create records. No direct M7 publication or rendering is included. The session
 and export boundary is recorded in [ADR 0084](../DECISIONS/0084-resumable-storyboard-wizard.md).
 Follow the [completed implementation plan](../../plans/completed/issue-183-story-wizard.md)
 for review and validation limits.
+
+## Publish a story wizard draft (issue 184)
+
+`NarrativeStoryWizardService` validates and freezes a complete accepted draft; `NarrativeStoryboardImportService` materializes it with session-specific identity and a receipt under `_state/NarrativeStoryboards/`. Portable file imports retain raw-byte digest identity. The wizard API exposes publication preview, apply, status and keep-partial actions. Completed publication reopens the ordinary story; the wizard UI links to it. Creation writes image-free authoring records and does not dispatch prompts, jobs or image actions. See [ADR 0085](../DECISIONS/0085-wizard-story-publication.md) and [the operator guide](../STORY_WIZARD_GUIDE.md).

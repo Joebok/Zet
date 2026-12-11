@@ -17,10 +17,11 @@ class NarrativeStoryboardImportService:
         self.repository = app.narrative_scene_service.repository
         self.root = Path(app.config.base_library_path) / "_state" / "NarrativeStoryboards"
 
-    def preview(self, raw):
+    def preview(self, raw, *, identity=""):
         data = parse_storyboard(raw)
         digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
-        receipt = self._receipt(digest)
+        owner = identity or digest
+        receipt = self._receipt(owner)
         story_id = receipt.get("story_id", "") if receipt else ""
         try:
             story = self.repository.read(story_id) if story_id else None
@@ -30,26 +31,28 @@ class NarrativeStoryboardImportService:
         for i, scene in enumerate(data["scenes"]):
             for element in scene["elements"]:
                 warnings.append({"scene": i, "element": element["key"], "message": f"Choose an Inventory reference for {element['name']} in Zet."})
-        return {"digest": digest, "title": data["title"], "scene_count": len(data["scenes"]), "scenes": data["scenes"], "warnings": warnings,
+        return {"digest": digest, "identity": owner, "title": data["title"], "scene_count": len(data["scenes"]), "scenes": data["scenes"], "warnings": warnings,
                 "existing_story_id": story_id if story else "", "existing_story_title": story["title"] if story else ""}
 
-    def import_storyboard(self, raw, expected_digest):
-        preview = self.preview(raw)
+    def import_storyboard(self, raw, expected_digest, *, identity=""):
+        preview = self.preview(raw, identity=identity)
         if expected_digest != preview["digest"]: raise ValueError("Storyboard changed after preview. Review it again before importing.")
         with self.repository.lock():
-            receipt = self._receipt(preview["digest"])
+            receipt = self._receipt(preview["identity"])
             if receipt:
+                if receipt.get("status") == "kept_partial":
+                    raise ValueError("This partial story was kept for manual completion and cannot resume publication.")
                 try:
                     story = self.repository.read(receipt["story_id"])
                     if receipt.get("status") == "complete": return {"story_id": story["id"], "created": False}
                 except KeyError:
                     pass
             data = parse_storyboard(raw)
-            source_path = self.root / preview["digest"] / "source.json"
+            source_path = self.root / preview["identity"] / "source.json"
             if not source_path.exists():
                 write_bytes_atomic(source_path, raw.encode("utf-8"))
-            story_id = receipt.get("story_id") if receipt else self._id(preview["digest"], "story")
-            receipt = receipt or {"digest": preview["digest"], "story_id": story_id, "status": "building", "scene_ids": []}
+            story_id = receipt.get("story_id") if receipt else self._id(preview["identity"], "story")
+            receipt = receipt or {"digest": preview["digest"], "identity": preview["identity"], "story_id": story_id, "status": "building", "scene_ids": []}
             receipt["status"] = "building"
             self._write_receipt(receipt)
             repo = self.repository
@@ -62,7 +65,7 @@ class NarrativeStoryboardImportService:
                 if was_building and (story.get("title") != data["title"] or story.get("brief", "") != data.get("brief", "")):
                     raise ValueError("Incomplete imported story was edited. Review it in Zet before retrying.")
             for si, spec in enumerate(data["scenes"]):
-                scene_id = self._id(preview["digest"], f"scene:{spec['key']}")
+                scene_id = self._id(preview["identity"], f"scene:{spec['key']}")
                 scene_path = repo.path(story_id, scene_id)
                 if not scene_path.exists():
                     scene = asdict(NarrativeScene(spec["title"], id=scene_id))
@@ -76,7 +79,7 @@ class NarrativeStoryboardImportService:
                         raise ValueError(f"Incomplete import scene '{spec['title']}' was edited. Review it in Zet before retrying.")
                 element_ids = {}
                 for element in spec["elements"]:
-                    element_id = self._id(preview["digest"], f"scene:{spec['key']}:element:{element['key']}")
+                    element_id = self._id(preview["identity"], f"scene:{spec['key']}:element:{element['key']}")
                     found = next((item for item in scene["elements"] if item["id"] == element_id), None)
                     expected = {"name": element["name"], "kind": element.get("kind", "subject"), "appearance": element.get("appearance", "")}
                     if found and any(found.get(field) != value for field, value in expected.items()):
@@ -89,7 +92,7 @@ class NarrativeStoryboardImportService:
                 target_ids=[]
                 for kind, target_spec, members in targets:
                     key = target_spec.get("key", kind)
-                    target_id = self._id(preview["digest"], f"scene:{spec['key']}:target:{kind}:{key}")
+                    target_id = self._id(preview["identity"], f"scene:{spec['key']}:target:{kind}:{key}")
                     path = repo.path(story_id, scene_id, target_id)
                     if path.exists():
                         target = repo.read(story_id, scene_id, target_id)
@@ -134,18 +137,18 @@ class NarrativeStoryboardImportService:
             return {"story_id": story_id, "created": True}
 
     def _id(self, digest, key): return uuid5(NAMESPACE_URL, f"zet:storyboard:{self.app.universe_id}:{digest}:{key}").hex
-    def _path(self, digest): return self.root / digest / "receipt.json"
-    def _receipt(self, digest):
-        path = self._path(digest)
+    def _path(self, identity): return self.root / identity / "receipt.json"
+    def _receipt(self, identity):
+        path = self._path(identity)
         if not path.is_file(): return None
         try:
             receipt = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise ValueError("The saved storyboard import receipt cannot be read. Preserve it and resolve the import record before retrying.") from exc
-        if (not isinstance(receipt, dict) or receipt.get("digest") != digest
+        if (not isinstance(receipt, dict) or receipt.get("identity", receipt.get("digest")) != identity
                 or not isinstance(receipt.get("story_id"), str)
-                or receipt.get("status") not in {"building", "complete"}
+                or receipt.get("status") not in {"building", "complete", "kept_partial"}
                 or not isinstance(receipt.get("scene_ids"), list)):
             raise ValueError("The saved storyboard import receipt is invalid. Preserve it and resolve the import record before retrying.")
         return receipt
-    def _write_receipt(self, receipt): write_json_atomic(self._path(receipt["digest"]), receipt)
+    def _write_receipt(self, receipt): write_json_atomic(self._path(receipt.get("identity", receipt["digest"])), receipt)

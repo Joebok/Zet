@@ -25,8 +25,7 @@ storyboard** in Narrative Scenes and review the importer preview.
 
 Portable storyboard version 1 contains visual authoring only. Selected study
 fields, source mappings, questions, and proposal history stay in the saved wizard
-session and are not embedded in the download. The wizard does not create
-Narrative records, attach Inventory references, or start image work.
+session and are not embedded in the download. After a complete draft passes validation, choose **Create Narrative story** to publish it directly. Publication uses a session-specific destination and can be reopened from the wizard. Once publication starts, the draft is frozen. A partial publication can be resumed or kept for manual completion in Narrative. Publication creates authoring records only; it does not assign Inventory references or start image work. The portable file download and separate importer remain available.
 
 AI requests use the configured `narrative_story_wizard` model role through
 AI_Proxy. A sequence or scene request is bounded, saved before dispatch, and

@@ -894,3 +894,8 @@ See [data contracts](DATA_MODEL.md#optional-outerwear-containers-issue-147) and
 ## Narrative study assistance (issue #181)
 
 `NarrativeStudyAssistanceService` owns bounded questions/proposals, frozen request envelopes, attempt lifecycle and the registered durable continuation; `NarrativeStudyService` owns accepted-field projection and atomic selective apply. `llm_role_service`/`llm_skill_service` bind the study-development resource. `AskContextService` projects explicitly selected saved study fields. The study router and `narrative_studies.js` expose start, answer, retry, cancel and apply through the guarded universe route family. Existing `AIWorkflowService`/`AIJobService` own publication, continuation and collection. See [Narrative](COMPONENTS/NARRATIVE.md#study-assistance-issue-181) and [ADR 0083](DECISIONS/0083-reviewed-study-assistance.md).
+
+
+## Wizard story publication (issue 184)
+
+`NarrativeStoryWizardService` owns completeness/admission and the wizard publication pointer; `NarrativeStoryboardImportService` owns session-scoped receipt identity and ordinary image-free Story/Scene/Target creation. The Narrative router exposes publication preview/apply/status/keep-partial, and `narrative.js` presents creation and the normal story handoff. Portable import remains digest-scoped. See [Narrative](COMPONENTS/NARRATIVE.md#publish-a-story-wizard-draft-issue-184) and [ADR 0085](DECISIONS/0085-wizard-story-publication.md).
