@@ -192,4 +192,3 @@ class NarrativeContinuityService:
             if purpose != "story_discussion" and not acknowledged:
                 payload["facts"] = []
             return {"context": payload, "digest": self._digest(payload), "story_revision": story.get("revision", 1)}
-
