@@ -15,6 +15,14 @@ Head Image Edit is the only head workflow. Character Assembly uses matching publ
 
 ## Character Asset Container current outputs (2026-11-06)
 
+AI Queue's Cancel job discards a pending render through the shared deletion fence.
+The coordinator lets the existing container collector settle the matching attempt
+as failed with cancellation feedback before removing request metadata. A replaced
+attempt has no remaining pending owner and does not change its replacement.
+The normal completed-image and upscale-failure contracts preserve existing images,
+selection, locks and captured prompts. This action does not regenerate the slot.
+See [shared cancellation](AI_JOBS.md#cancelling-jobs-and-deleting-retained-failures).
+
 AI ownership Phase B (2026-12-02) removed the unmounted legacy batch, operation
 and Quick Character Wizard routers and the retired batch browser controller.
 The older backend services remain where active consumers need them: Costume

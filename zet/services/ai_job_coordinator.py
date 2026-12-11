@@ -44,6 +44,35 @@ class AIJobCoordinator:
     def register_handler(self, consumer, handler):
         self.handlers[consumer] = handler
 
+    def _settle_deleted(self, record):
+        """Let domain collectors observe the fence before discarding request metadata."""
+        if record.get("logical_job_id"):
+            return True  # Its logical request owns domain state.
+        universe = record.get("universe_id")
+        if not universe:
+            return True  # Retained orphan payloads have no resolvable owner.
+        app = self.resolve_app(universe)
+        if app is None:
+            raise ValueError("The cancelled job's universe is unavailable.")
+        ask = record.get("manifest", {})
+        consumer = record.get("consumer")
+        jobs = app.ai_proxy_service.ai_proxy_path_service.jobs
+        if consumer == "zet-character-containers" and ask.get("image_production"):
+            return self._character_container(app, record, jobs)
+        if consumer == "zet-minor-collections" and ask.get("image_production"):
+            return self._minor_collection(app, record, jobs)
+        if consumer == "zet-image-generation":
+            self._images(app, record, jobs)
+        elif consumer == "zet-narrative-scenes":
+            self._narrative(app, record, jobs)
+        elif consumer == "zet-general-chat":
+            app.general_chat_service.fail({"turn_id": ask.get("chat_turn_id"),
+                "generation": ask.get("chat_generation"), "attempt_id": ask.get("chat_attempt_id")},
+                "AI job cancelled; its output was discarded.")
+        # Registered continuations observe AIExecutionError from the durable fence
+        # on resume; retired legacy consumers have no active owner to mutate.
+        return True
+
     @staticmethod
     def _wizard(app, record, jobs):
         ask = record["manifest"]
@@ -61,25 +90,29 @@ class AIJobCoordinator:
     @staticmethod
     def _minor_collection(app, record, jobs):
         ask_id = record["ask_id"]
-        if not jobs.lifecycle.read_receipt(ask_id) and not jobs.ready_answer(ask_id):
-            return
+        if not jobs.repository.is_deleted(ask_id) and not jobs.lifecycle.read_receipt(ask_id) and not jobs.ready_answer(ask_id):
+            return False
         jobs.repository.update(ask_id, board_application_state="PENDING")
         if app.minor_character_service.collect_background(ask_id, record["manifest"]):
             jobs.repository.update(ask_id, board_application_state="SETTLED")
+            return True
+        return False
 
     @staticmethod
     def _character_container(app, record, jobs):
         from zet.services.character_asset_container_service import CharacterAssetContainerService
         ask = record.get("manifest", {})
-        if not jobs.lifecycle.read_receipt(record["ask_id"]) and not jobs.ready_answer(record["ask_id"]):
-            return
+        if (not jobs.repository.is_deleted(record["ask_id"])
+                and not jobs.lifecycle.read_receipt(record["ask_id"]) and not jobs.ready_answer(record["ask_id"])):
+            return False
         jobs.repository.update(record["ask_id"], board_application_state="PENDING")
         service = getattr(app, "_character_asset_container_service", None)
         if service is None:
             service = app._character_asset_container_service = CharacterAssetContainerService(app)
         if not service.collect_background_job(record["ask_id"], ask):
-            return
+            return False
         jobs.repository.update(record["ask_id"], board_application_state="SETTLED")
+        return True
 
     @staticmethod
     def _images(app, record, jobs):
@@ -224,7 +257,7 @@ class AIJobCoordinator:
         from zet.services.ai_job_cleanup_service import AIJobCleanupService
         cutoff = time.monotonic() - 300
         self._image_poll_at = {key: due for key, due in self._image_poll_at.items() if due >= cutoff}
-        AIJobCleanupService(self.app.ai_proxy_service.ai_proxy_path_service).cleanup_pending()
+        AIJobCleanupService(self.app.ai_proxy_service.ai_proxy_path_service).cleanup_pending(self._settle_deleted)
         lifecycle = self.app.ai_proxy_service.ai_proxy_path_service.lifecycle
         before = {row.get("ask_id") for _, row in lifecycle.iter_receipts() or ()}
         self.import_legacy_history()

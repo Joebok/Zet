@@ -35,6 +35,8 @@ class AIAttemptRecoveryService:
 
     def ready(self, job_id):
         jobs = self.jobs
+        if jobs.repository.is_deleted(job_id):
+            return None
         health = storage_health(jobs.paths.config)
         health.require("queue", "application", "library")
         from zet.services.workflow_storage import task_state_path

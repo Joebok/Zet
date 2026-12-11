@@ -691,6 +691,12 @@ class AdHocImageGenerationService:
             if not ask_id:
                 self._dispatch_child(job, child)
                 ask_id = child["ask_id"]
+            if self.proxy_paths.jobs.repository.is_deleted(ask_id):
+                child.update(status="FAILED", done=True, error="AI job cancelled; its output was discarded.")
+                job["failures"] += 1
+                job["error"] = child["error"]
+                self._save_job(job)
+                continue
             if self.proxy_client.withdrawn_path(ask_id).is_dir():
                 child["status"] = "WITHDRAWING"
                 continue

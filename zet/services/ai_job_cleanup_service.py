@@ -1,4 +1,4 @@
-"""Explicit deletion of failed, locally owned queue jobs; never library assets."""
+"""Explicit discard of locally owned queue jobs; never library assets."""
 from __future__ import annotations
 
 import json
@@ -60,19 +60,47 @@ class AIJobCleanupService:
         result = self._delete(job_id, cleanup=False)
         from zet.services.ai_queue_query_service import AIQueueQueryService
         AIQueueQueryService.mark_deleted(self.paths, job_id)
+        try:
+            from zet.services.storage_health_service import remember_request
+            remember_request(self.paths.config, job_id, status="DELETED")
+        except OSError as exc:
+            logging.getLogger(__name__).warning("Cancellation journal update pending for %s: %s", job_id, exc)
         return result
 
-    def cleanup_pending(self):
+    def cleanup_pending(self, settle=None):
         """Retry disk cleanup during a sweep, with the coordinator lease held."""
         for marker in (self.lifecycle.root / "DeletedJobs").glob("*.json"):
             deletion = self._read(marker)
-            if not deletion or deletion.get("cleanup_complete"):
+            if not deletion:
                 continue
             job_id = deletion.get("ask_id", "")
             try:
                 self.paths.jobs.validate_id(job_id)
                 if marker != self.repository.deletion_path(job_id):
                     continue
+                if deletion.get("cleanup_complete") and not any((root / job_id).exists() for root in (
+                        self.client.ask_root, self.client.running_root, self.client.answer_root,
+                        self.lifecycle.inbox_root)):
+                    continue
+                # Domain locks precede job locks in ordinary collection. Keep
+                # that order here too; retain the request until settlement succeeds.
+                record = self.repository.get(job_id)
+                if record and not deletion.get("owner_settled"):
+                    if settle is None or not settle(record):
+                        continue
+                    deletion["owner_settled"] = True
+                    write_json_atomic(marker, deletion)
+                active = record.get("current_attempt_id")
+                if active and active != job_id and not self.repository.is_deleted(active):
+                    attempt = self.repository.get(active)
+                    from zet.services.ai_attempt_recovery_service import AIAttemptRecoveryService
+                    recovery = AIAttemptRecoveryService(self.paths.jobs).read(job_id) if not attempt else {}
+                    reserved = (recovery.get("logical_job_id") == job_id
+                                and recovery.get("current_attempt_id") == active
+                                and recovery.get("universe_id") == record.get("universe_id"))
+                    if attempt.get("logical_job_id") != job_id and not reserved:
+                        raise ValueError("Replacement attempt ownership does not match this job.")
+                    self.delete(active)
                 with file_lock(self.lifecycle.lock_path(job_id), timeout=0):
                     from zet.services.storage_health_service import remember_request
                     remember_request(self.paths.config, job_id, status="DELETED")
@@ -80,14 +108,16 @@ class AIJobCleanupService:
                     self.repository.metadata.invalidate()
             except TimeoutError:
                 continue
-            except (OSError, ValueError) as exc:
+            except Exception as exc:
+                write_json_atomic(marker, {**self._read(marker), "error": f"Cleanup pending: {exc}"})
                 logging.getLogger(__name__).warning("Deferred AI job cleanup failed for %s: %s", job_id, exc)
 
     def _delete(self, job_id, *, cleanup=True):
         marker = self.repository.deletion_path(job_id)
         previous = self._read(marker)
         if previous and not cleanup:
-            return {"ask_id": job_id, "deleted": True}
+            return {"ask_id": job_id, "deleted": True,
+                    "cleanup_pending": not previous.get("cleanup_complete", False)}
         row = None
         if not previous:
             # Delete is an explicit user command. Do not repeat the queue's
@@ -103,7 +133,8 @@ class AIJobCleanupService:
             self.client.answer_root, self.paths.manual_ask_root(), self.paths.manual_answer_root(),
             self.lifecycle.inbox_root, self.lifecycle.debug_root,
             queue / "Zet_File_Proxy_State/Superseded_Asks")]
-        targets += [(self.client.staging_path(job_id), self.client.ask_root),
+        targets += [(self.client.withdrawn_path(job_id), self.client.ask_root),
+                    (self.client.staging_path(job_id), self.client.ask_root),
                     (self.repository.path(job_id), local), (self.lifecycle.receipt_path(job_id), local),
                     (self.client.route_root / f"{job_id}.json", self.client.route_root),
                     (self.client.legacy_route_root / f"{job_id}.json", self.client.legacy_route_root),
@@ -132,7 +163,8 @@ class AIJobCleanupService:
         evidence = [record, previous]
         if (self.lifecycle.inbox_root / job_id).is_dir():
             evidence.append({"producer_id": socket.gethostname()})
-        for path, root in targets:
+        transport = [(root / job_id, root) for root in (self.client.ask_root, self.client.running_root)]
+        for path, root in targets + transport:
             self._safe(path, root)
             if path.is_dir():
                 envelope = self._read(path / "job.json")
@@ -140,6 +172,7 @@ class AIJobCleanupService:
                 if envelope.get("job_id") not in {None, "", job_id} or ask.get("ask_id") not in {None, "", job_id}:
                     raise ValueError(f"Job identity conflicts with its folder: {path}")
                 evidence.append(envelope)
+                evidence.append(ask)
             elif path.suffix == ".json":
                 evidence.append(self._read(path))
         producers = {str(item["producer_id"]).casefold() for item in evidence if item.get("producer_id")}
@@ -147,13 +180,19 @@ class AIJobCleanupService:
         if foreign:
             raise ValueError("This job has ownership metadata for another machine and cannot be deleted here.")
         self._safe(marker, local)
-        deletion = {"version": 1, "ask_id": job_id, "producer_id": socket.gethostname(),
+        deletion = {**previous, "version": 1, "ask_id": job_id, "producer_id": socket.gethostname(),
                     "universe_id": (row or previous).get("universe_id", ""),
                     "deleted_at": previous.get("deleted_at") or timestamp(), "cleanup_complete": False}
+        deletion.pop("error", None)
         write_json_atomic(marker, deletion)
         if not cleanup:
-            return {"ask_id": job_id, "deleted": True}
-        if any((root / job_id).exists() for root in (self.client.ask_root, self.client.running_root)):
+            return {"ask_id": job_id, "deleted": True, "cleanup_pending": True}
+        try:
+            self.client.withdraw_queued(job_id)
+        except OSError as exc:
+            write_json_atomic(marker, {**deletion, "error": f"Withdrawal pending: {exc}"})
+            return {"ask_id": job_id, "deleted": True, "cleanup_pending": True}
+        if (self.client.running_root / job_id).exists():
             # Keep all payloads until dispatch has left the transport folders.
             # The durable marker already hides and fences this job; coordinator
             # sweeps will retry cleanup after the worker releases its files.

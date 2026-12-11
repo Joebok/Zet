@@ -66,6 +66,23 @@ class FileProxyClient:
     def ready_path(self, job_id: str) -> Path:
         return self.ask_root / job_id
 
+    def withdraw_queued(self, job_id: str) -> bool:
+        """Atomically compete with dispatcher claim; never touch Running work.
+
+        The caller validates ownership and holds its job lock before calling.
+        A missing Ask means the dispatcher may have won, not an execution error.
+        """
+        from zet.services.ai_job_service import AIJobService
+        AIJobService.validate_id(job_id)
+        withdrawn = self.withdrawn_path(job_id)
+        if withdrawn.is_dir():
+            return True
+        try:
+            self.ready_path(job_id).rename(withdrawn)
+        except FileNotFoundError:
+            return False
+        return True
+
     def create_staging(self, job_id: str) -> Path:
         self.ensure_layout()
         staging = self.staging_path(job_id)

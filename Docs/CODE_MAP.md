@@ -44,6 +44,12 @@ own reviewed current-master report/apply/resume/restore. See
 
 ## Current maintenance routes
 
+AI Queue cancellation: `AIJobCleanupService` owns durable discard intent and
+deferred job-scoped cleanup. `AIJobCoordinator._settle_deleted` invokes existing
+domain collectors before request removal; `FileProxyClient.withdraw_queued`
+shares atomic Ask withdrawal with `ImageProductionService`. `ai_queue.js` uses
+the existing DELETE route for Cancel job and retained-failure deletion. See
+[Shared AI jobs](COMPONENTS/AI_JOBS.md#cancelling-jobs-and-deleting-retained-failures).
 Narrative story continuity: `NarrativeContinuityService` owns optional story
 participant/fact records, validation, review and bounded context resolution.
 `NarrativeSceneService` supplies assigned target context to prompt preparation;

@@ -95,11 +95,11 @@
       idLink.setAttribute("aria-label", `Copy job ID ${item.ask_id}`);
       idLink.addEventListener("click", event => { event.preventDefault(); void copyId(item); });
       idCell.append(idLink); row.append(idCell);
-      if (["HARVEST_FAILED", "RECOVERY_REQUIRED"].includes(item.status)) {
+      if (item.can_cancel || ["HARVEST_FAILED", "RECOVERY_REQUIRED"].includes(item.status)) {
         const status = document.createElement("div"); status.className = "ai-job-status";
-        const label = document.createElement("span"); label.textContent = deleteErrors.get(item.ask_id) || (deletingJobId === item.ask_id ? "Deleting this retained job…" : item.recovery_action || "Review this retained failure.");
+        const label = document.createElement("span"); label.textContent = deleteErrors.get(item.ask_id) || (deletingJobId === item.ask_id ? "Discarding this job..." : item.recovery_action || "");
         const button = document.createElement("button");
-        button.type = "button"; button.textContent = "Delete job"; button.disabled = Boolean(deletingJobId);
+        button.type = "button"; button.textContent = item.can_cancel ? "Cancel job" : "Delete job"; button.disabled = Boolean(deletingJobId);
         button.addEventListener("click", () => void deleteJob(item));
         status.append(label, button);
         statusCell.append(status);
@@ -110,18 +110,21 @@
   }
   const deleteErrors = new Map();
   async function deleteJob(item) {
-    if (deletingJobId || !window.confirm(`Permanently delete AI job ${item.ask_id}?\n\nThis removes its queue files, prompts, answers and local recovery records. Library images and workflow records are preserved. The answer cannot be recovered.`)) return;
+    const verb = item.can_cancel ? "Cancel" : "Delete";
+    if (deletingJobId || !window.confirm(`${verb} AI job ${item.ask_id}?\n\nIts output will be discarded and cannot be recovered. A running provider may still finish, but its answer will not be applied. Existing library images are preserved.`)) return;
     deletingJobId = item.ask_id; deleteErrors.delete(item.ask_id); actionError = "";
     generation++; request?.abort(); request = null;
     render();
-    document.querySelector("#ai-jobs-status").textContent = `Deleting retained job ${item.ask_id}…`;
+    document.querySelector("#ai-jobs-status").textContent = `Discarding job ${item.ask_id}...`;
     try {
       const response = await fetch(`/api/ai/jobs/${encodeURIComponent(item.ask_id)}`, { method: "DELETE" });
-      if (!response.ok) throw new Error((await response.json()).detail || `Delete failed (${response.status})`);
+      if (!response.ok) throw new Error((await response.json()).detail || `${verb} failed (${response.status})`);
+      const result = await response.json();
+      document.querySelector("#ai-job-copy-status").textContent = `${verb === "Cancel" ? "Job cancelled" : "Job deleted"}. Output will not be applied.${result.cleanup_pending ? " Queue file cleanup will finish in the background." : ""}`;
       cursor = null;
       rows = rows.filter(row => row.ask_id !== item.ask_id);
     } catch (error) {
-      actionError = `Delete failed: ${error.message}`;
+      actionError = `${verb} failed: ${error.message}`;
       deleteErrors.set(item.ask_id, actionError);
     } finally {
       deletingJobId = "";

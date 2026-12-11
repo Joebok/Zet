@@ -838,7 +838,7 @@ class CharacterAssetContainerService:
                 if (not candidate or candidate.get("attempt_id") != owner.get("attempt_id")
                         or candidate.get("ask_id") != ask_id or candidate.get("slot") != owner.get("slot")
                         or candidate.get("id") not in board["slots"]):
-                    return False
+                    return True  # No current pending owner remains for this attempt.
                 self._refresh_view(character, phase, pipeline, costume, view, outerwear=outerwear)
                 return True
         except TimeoutError:
