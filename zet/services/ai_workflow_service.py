@@ -38,6 +38,7 @@ class AIWorkflowService:
         "minor": {"_draft_job", "_render_job", "_review_job", "_dispatch_candidate", "_analyze_then_render"},
         "character_wizard": {"run_turn"},
         "narrative_study": {"run_turn"},
+        "narrative_story_wizard": {"run_turn"},
         "costume": {"_draft_job", "_section_job", "_render_job", "_refine_job"},
         "reconstruction": {"_run", "_comparison_task", "_correction_task", "_analyze_asset_prompt"},
         "image_prompt": {"_run"},
@@ -183,6 +184,8 @@ class AIWorkflowService:
             return self.app.character_wizard_service
         if name == "narrative_study":
             return self.app.narrative_study_assistance_service
+        if name == "narrative_story_wizard":
+            return self.app.narrative_story_wizard_service
         if name == "costume":
             return self.app.costume_wizard_service
         if name in {"reconstruction", "image_prompt"}:
@@ -220,7 +223,7 @@ class AIWorkflowService:
                 self._save(path, record)
                 service_obj = self._service(record["service"])
                 admission = None
-                if record["service"] == "narrative_study":
+                if record["service"] in {"narrative_study", "narrative_story_wizard"}:
                     admission = lambda: service_obj.admission(*record["args"])
                 token = current_workflow.set({"id": task_id, "counts": {}, "request_ids": record.get("request_ids", []), "owner": record["owner"], "service": record["service"], "admission": admission})
                 try:
@@ -236,6 +239,11 @@ class AIWorkflowService:
                     if record["service"] == "narrative_study":
                         try:
                             service_obj._fail(*record["args"], exc)
+                        except Exception:
+                            pass
+                    elif record["service"] == "narrative_story_wizard":
+                        try:
+                            service_obj.fail(*record["args"], exc)
                         except Exception:
                             pass
                     if self._cancelled(task_id):

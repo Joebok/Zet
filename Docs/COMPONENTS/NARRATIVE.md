@@ -801,3 +801,25 @@ NarrativeStudyService remains the manual study authority. The focused assistance
 Interviews ask questions or return complete established-field proposals. Only explicit selected Apply mutates accepted prose; session proposals, dispositions and receipts stay in optional assistance state. Apply checks universe, captured study revision, session, attempt and operation receipt in one atomic study record write. Any authored study-field or metadata change stales an active review. Cancellation and supersede target only the owning session and attempt, and publication admission is rechecked under the study lock.
 
 Ask receives only an explicit saved-study projection with selected established fields and revision. Scene binding does not attach study prose automatically. The study-edit and study-consultation profiles share study-development expertise while preserving separate mutation/read-only contracts. See [ADR 0083](../DECISIONS/0083-reviewed-study-assistance.md).
+
+## Story wizard drafts (issue #183)
+
+`NarrativeStoryWizardRepository` stores resumable, universe-bound drafts under
+`NarrativeStoryWizards/<id>/`. `NarrativeStoryWizardService` owns revision-checked
+edits, bounded AI sequence/scene proposals through `AIWorkflowService`, explicit
+proposal acceptance/rejection, selected study/continuity previews, validation,
+and deterministic version-1 export. Model attempts preserve their prepared
+envelope and result outside the accepted draft. Scene planning uses M5 continuity
+only for an explicitly mapped saved source scene; wizard-local keys never stand
+in for Narrative IDs. A focused scene request excludes broad story discussion.
+
+The Narrative overview links to a manual JSON editor and resumable draft list.
+Sequence and selected-scene actions submit one proposal at a time; questions,
+acceptance, rejection, cancellation, retry, and active progress are explicit.
+Preview calls the existing storyboard importer preview. Download contains only
+portable visual authoring; study/continuity provenance remains in the session
+because storyboard format v1 rejects extra properties. Download does not import or
+create records. No direct M7 publication or rendering is included. The session
+and export boundary is recorded in [ADR 0084](../DECISIONS/0084-resumable-storyboard-wizard.md).
+Follow the [completed implementation plan](../../plans/completed/issue-183-story-wizard.md)
+for review and validation limits.

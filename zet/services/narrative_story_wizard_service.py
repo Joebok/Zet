@@ -1,0 +1,470 @@
+"""Resumable, reviewed storyboard drafts with portable version-1 export."""
+from copy import deepcopy
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import hashlib
+import json
+from uuid import uuid4
+
+from zet.repositories.narrative_story_wizard_repository import NarrativeStoryWizardRepository
+from zet.services.narrative_story_wizard_contract import VISUAL_FIELDS, digest, storyboard, validate_session
+from zet.services.ai_workflow_service import AIWorkflowService, AIPending
+from zet.services.llm_role_service import resolve_role_model
+
+
+class NarrativeStoryWizardService:
+    MAX_REQUEST_BYTES = 96 * 1024
+    SCHEMA = {"type": "object", "properties": {
+        "questions": {"type": "array", "maxItems": 3, "items": {"type": "string"}},
+        "proposal": {"type": "object"}}, "required": ["questions", "proposal"], "additionalProperties": False}
+
+    @staticmethod
+    def _target_schema(*, group=False):
+        from zet.services.narrative_storyboard_format import TARGET_FIELDS
+        fields = set(TARGET_FIELDS) | ({"key", "members"} if group else set())
+        properties = {key: {"type": "string"} for key in sorted(fields)
+                      if key not in {"use_transparent_background", "visual_overrides", "members"}}
+        if "title" in properties:
+            properties["title"]["minLength"] = 1
+        if "key" in properties:
+            properties["key"]["minLength"] = 1
+        properties["aspect_ratio"] = {"type": "string", "enum": ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16"]}
+        properties["use_transparent_background"] = {"type": "boolean"}
+        properties["visual_overrides"] = {
+            "type": "object",
+            "properties": {key: {"type": "string"} for key in sorted(VISUAL_FIELDS)},
+            "required": sorted(VISUAL_FIELDS), "additionalProperties": False,
+        }
+        if group:
+            properties["members"] = {"type": "array", "minItems": 1, "items": {"type": "string"}}
+        return {"type": "object", "properties": properties,
+                "required": sorted(fields), "additionalProperties": False}
+
+    @classmethod
+    def _scene_schema(cls):
+        from zet.services.narrative_storyboard_format import ELEMENT_FIELDS, SCENE_FIELDS
+        element_properties = {key: {"type": "string", "minLength": 1}
+                              for key in sorted(ELEMENT_FIELDS) if key != "kind"}
+        element_properties["kind"] = {"type": "string", "enum": ["subject", "prop", "environment"]}
+        element = {"type": "object", "properties": element_properties,
+                   "required": sorted(ELEMENT_FIELDS), "additionalProperties": False}
+        scene = {"type": "object", "properties": {
+            key: {"type": "string"} for key in sorted(SCENE_FIELDS)
+            if key not in {"elements", "backdrop", "groups", "assembly", "use_universe_style"}}}
+        scene["properties"].update({
+            "key": {"type": "string", "minLength": 1},
+            "title": {"type": "string", "minLength": 1},
+            "canvas": {"type": "string", "enum": ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16"]},
+            "use_universe_style": {"type": "boolean"},
+            "elements": {"type": "array", "items": element},
+            "backdrop": cls._target_schema(),
+            "groups": {"type": "array", "items": cls._target_schema(group=True)},
+            "assembly": cls._target_schema(),
+        })
+        scene.update(required=sorted(SCENE_FIELDS), additionalProperties=False)
+        return {"scene": scene}
+    def __init__(self, app):
+        self.app = app
+        self.repository = NarrativeStoryWizardRepository(app.config.base_library_path, app.universe_id)
+
+    @staticmethod
+    def _now():
+        return datetime.now(timezone.utc).isoformat()
+
+    def list(self):
+        return self.repository.list()
+
+    def sources(self):
+        from zet.models.narrative_study import ESTABLISHED_FIELDS
+        return {"studies": self.app.narrative_study_service.list_studies(limit=100)["studies"],
+                "study_fields": list(ESTABLISHED_FIELDS)}
+
+    def create(self, data):
+        if not isinstance(data, dict) or set(data) - {"title", "brief"}:
+            raise ValueError("Story wizard draft contains unsupported fields.")
+        now = self._now()
+        value = {"version": 1, "id": uuid4().hex, "universe_id": self.app.universe_id,
+                 "revision": 1, "stage": "brief", "title": data.get("title", "Untitled story"),
+                 "brief": data.get("brief", ""), "constraints": [], "questions": [],
+                 "scenes": [], "sources": {"studies": [], "story": "", "scene_mappings": {}},
+                 "pending": None, "receipts": {}, "created_at": now, "updated_at": now}
+        validate_session(value)
+        self.repository.write(value)
+        return self.detail(value["id"])
+
+    def detail(self, session_id):
+        value = self.repository.read(session_id)
+        pending = value.get("pending") or {}
+        if pending.get("status") == "RUNNING" and pending.get("attempt_id"):
+            AIWorkflowService(self.app).submit(self.run_turn, [session_id, pending["attempt_id"]],
+                service="narrative_story_wizard", key="narrative_story_wizard_" + pending["attempt_id"],
+                owner={"session_id": session_id, "attempt_id": pending["attempt_id"]})
+        return {**value, "export_digest": digest(storyboard(value)),
+                "validation": self.validate(value["id"])}
+
+    def save(self, session_id, data):
+        if not isinstance(data, dict) or set(data) != {"revision", "title", "brief", "constraints", "scenes", "sources"}:
+            raise ValueError("Save the current story wizard fields and revision.")
+        with self.repository.lock():
+            value = self.repository.read(session_id)
+            if data["revision"] != value["revision"]:
+                raise ValueError("Story wizard changed. Reload and reconcile your edits before saving.")
+            draft = deepcopy(value)
+            for key in ("title", "brief", "constraints", "scenes", "sources"):
+                draft[key] = deepcopy(data[key])
+            self._validate_sources(draft["sources"], draft["scenes"])
+            validate_session(draft)
+            draft["revision"] += 1
+            draft["stage"] = "draft" if draft["scenes"] else "brief"
+            draft["updated_at"] = self._now()
+            if draft.get("pending"):
+                draft["pending"] = {**draft["pending"], "status": "STALE"}
+            self.repository.write(draft)
+        return self.detail(session_id)
+
+    def _validate_sources(self, sources, scenes=None):
+        if not isinstance(sources, dict) or set(sources) != {"studies", "story", "scene_mappings"}:
+            raise ValueError("Choose explicit story and study context sources.")
+        rows = sources["studies"]
+        if not isinstance(rows, list) or len(rows) > 8:
+            raise ValueError("Select up to eight studies.")
+        for row in rows:
+            if not isinstance(row, dict) or set(row) != {"id", "fields"}:
+                raise ValueError("Study selections need an ID and selected fields.")
+            self.app.narrative_study_service.context_snapshot(row["id"], row["fields"])
+        if sources["story"]:
+            source = self.app.narrative_continuity_service.workspace(sources["story"])
+            scene_keys = {scene["key"] for scene in (scenes or [])}
+            if not set(sources["scene_mappings"]) <= scene_keys:
+                raise ValueError("Continuity mappings must reference scenes in this draft.")
+            for mapping in sources["scene_mappings"].values():
+                if (not isinstance(mapping, dict) or set(mapping) - {"scene_id", "participant_ids"}
+                        or mapping.get("scene_id") not in source["scene_ids"]):
+                    raise ValueError("Continuity mappings must reference a saved scene in the selected source story.")
+                self.app.narrative_continuity_service.snapshot(sources["story"], "scene_planning",
+                    scene_id=mapping["scene_id"], participant_ids=mapping.get("participant_ids"))
+        elif sources["scene_mappings"]:
+            raise ValueError("Choose a source story before mapping scene continuity.")
+        if not isinstance(sources["scene_mappings"], dict):
+            raise ValueError("Scene mappings must be an object.")
+
+    def context_preview(self, session_id, scene_key=None):
+        session = self.repository.read(session_id)
+        self._validate_sources(session["sources"], session["scenes"])
+        studies = [self.app.narrative_study_service.context_snapshot(row["id"], row["fields"])
+                   for row in session["sources"]["studies"]]
+        continuity = None
+        if session["sources"]["story"]:
+            if scene_key:
+                mapping = session["sources"]["scene_mappings"].get(scene_key)
+                if mapping:
+                    continuity = self.app.narrative_continuity_service.snapshot(
+                        session["sources"]["story"], "scene_planning", scene_id=mapping["scene_id"],
+                        participant_ids=mapping.get("participant_ids"))
+            else:
+                continuity = self.app.narrative_continuity_service.snapshot(
+                    session["sources"]["story"], "story_discussion")
+            if scene_key and continuity is None:
+                continuity = {"unresolved": "No source scene is mapped; no temporal continuity was resolved."}
+            elif not scene_key:
+                scene_context = {}
+                for local_key, mapping in session["sources"]["scene_mappings"].items():
+                    scene_context[local_key] = self.app.narrative_continuity_service.snapshot(
+                        session["sources"]["story"], "scene_planning", scene_id=mapping["scene_id"],
+                        participant_ids=mapping.get("participant_ids"))
+                continuity = {"story": continuity, "mapped_scenes": scene_context}
+        packet = {"studies": studies, "continuity": continuity}
+        if len(json.dumps(packet, ensure_ascii=False).encode("utf-8")) > 48 * 1024:
+            raise ValueError("Selected story context exceeds 48 KiB. Select fewer sources.")
+        return {**packet, "digest": digest(packet)}
+
+    def validate(self, session_id):
+        value = self.repository.read(session_id)
+        issues = []
+        if not value["title"].strip():
+            issues.append("Enter a story title.")
+        if not value["scenes"]:
+            issues.append("Add and develop at least one scene.")
+        else:
+            try:
+                validate_session(value, complete=True)
+            except ValueError as exc:
+                issues.append(str(exc))
+        keys = {scene["key"] for scene in value["scenes"]}
+        for key, source in value["sources"].get("scene_mappings", {}).items():
+            if key not in keys or not isinstance(source, dict):
+                issues.append("Source continuity mappings must refer to saved wizard scenes.")
+        return {"valid": not issues, "issues": issues}
+
+    def preview(self, session_id, revision):
+        value = self.repository.read(session_id)
+        if revision != value["revision"]:
+            raise ValueError("Story wizard changed. Refresh the preview.")
+        validation = self.validate(session_id)
+        if not validation["valid"]:
+            return {"valid": False, **validation}
+        raw = json.dumps(storyboard(value), ensure_ascii=False, indent=2) + "\n"
+        return self.app.narrative_storyboard_import_service.preview(raw)
+
+    def export(self, session_id, revision):
+        value = self.repository.read(session_id)
+        if revision != value["revision"]:
+            raise ValueError("Story wizard changed. Refresh and review before exporting.")
+        validation = self.validate(session_id)
+        if not validation["valid"]:
+            raise ValueError("Complete the storyboard before exporting: " + " ".join(validation["issues"]))
+        return json.dumps(storyboard(value), ensure_ascii=False, indent=2) + "\n"
+
+    def _attempt_path(self, session_id, attempt_id):
+        return self.repository.folder(session_id) / "attempts" / attempt_id
+
+    def generate(self, session_id, data):
+        if not isinstance(data, dict) or set(data) - {"revision", "scope", "scene_key", "direction", "model"}:
+            raise ValueError("Storyboard request contains unsupported fields.")
+        with self.repository.lock():
+            session = self.repository.read(session_id)
+            if data.get("revision") != session["revision"]:
+                raise ValueError("Draft changed. Reload before requesting a proposal.")
+            scope = data.get("scope")
+            if scope not in {"sequence", "scene"}:
+                raise ValueError("Choose the scene sequence or one scene to draft.")
+            direction = data.get("direction", "")
+            if not isinstance(direction, str) or len(direction.encode("utf-8")) > 8192:
+                raise ValueError("Direction must be text up to 8 KiB.")
+            scene = None
+            if scope == "scene":
+                scene = next((row for row in session["scenes"] if row["key"] == data.get("scene_key")), None)
+                if scene is None:
+                    raise ValueError("Choose a scene in this draft.")
+            from zet.services.ai_model_catalog_service import AIModelCatalogService
+            model = data.get("model") or resolve_role_model(self.app.config, "narrative_story_wizard")
+            if not isinstance(model, str):
+                raise ValueError("Choose an available text model.")
+            AIModelCatalogService(self.app.config.base_ai_queue_path, config=self.app.config).validate(model, required=["text"])
+            attempt_id = uuid4().hex
+            schema = deepcopy(self.SCHEMA)
+            if scope == "sequence":
+                proposal_schema = {"type": "object", "properties": {
+                    "title": {"type": "string"}, "brief": {"type": "string"},
+                    "scenes": {"type": "array", "maxItems": 24, "items": {"type": "object", "properties": {
+                        "key": {"type": "string"}, "title": {"type": "string"}, "intent": {"type": "string"}},
+                        "required": ["key", "title", "intent"], "additionalProperties": False}}},
+                    "required": ["title", "brief", "scenes"], "additionalProperties": False}
+            else:
+                proposal_schema = {"type": "object", "properties": self._scene_schema(),
+                                   "required": ["scene"], "additionalProperties": False}
+            schema["properties"]["proposal"] = {"anyOf": [proposal_schema, {"type": "null"}]}
+            from zet.services.llm_skill_service import prepare_instructions
+            sources = self.context_preview(session_id, data.get("scene_key") if scope == "scene" else None)
+            context = {"task_profile": "storyboard-draft-v1", "scope": scope}
+            prompt = json.dumps({"title": session["title"], "brief": session["brief"],
+                                 "accepted_constraints": session["constraints"], "accepted_scenes": session["scenes"] if scope == "scene" else [],
+                                 "selected_scene": scene, "selected_sources": sources,
+                                 "answers": session.get("answers", []), "direction": direction,
+                                 "instructions": "Return questions OR one scoped proposal. Preserve accepted constraints. Do not invent inventory IDs. Keep coordinated interactions together. Use one beat per visual moment."}, ensure_ascii=False, separators=(",", ":"))
+            guidance = prepare_instructions("narrative_story_wizard", model, "Draft a reviewable visual storyboard.", context, schema)
+            guidance["llm_guidance"]["prompt_sha256"] = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+            prepared = {"version": 1, "model": model, "role": "narrative_story_wizard", "context": context,
+                        "prompt": prompt, "system": guidance["system"], "schema": schema,
+                        "options": {"num_ctx": 8192, "num_predict": 2048}, "llm_guidance": guidance["llm_guidance"],
+                        "base_revision": session["revision"], "scope": scope, "scene_key": data.get("scene_key", "")}
+            if len(json.dumps(prepared, ensure_ascii=False).encode("utf-8")) > self.MAX_REQUEST_BYTES:
+                raise ValueError("Prepared request exceeds 96 KiB. Select a smaller scope.")
+            path = self._attempt_path(session_id, attempt_id)
+            from zet.services.atomic_file_service import write_json_atomic
+            path.mkdir(parents=True, exist_ok=True)
+            write_json_atomic(path / "request.json", prepared)
+            session["pending"] = {"attempt_id": attempt_id, "scope": scope, "scene_key": data.get("scene_key", ""),
+                                  "base_revision": session["revision"], "source_digest": sources["digest"],
+                                  "status": "RUNNING", "questions": [], "proposal": {}, "retry_count": 0}
+            session["revision"] += 1
+            session["updated_at"] = self._now()
+            self.repository.write(session)
+        AIWorkflowService(self.app).submit(self.run_turn, [session_id, attempt_id], service="narrative_story_wizard",
+                                           key="narrative_story_wizard_" + attempt_id,
+                                           owner={"session_id": session_id, "attempt_id": attempt_id})
+        return self.detail(session_id)
+
+    @contextmanager
+    def admission(self, session_id, attempt_id):
+        session = self.repository.read(session_id)
+        pending = session.get("pending") or {}
+        if pending.get("attempt_id") != attempt_id or pending.get("status") != "RUNNING":
+            raise ValueError("Storyboard proposal is no longer active.")
+        yield
+
+    def run_turn(self, session_id, attempt_id):
+        path = self._attempt_path(session_id, attempt_id)
+        prepared = json.loads((path / "request.json").read_text(encoding="utf-8"))
+        with self.admission(session_id, attempt_id):
+            result, _ = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
+                prepared["model"], prepared["system"], prepared["prompt"], prepared["schema"],
+                role=prepared["role"], render_context=prepared["context"],
+                prepared_guidance=prepared["llm_guidance"], owner={"session_id": session_id, "attempt_id": attempt_id},
+                task_type="narrative_story_wizard", options=prepared["options"])
+        if (not isinstance(result, dict) or set(result) != {"questions", "proposal"}
+                or not isinstance(result["questions"], list)
+                or (result["proposal"] is not None and not isinstance(result["proposal"], dict))):
+            raise ValueError("Storyboard model returned an invalid proposal envelope.")
+        if result["questions"] and result["proposal"] is not None:
+            raise ValueError("Storyboard response mixed questions and a proposal.")
+        if not result["questions"] and result["proposal"] is None:
+            raise ValueError("Storyboard response needs a question or a proposal.")
+        if len(result["questions"]) > 3 or any(not isinstance(q, str) or len(q.encode("utf-8")) > 4096 for q in result["questions"]):
+            raise ValueError("Storyboard questions exceed the supported bounds.")
+        if len(json.dumps(result, ensure_ascii=False).encode("utf-8")) > 64 * 1024:
+            raise ValueError("Storyboard response exceeds 64 KiB.")
+        if result["proposal"]:
+            if prepared["scope"] == "sequence":
+                rows = result["proposal"].get("scenes", [])
+                if not 1 <= len(rows) <= 24:
+                    raise ValueError("Sequence proposal needs 1 to 24 scenes.")
+                for row in rows:
+                    row["key"] = uuid4().hex
+            else:
+                candidate = result["proposal"].get("scene")
+                if not isinstance(candidate, dict):
+                    raise ValueError("Scene proposal is missing its scene.")
+                candidate["key"] = prepared["scene_key"]
+                from zet.services.narrative_storyboard_format import parse_storyboard
+                parse_storyboard(json.dumps({"format":"zet-scene-storyboard","version":1,
+                    "title":"Draft","brief":"","scenes":[candidate]},ensure_ascii=False))
+        from zet.services.atomic_file_service import write_json_atomic
+        write_json_atomic(path / "result.json", result)
+        with self.repository.lock():
+            session = self.repository.read(session_id)
+            pending = session.get("pending") or {}
+            if pending.get("attempt_id") != attempt_id or pending.get("status") != "RUNNING":
+                return
+            pending.update(status="QUESTIONS" if result["questions"] else "REVIEW",
+                           questions=result["questions"], proposal=result["proposal"])
+            session["revision"] += 1
+            session["updated_at"] = self._now()
+            self.repository.write(session)
+
+    def fail(self, session_id, attempt_id, error):
+        with self.repository.lock():
+            session = self.repository.read(session_id)
+            pending = session.get("pending") or {}
+            if pending.get("attempt_id") != attempt_id or pending.get("status") != "RUNNING":
+                return
+            pending.update(status="FAILED", error=str(error)[:2048])
+            session["revision"] += 1
+            session["updated_at"] = self._now()
+            self.repository.write(session)
+
+    def retry(self, session_id, data):
+        if not isinstance(data, dict) or set(data) != {"revision", "attempt_id"}:
+            raise ValueError("Retry the failed storyboard attempt and revision.")
+        from zet.services.atomic_file_service import write_json_atomic
+        with self.repository.lock():
+            session = self.repository.read(session_id)
+            pending = session.get("pending") or {}
+            if data["revision"] != session["revision"] or data["attempt_id"] != pending.get("attempt_id") or pending.get("status") != "FAILED":
+                raise ValueError("Only the current failed request can be retried.")
+            if pending.get("retry_count", 0) >= 2:
+                raise ValueError("This proposal reached its two-retry limit.")
+            old_id = pending["attempt_id"]
+            new_id = uuid4().hex
+            old_path = self._attempt_path(session_id, old_id) / "request.json"
+            request = json.loads(old_path.read_text(encoding="utf-8"))
+            request["base_revision"] = session["revision"]
+            new_path = self._attempt_path(session_id, new_id)
+            new_path.mkdir(parents=True, exist_ok=True)
+            write_json_atomic(new_path / "request.json", request)
+            session["pending"] = {**pending, "attempt_id": new_id, "base_revision": session["revision"],
+                                  "status": "RUNNING", "questions": [], "proposal": {}, "error": "",
+                                  "retry_count": pending.get("retry_count", 0) + 1}
+            session["revision"] += 1
+            session["updated_at"] = self._now()
+            self.repository.write(session)
+        AIWorkflowService(self.app).submit(self.run_turn, [session_id, new_id], service="narrative_story_wizard",
+            key="narrative_story_wizard_" + new_id, owner={"session_id": session_id, "attempt_id": new_id})
+        return self.detail(session_id)
+
+    def cancel(self, session_id, data):
+        if not isinstance(data, dict) or set(data) != {"revision", "attempt_id"}:
+            raise ValueError("Cancel the current storyboard request and revision.")
+        with self.repository.lock():
+            session = self.repository.read(session_id)
+            pending = session.get("pending") or {}
+            if data["revision"] != session["revision"] or data["attempt_id"] != pending.get("attempt_id") or pending.get("status") != "RUNNING":
+                raise ValueError("Storyboard request changed before cancellation.")
+            pending["status"] = "CANCELLED"
+            session["revision"] += 1
+            session["updated_at"] = self._now()
+            self.repository.write(session)
+        AIWorkflowService(self.app).cancel_matching(lambda row: row.get("service") == "narrative_story_wizard"
+            and row.get("owner", {}).get("session_id") == session_id
+            and row.get("owner", {}).get("attempt_id") == data["attempt_id"], reason="Storyboard proposal cancelled.")
+        return self.detail(session_id)
+
+    def resolve(self, session_id, data):
+        if not isinstance(data, dict) or set(data) != {"revision", "attempt_id", "accept"} or not isinstance(data["accept"], bool):
+            raise ValueError("Resolve the current proposal and draft revision.")
+        with self.repository.lock():
+            session = self.repository.read(session_id)
+            pending = session.get("pending") or {}
+            receipt = session.get("receipts", {}).get(data["attempt_id"])
+            if receipt is not None:
+                if receipt != data["accept"]:
+                    raise ValueError("This proposal was already resolved differently.")
+                return self.detail(session_id)
+            if data["revision"] != session["revision"] or data["attempt_id"] != pending.get("attempt_id") or pending.get("status") != "REVIEW":
+                raise ValueError("Proposal or draft changed. Refresh before resolving.")
+            proposal = pending["proposal"]
+            if data["accept"]:
+                current_sources = self.context_preview(session_id, pending["scene_key"] if pending["scope"] == "scene" else None)
+                if current_sources["digest"] != pending.get("source_digest"):
+                    raise ValueError("Selected study or continuity context changed. Refresh context and request a new proposal.")
+                if pending["scope"] == "sequence":
+                    old = {row["key"]: row for row in session["scenes"]}
+                    proposed = proposal.get("scenes")
+                    if not isinstance(proposed, list) or not proposed:
+                        raise ValueError("Sequence proposal needs at least one scene.")
+                    keys = [row.get("key") for row in proposed if isinstance(row, dict)]
+                    if len(keys) != len(proposed) or len(set(keys)) != len(keys):
+                        raise ValueError("Sequence proposal has invalid or duplicate scene keys.")
+                    if set(old) - set(keys):
+                        raise ValueError("Sequence proposal omitted an accepted scene. Edit the order manually to review removals.")
+                    session["title"], session["brief"] = proposal.get("title", session["title"]), proposal.get("brief", session["brief"])
+                    session["scenes"] = [old.get(row["key"], {**row, "elements": [], "backdrop": {}, "groups": [], "assembly": {}}) for row in proposed]
+                else:
+                    candidate = proposal.get("scene")
+                    if not isinstance(candidate, dict) or candidate.get("key") != pending["scene_key"]:
+                        raise ValueError("Scene proposal must retain the selected local scene key.")
+                    from zet.services.narrative_storyboard_format import parse_storyboard
+                    parse_storyboard(json.dumps({"format":"zet-scene-storyboard","version":1,"title":session["title"],"brief":session["brief"],"scenes":[candidate]},ensure_ascii=False))
+                    index = next(i for i,row in enumerate(session["scenes"]) if row["key"]==pending["scene_key"])
+                    session["scenes"][index] = candidate
+            pending["status"] = "ACCEPTED" if data["accept"] else "REJECTED"
+            pending["proposal"] = {}
+            session.setdefault("receipts", {})[data["attempt_id"]] = data["accept"]
+            session["revision"] += 1
+            session["updated_at"] = self._now()
+            self.repository.write(session)
+        return self.detail(session_id)
+
+    def answer(self, session_id, data):
+        if not isinstance(data, dict) or set(data) != {"revision", "attempt_id", "answer"}:
+            raise ValueError("Answer the current storyboard questions and revision.")
+        answer = data["answer"]
+        if not isinstance(answer, str) or not answer.strip() or len(answer.encode("utf-8")) > 8192:
+            raise ValueError("Enter an answer up to 8 KiB.")
+        with self.repository.lock():
+            session = self.repository.read(session_id)
+            pending = session.get("pending") or {}
+            if data["revision"] != session["revision"] or data["attempt_id"] != pending.get("attempt_id") or pending.get("status") != "QUESTIONS":
+                raise ValueError("Questions or draft changed. Refresh before answering.")
+            if len(session.get("answers", [])) >= 8:
+                raise ValueError("This drafting conversation reached its eight-answer limit. Start a fresh proposal.")
+            scope, scene_key = pending["scope"], pending["scene_key"]
+            questions = list(pending["questions"])
+            pending["status"] = "ANSWERED"
+            session["answers"] = (session.get("answers", []) + [{"questions": questions, "answer": answer.strip()}])[-8:]
+            session["revision"] += 1
+            revision = session["revision"]
+            session["updated_at"] = self._now()
+            self.repository.write(session)
+        return self.generate(session_id, {"revision": revision, "scope": scope, "scene_key": scene_key,
+            "direction": "Questions: " + json.dumps(questions, ensure_ascii=False) + "\nAnswers to your questions: " + answer.strip()})

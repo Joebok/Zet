@@ -1,5 +1,39 @@
 # Local testing
 
+## Resumable storyboard wizard (issue 183, 2026-12-11)
+
+The approved `npm.cmd run test:e2e` baseline passed all 20 scenarios after the
+wizard role and AI continuation were registered. The final run passed 20/20 in
+2.3 minutes on the isolated fast fixture.
+
+Disposable service checks under `test-results/issue-183/` passed draft
+create/save/reload, completeness validation, deterministic v1 export and parser
+round trip, stale revision rejection, explicitly selected study fields, mapped
+M5 scene-planning context, preservation of accepted scenes during sequence
+acceptance, and duplicate acceptance receipts. Both Codex and local-provider
+instruction preparation selected the shared storyboard expertise.
+
+An isolated Chromium journey through the Narrative dashboard passed draft
+creation, JSON editing/save, existing importer preview, and v1 download with no
+browser exceptions. A separate isolated API round trip imported a version-1
+export through the existing importer and verified its ordered scene. Python
+compilation, JavaScript syntax and `git diff --check` passed.
+
+The bounded Dev provider walkthrough used six requests through the private
+AI_Proxy runtime. It produced and accepted a sequence, produced and accepted a
+scene, then stopped Zet while another request was pending. Restart resumed the
+same continuation attempt and reached review. Initial scene responses exposed
+schema and value constraints; the schema now requires all strict response
+fields, valid scene kinds and supported canvas ratios. The final scene proposal
+was accepted. Preview correctly refused export while the other beats remained
+undeveloped. Test source files were only read for staging, no render was run,
+and the Dev session was reset afterward. This is bounded workflow evidence,
+not a claim of broad creative quality.
+
+Browser resume/conflict/two-tab and narrow-layout behavior remain unverified.
+No permanent scenario or dependency was added, and no production library was
+written.
+
 ## Reviewed narrative study assistance (issue 181, 2026-12-09)
 
 The approved fast baseline passed all 20 scenarios in 2.4 minutes on an isolated

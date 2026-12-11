@@ -21,12 +21,13 @@ The V5 history recovery on 2026-10-11 restored the approved fast E2E suite and r
 | Author reusable narrative studies | [Narrative](COMPONENTS/NARRATIVE.md) | [Data model](DATA_MODEL.md), [ADR 0082](DECISIONS/0082-narrative-study-ownership.md) |
 | Create a character and run its first Body and Head jobs | [Character Wizard operator guide](CHARACTER_WIZARD_GUIDE.md) | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) |
 | Create and operate a Minor Character workspace | [Minor Characters guide](MINOR_CHARACTERS_GUIDE.md) | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) |
+| Draft and export an editable Narrative storyboard | [Story wizard guide](STORY_WIZARD_GUIDE.md) | [Narrative](COMPONENTS/NARRATIVE.md#story-wizard-drafts-issue-183), active plan |
 | Draft a costume and run a private FRONT test | [Costume Wizard guide](COSTUME_WIZARD_GUIDE.md) | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) |
 | Change local character generation/review | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) | [Queues](COMPONENTS/QUEUES.md), invariants |
 | Debug jobs, restart recovery, or missing images | [Queues](COMPONENTS/QUEUES.md) | [Development](DEVELOPMENT.md), owning workflow |
 | Troubleshoot LAN/Tailscale HTTPS, DNS, certificates, or Caddy | [HTTPS troubleshooting](LAN_HTTPS.md) | [Development](DEVELOPMENT.md), deployment plans |
 | Plan a substantial change/refactor | [Plan convention](../plans/README.md) | Architecture, relevant invariants, [decisions](DECISIONS/README.md) |
-| Select an assistance, narrative study or story wizard milestone | [Assistance master roadmap](../plans/active/zet-assistance-roadmap.md) | Linked milestone issues, LLM roles, Narrative, and the roadmap discovery log |
+| Select an assistance, narrative study or story wizard milestone | [Assistance master roadmap](../plans/active/zet-assistance-roadmap.md) | Linked milestone issues, the [story wizard guide](STORY_WIZARD_GUIDE.md), LLM roles, Narrative, and the roadmap discovery log |
 | Select validation, debug E2E, or inspect the seed | [Testing](Testing.md) | [Development](DEVELOPMENT.md), code-map scenario/gap references |
 | Report a dashboard task or restore captured context | [GitHub task workflow](GitHub_Task_Workflow.md) | Code-map task forwarding entry, config definitions |
 | Design or align dashboard visuals and interaction behavior | [UI style guide](UI_STYLE_GUIDE.md) | [Dashboard UI](COMPONENTS/DASHBOARD_UI.md), relevant controller and shared CSS |
