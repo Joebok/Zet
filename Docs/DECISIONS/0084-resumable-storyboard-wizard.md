@@ -27,4 +27,4 @@ This keeps authoring, provenance and proposal evidence durable without changing
 the established importer contract or treating provider output as accepted
 creative data. See [the operator guide](../STORY_WIZARD_GUIDE.md),
 [Narrative component](../COMPONENTS/NARRATIVE.md), and
-[issue plan](../../plans/active/issue-183-story-wizard.md).
+[completed issue plan](../../plans/completed/issue-183-story-wizard.md).

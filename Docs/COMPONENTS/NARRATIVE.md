@@ -821,5 +821,5 @@ portable visual authoring; study/continuity provenance remains in the session
 because storyboard format v1 rejects extra properties. Download does not import or
 create records. No direct M7 publication or rendering is included. The session
 and export boundary is recorded in [ADR 0084](../DECISIONS/0084-resumable-storyboard-wizard.md).
-Follow the [active plan](../../plans/active/issue-183-story-wizard.md) for
-current review and validation limits.
+Follow the [completed implementation plan](../../plans/completed/issue-183-story-wizard.md)
+for review and validation limits.

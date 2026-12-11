@@ -1,6 +1,6 @@
 # Issue 183: Resumable, editable storyboard wizard
 
-Status: implementation in progress under Joe's "Go go go" approval.
+Status: implementation complete; draft PR #209 is open for review.
 Related issue: [#183](https://github.com/Joebok/Zet/issues/183), M6 of the [assistance roadmap](zet-assistance-roadmap.md).
 Prepared: 2026-12-10. Inspected baseline: fetched `origin/main`, `9d282b95`.
 Worktree: `C:/Users/Joe/.codex/worktrees/issue-183/Zet`.
@@ -145,7 +145,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: close acceptance gaps, run approved regressions serially, fix failures, record candidate SHA/results/limits and reconcile M7/M8 contracts with linked issue comments. Finish/archive this milestone plan only; master remains active. Commit/push and draft PR after implementation approval, preserving merge/deployment gates.
 - Acceptance: all original #183 outcomes have observed evidence or explicit blockers; stopping point is fully usable without M7; no new dependency, maintained scenario, production edit or later-milestone stub.
 - Validation: focused existing tests, full `npm.cmd run test:e2e`, `git diff --check`, affected Python AST/JS syntax and Markdown link checks; final diff review.
-- Status: implementation and docs complete; operator/component docs, code map, data model, testing evidence, invariant and ADR are updated. Final diff review, commit/push, draft PR, and board checkpoint remain.
+- Status: complete; operator/component docs, code map, data model, testing evidence, invariant and ADR are updated. Commit `7f574f0f` is pushed, draft PR #209 is open, and #183 carries `in-progress` plus `needs-review`. Merge and deployment remain separate decisions.
 
 ## Validation strategy and limits
 
@@ -185,4 +185,4 @@ Include one bounded real-provider Dev acceptance walkthrough through AI_Proxy af
 
 ## Final results
 
-Implementation packets are complete and delivered for review. The approved E2E baseline passed 20/20, the bounded private Dev walkthrough passed sequence/scene acceptance and pending-request restart recovery, and disposable service, both-provider instruction preparation, scoped-context, proposal, browser export and importer round-trip checks passed. The editor exposes all v1 fields and preview remains gated while accepted scenes are incomplete. Browser two-tab, narrow-layout, and conflict presentation checks were not separately exercised; revision fencing was verified at the service boundary. The live check used the Codex role; local-provider instruction composition passed, but a live local-model call was not made.
+Implementation packets are complete and delivered in [draft PR #209](https://github.com/Joebok/Zet/pull/209). The approved E2E baseline passed 20/20, the bounded private Dev walkthrough passed sequence/scene acceptance and pending-request restart recovery, and disposable service, both-provider instruction preparation, scoped-context, proposal, browser export and importer round-trip checks passed. The editor exposes all v1 fields and preview remains gated while accepted scenes are incomplete. Browser two-tab, narrow-layout, and conflict presentation checks were not separately exercised; revision fencing was verified at the service boundary. The live check used the Codex role; local-provider instruction composition passed, but a live local-model call was not made. No merge or deployment was performed.

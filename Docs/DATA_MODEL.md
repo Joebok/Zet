@@ -11,7 +11,7 @@ selections and mappings. AI attempt envelopes and results live below that
 session outside its accepted draft. Save checks the current revision. Export requires a complete draft
 and returns deterministic version-1 JSON for the existing Import storyboard
 preview. See [ADR 0084](DECISIONS/0084-resumable-storyboard-wizard.md) and the
-[issue plan](../plans/active/issue-183-story-wizard.md) for boundaries and evidence.
+[implementation plan](../plans/completed/issue-183-story-wizard.md) for boundaries and evidence.
 
 ## General question chat
 
