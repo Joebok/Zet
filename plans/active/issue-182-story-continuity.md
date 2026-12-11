@@ -1,11 +1,11 @@
 # Issue 182: Story briefs and ordered narrative continuity
 
-Status: active, plan ready for review; implementation not started.
+Status: active, implementation in progress; Joe approved the plan with “Go go go” on 2026-12-10.
 Related issue: [#182](https://github.com/Joebok/Zet/issues/182), M5 of the [master roadmap](zet-assistance-roadmap.md).
 Prepared: 2026-12-10. Inspected baseline: fetched `origin/main` at `0ac166b9`.
 Worktree: `C:/Users/Joe/.codex/worktrees/issue-182/Zet`.
 Branch: `codex/issue-182-story-continuity`.
-Authority: planning, roadmap reconciliation and linked issue clarifications only. Joe's approval of this plan is required before implementation. Seven Luna sized packets below are sequential responsibilities, not delegation authorization.
+Authority: Joe approved implementation of this plan with “Go go go” on 2026-12-10. Seven Luna sized packets below are sequential responsibilities, not delegation authorization. Merge and deployment remain separate decisions.
 
 ## Goal and stopping point
 
@@ -102,7 +102,7 @@ Add the relevant visible-continuity content to `prompt_input_basis` only when pr
 - Work: optional v1 defaults, typed bounded validation, participant/fact identities, revision-fenced one-record saves and service construction. Reuse study reads and Narrative persistence. Keep interpretation outside study storage and visual element dictionaries.
 - Acceptance: legacy read is write-free; create/edit/reopen works; stale/foreign/malformed/oversized saves do not mutate storage; missing sources preserve text.
 - Validation: disposable `test-results/issue-182/check-storage.py` under the verified worktree Python 3 interpreter; actual service/repository calls against temporary roots, not replacement validators.
-- Status: pending.
+- Status: complete.
 
 ### WP2 - Order, lifecycle and review assumptions
 
@@ -111,7 +111,7 @@ Add the relevant visible-continuity content to `prompt_input_basis` only when pr
 - Work: revision-preserving story mutation helpers, explicit insert-after support in ordinary scene creation, source-order checks and review basis/acknowledgment. Preserve importer receipts and copy remapping; retain unavailable links without new deletions. Compare pure authoring fields on demand and avoid candidate traversal.
 - Acceptance: reorder and insertion flag affected prefixes; earlier unaffected scenes remain current; stale acknowledgment cannot hide intervening changes; copy/import retain their existing identity/recovery behavior; animation order remains authoritative without rewriting saved shots.
 - Validation: disposable `check-order-review.py`, actual create/copy/import/order flows and interrupted/stale basis cases in temporary storage. No image deletion or production data.
-- Status: pending.
+- Status: complete.
 
 ### WP3 - Scoped continuity resolution
 
@@ -120,7 +120,7 @@ Add the relevant visible-continuity content to `prompt_input_basis` only when pr
 - Work: resolve initial and scene-anchored states, unknowns, audience/viewpoint, assignments and opt-in visible context; implement explicit bounded subsets and versioned content/evidence digests. Keep story/scene/target purpose rules in this one owner.
 - Acceptance: acceptance 1-3 at actual projection boundary, with future/nonassigned/restricted sentinel prose absent from serialized model content; no writes or candidate scans on preview; missing links produce safe diagnostics.
 - Validation: disposable `check-projections.py` using real owners, foreign universe/membership, changed study, unknown/latest restrictions and future-only edits. Compare file hashes before/after read-only projection.
-- Status: pending.
+- Status: complete.
 
 ### WP4 - Ask consumption and conversation isolation
 
@@ -129,7 +129,7 @@ Add the relevant visible-continuity content to `prompt_input_basis` only when pr
 - Work: strict story/continuity offer validation, source summaries, saved/editor distinction, context segmentation, exact provider budgeting and attempt freezing. Preserve immutable Retry prefixes and ordinary non-continuity chat.
 - Acceptance: story-ending discussion followed by early-scene Ask excludes old context/answers/images in both Codex and local HTTP prepared envelopes; UI shows the segment boundary. Stale preview/foreign/over-limit requests reject without dispatch; restart/retry preserves the captured segment.
 - Validation: disposable `check-ask.py` at service and real FastAPI HTTP boundaries plus queue request inspection; local HTTP capture replaces only the provider response. Inspect both actual preparation paths and persisted attempts, not a stubbed snapshot builder.
-- Status: pending.
+- Status: complete.
 
 ### WP5 - Existing Narrative helper capture and publication
 
@@ -138,7 +138,7 @@ Add the relevant visible-continuity content to `prompt_input_basis` only when pr
 - Work: supply versioned target snapshot, compatible interview history, immutable request/provenance, relevant-only prompt basis and stale Apply/publication fencing. Preserve existing replay/reference/assembly code and response schemas; no new model role or generic executor.
 - Acceptance: prior ending/future interview prose cannot leak; live preparation edits retain completed job result but prevent stale Apply or generated-render dispatch. Appearance/visual overrides and ordered images stay authoritative. Legacy replay without continuity remains supported.
 - Validation: disposable `check-helper-capture.py` through actual File Proxy prepare/publish/collect and domain Apply, with prepared responses, held stale replies, existing retry/rerun actions and byte comparisons for one completed selected/locked image.
-- Status: pending.
+- Status: complete.
 
 ### WP6 - Manual story workspace and scoped previews
 
@@ -147,7 +147,7 @@ Add the relevant visible-continuity content to `prompt_input_basis` only when pr
 - Work: story intent/constraint editing, participant study picker/interpretation, explicit scene-element mapping and viewpoint, ordered anchored fact editor, unresolved/note distinctions, review diagnostics/acknowledgment and insertion control. Add exact context preview and story/range/participant Ask scope; preserve existing title/brief/order/animation controls. Revision conflict retains drafts and offers refresh/reconcile rather than overwriting.
 - Acceptance: acceptance 1-4 through save/reload/navigation, local action feedback and keyboard use. Stale responses/universe switches cannot render or save the wrong story. Desktop and 600px views have usable controls without horizontal overflow. No idle continuity polling.
 - Validation: disposable `browser-check.mjs` through the isolated fixture server, with actual API/storage persistence, delayed-response checks and screenshots inspected at both widths. JS syntax checks for changed modules.
-- Status: pending.
+- Status: complete.
 
 ### WP7 - Integrated evidence, documentation and review handoff
 
@@ -156,7 +156,7 @@ Add the relevant visible-continuity content to `prompt_input_basis` only when pr
 - Work: close the acceptance matrix below; run the approved baseline serially; resolve defects; record limits and exact candidate SHA. Reconcile #183-#186 against delivered interfaces. Complete/archive only this milestone plan; keep the master roadmap active. Commit/push and draft PR follow implementation approval and normal delivery workflow; merge/deployment remain Joe's decision.
 - Acceptance: all issue outcomes have revision-bound evidence or an explicitly unresolved blocker. No later milestone placeholder is needed. Documentation describes delivered APIs rather than this proposal.
 - Validation: focused existing selection, full `npm.cmd run test:e2e`, `git diff --check`, local documentation link checks and final diff review. Record real outcomes separately from planned checks.
-- Status: pending.
+- Status: in progress.
 
 ## Validation strategy and limits
 
@@ -190,8 +190,10 @@ Synthetic replies prove contracts, not creative quality or reliable model obedie
 - Confirmed no retained #182 worker record/branch/worktree before creating this attached issue worktree from fetched main. An unrelated retained worker record was left untouched. Verified worktree root/branch before the first repository write; primary main remains untouched.
 - Reconciled actual M1-M4 code with earlier proposed-only comments. PR #198 is merged; no open PRs were reported at inspection. M4 remains optional.
 - Located current story/order/copy/import, pure Ask, target request, interview Apply and generation capture owners. Identified prior-discussion leakage and missing continuity fencing as required implementation responsibilities.
-- Plan and roadmap are proposed for Joe's review. No product code, dependency, test, creative data, model call, merge or deployment changed during planning.
+- Joe approved implementation with “Go go go”; `needs-input`/`plan-ready` were cleared and `in-progress` restored. Implementation and documentation are complete on the same issue branch. The required final `origin/main` fetch could not update `FETCH_HEAD` because the shared primary checkout metadata is outside the writable worktree; the CLI authentication token is also invalid, preventing PR and issue updates.
 
 ## Final results
 
-Planning deliverable: this seven-packet plan and the reconciled master roadmap. Observed planning validation on 2026-12-10: 40 local links across both documents resolve; seven pending work packets are present; neither changed document contains prohibited dash characters; `git diff --check` passed; the focused roadmap diff was reviewed. Staged whitespace validation includes the new plan before commit. No feature tests were run because no implementation changed. The issue-branch review copy and linked downstream clarifications are published with the approval handoff. Implementation and feature validation remain pending approval.
+Implemented optional story-local continuity with revisioned validated saves, explicit participant/study bindings, anchored facts, scene review digests, bounded discussion/planning/target projections, and provider-context segmentation when scopes or effective content change. Assigned target requests carry only visible accepted facts whose participants are bound to that target. Existing scene IDs remain the ordering source, and completed-image production records remain untouched. The manual story workspace exposes editing, preview and scene review controls. Updated the Narrative component/data/invariant docs, code map and assistance roadmap. No permanent test, dependency, live provider call, merge or deployment was added or used.
+
+Validation on the final working tree: `npm.cmd run test:e2e` completed 19/20 approved scenarios in 3.9 minutes. The sole failure timed out in the pre-Narrative library portion at `tests/e2e/fast.spec.mjs:75`, because the locator expected a row while the rendered page showed the existing costume card view. The other 19 scenarios passed, including Narrative rendering/finishing workflows. A focused rerun could not start its web server after Playwright re-downloaded browsers; Windows reported “The system cannot execute the specified program.” Earlier in this implementation, the approved baseline passed 20/20 after the duplicate Narrative module declarations were fixed, and the focused authoring scenario passed 1/1. Final `git diff --check`, `node --check` for both changed JS modules, and Python 3 AST parsing of changed Python modules passed. The disposable continuity service/repository smoke check passed. The final `origin/main` fetch failed with `FETCH_HEAD` permission denied, so divergence was not re-established after the plan commit. `gh auth status` reports the configured `Joebok` token is invalid; branch push, draft PR creation, issue comment and downstream comment updates remain blocked until CLI authentication and Git metadata access are available. No merge or deployment was attempted.

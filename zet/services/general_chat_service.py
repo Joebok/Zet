@@ -101,6 +101,16 @@ class GeneralChatService:
         if index < 0:
             raise ValueError("The question to prepare is no longer in this chat.")
         prefix = messages[:index + 1]
+        active_context = (prefix[-1].get("authoring_context") or {}).get("context") or {}
+        if active_context.get("purpose") in {"story_discussion", "scene_planning", "target_authoring"}:
+            digest = (prefix[-1].get("authoring_context") or {}).get("digest")
+            segment = 0
+            for previous_index in range(index - 1, -1, -1):
+                previous = prefix[previous_index]
+                if previous.get("role") == "user" and (previous.get("authoring_context") or {}).get("digest") != digest:
+                    segment = previous_index + 1
+                    break
+            prefix = prefix[segment:]
         provider_messages, image_refs = [], []
         workspace_bytes = 0
         for item in prefix:

@@ -80,6 +80,15 @@ class AskContextService:
             if set(offer) - {"kind", "universe_id", "study_id", "fields"}:
                 raise ValueError("Study context contains unsupported fields.")
             context = self.app.narrative_study_service.context_snapshot(str(offer.get("study_id") or ""), offer.get("fields"))
+        elif kind == "narrative_story":
+            if set(offer) - {"kind", "universe_id", "story", "purpose", "scene", "target", "participant_ids"}:
+                raise ValueError("Story context contains unsupported fields.")
+            if offer.get("universe_id") != self.app.universe_id:
+                raise ValueError("Story context belongs to another universe.")
+            context = self.app.narrative_continuity_service.snapshot(
+                str(offer.get("story") or ""), offer.get("purpose", "story_discussion"),
+                scene_id=str(offer.get("scene") or ""), target_id=str(offer.get("target") or ""),
+                participant_ids=offer.get("participant_ids"))["context"]
         else:
             raise ValueError("Unsupported Ask context scope.")
         encoded = json.dumps(context, ensure_ascii=False, sort_keys=True, default=str)

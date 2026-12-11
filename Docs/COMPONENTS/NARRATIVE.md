@@ -722,6 +722,24 @@ animation PUT and HTML routes remain the persistence/export boundary. See
 [ADR 0061](../DECISIONS/0061-animation-lyrics.md) for storage and
 [ADR 0068](../DECISIONS/0068-adaptive-animation-lyrics.md) for display policy.
 
+## Story continuity (issue 182)
+
+`NarrativeContinuityService` owns optional version-1 story continuity in the
+existing `story.json` record. Participants may explicitly select established
+fields from reusable studies and bind to scene-local elements. Anchored rows
+separate accepted state, unresolved facts, notes and constraints. `scene_ids`
+remains the sole ordering source. Legacy records are not rewritten.
+
+The service validates writes and resolves bounded read-only snapshots for story
+discussion, scene planning and assigned target authoring. Target requests receive
+only accepted, visible rows for participants bound to assigned elements. The
+existing target request builder retains the local visual and reference contract.
+Ask accepts an explicit story offer, and continuity-scoped requests start a new
+provider conversation segment so older broader turns are not automatically
+replayed into narrower context. Review digests acknowledge scene order and
+authored scene assumptions. Model quality and semantic spoiler detection are not
+established by these structural boundaries.
+
 ## Animation transition sync (2026-12-04)
 
 The animation timing selector above the scene list offers Duration and Transition sync. Enabling sync assigns distinct lyric markers, including phrase starts and marked `<end verse>` entries, in chronological order using the closest valid overall assignment to the current transition completion times. It preserves total length and the opening/closing duration controls. A failed initial assignment leaves the saved animation unchanged. Each internal transition has a lyric marker selector with verse/line context and seconds; save to resolve changed selections. Scene durations are derived in sync mode. Verse-end anchors follow the end time of the verse containing their final line ID; replacing or removing that final line requires selecting another marker.

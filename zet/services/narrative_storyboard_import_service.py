@@ -124,6 +124,7 @@ class NarrativeStoryboardImportService:
                 repo.write(scene, story_id, scene_id)
                 if scene_id not in story["scene_ids"]:
                     story["scene_ids"].append(scene_id)
+                    story["revision"] = story.get("revision", 1) + 1
                     repo.write(story, story_id)
                 if scene_id not in receipt["scene_ids"]:
                     receipt["scene_ids"].append(scene_id)

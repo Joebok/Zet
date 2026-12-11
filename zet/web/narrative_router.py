@@ -11,9 +11,9 @@ from zet.web.captured_image_response import captured_image_response
 def create_narrative_router(app_provider):
     router = APIRouter(prefix="/api/narrative", tags=["narrative"])
 
-    def call(method, *args):
+    def call(method, *args, **kwargs):
         try:
-            return method(*args)
+            return method(*args, **kwargs)
         except RenderAlreadyStarted as exc:
             raise HTTPException(409, detail=str(exc)) from exc
         except ProtectedNarrativeImages as exc:
@@ -27,6 +27,24 @@ def create_narrative_router(app_provider):
 
     def author():
         return app_provider().narrative_scene_service
+
+    @router.get("/stories/{story}/continuity")
+    def continuity_workspace(story: str):
+        return call(app_provider().narrative_continuity_service.workspace, story)
+
+    @router.put("/stories/{story}/continuity")
+    def continuity_save(story: str, data: dict = Body(...)):
+        return call(app_provider().narrative_continuity_service.save, story, data)
+
+    @router.post("/stories/{story}/continuity/preview")
+    def continuity_preview(story: str, data: dict = Body(...)):
+        return call(app_provider().narrative_continuity_service.snapshot, story, data.get("purpose", ""),
+                    scene_id=data.get("scene_id", ""), target_id=data.get("target_id", ""),
+                    participant_ids=data.get("participant_ids"))
+
+    @router.post("/stories/{story}/continuity/{scene}/review")
+    def continuity_review(story: str, scene: str, data: dict = Body(...)):
+        return call(app_provider().narrative_continuity_service.review_scene, story, scene, data.get("revision"))
 
     def generation():
         return app_provider().narrative_generation_service

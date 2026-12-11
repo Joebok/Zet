@@ -15,6 +15,8 @@ class NarrativeStory:
     scene_ids: list[str] = field(default_factory=list)
     scene_text_style_override: dict = field(default_factory=dict)
     source_provenance: dict = field(default_factory=dict)
+    revision: int = 1
+    continuity: dict = field(default_factory=lambda: {"version": 1, "participants": [], "scenes": {}, "facts": [], "reviews": {}})
 
 
 @dataclass
