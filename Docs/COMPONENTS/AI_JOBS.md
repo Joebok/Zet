@@ -455,3 +455,11 @@ not physically interrupt the provider; the file queue has no per-job stop.
 ## Structured truncation diagnostics (2026-12-03)
 
 `AIJobService._structured_error` formats explicit length-stop failures using runtime metadata and generated token counts, independent of JSON error wording. Payload decoding, failed ready answers, durable receipts and coordinator collection share that logic. Valid JSON still decodes successfully even with a length-stop marker. Errors without length-stop evidence retain their original messages. Newly cached failures preserve the formatted message; existing receipts, caches and session errors are not rewritten on read. Collection does not start a fresh provider attempt.
+
+When Ask previews an eligible Narrative scene/target or selected study, it may
+also list explicitly bound images outside the textual context digest. A separate
+universe-bound request revalidates the preview, membership and image checksum
+before returning bytes. The user must select an image and confirm replacement of
+an existing attachment. Ask then treats those bytes like a manual upload: the
+pending file is the snapshot sent and retained for Retry. Story-wide context,
+source text and unbound identity links do not discover images.

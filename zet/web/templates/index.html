@@ -18,15 +18,15 @@
 <body>
   <dialog id="general-chat-dialog" class="general-chat-dialog" aria-labelledby="general-chat-title">
     <section class="general-chat-panel">
-      <header><div><h2 id="general-chat-title">Quick questions</h2><p data-chat-universe></p></div><button type="button" data-chat-close>Close</button></header>
-      <p data-chat-status role="status"></p><div data-chat-messages class="general-chat-messages"></div>
-      <label>Workspace context<select data-chat-context><option value="none">No workspace context</option><option value="saved">Saved values</option><option value="study">Selected narrative study</option><option value="editor">Editor snapshot</option></select></label><p data-chat-context-summary>Chat history is still included. Clear chat to start a context-free conversation.</p><details data-chat-context-detail hidden><summary>Review supplied context</summary><pre data-chat-context-preview></pre></details><div data-chat-source-range hidden><label>Source lines <input type="number" data-chat-source-start min="1" placeholder="From"></label><label>to <input type="number" data-chat-source-end min="1" placeholder="To"></label></div><button type="button" data-chat-context-refresh>Refresh context</button>
+      <header><div><h2 id="general-chat-title">Quick questions</h2><p data-chat-universe></p></div><button type="button" data-chat-clear>Clear chat</button><button type="button" data-chat-close>Close</button></header>
+      <div class="general-chat-content"><p data-chat-status role="status"></p><div data-chat-messages class="general-chat-messages"></div>
+      <label>Workspace context<select data-chat-context><option value="none">No workspace context</option><option value="saved">Saved values</option><option value="study">Selected narrative study</option><option value="editor">Editor snapshot</option></select></label><p data-chat-context-summary class="status-badge review">Chat history is still included. Clear chat to start a context-free conversation.</p><details data-chat-context-detail hidden><summary>Review supplied context</summary><pre data-chat-context-preview></pre></details><div data-chat-source-range hidden><label>Source lines <input type="number" data-chat-source-start min="1" placeholder="From"></label><label>to <input type="number" data-chat-source-end min="1" placeholder="To"></label></div><button type="button" data-chat-context-refresh>Refresh context</button><button type="button" data-chat-context-image hidden>Attach context image</button>
       <p data-chat-config hidden>Local chat needs the AI_Proxy address. <button type="button" data-open-chat-config>Open Config</button></p>
       <div data-chat-usage aria-live="polite"></div><label>Model<select data-chat-model aria-label="Chat model"></select></label>
       <label for="general-chat-prompt">Question</label><textarea id="general-chat-prompt" data-chat-prompt rows="3" maxlength="8000"></textarea>
       <div data-chat-image-input aria-label="Question image"></div><input data-chat-file type="file" accept="image/png,image/jpeg,image/webp" hidden>
-      <img data-chat-preview alt="Question attachment preview" hidden><p data-chat-limit role="alert"></p>
-      <footer><button type="button" data-chat-clear>Clear chat</button><span></span><button type="button" data-chat-send>Send</button></footer>
+      <img data-chat-preview alt="Question attachment preview" hidden><button type="button" data-chat-remove-image hidden>Remove attachment</button><p data-chat-limit role="alert"></p>
+      <footer><span></span><button type="button" data-chat-send>Send</button></footer></div>
     </section>
   </dialog>
   <header class="app-header">

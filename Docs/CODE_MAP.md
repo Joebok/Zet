@@ -69,7 +69,10 @@ owns the header dialog, context refresh/preview, picker integration, visible
 budget and active-only polling. See
 [AI Jobs](COMPONENTS/AI_JOBS.md#general-question-chat) and
 [ADR 0079](DECISIONS/0079-short-general-question-chat.md).
-`AskContextService` validates bounded, universe-owned projections and enforces
+`AskContextService` validates bounded, universe-owned projections, exposes only
+explicitly bound Narrative/study image choices and rechecks preview membership
+and checksums before serving a selected attachment. `general_chat_router.py`
+owns the thin context-image transport route. `AskContextService` enforces
 the preview digest at Send. `NarrativeSceneService.ask_context` owns a read-only
 projection using the same effective visual inheritance helper as target detail;
 `SourceEditorService` supplies canonical template reads. Saved/draft content,
