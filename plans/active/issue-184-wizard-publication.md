@@ -1,6 +1,6 @@
 # Publish reviewed story wizard drafts into Narrative
 
-Status: implementation in progress on draft PR #211; optional Inventory/study mapping added, remaining packets open.
+Status: implementation in progress on draft PR #211; source evidence and stale-source fencing added, UI picker/recovery browser acceptance and several journal details remain open.
 Related issue: [#184, M7](https://github.com/Joebok/Zet/issues/184).
 Master: [assistance roadmap](zet-assistance-roadmap.md). Downstream: [#185, M8](https://github.com/Joebok/Zet/issues/185).
 Prepared: 2026-12-11. Inspected fetched `origin/main`: `f061f7db254ecc9f7bb3d59d17823483bb995ad2`.
@@ -220,3 +220,7 @@ Implementation is ongoing. The initial approved scope includes seven packets. Th
 - Completed-image fixture check: after import, a selected/locked candidate with frozen prompt was added to a target; complete publication retry returned the existing story and preserved the exact target record. No real-library image bytes were read.
 - Immutable-evidence fixture passed same-evidence repeat and rejected changed review input; each completed scene had a saved intent/status/post digest.
 - Binding-step fixture passed: two study-linked elements plus one participant/scene/fact continuity projection wrote five durable binding-operation receipts; repeated publication reopened the completed story.
+- Source evidence now records SHA-256 for chosen image bytes, current logical-reference resolution, study revision/content digests, and selected continuity study projections. Publish fences still-unwritten bindings against that evidence while allowing completed binding receipts to resume without depending on later source edits.
+- A disposable Python service check confirmed asset/study evidence capture, stale-image rejection, and completed-step recovery after a study revision changed. No live or normal-library image bytes were read.
+- Approved baseline `npm.cmd run test:e2e` passed 20/20 in 2.5 minutes after source fencing. Python 3 compilation, `node --check zet/web/static/narrative.js`, and `git diff --check` passed.
+- Browser journey is still unverified. The current mapping editor remains JSON based; no graphical Inventory picker or desktop/mobile review was delivered in this checkpoint. Individual low-level file write journaling and source catalog revision/checksum capture are also open. Do not mark WP6/WP7 or M7 complete yet.

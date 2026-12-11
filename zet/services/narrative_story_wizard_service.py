@@ -212,6 +212,49 @@ class NarrativeStoryWizardService:
         preview["reviewed_elements"] = review["elements"]
         return preview
 
+    def _publication_source_evidence(self, review):
+        evidence = {}
+
+        def asset_evidence(asset_id, reference_key=""):
+            asset = (self.app.entity_library_service.resolve_reference(reference_key)
+                     if reference_key else self.app.narrative_scene_service.library_asset(asset_id))
+            hasher = hashlib.sha256()
+            with open(asset["image_path"], "rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    hasher.update(chunk)
+            return {"asset_id": asset["asset_id"], "image_sha256": hasher.hexdigest(),
+                    "reference_key": reference_key,
+                    "reference_set_id": asset.get("reference_set_id", "")}
+
+        for row in review.get("elements", []):
+            key = "element:" + row["scene_key"] + ":" + row["element_key"]
+            if row.get("asset_id") or row.get("reference_key"):
+                evidence[key] = asset_evidence(row.get("asset_id", ""), row.get("reference_key", ""))
+            if row.get("study_id"):
+                study = self.app.narrative_study_service.get_study(row["study_id"])
+                evidence["study:" + row["scene_key"] + ":" + row["element_key"]] = {
+                    "study_id": study["id"], "revision": study["revision"], "digest": digest(study)}
+        continuity = review.get("continuity") or {}
+        participant_evidence = {}
+        for person in continuity.get("participants", []):
+            study_id = person.get("study_id", "")
+            if study_id:
+                participant_evidence[person["key"]] = self.app.narrative_study_service.context_snapshot(
+                    study_id, person.get("study_fields", []))
+        if participant_evidence:
+            evidence["continuity"] = participant_evidence
+        return evidence
+
+    def _validate_publication_sources(self, session_id, review):
+        expected = review.get("source_evidence", {})
+        current = self._publication_source_evidence(review)
+        receipt = self.app.narrative_storyboard_import_service._receipt(self._publication_identity(session_id)) or {}
+        completed = {key for key, operation in receipt.get("binding_operations", {}).items()
+                     if operation.get("status") == "complete"}
+        for key, snapshot in expected.items():
+            if key not in completed and current.get(key) != snapshot:
+                raise ValueError("A selected Inventory image or study changed after review. Review the mappings and preview again before publishing.")
+
     def publication_review(self, session_id, data):
         if not isinstance(data, dict) or set(data) - {"revision", "elements", "continuity"} or set(data) < {"revision", "elements"} or not isinstance(data["elements"], list) or len(data["elements"]) > 240:
             raise ValueError("Save the current revision and up to 240 reviewed element mappings.")
@@ -283,6 +326,7 @@ class NarrativeStoryWizardService:
                         or set(fact["subjects"]) - participant_keys):
                     raise ValueError("Continuity facts must refer to reviewed participants and wizard scene keys.")
             session["publication_review"]["continuity"] = deepcopy(continuity)
+            session["publication_review"]["source_evidence"] = self._publication_source_evidence(session["publication_review"])
             session["revision"] += 1
             session["updated_at"] = self._now()
             self.repository.write(session)
@@ -328,6 +372,7 @@ class NarrativeStoryWizardService:
             raw = json.dumps(storyboard(session), ensure_ascii=False, indent=2) + "\n"
             preview = self.app.narrative_storyboard_import_service.preview(raw, identity=self._publication_identity(session_id))
             review = session.get("publication_review", {"version": 1, "elements": []})
+            self._validate_publication_sources(session_id, review)
             request_digest = digest({"storyboard": preview["digest"], "review": review})
             if request_digest != data["digest"]:
                 raise ValueError("Storyboard changed after preview. Review it again before publishing.")
