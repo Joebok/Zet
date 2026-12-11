@@ -213,7 +213,7 @@ class NarrativeStoryWizardService:
         return preview
 
     def publication_review(self, session_id, data):
-        if not isinstance(data, dict) or set(data) != {"revision", "elements"} or not isinstance(data["elements"], list) or len(data["elements"]) > 240:
+        if not isinstance(data, dict) or set(data) - {"revision", "elements", "continuity"} or set(data) < {"revision", "elements"} or not isinstance(data["elements"], list) or len(data["elements"]) > 240:
             raise ValueError("Save the current revision and up to 240 reviewed element mappings.")
         with self.repository.lock():
             session = self.repository.read(session_id)
@@ -245,6 +245,44 @@ class NarrativeStoryWizardService:
                 reviewed.append({"scene_key": key[0], "element_key": key[1], "asset_id": asset_id,
                                  "reference_key": reference_key, "study_id": study_id})
             session["publication_review"] = {"version": 1, "elements": reviewed}
+            continuity = data.get("continuity", {"participants": [], "scenes": {}, "facts": []})
+            if (not isinstance(continuity, dict) or set(continuity) != {"participants", "scenes", "facts"}
+                    or not isinstance(continuity["participants"], list) or len(continuity["participants"]) > 64
+                    or not isinstance(continuity["scenes"], dict) or not isinstance(continuity["facts"], list)
+                    or len(continuity["facts"]) > 512 or len(json.dumps(continuity, ensure_ascii=False).encode()) > 256 * 1024):
+                raise ValueError("Reviewed continuity must contain bounded participants, scenes and facts.")
+            scene_keys = {row["key"] for row in session["scenes"]}
+            participant_keys = {row.get("key") for row in continuity["participants"] if isinstance(row, dict)}
+            element_keys = {(scene["key"], element["key"]) for scene in session["scenes"] for element in scene["elements"]}
+            if (len(participant_keys) != len(continuity["participants"]) or None in participant_keys
+                    or any(not isinstance(row, dict) or not isinstance(row.get("key"), str) or not row["key"]
+                           or not isinstance(row.get("name"), str) or not row["name"].strip()
+                           or not isinstance(row.get("study_id", ""), str)
+                           or not isinstance(row.get("study_fields", []), list)
+                           or not isinstance(row.get("interpretation", ""), str)
+                           for row in continuity["participants"])):
+                raise ValueError("Continuity participant keys must be unique and explicit.")
+            for person in continuity["participants"]:
+                if person.get("study_id"):
+                    self.app.narrative_study_service.context_snapshot(person["study_id"], person.get("study_fields", []))
+            for scene_key, mapping in continuity["scenes"].items():
+                if scene_key not in scene_keys or not isinstance(mapping, dict) or set(mapping) != {"bindings", "viewpoint"}:
+                    raise ValueError("Continuity scene mappings must use saved wizard scene keys.")
+                if (not isinstance(mapping["bindings"], dict) or not isinstance(mapping["viewpoint"], str)
+                        or set(mapping["bindings"]) - participant_keys
+                        or any(not isinstance(key, str) or (scene_key, key) not in element_keys for key in mapping["bindings"].values())
+                        or mapping["viewpoint"] not in {"", *mapping["bindings"]}):
+                    raise ValueError("Continuity bindings and viewpoint must use participants and elements in this scene.")
+            for fact in continuity["facts"]:
+                if (not isinstance(fact, dict) or set(fact) != {"key", "subjects", "status", "text", "anchor", "audience", "visible"}
+                        or not all(isinstance(fact.get(key), str) for key in ("key", "status", "text", "anchor", "audience"))
+                        or not isinstance(fact.get("subjects"), list) or not all(isinstance(item, str) for item in fact["subjects"])
+                        or type(fact.get("visible")) is not bool
+                        or fact["anchor"] not in {"start", *scene_keys}
+                        or fact["audience"] not in {"all", *participant_keys}
+                        or set(fact["subjects"]) - participant_keys):
+                    raise ValueError("Continuity facts must refer to reviewed participants and wizard scene keys.")
+            session["publication_review"]["continuity"] = deepcopy(continuity)
             session["revision"] += 1
             session["updated_at"] = self._now()
             self.repository.write(session)
@@ -300,6 +338,7 @@ class NarrativeStoryWizardService:
         result = self.app.narrative_storyboard_import_service.import_storyboard(
             raw, preview["digest"], identity=self._publication_identity(session_id))
         self._apply_publication_elements(session_id, result["story_id"], review)
+        self._apply_publication_continuity(session_id, result["story_id"], review)
         with self.repository.lock():
             session = self.repository.read(session_id)
             session["publication"]["status"] = "complete"
@@ -329,6 +368,41 @@ class NarrativeStoryWizardService:
                 self.app.narrative_scene_service.set_element_study(story_id, scene_id, element["id"], {
                     "study_id": row["study_id"], "universe_id": self.app.universe_id,
                     "binding_revision": element.get("study_binding_revision", 0)})
+
+    def _apply_publication_continuity(self, session_id, story_id, review):
+        source = review.get("continuity") or {"participants": [], "scenes": {}, "facts": []}
+        if not source["participants"] and not source["scenes"] and not source["facts"]:
+            return
+        receipt = self.app.narrative_storyboard_import_service._receipt(self._publication_identity(session_id))
+        session = self.repository.read(session_id)
+        scene_ids = dict(zip((row["key"] for row in session["scenes"]), receipt["scene_ids"]))
+        participants, participant_ids = [], {}
+        for row in source["participants"]:
+            pid = self.app.narrative_storyboard_import_service._id(self._publication_identity(session_id), "participant:" + row["key"])
+            participant_ids[row["key"]] = pid
+            study_id = row.get("study_id", "")
+            fields = row.get("study_fields", [])
+            snapshot = self.app.narrative_study_service.context_snapshot(study_id, fields) if study_id else None
+            participants.append({"id": pid, "name": row["name"], "study_id": study_id,
+                "study_fields": fields, "study_revision": snapshot["revision"] if snapshot else "",
+                "interpretation": row.get("interpretation", "")})
+        scene_map = {}
+        for local_scene, value in source["scenes"].items():
+            narrative_scene = self.app.narrative_scene_service.repository.read(story_id, scene_ids[local_scene])
+            by_key = {key: self.app.narrative_storyboard_import_service._id(self._publication_identity(session_id),
+                f"scene:{local_scene}:element:{key}") for key in {e["key"] for s in session["scenes"] if s["key"] == local_scene for e in s["elements"]}}
+            scene_map[scene_ids[local_scene]] = {"bindings": {participant_ids[pid]: by_key[element_key] for pid, element_key in value["bindings"].items()},
+                "viewpoint": participant_ids.get(value["viewpoint"], "")}
+        facts = []
+        for row in source["facts"]:
+            facts.append({"id": self.app.narrative_storyboard_import_service._id(self._publication_identity(session_id), "fact:" + row["key"]),
+                "key": row["key"], "subjects": [participant_ids[item] for item in row["subjects"]],
+                "status": row["status"], "text": row["text"],
+                "anchor": scene_ids.get(row["anchor"], row["anchor"]),
+                "audience": participant_ids.get(row["audience"], row["audience"]), "visible": row["visible"]})
+        story = self.app.narrative_scene_service.repository.read(story_id)
+        continuity = {"version": 1, "participants": participants, "scenes": scene_map, "facts": facts, "reviews": {}}
+        self.app.narrative_continuity_service.save(story_id, {"revision": story.get("revision", 1), "continuity": continuity})
 
     def keep_partial(self, session_id, data):
         if not isinstance(data, dict) or set(data) != {"digest"}:

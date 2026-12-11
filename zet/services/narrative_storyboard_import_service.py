@@ -64,6 +64,8 @@ class NarrativeStoryboardImportService:
                 story = repo.read(story_id)
                 if was_building and (story.get("title") != data["title"] or story.get("brief", "") != data.get("brief", "")):
                     raise ValueError("Incomplete imported story was edited. Review it in Zet before retrying.")
+            if receipt.get("status") == "building":
+                self._preflight_building(repo, story, story_id, data, preview["identity"])
             for si, spec in enumerate(data["scenes"]):
                 scene_id = self._id(preview["identity"], f"scene:{spec['key']}")
                 scene_path = repo.path(story_id, scene_id)
@@ -135,6 +137,40 @@ class NarrativeStoryboardImportService:
             receipt["status"] = "complete"
             self._write_receipt(receipt)
             return {"story_id": story_id, "created": True}
+
+    def _preflight_building(self, repo, story, story_id, data, identity):
+        expected_scenes = {self._id(identity, f"scene:{scene['key']}") for scene in data["scenes"]}
+        if set(story.get("scene_ids", [])) - expected_scenes:
+            raise ValueError("Incomplete publication contains an unowned scene. Open it in Zet and keep the partial story.")
+        for spec in data["scenes"]:
+            scene_id = self._id(identity, f"scene:{spec['key']}")
+            if not repo.path(story_id, scene_id).is_file():
+                continue
+            scene = repo.read(story_id, scene_id)
+            expected_element_ids = {self._id(identity, f"scene:{spec['key']}:element:{item['key']}") for item in spec["elements"]}
+            expected_target_specs = [("backdrop", spec["backdrop"]), *[("subscene", group) for group in spec["groups"]], ("assembly", spec["assembly"])]
+            expected_target_ids = {self._id(identity, f"scene:{spec['key']}:target:{kind}:{target.get('key', kind)}") for kind, target in expected_target_specs}
+            if set(scene.get("target_ids", [])) - expected_target_ids or {item["id"] for item in scene.get("elements", [])} - expected_element_ids:
+                raise ValueError(f"Incomplete publication scene '{spec['title']}' contains manual additions. Review it before resuming.")
+            scene_expected = {"title": spec["title"], **{key: spec[key] for key in ("intent", "setting", "camera", "perspective", "lighting", "style", "canvas", "use_universe_style", "universe_style_variant") if key in spec}}
+            if any(scene.get(key) != value for key, value in scene_expected.items()):
+                raise ValueError(f"Incomplete publication scene '{spec['title']}' was edited. Review it before resuming.")
+            for element in scene.get("elements", []):
+                expected = next((item for item in spec["elements"] if self._id(identity, f"scene:{spec['key']}:element:{item['key']}") == element["id"]), None)
+                if expected and any(element.get(key) != value for key, value in {"name": expected["name"], "kind": expected.get("kind", "subject"), "appearance": expected.get("appearance", "")}.items()):
+                    raise ValueError(f"Incomplete publication element '{expected['name']}' was edited. Review it before resuming.")
+            for kind, target_spec in expected_target_specs:
+                target_id = self._id(identity, f"scene:{spec['key']}:target:{kind}:{target_spec.get('key', kind)}")
+                if not repo.path(story_id, scene_id, target_id).is_file():
+                    continue
+                target = repo.read(story_id, scene_id, target_id)
+                if target.get("selected_id") or target.get("locked_id") or target.get("candidates") or target.get("layers"):
+                    raise ValueError("Incomplete publication target contains image work. Review it before resuming.")
+                expected = {"kind": kind, "title": target_spec.get("title", "Backdrop" if kind == "backdrop" else "Final assembly" if kind == "assembly" else target_spec.get("key", kind)),
+                    "element_ids": [self._id(identity, f"scene:{spec['key']}:element:{key}") for key in target_spec.get("members", [])],
+                    **{key: target_spec[key] for key in ("narrative", "staging", "physical_context", "framing", "use_transparent_background", "universe_style_variant", "visual_overrides", "aspect_ratio") if key in target_spec}}
+                if any(target.get(key) != value for key, value in expected.items()):
+                    raise ValueError(f"Incomplete publication target '{target_spec.get('key', kind)}' was edited. Review it before resuming.")
 
     def _id(self, digest, key): return uuid5(NAMESPACE_URL, f"zet:storyboard:{self.app.universe_id}:{digest}:{key}").hex
     def _path(self, identity): return self.root / identity / "receipt.json"

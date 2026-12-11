@@ -11,6 +11,6 @@ Publication freezes the saved wizard draft and writes its ordinary receipt and s
 
 ## Consequences
 
-The existing portable version-1 format and file-import contract remain unchanged. Direct publication does not yet transfer study, Inventory-reference or continuity selections; these remain in the wizard session and must be added through ordinary Narrative authoring. A partially written destination must be inspected before retry.
+The existing portable version-1 format and file-import contract remain unchanged. Direct publication accepts explicitly reviewed element asset/reference/study mappings and optional participant, scene binding and fact continuity using wizard-local keys. The existing Narrative element and continuity owners validate and save the translated records. Drafting context alone is never promoted. Source checksums/revisions are not fully captured in publication evidence yet. An incomplete destination is preflighted for unowned membership, field changes and image work before scene writes continue. A manual conflict stops recovery and retains the receipt. Source checksum/revision capture and per-operation write intent/acknowledgement are still incomplete.
 
 See [Narrative](../COMPONENTS/NARRATIVE.md#publish-a-story-wizard-draft-issue-184), [data model](../DATA_MODEL.md), [wizard guide](../STORY_WIZARD_GUIDE.md), and [issue plan](../../plans/completed/issue-184-wizard-publication.md).

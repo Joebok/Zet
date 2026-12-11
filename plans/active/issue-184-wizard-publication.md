@@ -193,7 +193,7 @@ Observed planning and implementation evidence, 2026-12-11:
 
 ## Progress and final result
 
-Implementation is ongoing. The initial approved scope includes seven packets. The candidate completes session/file identity separation, visual publication, optional explicit element Inventory/study bindings, frozen wizard state, status/partial retention, API and UI handoff. Visual Inventory and study mapping review is now implemented through the existing validation/binding owners. Typed continuity mapping, per-operation pre/post journaling, conflict classification and end-to-end recovery browser checks remain unimplemented. Preserve these as explicit known gaps and resolve before describing M7 as complete. Merge and deployment remain unauthorized. Keep the plan active until the remaining required outcomes are delivered or Joe approves a revised scope.
+Implementation is ongoing. The initial approved scope includes seven packets. The candidate completes session/file identity separation, visual publication, optional explicit element Inventory/study bindings, frozen wizard state, status/partial retention, API and UI handoff. Visual Inventory and study mapping review is now implemented through the existing validation/binding owners. Typed continuity mapping now translates explicit participant, scene binding and fact keys through `NarrativeContinuityService`. Per-operation pre/post journaling, source evidence, crash-safe pointer reconciliation and end-to-end recovery browser checks remain open. Preserve these as explicit known gaps and resolve before describing M7 as complete. Merge and deployment remain unauthorized. Keep the plan active until the remaining required outcomes are delivered or Joe approves a revised scope.
 
 
 ## Implementation checkpoint, 2026-12-11
@@ -201,12 +201,19 @@ Implementation is ongoing. The initial approved scope includes seven packets. Th
 - Delivered in the current candidate: wizard session publication identity distinct from file digest identity; importer path reuse; wizard preview/apply/status/keep-partial routes; complete repeat returns the same story; completed wizard edits are fenced; ordinary story URL handoff; basic publication UI.
 - Disposable Python fixture using the actual wizard, importer and Narrative repositories passed: 2-scene publish, status, repeat reopen and wizard freeze. Another disposable importer fixture passed distinct same-export session destinations, file identity preservation and no image work.
 - Approved baseline `npm.cmd run test:e2e`: 20/20 passed in 2.4 minutes. Python 3 compilation, `node --check zet/web/static/narrative.js`, and `git diff --check` passed at the recorded run.
-- Follow-up checkpoint: explicit Inventory/study map validation and application passed against service fixtures (2 mapped elements). Open scope gaps: typed continuity review/mapping, full per-write pre/post journal and manual-edit conflict classification, crash-safe pointer/receipt reconciliation, representative completed-image preservation after publication, and browser review of recovery states. Current status is in-progress, not complete. No permanent scenario or dependency was added.
+- Follow-up checkpoint: explicit Inventory/study map validation and application passed against service fixtures (2 mapped elements). Open scope gaps: full per-write pre/post journal, source checksum/revision capture, crash-safe pointer/receipt reconciliation, representative completed-image preservation after publication, and browser review of review/mapping/recovery states. The existing wizard JSON mapping editor also needs a usability review against the approved picker-oriented plan. Current status is in-progress, not complete. No permanent scenario or dependency was added.
 
 
 ### Continued implementation checkpoint
 
 - WP1 partial: version-1 element mapping list, server validates selected Inventory asset/logical reference and study IDs, publication digest binds the mapping choices, and session elements apply via existing save/bind methods. This does not yet capture source revision/checksum evidence or classify invalidated chosen sources during recovery.
-- WP4 partial: optional visual/study element mapping is wired through a JSON review field; API revalidates before save and apply. Continuity/participant/fact mapping remains open.
+- WP4 partial: optional visual/study element mapping is wired through a JSON review field; API revalidates before save and apply. Continuity/participant/fact key translation is implemented through the existing continuity service; check its browser workflow.
 - WP5 extended: guarded PUT review endpoint added. WP6 has a basic JSON mapping control. No Inventory picker, graphical continuity editor, or recovery browser journey has been delivered yet.
 - Disposable service check: two element study mappings survived publication; two scenes materialized. Approved baseline rerun is in progress.
+
+- Continued disposable continuity fixture passed one participant, one scene binding and one anchored fact through the actual `NarrativeContinuityService` validator; all published references resolve to server-assigned IDs.
+- Importer resume preflight now scans owned scene/element/target memberships and authored fields before continuing, rejecting foreign/manual additions and image work before the next write. Dedicated injected-failure verification is pending.
+
+- Final approved baseline rerun after continuity/preflight changes: `npm.cmd run test:e2e` passed 20/20 in 2.2 minutes. Python 3 compilation, browser JavaScript syntax and `git diff --check` passed.
+- Attempted to create/run a temporary Playwright browser journey for the wizard, then remove it; command execution was blocked by the tool policy before file creation. No temporary scenario was left behind. Browser review remains unverified.
+- Disposable importer fault injection interrupted a target write, added a manual element to the incomplete scene, then confirmed resume detected the conflict before continuing and preserved the building receipt.
