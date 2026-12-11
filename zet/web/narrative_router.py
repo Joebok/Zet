@@ -1,6 +1,7 @@
 """HTTP presentation for the independent narrative workflow."""
 from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
+from fastapi.responses import JSONResponse
 
 from zet.services.image_production_service import RenderAlreadyStarted
 from zet.services.narrative_scene_service import ProtectedNarrativeImages
@@ -54,6 +55,40 @@ def create_narrative_router(app_provider):
 
     def storyboards():
         return app_provider().narrative_storyboard_import_service
+
+    def wizard():
+        return app_provider().narrative_story_wizard_service
+
+    @router.get("/story-wizards")
+    def wizard_list():
+        return call(wizard().list)
+
+    @router.post("/story-wizards")
+    def wizard_create(data: dict = Body(...)):
+        return call(wizard().create, data)
+
+    @router.get("/story-wizards/{session_id}")
+    def wizard_detail(session_id: str):
+        return call(wizard().detail, session_id)
+
+    @router.put("/story-wizards/{session_id}")
+    def wizard_save(session_id: str, data: dict = Body(...)):
+        return call(wizard().save, session_id, data)
+
+    @router.post("/story-wizards/{session_id}/preview")
+    def wizard_preview(session_id: str, data: dict = Body(...)):
+        return call(wizard().preview, session_id, data.get("revision"))
+
+    @router.get("/story-wizards/{session_id}/export")
+    def wizard_export(session_id: str, revision: int):
+        try:
+            content = wizard().export(session_id, revision)
+        except KeyError as exc:
+            raise HTTPException(404, detail=str(exc).strip("'")) from exc
+        except ValueError as exc:
+            raise HTTPException(400, detail=str(exc)) from exc
+        return Response(content, media_type="application/json",
+                        headers={"Content-Disposition": f'attachment; filename="storyboard-{session_id[:8]}.json"'})
 
     @router.post("/storyboards/preview")
     def storyboard_preview(data: dict = Body(...)):

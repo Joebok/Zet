@@ -458,12 +458,22 @@ async function loadPageContent() {
   const query = new URLSearchParams(location.search);
   route = {story:query.get('story'), scene:query.get('scene'), target:query.get('target')};
   dirty = new Set(); historySignature = ''; interviewReplies = 0;
+  if (query.get('wizard') === 'new') {
+    root.innerHTML = `<h1>New storyboard draft</h1><section class="narrative-card"><label>Title<input id="wizard-title" value="Untitled story"></label><label>Brief<textarea id="wizard-brief"></textarea></label><button id="wizard-create" class="primary">Create draft</button></section>`;
+    host.querySelector('#narrative-breadcrumb').textContent = 'Story wizard';
+    return;
+  }
+  if (query.get('wizard')) {
+    const id=query.get('wizard'); const session=await api(`/api/narrative/story-wizards/${encodeURIComponent(id)}`); const listing=await api('/api/narrative/story-wizards');
+    root.innerHTML=`<div class="narrative-stories-heading"><h1>Storyboard wizard</h1><div class="narrative-actions"><a href="/?page=narrative&workspace=story&universe_id=${encodeURIComponent(universe)}">Narrative Scenes</a><select id="wizard-resume"><option value="">Resume another draft</option>${listing.map(row=>`<option value="${esc(row.id)}">${esc(row.title||'Untitled story')}</option>`).join('')}</select></div></div><section class="narrative-card"><p>Edit the saved visual draft as version 1 storyboard JSON. Selected study and continuity links remain in this session.</p><label>Storyboard draft<textarea id="wizard-json" rows="28" spellcheck="false">${esc(JSON.stringify({title:session.title,brief:session.brief,scenes:session.scenes},null,2))}</textarea></label><div class="narrative-actions"><button id="wizard-save">Save draft</button><button id="wizard-preview">Validate and preview</button><button id="wizard-export" class="primary">Download storyboard</button><span id="wizard-revision" data-revision="${session.revision}">Revision ${session.revision}</span></div><pre id="wizard-status" role="status">${esc(JSON.stringify(session.validation,null,2))}</pre></section>`;
+    host.querySelector('#narrative-breadcrumb').textContent='Story wizard'; return;
+  }
   host.querySelector('#narrative-home').href = href({});
   status('Loading…');
   if (!route.story) {
     detail = null;
     const stories = await api('/api/narrative/stories');
-    root.innerHTML = `<div class="narrative-stories-heading"><h1>Narrative Scenes</h1><div class="narrative-actions"><button id="storyboard-button">Import storyboard</button><button id="new-story-button" class="primary">New Story</button></div></div>
+    root.innerHTML = `<div class="narrative-stories-heading"><h1>Narrative Scenes</h1><div class="narrative-actions"><a href="/?page=narrative&workspace=story&universe_id=${encodeURIComponent(universe)}&wizard=new">Story wizard</a><button id="storyboard-button">Import storyboard</button><button id="new-story-button" class="primary">New Story</button></div></div>
       <div class="narrative-grid">${stories.map(story => `<article class="narrative-card"><h2>${link(story.title, {story:story.id})}</h2><p>${esc(story.brief)}</p>
       <div class="narrative-story-scenes" data-fullscreen-set>${story.scenes.map(scene => {
           const assembly = scene.final_assembly;
@@ -1564,6 +1574,7 @@ listen(host,'input',event=>{
 });
 
 listen(host,'change',event=>{
+  if(event.target.id==='wizard-resume'&&event.target.value){navigate({wizard:event.target.value}).catch(error=>status(error.message,true));return;}
   if (event.target.matches('#storyboard-form input[type=file]')) {
     delete host.dataset.storyboardContent;
     delete host.dataset.storyboardDigest;
@@ -1606,6 +1617,15 @@ listen(host,'change',event=>{
 listen(host,'click',event=>{
   const button = event.target.closest('button,a');
   if (!button) return;
+  if (button.id === 'wizard-create') {
+    action(async()=>{const value=await api('/api/narrative/story-wizards','POST',{title:host.querySelector('#wizard-title').value,brief:host.querySelector('#wizard-brief').value});await navigate({wizard:value.id});});return;
+  }
+  if (button.id === 'wizard-save') {
+    action(async()=>{const id=new URLSearchParams(location.search).get('wizard');const revision=Number(host.querySelector('#wizard-revision').dataset.revision);const spec=JSON.parse(host.querySelector('#wizard-json').value);const current=await api(`/api/narrative/story-wizards/${id}`);const value=await api(`/api/narrative/story-wizards/${id}`,'PUT',{revision,title:spec.title,brief:spec.brief,constraints:current.constraints,scenes:spec.scenes,sources:current.sources});host.querySelector('#wizard-revision').dataset.revision=value.revision;host.querySelector('#wizard-revision').textContent=`Revision ${value.revision}`;host.querySelector('#wizard-status').textContent=JSON.stringify(value.validation,null,2);});return;
+  }
+  if (button.id === 'wizard-preview' || button.id === 'wizard-export') {
+    action(async()=>{const id=new URLSearchParams(location.search).get('wizard');const revision=Number(host.querySelector('#wizard-revision').dataset.revision);if(button.id==='wizard-export'){location.href=`/api/narrative/story-wizards/${id}/export?revision=${revision}`;return;}const value=await api(`/api/narrative/story-wizards/${id}/preview`,'POST',{revision});host.querySelector('#wizard-status').textContent=JSON.stringify(value,null,2);});return;
+  }
   if (button.dataset.fullscreenImage) {
     const images = [...(button.closest('[data-fullscreen-set]')?.querySelectorAll('button[data-fullscreen-image]') || [])]
       .map(item=>({src:item.dataset.fullscreenImage,alt:item.dataset.fullscreenAlt}));

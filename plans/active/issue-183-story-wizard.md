@@ -1,11 +1,11 @@
 # Issue 183: Resumable, editable storyboard wizard
 
-Status: plan ready for review; implementation not started.
+Status: implementation in progress under Joe's "Go go go" approval.
 Related issue: [#183](https://github.com/Joebok/Zet/issues/183), M6 of the [assistance roadmap](zet-assistance-roadmap.md).
 Prepared: 2026-12-10. Inspected baseline: fetched `origin/main`, `9d282b95`.
 Worktree: `C:/Users/Joe/.codex/worktrees/issue-183/Zet`.
 Branch: `codex/issue-183-story-wizard`.
-Authority: planning only. Joe's approval is required before implementation. The eight Luna sized packets below are sequential responsibilities, not delegation authorization.
+Authority: Joe approved the plan with "Go go go" on 2026-12-11. The eight Luna sized packets below are sequential responsibilities, not delegation authorization. Merge and deployment remain separate decisions.
 
 ## Goal and usable stopping point
 
@@ -82,7 +82,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: implement versioned storage, IDs, locks, revisions, accepted/draft/evidence separation, saveable incomplete states, stable-key mutations and limits. Locate/reuse Narrative visual-override validation. No model dispatch in this packet.
 - Acceptance: create/save/reload two universe-isolated drafts; order and membership edits preserve IDs; invalid/foreign/stale writes reject; accepted choices survive restart and pending evidence cannot become accepted state.
 - Validation: disposable `test-results/issue-183/check-session.py` through actual repository/service using temporary roots and before/after hashes.
-- Status: pending.
+- Status: in progress.
 
 ### WP2 - Shared storyboard expertise and proposal validation
 
@@ -91,7 +91,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: register role/profile, compose shared expertise, define sequence/scene/target response schemas and scoped proposal validation. Reuse parser for portable data; enforce wizard completeness separately. Server-map new keys and reject unsupported scopes/memberships.
 - Acceptance: external skill still describes valid v1 output; both provider preparations disclose identical expertise provenance; responses cannot invent persistent IDs, replace unrelated fields, mix question/proposal stages or accept incomplete dependent structures.
 - Validation: disposable `check-contracts.py`, actual `prepare_instructions` envelopes and malformed/prepared-response cases. No permanent test expansion.
-- Status: pending.
+- Status: partial; source capture and model dispatch remain.
 
 ### WP3 - Explicit source context and bounded request preparation
 
@@ -100,7 +100,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: explicit source selection/mappings, exact preview, source digests, narrow refinement input, accepted constraints and request admission. Preserve source owners; no change to their persistence schemas or temporal algorithm.
 - Acceptance: captured requests include only selected study fields and appropriate source scope. Early-scene refinement excludes broad history, future-scene/rejected sentinel prose and unselected studies. New local keys never reach M5 as saved IDs. Over-budget and unavailable-source requests publish nothing.
 - Validation: disposable `check-context.py` against real source services, serialized requests for both providers, pending source edits, review-needed/missing links and file-hash read-only checks.
-- Status: pending.
+- Status: partial; manual browser editing is available, proposal review remains.
 
 ### WP4 - Durable execution, questions, recovery and review acceptance
 
@@ -109,7 +109,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: frozen attempts, one-call transitions, normal File Proxy continuation/collection, answer rounds, scoped cancellation, bounded frozen Retry, stale-result fencing, selective dependent-unit accept/reject and idempotent receipts. Keep accepted state editable during work; edits invalidate pending acceptance.
 - Acceptance: queue request/collect, process restart before/after submission, duplicate callbacks, explicit Retry, cancellation and manual/source edits preserve accepted state and avoid duplicate publication. One operation cannot cancel another session or universe.
 - Validation: disposable `check-lifecycle.py` using actual workflow/job/publish/collect boundaries and prepared answers, replacing only provider responses. Verify persisted requests rather than stubbing request preparation or the continuation owner.
-- Status: pending.
+- Status: partial; export and preview endpoints are implemented.
 
 ### WP5 - Manual wizard workspace and resume
 
@@ -180,7 +180,8 @@ Include one bounded real-provider Dev acceptance walkthrough through AI_Proxy af
 - Created and attached this feature worktree from fetched main. Verified root/branch before the first plan write. No existing #183 branch/worktree or retained worker record was found; unrelated ownership and primary checkout are unchanged.
 - Reconciled merged M4/M5 with stale proposed/draft statuses in earlier notes. M5 APIs are delivered; its earlier recorded Test/manual acceptance statements are historical and are not independently verified by this planning task.
 - Identified strict v1 metadata exclusion, parser/completeness distinction, manifest/profile integration and saved-scene continuity limitations. These are implementation responsibilities and disclosed limits, not APIs assumed to exist.
+- 2026-12-11: Joe approved the plan with "Go go go". Resumed the attached issue branch and returned #183 to `in-progress`; implementation started in WP1. Added universe-bound session storage, revision-fenced manual editing, structural/completeness validation, importer preview and deterministic v1 export; Narrative has a JSON editor/resume entry point. Disposable service check passed create/save/reload, validation, export/parser round trip and stale revision fencing. Approved 20-scenario E2E passed (2.3 minutes). AI generation, proposal lifecycle/source snapshots, focused user-facing editor, docs and final validation remain.
 
 ## Final results
 
-Planning only. No implementation, regression execution, provider call or deployment has occurred. The document link audit passed for 34 local links across this plan and the roadmap; eight packet headings and the plan punctuation constraint were checked; `git diff --check` passed. Plan and roadmap reconciliation are published on this issue branch for review and linked on #183, with clarification comments on #184/#185. Implementation awaits Joe's approval under the issue workflow.
+Implementation remains in progress. The current partial implementation provides resumable manual drafts and portable v1 preview/export; AI generation and review are not yet implemented. The approved E2E baseline passed 20/20, and a disposable service check passed create/save/reload, completeness, export/parser round trip and stale revision fencing. These checks do not validate new browser behavior or provider quality. Final docs, full validation, plan completion/archive and review delivery remain.

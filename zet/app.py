@@ -269,6 +269,8 @@ class ZetApp:
         self.narrative_candidate_import_service = NarrativeCandidateImportService(self)
         from zet.services.narrative_storyboard_import_service import NarrativeStoryboardImportService
         self.narrative_storyboard_import_service = NarrativeStoryboardImportService(self)
+        from zet.services.narrative_story_wizard_service import NarrativeStoryWizardService
+        self.narrative_story_wizard_service = NarrativeStoryWizardService(self)
         self.workspace_summary_service.narrative = self.narrative_scene_service
         self.zine_service.narrative = self.narrative_scene_service
         self.process_service = ProcessService(Path(__file__).resolve().parents[1], config_path=self.config_path)
