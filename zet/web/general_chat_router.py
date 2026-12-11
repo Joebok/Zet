@@ -22,6 +22,16 @@ def create_general_chat_router(resolve_app):
         except (ValueError, KeyError, TypeError, FileNotFoundError) as exc:
             raise HTTPException(400, str(exc)) from exc
 
+    @router.post("/api/general-chat/context-image")
+    def context_image(payload: dict):
+        from fastapi.responses import Response
+        try:
+            data, label = resolve_app().ask_context_service.context_image(
+                payload.get("offer"), payload.get("digest"), payload.get("asset_id"), payload.get("checksum"))
+            return Response(data, media_type="application/octet-stream", headers={"X-Image-Name": label})
+        except (ValueError, KeyError, TypeError, FileNotFoundError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+
     @router.post("/api/general-chat/model")
     def set_model(payload: dict):
         try:

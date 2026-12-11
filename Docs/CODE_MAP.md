@@ -50,6 +50,12 @@ domain collectors before request removal; `FileProxyClient.withdraw_queued`
 shares atomic Ask withdrawal with `ImageProductionService`. `ai_queue.js` uses
 the existing DELETE route for Cancel job and retained-failure deletion. See
 [Shared AI jobs](COMPONENTS/AI_JOBS.md#cancelling-jobs-and-deleting-retained-failures).
+Narrative story continuity: `NarrativeContinuityService` owns optional story
+participant/fact records, validation, review and bounded context resolution.
+`NarrativeSceneService` supplies assigned target context to prompt preparation;
+`AskContextService` admits explicit story discussion offers. Story editing and
+scene review controls live in `narrative.js`; the service API is in
+`narrative_router.py`. See [Narrative](COMPONENTS/NARRATIVE.md#story-continuity-issue-182).
 
 Manual narrative studies: `NarrativeStudyService` and `NarrativeStudyRepository`
 own universe-scoped versioned authoring and source links. `NarrativeSceneService`
@@ -69,7 +75,10 @@ owns the header dialog, context refresh/preview, picker integration, visible
 budget and active-only polling. See
 [AI Jobs](COMPONENTS/AI_JOBS.md#general-question-chat) and
 [ADR 0079](DECISIONS/0079-short-general-question-chat.md).
-`AskContextService` validates bounded, universe-owned projections and enforces
+`AskContextService` validates bounded, universe-owned projections, exposes only
+explicitly bound Narrative/study image choices and rechecks preview membership
+and checksums before serving a selected attachment. `general_chat_router.py`
+owns the thin context-image transport route. `AskContextService` enforces
 the preview digest at Send. `NarrativeSceneService.ask_context` owns a read-only
 projection using the same effective visual inheritance helper as target detail;
 `SourceEditorService` supplies canonical template reads. Saved/draft content,

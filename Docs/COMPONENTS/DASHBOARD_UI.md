@@ -720,3 +720,10 @@ coordinator lock. Its pending message explains the wait; persistent lock
 contention and image activity have distinct responses. The request rechecks
 current eligibility after acquiring the lock and does not replay automatically.
 See [AI Jobs](AI_JOBS.md#shared-ai-jobs).
+
+Answers preserve line breaks and provide a Copy action. Close and Clear stay in
+the dialog header while content scrolls. Informational context and limit messages
+use labeled status treatments. Explicit Narrative scene/target and study image
+bindings can be chosen for attachment after a fresh context preview; opening Ask
+does not attach images automatically. See [AI Jobs](AI_JOBS.md#general-question-chat)
+for source and snapshot rules.

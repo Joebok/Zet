@@ -145,6 +145,13 @@ hashes before resuming. Configuration changes apply only to new submissions.
 - **Implementation/impact:** [NarrativeRepository](../zet/repositories/narrative_repository.py), [NarrativeGenerationService](../zet/services/narrative_generation_service.py), [NarrativeAssemblyService](../zet/services/narrative_assembly_service.py), [NarrativeSceneService](../zet/services/narrative_scene_service.py), router.
 - **Verify:** S1/S3 operate exclusively through Narrative UI/API/storage and verify persisted assembly publication/display. Inspect source freezing, layer binding, protected deletion and attempt checks directly; the fast suite does not assert every protection/provenance case.
 
+Story continuity is optional and story-local. Ask and target requests receive only
+explicitly scoped, server-resolved projections; target facts require acknowledged
+scene continuity and assigned participant bindings. Continuity is not copied into
+reusable study prose or visual element appearance. Submitted requests retain their
+captured context, and completed image records remain governed by the finished-image
+policy above.
+
 Narrative Candidate Boards share allocation, membership, selection and lock rules
 through `image_candidate_board_service.py`; Narrative retains target ownership and
 storage. New image candidates freeze their prompt, ordered input snapshots, seed,

@@ -143,6 +143,9 @@ class NarrativeSceneService:
     def update_story(self, story: str, data: dict) -> dict:
         with self.repository.lock():
             record = self.repository.read(story)
+            if record.get("continuity") and data.get("revision") != record.get("revision", 1):
+                raise ValueError("Story changed while editing. Refresh and review before saving.")
+            original = deepcopy(record)
             if "scene_text_style_override" in data:
                 from zet.services.scene_text_style_service import validate_style
                 record["scene_text_style_override"] = validate_style(data["scene_text_style_override"], partial=True)
@@ -154,6 +157,8 @@ class NarrativeSceneService:
                     raise ValueError("Scene order must contain each current scene ID exactly once.")
                 record["scene_ids"] = scene_ids
             self._patch(record, data, ("title", "brief"))
+            if record != original:
+                record["revision"] = record.get("revision", 1) + 1
             return self.persist(record, story)
 
     def create_scene(self, story: str, data: dict) -> dict:
@@ -164,6 +169,7 @@ class NarrativeSceneService:
             canvas_dimensions(record["canvas"])
             self.persist(record, story, record["id"])
             parent["scene_ids"].append(record["id"])
+            parent["revision"] = parent.get("revision", 1) + 1
             self.persist(parent, story)
             return record
 
@@ -500,6 +506,10 @@ class NarrativeSceneService:
                   "universe_style": style, "universe_style_variant": stored_variant,
                   "field_purposes": FIELD_PURPOSES,
                   "scene_title": parent["title"], "effective_models": self.effective_models(parent, record)}
+        continuity = self.app.narrative_continuity_service.snapshot(
+            story, "target_authoring", scene_id=scene, target_id=target)
+        detail["continuity_context"] = continuity["context"] if not continuity["context"]["review_needed"] else {}
+        detail["continuity_digest"] = continuity["digest"]
         if record["kind"] == "subscene" and not detail["aspect_ratio"]:
             detail["aspect_ratio"] = (parent["canvas"] if canvas_dimensions(parent["canvas"]) == (record["width"], record["height"])
                                       else f"{record['width']}:{record['height']}")
@@ -634,6 +644,9 @@ class NarrativeSceneService:
             from zet.services.narrative_generation_service import NarrativeGenerationService
             if not NarrativeGenerationService._same_mode(record, job["detail"]):
                 raise ValueError("Settings changed; run a new interview before applying proposals.")
+            captured_continuity = job["detail"].get("continuity_digest")
+            if captured_continuity and captured_continuity != self.target(story, scene, target).get("continuity_digest"):
+                raise ValueError("Story continuity changed; run a new interview before applying proposals.")
             from zet.services.narrative_interview_service import proposal_choices
             choices = data.get("choices")
             decisions = list(proposal_choices(review["proposals"], choices))
