@@ -103,6 +103,10 @@ def create_narrative_router(app_provider):
     def wizard_publication_preview(session_id: str, data: dict = Body(...)):
         return call(wizard().preview, session_id, data.get("revision"))
 
+    @router.put("/story-wizards/{session_id}/publication/review")
+    def wizard_publication_review(session_id: str, data: dict = Body(...)):
+        return call(wizard().publication_review, session_id, data)
+
     @router.post("/story-wizards/{session_id}/publication/apply")
     def wizard_publication_apply(session_id: str, data: dict = Body(...)):
         return call(wizard().publish, session_id, data)

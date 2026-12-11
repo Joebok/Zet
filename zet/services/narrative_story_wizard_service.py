@@ -206,7 +206,49 @@ class NarrativeStoryWizardService:
         if not validation["valid"]:
             return {"valid": False, **validation}
         raw = json.dumps(storyboard(value), ensure_ascii=False, indent=2) + "\n"
-        return self.app.narrative_storyboard_import_service.preview(raw, identity=self._publication_identity(session_id))
+        preview = self.app.narrative_storyboard_import_service.preview(raw, identity=self._publication_identity(session_id))
+        review = value.get("publication_review", {"version": 1, "elements": []})
+        preview["digest"] = digest({"storyboard": preview["digest"], "review": review})
+        preview["reviewed_elements"] = review["elements"]
+        return preview
+
+    def publication_review(self, session_id, data):
+        if not isinstance(data, dict) or set(data) != {"revision", "elements"} or not isinstance(data["elements"], list) or len(data["elements"]) > 240:
+            raise ValueError("Save the current revision and up to 240 reviewed element mappings.")
+        with self.repository.lock():
+            session = self.repository.read(session_id)
+            if session.get("publication") or data["revision"] != session["revision"]:
+                raise ValueError("Draft changed or publication started. Reload before saving mappings.")
+            allowed = {(scene["key"], element["key"]): element for scene in session["scenes"] for element in scene["elements"]}
+            seen = set()
+            reviewed = []
+            for row in data["elements"]:
+                if not isinstance(row, dict) or set(row) - {"scene_key", "element_key", "asset_id", "reference_key", "study_id"}:
+                    raise ValueError("Element mapping contains unsupported fields.")
+                key = (row.get("scene_key"), row.get("element_key"))
+                if key not in allowed or key in seen:
+                    raise ValueError("Element mapping must identify one unique draft scene and element.")
+                seen.add(key)
+                asset_id = row.get("asset_id", "")
+                reference_key = row.get("reference_key", "")
+                study_id = row.get("study_id", "")
+                if not all(isinstance(value, str) for value in (asset_id, reference_key, study_id)) or (asset_id and reference_key):
+                    raise ValueError("Choose one Inventory asset or logical reference and an optional study ID.")
+                if asset_id:
+                    self.app.narrative_scene_service.library_asset(asset_id)
+                if reference_key:
+                    resolved = self.app.entity_library_service.resolve_reference(reference_key)
+                    if not resolved:
+                        raise ValueError("That logical Inventory reference is unavailable.")
+                if study_id:
+                    self.app.narrative_study_service.get_study(study_id)
+                reviewed.append({"scene_key": key[0], "element_key": key[1], "asset_id": asset_id,
+                                 "reference_key": reference_key, "study_id": study_id})
+            session["publication_review"] = {"version": 1, "elements": reviewed}
+            session["revision"] += 1
+            session["updated_at"] = self._now()
+            self.repository.write(session)
+        return {**self.preview(session_id, session["revision"]), "revision": session["revision"]}
 
     @staticmethod
     def _publication_identity(session_id):
@@ -220,7 +262,8 @@ class NarrativeStoryWizardService:
         receipt = self.app.narrative_storyboard_import_service._receipt(identity)
         if not receipt:
             return {"status": "reserved", "session_revision": session["revision"]}
-        return {**receipt, "session_revision": session["revision"]}
+        return {**receipt, "digest": session["publication"].get("digest", receipt.get("digest")),
+                "session_revision": session["revision"]}
 
     def publish(self, session_id, data):
         if not isinstance(data, dict) or set(data) != {"revision", "digest"}:
@@ -245,15 +288,18 @@ class NarrativeStoryWizardService:
                 raise ValueError("Complete the storyboard before publishing: " + " ".join(validation["issues"]))
             raw = json.dumps(storyboard(session), ensure_ascii=False, indent=2) + "\n"
             preview = self.app.narrative_storyboard_import_service.preview(raw, identity=self._publication_identity(session_id))
-            if preview["digest"] != data["digest"]:
+            review = session.get("publication_review", {"version": 1, "elements": []})
+            request_digest = digest({"storyboard": preview["digest"], "review": review})
+            if request_digest != data["digest"]:
                 raise ValueError("Storyboard changed after preview. Review it again before publishing.")
             if not publication:
-                session["publication"] = {"version": 1, "digest": preview["digest"], "status": "building"}
+                session["publication"] = {"version": 1, "digest": request_digest, "storyboard_digest": preview["digest"], "status": "building"}
                 session["revision"] += 1
                 session["updated_at"] = self._now()
                 self.repository.write(session)
         result = self.app.narrative_storyboard_import_service.import_storyboard(
-            raw, data["digest"], identity=self._publication_identity(session_id))
+            raw, preview["digest"], identity=self._publication_identity(session_id))
+        self._apply_publication_elements(session_id, result["story_id"], review)
         with self.repository.lock():
             session = self.repository.read(session_id)
             session["publication"]["status"] = "complete"
@@ -262,6 +308,27 @@ class NarrativeStoryWizardService:
             session["updated_at"] = self._now()
             self.repository.write(session)
         return {**result, "status": "complete", "url": f"/?page=narrative&workspace=story&story={result['story_id']}"}
+
+    def _apply_publication_elements(self, session_id, story_id, review):
+        session = self.repository.read(session_id)
+        scene_by_key = {row["key"]: row["id"] for row in session["scenes"]} if all("id" in row for row in session["scenes"]) else None
+        receipt = self.app.narrative_storyboard_import_service._receipt(self._publication_identity(session_id)) or {}
+        scene_ids = receipt.get("scene_ids", [])
+        if scene_by_key is None:
+            scene_by_key = {key: scene_id for key, scene_id in zip((row["key"] for row in session["scenes"]), scene_ids)}
+        for row in review.get("elements", []):
+            scene_id = scene_by_key[row["scene_key"]]
+            scene = self.app.narrative_scene_service.repository.read(story_id, scene_id)
+            element = next(item for item in scene["elements"] if item["id"] == self.app.narrative_storyboard_import_service._id(
+                self._publication_identity(session_id), f"scene:{row['scene_key']}:element:{row['element_key']}"))
+            desired = {"asset_id": row["asset_id"], "reference_key": row["reference_key"]}
+            if any(element.get(key, "") != value for key, value in desired.items()):
+                self.app.narrative_scene_service.save_element(story_id, scene_id, desired | {"name": element["name"]}, element["id"])
+            if row["study_id"]:
+                element = next(item for item in self.app.narrative_scene_service.repository.read(story_id, scene_id)["elements"] if item["id"] == element["id"])
+                self.app.narrative_scene_service.set_element_study(story_id, scene_id, element["id"], {
+                    "study_id": row["study_id"], "universe_id": self.app.universe_id,
+                    "binding_revision": element.get("study_binding_revision", 0)})
 
     def keep_partial(self, session_id, data):
         if not isinstance(data, dict) or set(data) != {"digest"}:
