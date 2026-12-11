@@ -85,6 +85,7 @@ class NarrativeContinuityService:
             if record["viewpoint"] and record["viewpoint"] not in record["bindings"]:
                 raise ValueError("The viewpoint must be a participant bound in this scene.")
         ids = set()
+        state_anchors = set()
         for row in facts:
             allowed = {"id", "key", "subjects", "status", "text", "anchor", "audience", "visible"}
             if not isinstance(row, dict) or set(row) != allowed or not all(isinstance(row[k], str) for k in ("id", "key", "status", "text", "anchor", "audience")):
@@ -93,12 +94,53 @@ class NarrativeContinuityService:
                 raise ValueError("Continuity row identity or text is invalid.")
             if row["status"] not in {"accepted", "unresolved", "note", "constraint"} or row["anchor"] not in {"start", *scene_ids} or row["audience"] not in {"all", *pids} or type(row["visible"]) is not bool or not isinstance(row["subjects"], list) or len(set(row["subjects"])) != len(row["subjects"]) or set(row["subjects"]) - pids:
                 raise ValueError("Continuity row scope is invalid.")
+            state_anchor = (row["key"], tuple(sorted(row["subjects"])), row["anchor"])
+            if row["status"] != "note" and state_anchor in state_anchors:
+                raise ValueError("A state key and participant group can have only one fact or constraint at each anchor.")
+            if row["status"] != "note":
+                state_anchors.add(state_anchor)
             ids.add(row["id"])
         for sid, digest in reviews.items():
             if sid not in scene_ids or not isinstance(digest, str):
                 raise ValueError("Scene review references an unknown scene.")
         if len(json.dumps(value, ensure_ascii=False).encode()) > self.MAX_BYTES:
             raise ValueError("Continuity exceeds the 256 KiB storage limit.")
+
+    def _review_basis(self, story_id, story, scene_id):
+        order = story["scene_ids"]
+        cutoff = order.index(scene_id)
+        prefix = order[:cutoff + 1]
+        continuity = self._continuity(story)
+
+        def position(anchor):
+            return -1 if anchor == "start" else order.index(anchor) if anchor in order else len(order)
+
+        facts = [row for row in continuity["facts"]
+                 if row["status"] != "note" and position(row["anchor"]) <= cutoff]
+        facts.sort(key=lambda row: row["id"])
+        relevant_participants = {pid for row in facts for pid in row["subjects"]}
+        scenes, participation = [], []
+        for current_scene in prefix:
+            record = self.repository.read(story_id, current_scene)
+            authored = {key: record.get(key) for key in ("title", "intent", "elements")}
+            scenes.append({"id": current_scene, **authored})
+            assigned = deepcopy(continuity["scenes"].get(current_scene, {}))
+            participation.append({"scene_id": current_scene, **assigned})
+            relevant_participants.update(assigned.get("bindings", {}))
+            if assigned.get("viewpoint"):
+                relevant_participants.add(assigned["viewpoint"])
+
+        people = sorted((row for row in continuity["participants"] if row["id"] in relevant_participants),
+                        key=lambda row: row["id"])
+        study_contexts = []
+        for person in people:
+            if person["study_id"]:
+                study_contexts.append({"participant_id": person["id"], "study":
+                                       self.app.narrative_study_service.context_snapshot(
+                                           person["study_id"], person["study_fields"])})
+        return {"order": prefix, "scenes": scenes, "facts": facts,
+                "participants": people, "studies": study_contexts,
+                "participation": participation}
 
     def review_scene(self, story_id, scene_id, revision):
         with self.repository.lock():
@@ -107,17 +149,13 @@ class NarrativeContinuityService:
                 raise ValueError("Story changed before this review was saved. Refresh the workspace.")
             if scene_id not in story["scene_ids"]:
                 raise ValueError("Choose a scene in this story.")
-            scene = self.repository.read(story_id, scene_id)
-            basis = {"order": story["scene_ids"][:story["scene_ids"].index(scene_id) + 1], "scene": scene_id}
-            basis["authoring"] = {key: scene.get(key) for key in ("title", "intent", "elements")}
             continuity = self._continuity(story)
-            basis["facts"] = continuity["facts"]
-            basis["participants"] = continuity["participants"]
-            basis["participation"] = continuity["scenes"].get(scene_id, {})
-            continuity["reviews"][scene_id] = self._digest(basis)
-            story["continuity"] = continuity
-            story["revision"] = story.get("revision", 1) + 1
-            self.repository.write(story, story_id)
+            digest = self._digest(self._review_basis(story_id, story, scene_id))
+            if continuity["reviews"].get(scene_id) != digest:
+                continuity["reviews"][scene_id] = digest
+                story["continuity"] = continuity
+                story["revision"] = story.get("revision", 1) + 1
+                self.repository.write(story, story_id)
             return self.workspace(story_id)
 
     def snapshot(self, story_id, purpose, *, scene_id="", target_id="", participant_ids=None):
@@ -139,7 +177,6 @@ class NarrativeContinuityService:
                 assigned = set()
             participants = {p["id"]: p for p in value["participants"]}
             participation = value["scenes"].get(scene_id, {})
-            scene_record = self.repository.read(story_id, scene_id) if scene_id else {}
             bound = {pid for pid, eid in participation.get("bindings", {}).items() if not target_id or eid in assigned}
             viewpoint = participation.get("viewpoint", "")
             if purpose == "target_authoring":
@@ -159,14 +196,16 @@ class NarrativeContinuityService:
             cutoff = len(order) if purpose == "story_discussion" else order.index(scene_id)
             latest = {}
             for row in value["facts"]:
-                if position(row["anchor"]) > cutoff or row["status"] in {"note", "constraint"}:
-                    continue
-                if row["audience"] not in allowed_audience or set(row["subjects"]) - allowed:
+                if position(row["anchor"]) > cutoff or row["status"] == "note":
                     continue
                 key = (row["key"], tuple(sorted(row["subjects"])))
                 if key not in latest or position(row["anchor"]) >= position(latest[key]["anchor"]): latest[key] = row
             content = []
             for row in latest.values():
+                # Resolve the newest state before filtering by audience or participant
+                # access. Otherwise a hidden later state would reveal an obsolete one.
+                if row["audience"] not in allowed_audience or set(row["subjects"]) - allowed:
+                    continue
                 content.append({"key": row["key"], "status": row["status"], "text": row["text"],
                                 "subjects": row["subjects"], "visible": row["visible"]})
             if purpose == "target_authoring":
@@ -180,12 +219,10 @@ class NarrativeContinuityService:
                         study = self.app.narrative_study_service.context_snapshot(person["study_id"], person["study_fields"])
                         item["study"] = study
                     people.append(item)
-            review_basis = {"order": order[:cutoff+1], "scene": scene_id,
-                            "authoring": {key: scene_record.get(key) for key in ("title", "intent", "elements")},
-                            "facts": value["facts"], "participants": value["participants"],
-                            "participation": participation}
-            acknowledged = value["reviews"].get(scene_id) == self._digest(review_basis)
+            acknowledged = bool(scene_id and value["reviews"].get(scene_id) ==
+                                self._digest(self._review_basis(story_id, story, scene_id)))
             payload = {"version": 1, "purpose": purpose, "story_id": story_id, "scene_id": scene_id,
+                       "story_title": story["title"],
                        "brief": story.get("brief", "") if purpose != "target_authoring" else "",
                        "participants": people, "facts": content,
                        "review_needed": bool(scene_id and not acknowledged)}

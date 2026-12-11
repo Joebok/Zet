@@ -740,6 +740,15 @@ replayed into narrower context. Review digests acknowledge scene order and
 authored scene assumptions. Model quality and semantic spoiler detection are not
 established by these structural boundaries.
 
+Ask labels describe the supplied source: **Saved values** uses the last saved
+values in the selected scene or target workspace; **Editor snapshot** uses its
+current unsaved editor values; **Selected narrative study** includes only the
+established fields selected for that study; and **Narrative story continuity**
+is an author-level view of the whole story, including later scenes and restricted
+facts. Story continuity is not spoiler-safe for a scene or target. The preview
+shows the exact context; a scene or target check must use that workspace's own
+context option. Ask context does not include reference pixels.
+
 ## Animation transition sync (2026-12-04)
 
 The animation timing selector above the scene list offers Duration and Transition sync. Enabling sync assigns distinct lyric markers, including phrase starts and marked `<end verse>` entries, in chronological order using the closest valid overall assignment to the current transition completion times. It preserves total length and the opening/closing duration controls. A failed initial assignment leaves the saved animation unchanged. Each internal transition has a lyric marker selector with verse/line context and seconds; save to resolve changed selections. Scene durations are derived in sync mode. Verse-end anchors follow the end time of the verse containing their final line ID; replacing or removing that final line requires selecting another marker.

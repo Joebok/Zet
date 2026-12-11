@@ -4,6 +4,7 @@
   const $ = selector => dialog.querySelector(selector);
   const prompt = $("[data-chat-prompt]"), model = $("[data-chat-model]"), file = $("[data-chat-file]");
   let owner = "", state = null, selectedFile = null, pollTimer = null, contextOffer = {kind:"none"}, capturedContext = null, lifecycle = 0, captureSerial = 0;
+  const contextName = basis => ({none:"No workspace context",saved:"Saved values",editor:"Editor snapshot",study:"Selected narrative study",story:"Narrative story continuity"}[basis]||"Saved values");
   const api = async (path, options = {}) => {
     const response = await fetch(path, {...options, headers:{"Content-Type":"application/json", "X-Zet-Universe":owner, ...(options.headers || {})}});
     const data=await response.json(); if(!response.ok)throw new Error(data.detail||"Chat request failed."); return data;
@@ -13,7 +14,7 @@
     $("[data-chat-config]").hidden=data.local_chat_configured||data.model.startsWith("codex:");
     if(model.value!==data.model)model.value=data.model;
     const list=$("[data-chat-messages]"); list.replaceChildren();
-    for(const message of data.messages){const article=document.createElement("article");article.className=`chat-${message.role}`;const heading=document.createElement("strong");heading.textContent=message.role==="assistant"?"Answer":"You";const body=document.createElement("p");body.textContent=message.content;article.append(heading,body);if(message.role==="user"&&message.context_summary){const context=document.createElement("small");context.className="chat-context-summary";context.textContent=message.context_summary.basis==="none"?"No new workspace context · prior chat history may remain":`${message.context_summary.basis==="editor"?"Editor snapshot":"Saved values"} · ${message.context_summary.scope}${message.context_summary.partial?" · selected source range":""}`;article.append(context);}for(const image of message.images||[]){const img=document.createElement("img");img.src=`/api/general-chat/image/${image.id}?universe_id=${encodeURIComponent(owner)}`;img.alt=image.name;article.append(img);}if(message.status==="FAILED"){const error=document.createElement("p");error.textContent=message.error||"The request failed.";article.append(error);const retry=document.createElement("button");retry.textContent="Retry";retry.disabled=!data.local_chat_configured&&!data.model.startsWith("codex:");retry.onclick=async()=>{const token=lifecycle;try{const reply=await api(`/api/general-chat/retry/${message.id}`,{method:"POST",body:"{}"});if(token===lifecycle)render(reply);}catch(e){if(token===lifecycle)$("[data-chat-limit]").textContent=e.message;}};article.append(retry);}list.append(article);}
+    for(const message of data.messages){const article=document.createElement("article");article.className=`chat-${message.role}`;const heading=document.createElement("strong");heading.textContent=message.role==="assistant"?"Answer":"You";const body=document.createElement("p");body.textContent=message.content;article.append(heading,body);if(message.role==="user"&&message.context_summary){const context=document.createElement("small");context.className="chat-context-summary";context.textContent=message.context_summary.basis==="none"?"No new workspace context · prior chat history may remain":`${contextName(message.context_summary.basis)} · ${message.context_summary.scope}${message.context_summary.partial?" · selected source range":""}${message.context_summary.basis==="story"?" · whole-story view includes later scenes and restricted facts; earlier chat turns excluded":""}`;article.append(context);}for(const image of message.images||[]){const img=document.createElement("img");img.src=`/api/general-chat/image/${image.id}?universe_id=${encodeURIComponent(owner)}`;img.alt=image.name;article.append(img);}if(message.status==="FAILED"){const error=document.createElement("p");error.textContent=message.error||"The request failed.";article.append(error);const retry=document.createElement("button");retry.textContent="Retry";retry.disabled=!data.local_chat_configured&&!data.model.startsWith("codex:");retry.onclick=async()=>{const token=lifecycle;try{const reply=await api(`/api/general-chat/retry/${message.id}`,{method:"POST",body:"{}"});if(token===lifecycle)render(reply);}catch(e){if(token===lifecycle)$("[data-chat-limit]").textContent=e.message;}};article.append(retry);}list.append(article);}
     updatePreview(data);
     $("[data-chat-status]").textContent=data.active?(data.active.status==="SUBMITTING"?"Submitting to AI Queue…":"Waiting for AI…"):"";
     if(data.active&&!pollTimer){const token=lifecycle,capturedOwner=owner;pollTimer=setInterval(async()=>{try{if(dialog.open&&token===lifecycle&&capturedOwner===owner){const d=await api(`/api/general-chat?universe_id=${encodeURIComponent(capturedOwner)}&draft=${encodeURIComponent(prompt.value)}&image_count=${Number(Boolean(selectedFile))}`);if(token!==lifecycle||capturedOwner!==owner)return;render(d);if(!d.active){clearInterval(pollTimer);pollTimer=null;}}}catch{}},1800);}
@@ -58,9 +59,15 @@
       contextOffer=offer;
       capturedContext=captured;
       const summary=captured.summary;
+      const explanation={
+        saved:"Latest saved values in this workspace are attached.",
+        editor:"Current unsaved editor values in this workspace are attached.",
+        study:"Only the established fields selected for this study are attached.",
+        story:"Whole-story author view: later scenes and restricted facts can be included. Earlier chat turns are excluded. This is not a spoiler-safe scene or target view."
+      }[summary.basis]||"";
       $('[data-chat-context-summary]').textContent=summary.basis==="none"
         ?"No new workspace context is attached. Earlier chat history remains until you Clear chat."
-        :`${summary.basis==="editor"?"Editor snapshot":"Saved values"} · ${summary.scope}${summary.partial?" · selected source range":""}${offer.kind==="narrative_story"?" · earlier conversation turns excluded":""}. Reference metadata only; no reference pixels attached.`;
+        :`${contextName(summary.basis)} · ${summary.scope}${summary.partial?" · selected source range":""}. ${explanation}${summary.basis==="story"?"":" Reference pixels are not attached."}`;
       const details=$('[data-chat-context-detail]');
       details.hidden=summary.basis==="none";
       $("[data-chat-context-preview]").textContent=summary.basis==="none"?"":JSON.stringify(captured.context,null,2);

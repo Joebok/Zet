@@ -95,7 +95,14 @@ class AskContextService:
         if len(encoded.encode()) > self.MAX_CONTEXT_BYTES:
             raise ValueError("Workspace context exceeds 16 KiB. Select a narrower scope.")
         digest = hashlib.sha256(encoded.encode()).hexdigest()
-        summary = ({"scope": context.get("title", context.get("scope", "")), "basis": context.get("basis", "saved"),
+        basis = context.get("basis", "saved")
+        scope = context.get("title", context.get("scope", ""))
+        if kind == "narrative_story":
+            basis = "story"
+            scope = f"Whole story · {context.get('story_title', '')}".rstrip(" ·")
+        elif kind == "narrative_study":
+            basis = "study"
+        summary = ({"scope": scope, "basis": basis,
                     "partial": context.get("partial", False), "reference_pixels_attached": False}
                    if context else {"scope": "No workspace context selected", "basis": "none",
                                    "partial": False, "reference_pixels_attached": False})
