@@ -7,6 +7,8 @@ description: Turn a visual storyboard into a structured Zet story file with orde
 
 Use this skill when the user wants a visual story prepared for import into Zet Narrative Scenes. Ask about missing creative choices instead of inventing specific story facts. The result is a JSON file the user selects in Zet.
 
+Zet's in-app wizard may request one bounded scene-sequence proposal, one selected scene, or a focused backdrop, interaction-group, or assembly refinement. Treat accepted constraints as governing input. Return material questions separately from proposals. Never assume earlier conversation or unselected sources are available; identify assumptions and missing references explicitly. The user reviews and accepts every proposal before it becomes draft state.
+
 ## Authoring rules
 
 - Create one ordered scene per distinct shot or visual beat. This format is visual only: do not include music timing, lyrics, cues, or animation shots.

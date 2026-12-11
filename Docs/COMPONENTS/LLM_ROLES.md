@@ -144,3 +144,9 @@ earlier sessions.
 ## Narrative study development (issue #181)
 
 `narrative_study` is text-only and uses `study-edit-v1` with the repository-owned study-development expertise. General Question Ask may explicitly attach selected accepted study fields and uses `study-consultation-v1`, combining that expertise with the read-only consultation contract. Config disclosures resolve the role package through the same shared preparation owners. Frozen requests retain their captured instructions and Retry reuses the original prepared envelope. See [Narrative study assistance](NARRATIVE.md#study-assistance-issue-181).
+
+`narrative_story_wizard` is text-only, inherits the Narrative scene model and
+uses `storyboard-draft-v1` with the shared scene-storyboard resource. Each
+sequence or selected-scene request is frozen and reviewed before acceptance.
+The skill's external import instructions remain available; the task profile
+adds in-app scope and proposal authority. See [story wizard drafts](NARRATIVE.md#story-wizard-drafts-issue-183).

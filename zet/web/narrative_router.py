@@ -63,6 +63,10 @@ def create_narrative_router(app_provider):
     def wizard_list():
         return call(wizard().list)
 
+    @router.get("/story-wizards/sources")
+    def wizard_sources():
+        return call(wizard().sources)
+
     @router.post("/story-wizards")
     def wizard_create(data: dict = Body(...)):
         return call(wizard().create, data)
@@ -75,9 +79,25 @@ def create_narrative_router(app_provider):
     def wizard_save(session_id: str, data: dict = Body(...)):
         return call(wizard().save, session_id, data)
 
+    @router.post("/story-wizards/{session_id}/generate")
+    def wizard_generate(session_id: str, data: dict = Body(...)):
+        return call(wizard().generate, session_id, data)
+
+    @router.post("/story-wizards/{session_id}/resolve")
+    def wizard_resolve(session_id: str, data: dict = Body(...)):
+        return call(wizard().resolve, session_id, data)
+
+    @router.post("/story-wizards/{session_id}/answer")
+    def wizard_answer(session_id: str, data: dict = Body(...)):
+        return call(wizard().answer, session_id, data)
+
     @router.post("/story-wizards/{session_id}/preview")
     def wizard_preview(session_id: str, data: dict = Body(...)):
         return call(wizard().preview, session_id, data.get("revision"))
+
+    @router.get("/story-wizards/{session_id}/context")
+    def wizard_context(session_id: str):
+        return call(wizard().context_preview, session_id)
 
     @router.get("/story-wizards/{session_id}/export")
     def wizard_export(session_id: str, revision: int):

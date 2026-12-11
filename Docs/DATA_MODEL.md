@@ -1,16 +1,17 @@
 # Data, configuration, and ownership
 
-## Story wizard drafts (issue 183, implementation in progress)
+## Story wizard drafts (issue 183)
 
 Draft sessions currently live under the selected universe's
 `NarrativeStoryWizards/<uuid>/session.json`, with an explicit universe ID and
 monotonic revision. Accepted storyboard fields are saved separately from the
 portable version-1 JSON projection. Version 1 cannot carry study bindings,
-continuity links or review history; the planned wizard session will own that
-provenance. Save checks the current revision. Export requires a complete draft
+continuity links or review history; the session retains explicit source
+selections and mappings. AI attempt envelopes and results live below that
+session outside its accepted draft. Save checks the current revision. Export requires a complete draft
 and returns deterministic version-1 JSON for the existing Import storyboard
-preview. This partial implementation has no AI attempt records or source
-snapshots yet. See the [issue plan](../plans/active/issue-183-story-wizard.md).
+preview. See [ADR 0084](DECISIONS/0084-resumable-storyboard-wizard.md) and the
+[issue plan](../plans/active/issue-183-story-wizard.md) for boundaries and evidence.
 
 ## General question chat
 

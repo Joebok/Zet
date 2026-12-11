@@ -310,3 +310,7 @@ For new Narrative assembly work, subscene layers whose current source has no sel
 ## Reviewed study assistance
 
 Questions, answers and unaccepted or rejected suggestions are evidence, never established study facts. Each attempt uses its saved bounded request envelope; Retry changes attempt/job identity without rereading current instructions. Applying selected proposals checks universe, captured study revision, session and attempt ownership, and commits prose, dispositions and review receipt together. Any authored study change stales the review; scoped cancellation and publication admission fence replacement attempts, and late results cannot restore applicability. Study selection for Ask is explicit and revision-captured. Study assistance does not change visual freshness, render inputs, references, or completed image evidence.
+
+## Storyboard drafts remain isolated until explicit import
+
+Story wizard sessions and frozen request evidence are universe-scoped under `NarrativeStoryWizards`. Provider output is proposed content until revision/attempt-fenced acceptance. Study facts and existing story continuity enter requests only by explicit selection and mapping, and changed source context fences acceptance. Version-1 export contains visual authoring only; it creates no Narrative record, Inventory binding, or image work. A user explicitly chooses the existing importer after a complete-draft preview. See [ADR 0084](DECISIONS/0084-resumable-storyboard-wizard.md).

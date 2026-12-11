@@ -30,6 +30,11 @@ def validate_session(session, *, complete=False):
             raise ValueError(f"Story wizard {key} must be text up to 8 KiB.")
     if not session["title"].strip():
         raise ValueError("Enter a story title.")
+    constraints = session.get("constraints")
+    if (not isinstance(constraints, list) or len(constraints) > 32
+            or any(not isinstance(item, str) or not item.strip() or len(item.encode("utf-8")) > 8192
+                   for item in constraints)):
+        raise ValueError("Accepted constraints must be up to 32 nonempty text entries, each no larger than 8 KiB.")
     if not isinstance(session.get("scenes"), list) or len(session["scenes"]) > MAX_SCENES:
         raise ValueError("A wizard draft can contain at most 24 scenes.")
     if len(json.dumps(session, ensure_ascii=False).encode("utf-8")) > MAX_SESSION_BYTES:
@@ -43,6 +48,12 @@ def validate_session(session, *, complete=False):
                 raise ValueError("Every developed scene needs backdrop direction.")
             if complete and not scene["assembly"].get("staging", "").strip():
                 raise ValueError("Every developed scene needs assembly staging.")
+            if complete:
+                grouped = {member for group in scene["groups"] for member in group["members"]}
+                ungrouped = [item["name"] for item in scene["elements"]
+                             if item.get("kind", "subject") != "environment" and item["key"] not in grouped]
+                if ungrouped:
+                    raise ValueError("Add visible subjects and props to an interaction group: " + ", ".join(ungrouped))
             for group in scene["groups"]:
                 if complete and (not group.get("narrative", "").strip() or not group.get("staging", "").strip()):
                     raise ValueError(f"Interaction group '{group['key']}' needs narrative and staging.")

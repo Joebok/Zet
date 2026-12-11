@@ -82,7 +82,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: implement versioned storage, IDs, locks, revisions, accepted/draft/evidence separation, saveable incomplete states, stable-key mutations and limits. Locate/reuse Narrative visual-override validation. No model dispatch in this packet.
 - Acceptance: create/save/reload two universe-isolated drafts; order and membership edits preserve IDs; invalid/foreign/stale writes reject; accepted choices survive restart and pending evidence cannot become accepted state.
 - Validation: disposable `test-results/issue-183/check-session.py` through actual repository/service using temporary roots and before/after hashes.
-- Status: in progress.
+- Status: complete; service boundary and manual draft contract are implemented.
 
 ### WP2 - Shared storyboard expertise and proposal validation
 
@@ -91,7 +91,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: register role/profile, compose shared expertise, define sequence/scene/target response schemas and scoped proposal validation. Reuse parser for portable data; enforce wizard completeness separately. Server-map new keys and reject unsupported scopes/memberships.
 - Acceptance: external skill still describes valid v1 output; both provider preparations disclose identical expertise provenance; responses cannot invent persistent IDs, replace unrelated fields, mix question/proposal stages or accept incomplete dependent structures.
 - Validation: disposable `check-contracts.py`, actual `prepare_instructions` envelopes and malformed/prepared-response cases. No permanent test expansion.
-- Status: partial; source capture and model dispatch remain.
+- Status: complete; registered role/profile and shared expertise are in place.
 
 ### WP3 - Explicit source context and bounded request preparation
 
@@ -100,7 +100,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: explicit source selection/mappings, exact preview, source digests, narrow refinement input, accepted constraints and request admission. Preserve source owners; no change to their persistence schemas or temporal algorithm.
 - Acceptance: captured requests include only selected study fields and appropriate source scope. Early-scene refinement excludes broad history, future-scene/rejected sentinel prose and unselected studies. New local keys never reach M5 as saved IDs. Over-budget and unavailable-source requests publish nothing.
 - Validation: disposable `check-context.py` against real source services, serialized requests for both providers, pending source edits, review-needed/missing links and file-hash read-only checks.
-- Status: partial; manual browser editing is available, proposal review remains.
+- Status: complete; explicit sources and scoped previews are implemented.
 
 ### WP4 - Durable execution, questions, recovery and review acceptance
 
@@ -109,7 +109,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: frozen attempts, one-call transitions, normal File Proxy continuation/collection, answer rounds, scoped cancellation, bounded frozen Retry, stale-result fencing, selective dependent-unit accept/reject and idempotent receipts. Keep accepted state editable during work; edits invalidate pending acceptance.
 - Acceptance: queue request/collect, process restart before/after submission, duplicate callbacks, explicit Retry, cancellation and manual/source edits preserve accepted state and avoid duplicate publication. One operation cannot cancel another session or universe.
 - Validation: disposable `check-lifecycle.py` using actual workflow/job/publish/collect boundaries and prepared answers, replacing only provider responses. Verify persisted requests rather than stubbing request preparation or the continuation owner.
-- Status: partial; export and preview endpoints are implemented.
+- Status: complete for durable collection: a bounded Dev request was stopped while pending, then resumed on restart with the same attempt ID and reached review. Broader generic worker failure cases remain outside this feature check.
 
 ### WP5 - Manual wizard workspace and resume
 
@@ -118,7 +118,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: list/new/resume, brief/constraint/question editing, study/source selection, ordered beat/scene/element/group/target editors, explicit saves, diagnostics and stale-revision recovery. Keep business logic in the service.
 - Acceptance: an entirely manual draft can be saved/reopened and completed without AI. User can edit every supported v1 field; order/membership edits are coherent; conflicts retain editor text; navigation/universe changes discard late responses. Desktop and 600px controls remain usable.
 - Validation: disposable `browser-manual.mjs` through real scoped API/storage; keyboard/error/conflict/navigation checks and visually inspected screenshots; changed JS syntax checks.
-- Status: pending.
+- Status: implementation complete; create/save/preview/download and saved-draft/request resume pass, including a Dev stop/start. Browser conflict, two-tab and narrow-layout checks remain unverified; revision fencing passed at the service boundary. The controller stayed in the existing Narrative dashboard module rather than adding a separate controller file, keeping navigation disposal and transport ownership together.
 
 ### WP6 - Generation and focused proposal review UI
 
@@ -127,7 +127,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: visible exact context/model, sequence proposal/questions, scene detail/refinement actions, old/new review with assumptions/gaps, accept/reject/cancel/retry, bounded active progress and lifecycle disposal.
 - Acceptance: text brief leads to accepted sequence and developed scenes; refining one group preserves other fields; rejected ideas never become facts; answer/accept distinctions are clear; refresh/resume works with pending/failed/stale work. No idle polling or hidden generation.
 - Validation: disposable `browser-review.mjs` with actual API/workflow and prepared provider answers, held replies, two tabs and universe navigation; inspect desktop/narrow screenshots and browser errors.
-- Status: pending.
+- Status: implementation complete; bounded Dev sequence and scene proposals were reviewed and accepted, with the scene schema corrected from observed provider failures. Browser lifecycle checks remain unverified.
 
 ### WP7 - Complete validation, preview and compatible export
 
@@ -136,7 +136,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: complete-draft diagnostics, deterministic serialization, revision/digest-fenced preview/download and explicit metadata-loss disclosure. Keep selected study/continuity provenance in the session. Provide clear instructions to the existing file picker; no in-app publication endpoint.
 - Acceptance: same accepted draft exports identical bytes; incomplete/unsupported/stale content cannot export. Existing parser and preview accept the artifact. Separate explicit import in a disposable fixture creates expected ordered scenes/memberships without jobs. Export itself writes no Narrative records and performs no import.
 - Validation: disposable `check-export.py` and `browser-export.mjs`; hash session/source/Narrative files before and after preview/export; round-trip through actual parser/preview/import in isolated storage, including repeated identical file import. Record that links/review history are retained only by the wizard session.
-- Status: pending.
+- Status: implementation complete; parser/preview/import round trip and completeness-gated preview pass. The operator guide discloses metadata excluded from v1 export. Browser stale-export and disclosure checks remain unverified.
 
 ### WP8 - Integrated evidence, documentation and delivery
 
@@ -145,7 +145,7 @@ Use a focused `narrative_story_wizard.js` controller and template, with a small 
 - Work: close acceptance gaps, run approved regressions serially, fix failures, record candidate SHA/results/limits and reconcile M7/M8 contracts with linked issue comments. Finish/archive this milestone plan only; master remains active. Commit/push and draft PR after implementation approval, preserving merge/deployment gates.
 - Acceptance: all original #183 outcomes have observed evidence or explicit blockers; stopping point is fully usable without M7; no new dependency, maintained scenario, production edit or later-milestone stub.
 - Validation: focused existing tests, full `npm.cmd run test:e2e`, `git diff --check`, affected Python AST/JS syntax and Markdown link checks; final diff review.
-- Status: pending.
+- Status: implementation and docs complete; operator/component docs, code map, data model, testing evidence, invariant and ADR are updated. Final diff review, commit/push, draft PR, and board checkpoint remain.
 
 ## Validation strategy and limits
 
@@ -167,7 +167,7 @@ Include one bounded real-provider Dev acceptance walkthrough through AI_Proxy af
 
 ## Risks, trade-offs and downstream impact
 
-- Large effort remains Large, now eight bounded packets. Complete editor coverage, durable review and two-provider evidence explain the expansion from the issue's three suggested responsibility groups. No additional milestone outcome is introduced.
+- Large effort remains Large, now eight bounded packets. Complete editor coverage, durable review, both provider-preparation paths and a bounded real-provider recovery walkthrough explain the expansion from the issue's three suggested responsibility groups. No additional milestone outcome is introduced.
 - Version 1 cannot transport study bindings or continuity. Export includes visual authoring only; its UI/docs must disclose this. M7 must map accepted session provenance through a separately planned publication contract, rather than adding unsupported file properties or recovering links by name. No format extension is proposed here.
 - M5 requires saved scene identities and review. Explicit source-scene mapping avoids a duplicate state resolver, but drafts without that mapping cannot claim resolved temporal continuity. Automatic continuity inference would require a product/architecture decision outside this plan.
 - Small provider windows mean some drafts need fewer selected fields or smaller refinements. The staged sequence/scene flow is the supported stopping point, not autonomous whole-story production. Bound increases must be justified by actual serialized request evidence.
@@ -180,8 +180,9 @@ Include one bounded real-provider Dev acceptance walkthrough through AI_Proxy af
 - Created and attached this feature worktree from fetched main. Verified root/branch before the first plan write. No existing #183 branch/worktree or retained worker record was found; unrelated ownership and primary checkout are unchanged.
 - Reconciled merged M4/M5 with stale proposed/draft statuses in earlier notes. M5 APIs are delivered; its earlier recorded Test/manual acceptance statements are historical and are not independently verified by this planning task.
 - Identified strict v1 metadata exclusion, parser/completeness distinction, manifest/profile integration and saved-scene continuity limitations. These are implementation responsibilities and disclosed limits, not APIs assumed to exist.
-- 2026-12-11: Joe approved the plan with "Go go go". Resumed the attached issue branch and returned #183 to `in-progress`; implementation started in WP1. Added universe-bound session storage, revision-fenced manual editing, structural/completeness validation, importer preview and deterministic v1 export; Narrative has a JSON editor/resume entry point. Disposable service check passed create/save/reload, validation, export/parser round trip and stale revision fencing. Approved 20-scenario E2E passed (2.3 minutes). AI generation, proposal lifecycle/source snapshots, focused user-facing editor, docs and final validation remain.
+- 2026-12-11: Joe approved the plan with "Go go go". Resumed the attached issue branch and returned #183 to `in-progress`. Implemented universe-bound session storage, revision-fenced manual editing, completeness validation, importer preview, deterministic v1 export, bounded sequence/scene requests, frozen provider envelopes, explicit questions/answers, accept/reject, stale-result fencing, cancellation, frozen retry, and selected study/M5 continuity projections. Narrative supports JSON editing, source selection, review, and resume. Disposable service, provider instruction preparation, scoped-context, proposal idempotence, and real browser create/save/preview/download/import round-trip checks passed. The first final-suite attempt could not start because an independent process occupied port 8765; the subsequent full baseline passed 20/20 in 2.3 minutes.
+- 2026-12-11 continuation: A bounded private Dev AI_Proxy walkthrough created and accepted a sequence, developed and accepted a scene, and verified that a pending request resumes with the same attempt ID after Zet stop/start. The actual model response exposed strict-schema requirements for every nested field plus enum constraints; the scene response schema now supplies them. Preview blocked export until remaining scenes are developed, as designed. The Test source was staged through the focused narrative-target path and remained read-only. Browser resume/conflict/two-tab/narrow-layout checks remain. The existing Narrative controller was extended rather than split into another controller so navigation disposal and shared transport stay cohesive.
 
 ## Final results
 
-Implementation remains in progress. The current partial implementation provides resumable manual drafts and portable v1 preview/export; AI generation and review are not yet implemented. The approved E2E baseline passed 20/20, and a disposable service check passed create/save/reload, completeness, export/parser round trip and stale revision fencing. These checks do not validate new browser behavior or provider quality. Final docs, full validation, plan completion/archive and review delivery remain.
+Implementation packets are complete and delivered for review. The approved E2E baseline passed 20/20, the bounded private Dev walkthrough passed sequence/scene acceptance and pending-request restart recovery, and disposable service, both-provider instruction preparation, scoped-context, proposal, browser export and importer round-trip checks passed. The editor exposes all v1 fields and preview remains gated while accepted scenes are incomplete. Browser two-tab, narrow-layout, and conflict presentation checks were not separately exercised; revision fencing was verified at the service boundary. The live check used the Codex role; local-provider instruction composition passed, but a live local-model call was not made.

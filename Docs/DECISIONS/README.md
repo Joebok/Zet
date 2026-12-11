@@ -1,5 +1,9 @@
 # Architectural decision records
 
+[0084 - Resumable storyboard wizard](0084-resumable-storyboard-wizard.md)
+records universe-scoped review drafts, frozen AI continuations and explicit
+visual-only export through the existing version-1 importer.
+
 [0083 - Reviewed narrative study assistance](0083-reviewed-study-assistance.md)
 records frozen interview requests, same-record selective apply, and explicit
 read-only study context for Ask.

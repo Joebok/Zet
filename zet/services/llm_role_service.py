@@ -26,6 +26,7 @@ ROLES = (
     LLMRole("character_wizard", "Character Wizard", "Drafts Body, Head, and Hair facts for review.", "ai_character_wizard_model", capabilities=("vision",), template_contract="facts"),
     LLMRole("narrative_interview", "Narrative interview", "Proposes editable scene fields and resolves intent; not a render prompt.", "ai_narrative_scene_model", task_profile="narrative-staging-v1"),
     LLMRole("narrative_study", "Narrative study development", "Proposes reviewed edits to reusable narrative studies.", "ai_narrative_scene_model", providers=("codex", "ollama"), task_profile="study-edit-v1"),
+    LLMRole("narrative_story_wizard", "Narrative storyboard drafting", "Proposes bounded, reviewable storyboard draft scopes.", "ai_narrative_scene_model", providers=("codex", "ollama"), task_profile="storyboard-draft-v1"),
     LLMRole("narrative_prompt", "Narrative prompt writing", "Writes scene, backdrop adaptation and assembly prompts.", "ai_narrative_scene_model", "authoring", prompt_fields=("scene", "rendering")),
     LLMRole("image_prompt", "Image-to-prompt drafting", "Writes a complete generation prompt from an image.", "ai_image_prompt_generation_model", "authoring", ("vision",), prompt_fields=("prompt", "negative_prompt")),
     LLMRole("inventory_identity", "Inventory identity description", "Extracts stable identifying facts, not image-generation prose.", "codex_default_model", capabilities=("vision",), providers=("codex",)),

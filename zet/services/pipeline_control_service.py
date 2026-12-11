@@ -155,6 +155,7 @@ class PipelineControlService:
             modules = skill_modules(role_def)
             package = ("qwen-image-2.1" if role_def.skill != "off" else
                        "study-development" if role_def.key == "narrative_study" else
+                       "scene-storyboard" if role_def.key == "narrative_story_wizard" else
                        "narrative-staging" if role_def.task_profile == "narrative-staging-v1" else
                        "authoring-consultation" if role_def.key == "general_chat" else "")
             module_names = modules or (["SKILL.md"] if package else [])

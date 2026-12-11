@@ -463,3 +463,15 @@ before returning bytes. The user must select an image and confirm replacement of
 an existing attachment. Ask then treats those bytes like a manual upload: the
 pending file is the snapshot sent and retained for Retry. Story-wide context,
 source text and unbound identity links do not discover images.
+
+## Story wizard proposal jobs (issue 183)
+
+`AIWorkflowService` registers `narrative_story_wizard.run_turn` and resolves the
+universe-bound wizard service on recovery. The session records the current
+attempt ID and scope before submission; immutable attempt files retain the full
+prepared model, instructions, schema, prompt, source digest and result. The
+registered text role uses the shared scene-storyboard expertise. Admission and
+result commit recheck the session/attempt. Edits stale an active proposal;
+cancellation fences only its session attempt, and explicit Retry copies the
+frozen request into a new attempt. Questions and proposals remain review evidence
+until accepted. See [Narrative story wizard](NARRATIVE.md#story-wizard-drafts-issue-183).

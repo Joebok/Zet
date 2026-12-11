@@ -71,6 +71,8 @@ def prepare_instructions(role_key: str, model: str, base_system: str, context: d
             packages.append(("authoring-consultation", ["SKILL.md"]))
         elif profile == "study-edit-v1" and role.key == "narrative_study":
             packages.append(("study-development", ["SKILL.md"]))
+        elif profile == "storyboard-draft-v1" and role.key == "narrative_story_wizard":
+            packages.append(("scene-storyboard", ["SKILL.md"]))
         elif profile == "study-consultation-v1" and role.key == "general_chat":
             packages.extend([("authoring-consultation", ["SKILL.md"]), ("study-development", ["SKILL.md"])])
         elif profile != "narrative-staging-v1" or role.task_profile != profile:
