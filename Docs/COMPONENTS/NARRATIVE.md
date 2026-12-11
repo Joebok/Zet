@@ -830,4 +830,6 @@ for review and validation limits.
 
 Review evidence includes selected image byte checksums, selected asset catalog-record digests, logical-reference resolution, study revisions/content digests and selected continuity study projections. Publication revalidates sources for bindings that have not yet been applied; completed binding operations resume from their receipt even if a source later changes. Importer story/scene/target record writes also carry expected JSON digests in the shared receipt; the source catalog's global revision is not captured.
 
+Before saving a publication review, typed continuity is translated to its reserved destination identities and validated with `NarrativeContinuityService` against a virtual map of the planned scene elements. Apply uses the same translation helper and validator. Recovery rejects missing records or memberships whose creation was already acknowledged, before writing further records.
+
 If the wizard pointer is durable but the importer receipt is absent, status is `reserved` and the UI offers resume to reconcile that write window. Keep-partial requires a materialized story and is idempotent after it reaches the terminal state.

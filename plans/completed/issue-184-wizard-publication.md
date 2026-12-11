@@ -1,6 +1,6 @@
 # Publish reviewed story wizard drafts into Narrative
 
-Status: implementation in progress on draft PR #211; source evidence, per-file materialization receipts, picker review UI and primary publication/recovery browser paths are covered; broader recovery/response-loss permutations remain open.
+Status: implementation complete on draft PR #211, ready for review; all seven packets and approved validation are complete. Merge and deployment remain unapproved.
 Related issue: [#184, M7](https://github.com/Joebok/Zet/issues/184).
 Master: [assistance roadmap](zet-assistance-roadmap.md). Downstream: [#185, M8](https://github.com/Joebok/Zet/issues/185).
 Prepared: 2026-12-11. Inspected fetched `origin/main`: `f061f7db254ecc9f7bb3d59d17823483bb995ad2`.
@@ -102,6 +102,8 @@ Each packet is one bounded responsibility for sequential implementation by one a
 
 ### WP1 - Versioned publication and mapping contracts
 
+Status: complete.
+
 - Dependencies: approved plan.
 - Files: `narrative_story_wizard_contract.py`, a focused `narrative_storyboard_publication_contract.py` if needed, `narrative_story_wizard_repository.py`, `narrative_continuity_service.py` validation boundary.
 - Work: define bounded review/envelope/receipt v2/local-to-record maps, source evidence, optional session pointer and legacy read rules; share pure continuity graph validation with existing save.
@@ -109,6 +111,8 @@ Each packet is one bounded responsibility for sequential implementation by one a
 - Validation: disposable contract checks at `test-results/issue-184/contracts.py`, run with verified Python 3; Python AST and diff checks. Include scene-local duplicate element keys, invalid viewpoint/anchor, study binding versus study content revision and oversized review inputs.
 
 ### WP2 - Shared image-free visual creation
+
+Status: complete.
 
 - Dependencies: WP1.
 - Files: `narrative_storyboard_import_service.py`, `narrative_repository.py` only for a necessary shared persistence helper.
@@ -118,6 +122,8 @@ Each packet is one bounded responsibility for sequential implementation by one a
 
 ### WP3 - Journal replay, conflict and terminal recovery
 
+Status: complete.
+
 - Dependencies: WP2.
 - Files: importer journal/executor and receipt validation from WP1; wizard pointer persistence where needed.
 - Work: pre/post state evidence, missing-ack replay, full owned-record checks, legacy receipt handling, recoverable failure detail, completed reopen-only and `keep_partial` terminal transition.
@@ -125,6 +131,8 @@ Each packet is one bounded responsibility for sequential implementation by one a
 - Validation: disposable `test-results/issue-184/recovery.py` with real files/domain calls and injected failures, including receipt corruption, late pointer failure, source-copy failure, story/scene/target acknowledgement and legacy building receipts. Compare bytes/records before rejected resume.
 
 ### WP4 - Reviewed binding, continuity and wizard admission
+
+Status: complete.
 
 - Dependencies: WP1-WP3.
 - Files: `narrative_story_wizard_service.py`, importer binding steps, existing scene/study/continuity owners only where shared validators require extension.
@@ -134,6 +142,8 @@ Each packet is one bounded responsibility for sequential implementation by one a
 
 ### WP5 - Guarded publication API
 
+Status: complete.
+
 - Dependencies: WP4.
 - Files: `narrative_router.py`; existing universe-family registration only if inspection shows the new routes are not covered.
 - Work: expose the proposed route family as thin adapters with revision/digest/owner checks and read-only status; preserve file routes.
@@ -142,6 +152,8 @@ Each packet is one bounded responsibility for sequential implementation by one a
 
 ### WP6 - Review, recovery and normal workspace handoff
 
+Status: complete.
+
 - Dependencies: WP5.
 - Files: `narrative.js`, new focused `story_wizard_publication.js`, `narrative.css`; `narrative.html` only if its module loading/layout requires it.
 - Work: structure review, explicit optional Inventory/study/continuity mapping, saved-choice feedback and fresh-preview confirmation; busy/stale/conflict/partial states; resume/open/keep-partial actions; preserve export and file import.
@@ -149,6 +161,8 @@ Each packet is one bounded responsibility for sequential implementation by one a
 - Validation: disposable `test-results/issue-184/browser.mjs` against the prepared fixture with screenshots inspected; test one fully mapped story, one no-reference story, one interrupted/edited partial destination and duplicate click/two-tab conflict. Run `node --check` on changed JavaScript.
 
 ### WP7 - Integrated regression, evidence and documentation
+
+Status: complete.
 
 - Dependencies: WP1-WP6.
 - Files: affected knowledge owners listed above, master roadmap and this plan; implementation fixes only within these contracts.
@@ -193,7 +207,7 @@ Observed planning and implementation evidence, 2026-12-11:
 
 ## Progress and final result
 
-Implementation is ongoing. The initial approved scope includes seven packets. The candidate completes session/file identity separation, visual publication, optional explicit element Inventory/study bindings, frozen wizard state, status/partial retention, API and UI handoff. Visual Inventory and study mapping review is now implemented through the existing validation/binding owners. Typed continuity mapping now translates explicit participant, scene binding and fact keys through `NarrativeContinuityService`. Per-operation pre/post journaling, source evidence, crash-safe pointer reconciliation and end-to-end recovery browser checks remain open. Preserve these as explicit known gaps and resolve before describing M7 as complete. Merge and deployment remain unauthorized. Keep the plan active until the remaining required outcomes are delivered or Joe approves a revised scope.
+The approved scope is implemented across seven packets. Publication uses the shared image-free importer, explicit visual/study mappings, typed continuity translated through `NarrativeContinuityService`, frozen wizard state, guarded API/UI handoff, per-file write receipts and source evidence. Recovery handles reserved pointers, receipt replay, acknowledged-record deletion, manual conflicts and terminal keep-partial. Disposable service and browser journeys cover publication, same-destination recovery, two-tab conflict, partial retention, mappings, continuity and source changes. Merge and deployment remain unauthorized.
 
 
 ## Implementation checkpoint, 2026-12-11
@@ -230,3 +244,7 @@ Implementation is ongoing. The initial approved scope includes seven packets. Th
 - Approved baseline `npm.cmd run test:e2e` after the importer journal change passed 20/20 in 2.5 minutes. Python compilation, browser JavaScript syntax and `git diff --check` passed. A focused source-evidence fixture also confirmed a selected catalog-record change blocks unapplied mappings and completed bindings can resume after that change.
 - Disposable full-dashboard publication passed after saving a two-scene draft, confirming the unsaved-draft guard, creating the ordinary story with unassigned references, and opening its Narrative workspace. Two simultaneous tabs created one destination; the stale tab received the expected conflict. A reserved pointer without an importer receipt resumed in the dashboard and completed the same publication. A legacy partial receipt without `file_operations` resumed successfully; keep-partial rejects a reservation with no story and repeated terminal calls do not advance the session revision.
 - Final approved baseline `npm.cmd run test:e2e` passed 20/20 in 2.5 minutes after the reserved-pointer and keep-partial changes. Python compilation, JavaScript syntax, and `git diff --check` passed. No permanent test or dependency was added.
+- A disposable crash-recovery sweep injected failures around 14 repository write points (30 injected faults) and resumed the same destination. A deleted acknowledged story, scene, element, target or membership was rejected before any additional repository write. The complete-story retry ordering was corrected so later legitimate scene changes do not invalidate completed receipts.
+- A disposable continuity integration check confirmed invalid fact status is rejected before review persistence and valid continuity is checked using the existing domain validator against reserved destination IDs and a virtual scene map. Publication and apply share one local-key translation path.
+- Final approved baseline after continuity preflight and deleted-record guards: `npm.cmd run test:e2e` passed 20/20. Python 3 compilation for affected services, `node --check` for changed browser modules and `git diff --check` passed. No permanent scenario or dependency was added.
+- Remaining boundary: source/evidence file creation is guarded by immutable source and evidence digests, but individual writes to those two files are not separately journaled. A global catalog revision is not captured; selected binding sources are instead revalidated by identity and digest. Test deployment, manual Test acceptance and merge have not been requested or performed.

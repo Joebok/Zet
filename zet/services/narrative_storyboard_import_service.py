@@ -71,6 +71,12 @@ class NarrativeStoryboardImportService:
             self._write_receipt(receipt)
             repo = self.repository
             was_building = bool(receipt and receipt.get("status") != "complete")
+            story_path = repo.path(story_id)
+            if (not story_path.exists() and receipt and
+                    (receipt.get("scene_ids") or any(step.get("status") == "complete"
+                     for step in receipt.get("file_operations", {}).values()) or
+                     any(step.get("status") == "complete" for step in receipt.get("operations", {}).values()))):
+                raise ValueError("An acknowledged Narrative story was deleted during publication recovery. Preserve the remaining records and resolve the partial story manually.")
             if not repo.path(story_id).exists():
                 story = asdict(NarrativeStory(data["title"], id=story_id, brief=data.get("brief", "")))
                 self._journaled_repo_write(receipt, "story:create", story_id, "", "", story)
@@ -170,14 +176,32 @@ class NarrativeStoryboardImportService:
             raise ValueError("Incomplete publication contains an unowned scene. Open it in Zet and keep the partial story.")
         for spec in data["scenes"]:
             scene_id = self._id(identity, f"scene:{spec['key']}")
+            scene_operation = receipt.get("operations", {}).get(scene_id) or {}
+            membership_operation = receipt.get("file_operations", {}).get(f"story:scene-membership:{spec['key']}") or {}
+            if ((scene_operation.get("status") == "complete" or membership_operation.get("status") == "complete")
+                    and scene_id not in story.get("scene_ids", [])):
+                raise ValueError(f"Acknowledged publication scene '{spec['title']}' was removed from the story. Preserve it and complete the partial story manually.")
             if not repo.path(story_id, scene_id).is_file():
+                scene_create = receipt.get("file_operations", {}).get(f"scene:{spec['key']}:create") or {}
+                if (scene_operation.get("status") == "complete" or scene_create.get("status") == "complete"
+                        or membership_operation.get("status") == "complete" or scene_id in receipt.get("scene_ids", [])):
+                    raise ValueError(f"Acknowledged publication scene '{spec['title']}' was deleted. Preserve the partial story and complete it manually.")
                 continue
             scene = repo.read(story_id, scene_id)
             expected_element_ids = {self._id(identity, f"scene:{spec['key']}:element:{item['key']}") for item in spec["elements"]}
             expected_target_specs = [("backdrop", spec["backdrop"]), *[("subscene", group) for group in spec["groups"]], ("assembly", spec["assembly"])]
             expected_target_ids = {self._id(identity, f"scene:{spec['key']}:target:{kind}:{target.get('key', kind)}") for kind, target in expected_target_specs}
-            if set(scene.get("target_ids", [])) - expected_target_ids or {item["id"] for item in scene.get("elements", [])} - expected_element_ids:
+            actual_element_ids = {item["id"] for item in scene.get("elements", [])}
+            if set(scene.get("target_ids", [])) - expected_target_ids or actual_element_ids - expected_element_ids:
                 raise ValueError(f"Incomplete publication scene '{spec['title']}' contains manual additions. Review it before resuming.")
+            element_operation = receipt.get("file_operations", {}).get(f"scene:{spec['key']}:elements") or {}
+            if (expected_element_ids - actual_element_ids
+                    and (element_operation.get("status") == "complete" or scene_operation.get("status") == "complete")):
+                raise ValueError(f"Acknowledged elements in publication scene '{spec['title']}' were deleted. Preserve the partial story and complete it manually.")
+            membership_step = receipt.get("file_operations", {}).get(f"scene:{spec['key']}:targets") or {}
+            if (expected_target_ids - set(scene.get("target_ids", []))
+                    and (membership_step.get("status") == "complete" or scene_operation.get("status") == "complete")):
+                raise ValueError(f"Acknowledged targets in publication scene '{spec['title']}' were removed. Preserve the partial story and complete it manually.")
             scene_expected = {"title": spec["title"], **{key: spec[key] for key in ("intent", "setting", "camera", "perspective", "lighting", "style", "canvas", "use_universe_style", "universe_style_variant") if key in spec}}
             if any(scene.get(key) != value for key, value in scene_expected.items()):
                 raise ValueError(f"Incomplete publication scene '{spec['title']}' was edited. Review it before resuming.")
@@ -188,6 +212,10 @@ class NarrativeStoryboardImportService:
             for kind, target_spec in expected_target_specs:
                 target_id = self._id(identity, f"scene:{spec['key']}:target:{kind}:{target_spec.get('key', kind)}")
                 if not repo.path(story_id, scene_id, target_id).is_file():
+                    operation_key = f"target:{spec['key']}:{kind}:{target_spec.get('key', kind)}"
+                    step = receipt.get("file_operations", {}).get(operation_key) or {}
+                    if step.get("status") == "complete" or receipt.get("operations", {}).get(scene_id, {}).get("status") == "complete":
+                        raise ValueError(f"Acknowledged publication target '{target_spec.get('key', kind)}' was deleted. Preserve the partial story and complete it manually.")
                     continue
                 target = repo.read(story_id, scene_id, target_id)
                 if target.get("selected_id") or target.get("locked_id") or target.get("candidates") or target.get("layers"):
@@ -226,10 +254,10 @@ class NarrativeStoryboardImportService:
         desired = self._record_digest(serialize_library_document(value, repo.library_root))
         actual = self._repo_file_digest(path)
         if step:
-            if step.get("post_digest") != desired:
-                raise ValueError("A journaled Narrative write has different frozen content. Preserve the receipt and review the partial story.")
             if step.get("status") == "complete":
                 return
+            if step.get("post_digest") != desired:
+                raise ValueError("A journaled Narrative write has different frozen content. Preserve the receipt and review the partial story.")
             if actual == desired:
                 step["status"] = "complete"
                 self._write_receipt(receipt)

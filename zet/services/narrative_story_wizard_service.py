@@ -328,6 +328,9 @@ class NarrativeStoryWizardService:
                         or set(fact["subjects"]) - participant_keys):
                     raise ValueError("Continuity facts must refer to reviewed participants and wizard scene keys.")
             session["publication_review"]["continuity"] = deepcopy(continuity)
+            candidate = self._publication_continuity_candidate(session_id, session, continuity=continuity)
+            if candidate:
+                self.app.narrative_continuity_service.validate_publication(*candidate)
             session["publication_review"]["source_evidence"] = self._publication_source_evidence(session["publication_review"])
             session["revision"] += 1
             session["updated_at"] = self._now()
@@ -448,6 +451,48 @@ class NarrativeStoryWizardService:
         step["status"] = "complete"
         self.app.narrative_storyboard_import_service._write_receipt(receipt)
 
+    def _publication_continuity_candidate(self, session_id, session, *, continuity=None, scene_ids=None):
+        source = continuity if continuity is not None else (session.get("publication_review") or {}).get("continuity")
+        source = source or {"participants": [], "scenes": {}, "facts": []}
+        if not source["participants"] and not source["scenes"] and not source["facts"]:
+            return None
+        importer = self.app.narrative_storyboard_import_service
+        identity = self._publication_identity(session_id)
+        scene_ids = scene_ids or {row["key"]: importer._id(identity, f"scene:{row['key']}") for row in session["scenes"]}
+        scene_keys = {row["key"] for row in session["scenes"]}
+        if set(scene_ids) != scene_keys:
+            raise ValueError("Publication scene identity map does not match the saved wizard scenes.")
+        scene_records = {}
+        for scene in session["scenes"]:
+            scene_records[scene_ids[scene["key"]]] = {"elements": [
+                {"id": importer._id(identity, f"scene:{scene['key']}:element:{element['key']}")}
+                for element in scene["elements"]]}
+        participant_ids = {row["key"]: importer._id(identity, "participant:" + row["key"])
+                           for row in source["participants"]}
+        participants = []
+        for row in source["participants"]:
+            study_id = row.get("study_id", "")
+            fields = row.get("study_fields", [])
+            snapshot = self.app.narrative_study_service.context_snapshot(study_id, fields) if study_id else None
+            participants.append({"id": participant_ids[row["key"]], "name": row["name"], "study_id": study_id,
+                "study_fields": fields, "study_revision": snapshot["revision"] if snapshot else "",
+                "interpretation": row.get("interpretation", "")})
+        scenes = {}
+        for local_scene, value in source["scenes"].items():
+            element_ids = {element["key"]: importer._id(identity, f"scene:{local_scene}:element:{element['key']}")
+                           for scene in session["scenes"] if scene["key"] == local_scene for element in scene["elements"]}
+            scenes[scene_ids[local_scene]] = {"bindings": {
+                participant_ids[pid]: element_ids[element_key] for pid, element_key in value["bindings"].items()},
+                "viewpoint": participant_ids.get(value["viewpoint"], "")}
+        facts = [{"id": importer._id(identity, "fact:" + row["key"]), "key": row["key"],
+            "subjects": [participant_ids[item] for item in row["subjects"]], "status": row["status"],
+            "text": row["text"], "anchor": scene_ids.get(row["anchor"], row["anchor"]),
+            "audience": participant_ids.get(row["audience"], row["audience"]), "visible": row["visible"]}
+            for row in source["facts"]]
+        story = {"id": importer._id(identity, "story"), "scene_ids": list(scene_ids.values())}
+        continuity_value = {"version": 1, "participants": participants, "scenes": scenes, "facts": facts, "reviews": {}}
+        return story, continuity_value, scene_records
+
     def _apply_publication_continuity(self, session_id, story_id, review):
         source = review.get("continuity") or {"participants": [], "scenes": {}, "facts": []}
         if not source["participants"] and not source["scenes"] and not source["facts"]:
@@ -455,32 +500,11 @@ class NarrativeStoryWizardService:
         receipt = self.app.narrative_storyboard_import_service._receipt(self._publication_identity(session_id))
         session = self.repository.read(session_id)
         scene_ids = dict(zip((row["key"] for row in session["scenes"]), receipt["scene_ids"]))
-        participants, participant_ids = [], {}
-        for row in source["participants"]:
-            pid = self.app.narrative_storyboard_import_service._id(self._publication_identity(session_id), "participant:" + row["key"])
-            participant_ids[row["key"]] = pid
-            study_id = row.get("study_id", "")
-            fields = row.get("study_fields", [])
-            snapshot = self.app.narrative_study_service.context_snapshot(study_id, fields) if study_id else None
-            participants.append({"id": pid, "name": row["name"], "study_id": study_id,
-                "study_fields": fields, "study_revision": snapshot["revision"] if snapshot else "",
-                "interpretation": row.get("interpretation", "")})
-        scene_map = {}
-        for local_scene, value in source["scenes"].items():
-            narrative_scene = self.app.narrative_scene_service.repository.read(story_id, scene_ids[local_scene])
-            by_key = {key: self.app.narrative_storyboard_import_service._id(self._publication_identity(session_id),
-                f"scene:{local_scene}:element:{key}") for key in {e["key"] for s in session["scenes"] if s["key"] == local_scene for e in s["elements"]}}
-            scene_map[scene_ids[local_scene]] = {"bindings": {participant_ids[pid]: by_key[element_key] for pid, element_key in value["bindings"].items()},
-                "viewpoint": participant_ids.get(value["viewpoint"], "")}
-        facts = []
-        for row in source["facts"]:
-            facts.append({"id": self.app.narrative_storyboard_import_service._id(self._publication_identity(session_id), "fact:" + row["key"]),
-                "key": row["key"], "subjects": [participant_ids[item] for item in row["subjects"]],
-                "status": row["status"], "text": row["text"],
-                "anchor": scene_ids.get(row["anchor"], row["anchor"]),
-                "audience": participant_ids.get(row["audience"], row["audience"]), "visible": row["visible"]})
+        candidate = self._publication_continuity_candidate(session_id, session, continuity=source, scene_ids=scene_ids)
+        if not candidate:
+            return
+        _, continuity, _ = candidate
         story = self.app.narrative_scene_service.repository.read(story_id)
-        continuity = {"version": 1, "participants": participants, "scenes": scene_map, "facts": facts, "reviews": {}}
         self._apply_binding_step(receipt, "continuity", story.get("continuity") or {
             "version": 1, "participants": [], "scenes": {}, "facts": [], "reviews": {}}, continuity,
             lambda: self.app.narrative_continuity_service.save(story_id, {"revision": story.get("revision", 1), "continuity": continuity}))
