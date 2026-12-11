@@ -222,9 +222,11 @@ class NarrativeStoryWizardService:
             with open(asset["image_path"], "rb") as stream:
                 for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                     hasher.update(chunk)
+            catalog_asset = self.app.entity_library_service.get_asset(asset["asset_id"])
             return {"asset_id": asset["asset_id"], "image_sha256": hasher.hexdigest(),
                     "reference_key": reference_key,
-                    "reference_set_id": asset.get("reference_set_id", "")}
+                    "reference_set_id": asset.get("reference_set_id", ""),
+                    "catalog_asset_digest": digest(catalog_asset)}
 
         for row in review.get("elements", []):
             key = "element:" + row["scene_key"] + ":" + row["element_key"]
@@ -343,7 +345,10 @@ class NarrativeStoryWizardService:
         identity = self._publication_identity(session_id)
         receipt = self.app.narrative_storyboard_import_service._receipt(identity)
         if not receipt:
-            return {"status": "reserved", "session_revision": session["revision"]}
+            publication = session["publication"]
+            return {"status": "reserved", "identity": identity, "digest": publication.get("digest", ""),
+                    "accepted_revision": publication.get("accepted_revision"),
+                    "session_revision": session["revision"]}
         return {**receipt, "status": session["publication"].get("status", receipt.get("status")),
                 "digest": session["publication"].get("digest", receipt.get("digest")),
                 "session_revision": session["revision"]}
@@ -488,17 +493,24 @@ class NarrativeStoryWizardService:
             publication = session.get("publication") or {}
             if publication.get("digest") != data["digest"]:
                 raise ValueError("Wizard publication changed. Refresh its recovery status.")
-            if publication.get("status") == "complete":
+            identity = self._publication_identity(session_id)
+            importer = self.app.narrative_storyboard_import_service
+            receipt = importer._receipt(identity)
+            if publication.get("status") == "complete" or (receipt and receipt.get("status") == "complete"):
                 raise ValueError("The published story is complete and already available in Narrative.")
+            if publication.get("status") == "kept_partial":
+                if receipt and receipt.get("status") != "kept_partial":
+                    receipt["status"] = "kept_partial"
+                    importer._write_receipt(receipt)
+                return self.publication_status(session_id)
+            if not receipt or not self.app.narrative_scene_service.repository.path(receipt["story_id"]).is_file():
+                raise ValueError("No partial Narrative story exists yet. Resume publication before keeping partial work.")
             publication["status"] = "kept_partial"
             session["revision"] += 1
             session["updated_at"] = self._now()
             self.repository.write(session)
-        identity = self._publication_identity(session_id)
-        receipt = self.app.narrative_storyboard_import_service._receipt(identity)
-        if receipt:
-            receipt["status"] = "kept_partial"
-            self.app.narrative_storyboard_import_service._write_receipt(receipt)
+        receipt["status"] = "kept_partial"
+        importer._write_receipt(receipt)
         return self.publication_status(session_id)
 
     def export(self, session_id, revision):

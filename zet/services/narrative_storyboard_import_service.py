@@ -9,6 +9,7 @@ from zet.models.narrative import NarrativeElement, NarrativeScene, NarrativeStor
 from zet.services.atomic_file_service import write_bytes_atomic, write_json_atomic
 from zet.services.narrative_canvas_service import canvas_dimensions
 from zet.services.narrative_storyboard_format import parse_storyboard
+from zet.services.library_reference_service import serialize_library_document
 
 
 class NarrativeStoryboardImportService:
@@ -72,13 +73,14 @@ class NarrativeStoryboardImportService:
             was_building = bool(receipt and receipt.get("status") != "complete")
             if not repo.path(story_id).exists():
                 story = asdict(NarrativeStory(data["title"], id=story_id, brief=data.get("brief", "")))
-                repo.write(story, story_id)
+                self._journaled_repo_write(receipt, "story:create", story_id, "", "", story)
             else:
                 story = repo.read(story_id)
+                self._ack_existing_repo_file(receipt, "story:create", repo.path(story_id))
                 if was_building and (story.get("title") != data["title"] or story.get("brief", "") != data.get("brief", "")):
                     raise ValueError("Incomplete imported story was edited. Review it in Zet before retrying.")
             if receipt.get("status") == "building":
-                self._preflight_building(repo, story, story_id, data, preview["identity"])
+                self._preflight_building(repo, story, story_id, data, preview["identity"], receipt)
             for si, spec in enumerate(data["scenes"]):
                 scene_id = self._id(preview["identity"], f"scene:{spec['key']}")
                 operation = receipt["operations"].get(scene_id)
@@ -90,9 +92,10 @@ class NarrativeStoryboardImportService:
                     scene = asdict(NarrativeScene(spec["title"], id=scene_id))
                     for field in ("intent", "setting", "camera", "perspective", "lighting", "style", "canvas", "use_universe_style", "universe_style_variant"):
                         if field in spec: scene[field] = spec[field]
-                    repo.write(scene, story_id, scene_id)
+                    self._journaled_repo_write(receipt, f"scene:{spec['key']}:create", story_id, scene_id, "", scene)
                 else:
                     scene = repo.read(story_id, scene_id)
+                    self._ack_existing_repo_file(receipt, f"scene:{spec['key']}:create", scene_path)
                     expected = {"title": spec["title"], **{f: spec[f] for f in ("intent", "setting", "camera", "perspective", "lighting", "style", "canvas", "use_universe_style", "universe_style_variant") if f in spec}}
                     if any(scene.get(field) != value for field, value in expected.items()):
                         raise ValueError(f"Incomplete import scene '{spec['title']}' was edited. Review it in Zet before retrying.")
@@ -106,7 +109,7 @@ class NarrativeStoryboardImportService:
                     if not found:
                         scene["elements"].append(asdict(NarrativeElement(element["name"], id=element_id, **{k: expected[k] for k in ("kind", "appearance")})))
                     element_ids[element["key"]] = element_id
-                repo.write(scene, story_id, scene_id)
+                self._journaled_repo_write(receipt, f"scene:{spec['key']}:elements", story_id, scene_id, "", scene)
                 targets = [("backdrop", spec["backdrop"], []), *[("subscene", g, [element_ids[m] for m in g["members"]]) for g in spec["groups"]], ("assembly", spec["assembly"], [])]
                 target_ids=[]
                 for kind, target_spec, members in targets:
@@ -122,6 +125,7 @@ class NarrativeStoryboardImportService:
                             raise ValueError(f"Incomplete import target '{key}' was edited. Review it in Zet before retrying.")
                         if target.get("selected_id") or target.get("locked_id") or target.get("candidates") or target.get("layers"):
                             raise ValueError(f"Incomplete import target '{key}' has image work. Review it in Zet before retrying.")
+                        self._ack_existing_repo_file(receipt, f"target:{spec['key']}:{kind}:{key}", path)
                     else:
                         target = asdict(NarrativeTarget(target_spec.get("title", "Backdrop" if kind == "backdrop" else "Final assembly" if kind == "assembly" else key), kind, id=target_id))
                         target["width"], target["height"] = canvas_dimensions(scene["canvas"])
@@ -137,17 +141,19 @@ class NarrativeStoryboardImportService:
                         for field in ("narrative", "staging", "physical_context", "framing", "use_transparent_background", "universe_style_variant", "visual_overrides", "aspect_ratio"):
                             if field in target_spec: target[field] = target_spec[field]
                         target["element_ids"] = members
-                        repo.write(target, story_id, scene_id, target_id)
+                        self._journaled_repo_write(receipt, f"target:{spec['key']}:{kind}:{key}", story_id, scene_id, target_id, target)
                     target_ids.append(target_id)
                 scene = repo.read(story_id, scene_id)
                 scene["target_ids"] = list(dict.fromkeys([*scene["target_ids"], *target_ids]))
                 unassigned = [f"Choose an Inventory reference for {e['name']}." for e in spec["elements"]]
                 scene["migration"] = {**scene.get("migration", {}), "kind": "storyboard_import", "review_issues": unassigned}
-                repo.write(scene, story_id, scene_id)
+                self._journaled_repo_write(receipt, f"scene:{spec['key']}:targets", story_id, scene_id, "", scene)
                 if scene_id not in story["scene_ids"]:
                     story["scene_ids"].append(scene_id)
                     story["revision"] = story.get("revision", 1) + 1
-                    repo.write(story, story_id)
+                    self._journaled_repo_write(receipt, f"story:scene-membership:{spec['key']}", story_id, "", "", story)
+                else:
+                    self._ack_existing_repo_file(receipt, f"story:scene-membership:{spec['key']}", repo.path(story_id))
                 if scene_id not in receipt["scene_ids"]:
                     receipt["scene_ids"].append(scene_id)
                 final_scene = repo.read(story_id, scene_id)
@@ -158,7 +164,7 @@ class NarrativeStoryboardImportService:
             self._write_receipt(receipt)
             return {"story_id": story_id, "created": True}
 
-    def _preflight_building(self, repo, story, story_id, data, identity):
+    def _preflight_building(self, repo, story, story_id, data, identity, receipt):
         expected_scenes = {self._id(identity, f"scene:{scene['key']}") for scene in data["scenes"]}
         if set(story.get("scene_ids", [])) - expected_scenes:
             raise ValueError("Incomplete publication contains an unowned scene. Open it in Zet and keep the partial story.")
@@ -191,8 +197,68 @@ class NarrativeStoryboardImportService:
                     **{key: target_spec[key] for key in ("narrative", "staging", "physical_context", "framing", "use_transparent_background", "universe_style_variant", "visual_overrides", "aspect_ratio") if key in target_spec}}
                 if any(target.get(key) != value for key, value in expected.items()):
                     raise ValueError(f"Incomplete publication target '{target_spec.get('key', kind)}' was edited. Review it before resuming.")
+                operation_key = f"target:{spec['key']}:{kind}:{target_spec.get('key', kind)}"
+                step = receipt.get("file_operations", {}).get(operation_key)
+                if (step and step.get("status") == "complete"
+                        and self._repo_file_digest(repo.path(story_id, scene_id, target_id)) != step.get("post_digest")):
+                    raise ValueError(f"Incomplete publication target '{target_spec.get('key', kind)}' changed after its write was acknowledged. Review it before resuming.")
 
     def _id(self, digest, key): return uuid5(NAMESPACE_URL, f"zet:storyboard:{self.app.universe_id}:{digest}:{key}").hex
+
+    @staticmethod
+    def _record_digest(value):
+        raw = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(raw).hexdigest()
+
+    def _repo_file_digest(self, path):
+        if not path.is_file():
+            return None
+        try:
+            return self._record_digest(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError("An interrupted Narrative write is unreadable. Preserve the publication and resolve it before continuing.") from exc
+
+    def _journaled_repo_write(self, receipt, key, story_id, scene_id, target_id, value):
+        repo = self.repository
+        path = repo.path(story_id, scene_id, target_id)
+        operations = receipt.setdefault("file_operations", {})
+        step = operations.get(key)
+        desired = self._record_digest(serialize_library_document(value, repo.library_root))
+        actual = self._repo_file_digest(path)
+        if step:
+            if step.get("post_digest") != desired:
+                raise ValueError("A journaled Narrative write has different frozen content. Preserve the receipt and review the partial story.")
+            if step.get("status") == "complete":
+                return
+            if actual == desired:
+                step["status"] = "complete"
+                self._write_receipt(receipt)
+                return
+            if actual != step.get("pre_digest"):
+                raise ValueError("A Narrative record changed during publication recovery. Review the partial story before continuing.")
+        else:
+            step = {"status": "applying", "pre_digest": actual, "post_digest": desired}
+            operations[key] = step
+            self._write_receipt(receipt)
+            if actual == desired:
+                step["status"] = "complete"
+                self._write_receipt(receipt)
+                return
+        repo.write(value, story_id, scene_id, target_id)
+        if self._repo_file_digest(path) != desired:
+            raise ValueError("A Narrative write did not match its saved post-state. Preserve the receipt and review the partial story.")
+        step["status"] = "complete"
+        self._write_receipt(receipt)
+
+    def _ack_existing_repo_file(self, receipt, key, path):
+        step = receipt.get("file_operations", {}).get(key)
+        if not step or step.get("status") == "complete":
+            return
+        if self._repo_file_digest(path) != step.get("post_digest"):
+            raise ValueError("A Narrative record changed before its write acknowledgement. Review the partial story before continuing.")
+        step["status"] = "complete"
+        self._write_receipt(receipt)
+
     def _path(self, identity): return self.root / identity / "receipt.json"
     def _receipt(self, identity):
         path = self._path(identity)
@@ -204,7 +270,13 @@ class NarrativeStoryboardImportService:
         if (not isinstance(receipt, dict) or receipt.get("identity", receipt.get("digest")) != identity
                 or not isinstance(receipt.get("story_id"), str)
                 or receipt.get("status") not in {"building", "complete", "kept_partial"}
-                or not isinstance(receipt.get("scene_ids"), list)):
+                or not isinstance(receipt.get("scene_ids"), list)
+                or not isinstance(receipt.get("operations", {}), dict)
+                or not isinstance(receipt.get("file_operations", {}), dict)
+                or any(not isinstance(key, str) or not isinstance(step, dict)
+                       or step.get("status") not in {"applying", "complete"}
+                       or not isinstance(step.get("post_digest"), str) or len(step["post_digest"]) != 64
+                       for key, step in receipt.get("file_operations", {}).items())):
             raise ValueError("The saved storyboard import receipt is invalid. Preserve it and resolve the import record before retrying.")
         return receipt
     def _write_receipt(self, receipt): write_json_atomic(self._path(receipt.get("identity", receipt["digest"])), receipt)
