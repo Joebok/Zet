@@ -1,6 +1,6 @@
 # Issue 182: Story briefs and ordered narrative continuity
 
-Status: active, implementation in progress; Joe approved the plan with “Go go go” on 2026-12-10.
+Status: implementation complete; draft PR #204 is open for review. Joe approved the plan with “Go go go” on 2026-12-10.
 Related issue: [#182](https://github.com/Joebok/Zet/issues/182), M5 of the [master roadmap](zet-assistance-roadmap.md).
 Prepared: 2026-12-10. Inspected baseline: fetched `origin/main` at `0ac166b9`.
 Worktree: `C:/Users/Joe/.codex/worktrees/issue-182/Zet`.
