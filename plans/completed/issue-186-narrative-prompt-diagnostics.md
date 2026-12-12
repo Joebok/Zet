@@ -1,7 +1,7 @@
 # Evidence-based Narrative prompt explanations
 
-Status: active, plan ready for review; implementation not started.
-Related issue: [#186](https://github.com/Joebok/Zet/issues/186), M9 of the [assistance roadmap](zet-assistance-roadmap.md).
+Status: complete; PR review handoff prepared.
+Related issue: [#186](https://github.com/Joebok/Zet/issues/186), M9 of the [assistance roadmap](../active/zet-assistance-roadmap.md).
 Prepared: 2026-12-11, America/Los_Angeles.
 Inspected baseline: `d935d2edc2e1e8d04a73527309a27a4ba389bc8b` on fetched `origin/main`.
 Worktree: `C:/Users/Joe/.codex/worktrees/issue-186/Zet`.
@@ -193,13 +193,22 @@ Use the authorized isolated Dev environment for at most four text consultations 
 - Pending PR #218 overlaps the roadmap. Preserve its M8 archive/status work and rebase/merge compatible current documentation before delivery; no need to block this planning branch on that documentation PR.
 - No milestone follows M9 in the current roadmap. Publish reconciliation on #177 and #186; no downstream issue contract needs an invented update. Reconcile newly added consumers if the roadmap changes before implementation.
 
-## Progress and observed planning validation
+## Progress and observed validation
 
 - Read issue body and all comments, fetched main, inspected the delivered M2/M5/M8 and #205 contracts, relevant code and approved test assertions, and PR #218's pending documentation changes.
 - Applied `in-progress` at investigation start. Checked retained worker ownership without exposing its token; the existing helper claim belongs to another issue and was not changed. Created/attached the issue-186 worktree from fetched main and verified root/branch before writing.
 - Reconciled the master roadmap in this worktree. Original outcomes and M2 prerequisite remain unchanged; proposed contracts above await Joe's approval.
 - Planning validation: local Markdown file targets in both changed documents resolve; seven packet headings, explicit planning status and plan punctuation checks passed. Whitespace checks and final staged diff review passed at publication. No application implementation, E2E run, provider call, deployment or production-data mutation was performed for planning.
+- Implementation authorization: Joe issued "Go go go" on 2026-12-11 local time. The approved plan is in force. Issue labels returned to `in-progress`; implementation is on the retained issue branch.
+- Implemented bounded diagnostic projection using `NarrativeRepository.revision_read`, wired to Ask context admission, frozen diagnostic guidance and current/candidate Explain actions. Deterministic section boundaries are captured with prompt hashes at the actual assembly boundary; model-written sections are identified only at section level. Added successful image output hashes/job identity and retained completed upscale request metadata. Candidate image attachment checks target containment, slot membership, preview digest and content hash.
+- Validation: `python3 -m py_compile` passed for changed Python modules; `node --check` passed for changed JS modules; the diagnostic instruction profile prepared with the expected resource; a disposable actual-service Ask envelope check passed for captured marker/binding evidence and explicit legacy output limitation. The approved `npm.cmd run test:e2e` baseline passed all 20 scenarios with clean exit on the final revision. Focused Narrative prompt/render/retry also passed before the later section-map addition; final full suite includes that addition.
+- No live provider or render call, Dev real-answer usefulness assessment, dedicated browser flow for opening/attaching diagnostics, manual image-byte comparison, or explicit journal non-write fault fixture was run. Existing E2E proves surrounding Narrative protection and rendering behavior, not every new diagnostic contract. No maintained scenario, dependency, Test deployment, or production-library mutation was added.
+- Final diff review confirmed no unrelated edits; `git diff --check` passed. PR #218 remains open and contains an overlapping M8 roadmap/archive update; this branch preserves its M8 content but the roadmap may need a routine merge resolution if PR #218 merges first.
 
 ## Final results
 
-Planning handoff only. Implementation packets remain pending. Approval needed: approve this plan's scope and architecture before WP1; no separate approval is requested for routine packet checkpoints. Merge, Test/Production deployment and any permanent test expansion retain their established boundaries.
+Delivered behavior: Ask accepts bounded version-1 current/editor/candidate evidence, uses the fixed evidence consultation guidance, and can attach an explicitly selected candidate image after digest, ownership, path containment and content-hash checks. Narrative offers Explain prompt and Explain image. Prompt assembly captures hash-bound Unicode section spans for deterministic references/constraints and identifies model-written sections only at section level; ambiguous serialized headings produce unavailable spans. Successful render placement records output identity/hash; successful upscale retains its captured request and output identity before temporary cleanup. Legacy history remains explicit as unavailable. Source differences do not affect selection or locking.
+
+Limitations: the current UI selects saved current inputs or a candidate; the server accepts an editor snapshot, but the UI does not expose that basis. The hypothetical bindings/constraints-only preparation is not surfaced. Attribution is by assembler section, not authored-field-to-word mapping. The safe reader proves no writes by using `revision_read`, but pending-journal non-recovery was not exercised with a dedicated fixture. Real-provider usefulness and attached-pixel visual quality remain unevaluated. The original user outcomes are preserved; these are validation and attribution limits for review.
+
+Plan archived with implementation. Merge and Test/Production deployment remain separately authorized.

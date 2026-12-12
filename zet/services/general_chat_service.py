@@ -129,10 +129,12 @@ class GeneralChatService:
             provider_messages.append(message)
         contexts = [((item.get("authoring_context") or {}).get("context") or {}) for item in prefix]
         study_context = any(context.get("kind") == "narrative_study" for context in contexts)
+        diagnostic_context = any(context.get("kind") == "narrative_diagnostic" for context in contexts)
         scoped = any(bool(context) for context in contexts)
         guidance = prepare_instructions("general_chat", active["model"],
                                         "Answer the user's question concisely.",
-                                        {"task_profile": "study-consultation-v1" if study_context else "scoped-consultation-v1"} if scoped else {})
+                                        {"task_profile": "narrative-diagnostic-consultation-v1" if diagnostic_context else
+                                         "study-consultation-v1" if study_context else "scoped-consultation-v1"} if scoped else {})
         prompt = "Conversation:\n" + "\n".join(f"{item['role']}: {item['content']}" for item in provider_messages)
         guidance["llm_guidance"]["prompt_sha256"] = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
         image_count = len(image_refs)

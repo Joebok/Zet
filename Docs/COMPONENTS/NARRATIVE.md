@@ -65,6 +65,18 @@ continue to recover from their parent job records. The `/progress` endpoint refr
 queue state and returns compact job statuses. The browser polls it only during
 visible active work and fetches target detail when job state changes.
 
+Prompt diagnostics are explicitly opened from **Explain prompt** or **Explain image**.
+`NarrativeDiagnosticService` reads normalized story/scene/target records through
+`NarrativeRepository.revision_read`, projects bounded evidence, and attaches to
+Ask's existing digest and immutable attempt boundary. Current authoring and a
+  candidate's captured prompt/request remain separate. Ordered input markers can be
+  matched to captured reference labels; section spans identify deterministic
+  bindings and constraints separately from model-written prose. These are
+  construction boundaries, not model causation. New successful image jobs retain an output hash and candidate
+job identity; successful upscales retain their captured request before temporary
+input cleanup. Older candidates without these records show an availability limit.
+  See [the completed issue #186 plan](../../plans/completed/issue-186-narrative-prompt-diagnostics.md).
+
 Scene elements with an Inventory reference expose **Modify reference** through
 the shared `ZetImageEditor`. Editing saves a new approved Inventory PNG and then
 updates only the open element draft; **Save element** commits that binding for all

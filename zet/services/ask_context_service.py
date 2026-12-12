@@ -17,7 +17,8 @@ class AskContextService:
     def preview(self, offer: dict) -> dict:
         if not isinstance(offer, dict) or offer.get("universe_id") != self.app.universe_id:
             raise ValueError("Ask context belongs to another universe.")
-        if offer.get("basis", "none") not in {"none", "saved", "editor"}:
+        allowed_bases = {"none", "saved", "editor", "current", "candidate"} if offer.get("kind") == "narrative_diagnostic" else {"none", "saved", "editor"}
+        if offer.get("basis", "none") not in allowed_bases:
             raise ValueError("Choose Saved values, Editor snapshot, or no workspace context.")
         if offer.get("kind") != "none" and offer.get("basis", "saved") == "none":
             raise ValueError("Select Saved values or Editor snapshot for workspace context.")
@@ -29,6 +30,8 @@ class AskContextService:
             if set(offer) - {"kind", "universe_id"}:
                 raise ValueError("No workspace context cannot include authoring fields.")
             context = {}
+        elif kind == "narrative_diagnostic":
+            context = self.app.narrative_diagnostic_service.preview(offer)
         elif kind == "source_document":
             from zet.services.source_editor_service import SourceEditorService
             if set(offer) - {"kind", "universe_id", "basis", "source", "text", "lines"}:
@@ -112,7 +115,17 @@ class AskContextService:
 
     def _image_choices(self, kind, offer, context):
         ids = []
-        if kind in {"narrative_scene", "narrative_target"}:
+        if kind == "narrative_diagnostic" and offer.get("basis") == "candidate":
+            service = self.app.narrative_scene_service
+            target = service.repository.revision_read(str(offer.get("story") or ""), str(offer.get("scene") or ""), str(offer.get("target") or ""))
+            candidate = target.get("candidates", {}).get(str(offer.get("candidate_id") or ""), {})
+            folder = service.repository.folder(str(offer["story"]), str(offer["scene"]), str(offer["target"])).resolve()
+            candidate_path = (folder / candidate.get("image", "")).resolve()
+            if not candidate_path.is_relative_to(folder):
+                raise ValueError("Candidate image path is outside its Narrative target.")
+            if candidate.get("image") and candidate_path.is_file():
+                ids.append(("candidate", str(offer["candidate_id"]), candidate_path))
+        elif kind in {"narrative_scene", "narrative_target"}:
             story, scene, target_id = str(offer.get("story") or ""), str(offer.get("scene") or ""), str(offer.get("target") or "")
             service = self.app.narrative_scene_service
             if kind == "narrative_target" and offer.get("basis", "saved") == "editor":
@@ -134,6 +147,11 @@ class AskContextService:
         assets = self.app.entity_library_service
         result, seen = [], set()
         for asset_id in ids:
+            if isinstance(asset_id, tuple):
+                _kind, candidate_id, path = asset_id
+                result.append({"asset_id": f"candidate:{candidate_id}", "label": f"Candidate {candidate_id[:8]}",
+                               "checksum": hashlib.sha256(path.read_bytes()).hexdigest()})
+                continue
             if not asset_id or asset_id in seen:
                 continue
             seen.add(asset_id)
@@ -153,6 +171,22 @@ class AskContextService:
         choice = next((item for item in current["image_choices"] if item["asset_id"] == asset_id), None)
         if not choice or choice["checksum"] != checksum:
             raise ValueError("This image is no longer available in the selected context.")
+        if str(asset_id).startswith("candidate:"):
+            candidate_id = str(asset_id).split(":", 1)[1]
+            if offer.get("kind") != "narrative_diagnostic" or offer.get("basis") != "candidate" or candidate_id != offer.get("candidate_id"):
+                raise ValueError("Candidate image is outside the selected diagnostic context.")
+            target = self.app.narrative_scene_service.repository.revision_read(offer["story"], offer["scene"], offer["target"])
+            candidate = target.get("candidates", {}).get(candidate_id, {})
+            if candidate_id not in target.get("slots", []) or not candidate.get("image"):
+                raise ValueError("This candidate image is no longer available.")
+            folder = self.app.narrative_scene_service.repository.folder(offer["story"], offer["scene"], offer["target"]).resolve()
+            path = (folder / candidate["image"]).resolve()
+            if not path.is_relative_to(folder):
+                raise ValueError("Candidate image path is outside its Narrative target.")
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() != checksum:
+                raise ValueError("This candidate image changed. Refresh the context before attaching it.")
+            return data, f"Narrative candidate {candidate_id[:8]}"
         asset = self.app.entity_library_service.get_asset(asset_id)
         path = Path(asset["image_path"])
         data = path.read_bytes()

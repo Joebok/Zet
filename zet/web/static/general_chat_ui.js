@@ -4,7 +4,7 @@
   const $ = selector => dialog.querySelector(selector);
   const prompt = $("[data-chat-prompt]"), model = $("[data-chat-model]"), file = $("[data-chat-file]");
   let owner = "", state = null, selectedFile = null, pollTimer = null, contextOffer = {kind:"none"}, capturedContext = null, lifecycle = 0, captureSerial = 0;
-  const contextName = basis => ({none:"No workspace context",saved:"Saved values",editor:"Editor snapshot",study:"Selected narrative study",story:"Narrative story continuity"}[basis]||"Saved values");
+  const contextName = basis => ({none:"No workspace context",saved:"Saved values",editor:"Editor snapshot",study:"Selected narrative study",story:"Narrative story continuity",current:"Current Narrative inputs",candidate:"Captured Narrative candidate"}[basis]||"Saved values");
   const api = async (path, options = {}) => {
     const response = await fetch(path, {...options, headers:{"Content-Type":"application/json", "X-Zet-Universe":owner, ...(options.headers || {})}});
     const data=await response.json(); if(!response.ok)throw new Error(data.detail||"Chat request failed."); return data;
@@ -27,6 +27,7 @@
     if (window.ZetNarrativeAskContext && !contextChoice.querySelector('option[value="story"]')) {
       const option = document.createElement('option'); option.value = 'story'; option.textContent = 'Narrative story continuity'; contextChoice.append(option);
     }
+    if (window.ZetNarrativeAskContext && !contextChoice.querySelector('option[value="diagnostic"]')) { const option=document.createElement("option"); option.value="diagnostic"; option.textContent="Narrative prompt evidence"; contextChoice.append(option); }
     owner=document.querySelector("#universe-select")?.value||""; if(!owner)return;
     const token=++lifecycle; dialog.showModal(); contextChoice.value=contextMode;
     $("[data-chat-source-start]").value=""; $("[data-chat-source-end]").value="";
@@ -66,7 +67,7 @@
         editor:"Current unsaved editor values in this workspace are attached.",
         study:"Only the established fields selected for this study are attached.",
         story:"Whole-story author view: later scenes and restricted facts can be included. Earlier chat turns are excluded. This is not a spoiler-safe scene or target view."
-      }[summary.basis]||"";
+      }[summary.basis]|| (captured.context?.kind==="narrative_diagnostic"?"Evidence is read-only; missing history remains unavailable.":"");
       $('[data-chat-context-summary]').className="chat-context-summary status-badge review";
       $('[data-chat-context-summary]').textContent=summary.basis==="none"
         ?"No new workspace context is attached. Earlier chat history remains until you Clear chat."

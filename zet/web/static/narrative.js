@@ -301,6 +301,16 @@ async function boardAction(intent) {
     void window.ZetTaskCapture.open();
     return success;
   }
+  if (key === 'explain-prompt') {
+    window.ZetNarrativeDiagnosticCandidate = '';
+    void window.ZetOpenGeneralChat?.('diagnostic');
+    return success;
+  }
+  if (key === 'explain-candidate') {
+    window.ZetNarrativeDiagnosticCandidate = candidateId;
+    void window.ZetOpenGeneralChat?.('diagnostic');
+    return success;
+  }
   busy = true;
   revision++;
   const target = root.querySelector('#narrative-target-select');
@@ -1993,6 +2003,13 @@ restoreProvider = window.ZetTaskCapture.registerProvider(() => {
 });
 window.ZetNarrativeAskContext = (mode, owner) => {
   if (mode === 'none') return {kind:'none',universe_id:owner};
+  if (mode === 'diagnostic' && route.story && route.scene && route.target && contextState === 'selected') {
+    const targetDetail = detail || {};
+    const candidateId = window.ZetNarrativeDiagnosticCandidate || targetDetail.selected_id || '';
+    window.ZetNarrativeDiagnosticCandidate = '';
+    return {kind:'narrative_diagnostic',universe_id:universe,story:route.story,scene:route.scene,target:route.target,
+      basis:candidateId?'candidate':'current',...(candidateId?{candidate_id:candidateId}:{}),sections:['prompt','settings','bindings','inputs','guidance']};
+  }
   if (mode === 'story') return route.story ? {kind:'narrative_story',universe_id:universe,story:route.story,purpose:'story_discussion'} : {kind:'none',universe_id:owner};
   if (!route.story || !route.scene || contextState !== 'selected') return {kind:'none',universe_id:owner};
   const targetMode = Boolean(route.target);

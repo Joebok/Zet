@@ -1,5 +1,24 @@
 # Local testing
 
+## Narrative prompt diagnostics (issue 186, 2026-12-11)
+
+The approved 20-scenario fast baseline passed on the implementation branch,
+including Narrative prompt/render/retry, unified AI queue, finishing, animation
+and zine workflows. The focused Narrative prompt/render/retry regression passed
+again after adding successful output identity and upscale request retention.
+Python compilation and changed JavaScript syntax checks passed. A disposable
+actual-service Ask envelope check verified captured ordered binding markers,
+evidence versioning and an explicit output-provenance limitation for a legacy
+candidate. The diagnostic consultation instruction profile loaded its registered
+resource. `git diff --check` passed.
+
+The new diagnostic open/attachment UI, explicit journal non-recovery fixture,
+real provider usefulness and finished-image byte comparison remain unverified.
+The unchanged approved E2E suite covers surrounding Narrative prompt/retry,
+rendering, selection/locking, finishing, animation and zines. No maintained
+scenario, live provider/render request or Test deployment was added or run. See
+the [completed implementation plan](../plans/completed/issue-186-narrative-prompt-diagnostics.md).
+
 ## Scoped Narrative revisions (issue 185, 2026-12-12)
 
 Disposable Python checks under `test-results/issue-185/` passed ordered scene

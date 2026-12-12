@@ -81,6 +81,14 @@ calling its mutating getter. The dialog shows the exact current projection and
 labels each submitted turn as Saved values, Editor snapshot or no new workspace
 context. Context metadata contributes no image pixels or mutation authority.
 
+The Narrative workspace can also offer **Narrative prompt evidence**. This uses
+`NarrativeDiagnosticService` and the target repository's non-recovering
+`revision_read` path. Current inputs and a captured candidate are separate
+bases. The fixed diagnostic consultation profile requires evidence IDs for
+recorded claims and labels missing history; only a separately selected candidate
+image supplies pixels. Ask retains the submitted projection, profile and image
+through its existing per-turn attempt snapshot and retry boundary.
+
 No-context turns add no authoring projection or consultation skill. Earlier
 conversation history remains until Clear. The local model budget uses a UTF-8
 estimate with prepared instructions, serialized provider messages, image,
