@@ -75,9 +75,18 @@ class NarrativeRevisionService:
             if data["revision"] != session["revision"] or session["status"] not in {"review", "draft"}:
                 raise ValueError("Revision changed; refresh before proposing changes.")
             operations = []
+            destinations = set()
             for index, op in enumerate(data["operations"]):
                 if not isinstance(op, dict) or set(op) != {"kind", "record_id", "fields", "group"} or op["kind"] not in FIELDS:
                     raise ValueError("Revision operation is outside its supported authority.")
+                if not isinstance(op["record_id"], str) or not isinstance(op["group"], str) or not op["group"].strip() or len(op["group"]) > 80:
+                    raise ValueError("Revision record identity or review group is invalid.")
+                if session["scope"] == "story" and op["kind"] != "story":
+                    raise ValueError("Operation is outside the captured story scope.")
+                if session["scope"] == "scene" and op["kind"] not in {"scene", "element"}:
+                    raise ValueError("Operation is outside the captured scene scope.")
+                if session["scope"] == "target" and op["kind"] not in {"target", "element"}:
+                    raise ValueError("Operation is outside the captured target scope.")
                 if not isinstance(op["fields"], dict) or not op["fields"] or set(op["fields"]) - FIELDS[op["kind"]]:
                     raise ValueError("Revision operation contains unsupported fields.")
                 if op["kind"] == "story":
@@ -92,10 +101,18 @@ class NarrativeRevisionService:
                     record = self.repository.read(story_id, session["scene_id"])
                     element = next((x for x in record["elements"] if x["id"] == op["record_id"]), None)
                     if not element: raise ValueError("Element is outside the captured scene.")
+                    if session["scope"] == "target":
+                        target = self.repository.read(story_id, session["scene_id"], session["target_id"])
+                        if element["id"] not in target["element_ids"]:
+                            raise ValueError("Element is not assigned to the captured target.")
                     record = element
-                if op["kind"] != "element" and op["record_id"] != ("" if op["kind"] == "story" else op["record_id"]):
-                    raise ValueError("Invalid Narrative record identity.")
+                self._validate_fields(op["kind"], record, op["fields"], story_id, session["scene_id"])
                 old = {k: deepcopy(record.get(k)) for k in op["fields"]}
+                for field in op["fields"]:
+                    destination = (op["kind"], op["record_id"], field)
+                    if destination in destinations:
+                        raise ValueError("A reviewed field can be changed by only one operation.")
+                    destinations.add(destination)
                 if any(not isinstance(v, (str, bool, dict)) for v in op["fields"].values()):
                     raise ValueError("Revision values must be bounded text, flags, or maps.")
                 if len(json.dumps(op["fields"], ensure_ascii=False).encode()) > 8192:
@@ -110,20 +127,41 @@ class NarrativeRevisionService:
         if not session.get("proposal") or data.get("revision") != session["revision"]:
             raise ValueError("Refresh the current revision proposal.")
         choices = data.get("choices")
-        if not isinstance(choices, dict) or set(choices) != {x["id"] for x in session["proposal"]} or any(v not in {"accept", "reject"} for v in choices.values()):
-            raise ValueError("Choose accept or reject for each proposed change.")
+        groups = {x["group"] for x in session["proposal"]}
+        if not isinstance(choices, dict) or set(choices) != groups or any(v not in {"accept", "reject"} for v in choices.values()):
+            raise ValueError("Choose accept or reject for each dependent review group.")
         selected, conflicts = [], []
         with self.repository.lock():
             for op in session["proposal"]:
-                if choices[op["id"]] == "reject": continue
+                if choices[op["group"]] == "reject": continue
                 if op["kind"] == "story": current = self.repository.read(story_id)
                 elif op["kind"] == "scene": current = self.repository.read(story_id, op["record_id"])
                 elif op["kind"] == "target": current = self.repository.read(story_id, session["scene_id"], op["record_id"])
                 else: current = next(x for x in self.repository.read(story_id, session["scene_id"])["elements"] if x["id"] == op["record_id"])
                 changed = [k for k,v in op["old"].items() if current.get(k) != v and current.get(k) != op["new"].get(k)]
                 if changed: conflicts.extend(changed)
-                selected.append({**op, "choice": choices[op["id"]]})
+                selected.append({**op, "choice": choices[op["group"]]})
         return {"operations": selected, "conflicts": sorted(set(conflicts)), "digest": digest(selected)}
+
+    def _validate_fields(self, kind, record, fields, story_id, scene_id):
+        candidate = deepcopy(record)
+        candidate.update(fields)
+        if kind == "story":
+            if not isinstance(candidate.get("title"), str) or not candidate["title"].strip():
+                raise ValueError("A story title is required.")
+        elif kind == "scene":
+            if not isinstance(candidate.get("title"), str) or not candidate["title"].strip():
+                raise ValueError("A scene title is required.")
+            if "canvas" in fields:
+                from zet.services.narrative_canvas_service import canvas_dimensions
+                canvas_dimensions(candidate["canvas"])
+        elif kind == "target":
+            parent = self.repository.read(story_id, scene_id)
+            self.scene._validate_target(candidate, parent)
+        elif kind == "element":
+            if (not isinstance(candidate.get("name"), str) or not candidate["name"].strip()
+                    or candidate.get("kind") not in {"subject", "prop", "environment"}):
+                raise ValueError("An element needs a name and supported Narrative type.")
 
     def apply(self, story_id, revision_id, data):
         if not isinstance(data, dict) or set(data) != {"revision", "digest", "choices"}:
@@ -144,24 +182,25 @@ class NarrativeRevisionService:
             self.store.write_apply(receipt)
             self.store.write_active(story_id, revision_id)
             try:
-                for op in receipt["operations"]:
-                    if op["choice"] != "accept" or op.get("status") == "complete": continue
-                    if op["kind"] == "story": record = self.repository.read(story_id); path = (story_id, "", "")
-                    elif op["kind"] == "scene": record = self.repository.read(story_id, session["scene_id"]); path = (story_id, session["scene_id"], "")
-                    elif op["kind"] == "target": record = self.repository.read(story_id, session["scene_id"], op["record_id"]); path = (story_id, session["scene_id"], op["record_id"])
-                    else:
-                        record = self.repository.read(story_id, session["scene_id"]); element = next(x for x in record["elements"] if x["id"] == op["record_id"]); path = (story_id, session["scene_id"], "")
-                    target = element if op["kind"] == "element" else record
-                    if any(target.get(k) != v and target.get(k) != op["new"].get(k) for k,v in op["old"].items()): raise ValueError("Apply stopped at a changed field; preserve this revision for recovery.")
-                    if all(target.get(k) == v for k,v in op["new"].items()):
+                with self.repository.revision_write(story_id, revision_id):
+                    for op in receipt["operations"]:
+                        if op["choice"] != "accept" or op.get("status") == "complete": continue
+                        if op["kind"] == "story": record = self.repository.read(story_id); path = (story_id, "", "")
+                        elif op["kind"] == "scene": record = self.repository.read(story_id, session["scene_id"]); path = (story_id, session["scene_id"], "")
+                        elif op["kind"] == "target": record = self.repository.read(story_id, session["scene_id"], op["record_id"]); path = (story_id, session["scene_id"], op["record_id"])
+                        else:
+                            record = self.repository.read(story_id, session["scene_id"]); element = next(x for x in record["elements"] if x["id"] == op["record_id"]); path = (story_id, session["scene_id"], "")
+                        target = element if op["kind"] == "element" else record
+                        if any(target.get(k) != v and target.get(k) != op["new"].get(k) for k,v in op["old"].items()): raise ValueError("Apply stopped at a changed field; preserve this revision for recovery.")
+                        if all(target.get(k) == v for k,v in op["new"].items()):
+                            op["status"] = "complete"
+                            self.store.write_apply(receipt)
+                            continue
+                        target.update(op["new"])
+                        if op["kind"] == "story": record["revision"] = record.get("revision", 1) + 1
+                        self.repository.write(record, *path)
                         op["status"] = "complete"
                         self.store.write_apply(receipt)
-                        continue
-                    target.update(op["new"])
-                    if op["kind"] == "story": record["revision"] = record.get("revision", 1) + 1
-                    self.repository.write(record, *path)
-                    op["status"] = "complete"
-                    self.store.write_apply(receipt)
                 receipt["status"] = "complete"
                 self.store.write_apply(receipt)
                 session["status"] = "complete"; self.store.write(session)

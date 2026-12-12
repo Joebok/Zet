@@ -1,11 +1,15 @@
 """Independent, atomic storage; no legacy story templates or pipeline records."""
 from dataclasses import asdict
+from contextvars import ContextVar
+import json
 from pathlib import Path
 import re
 import shutil
 
 from zet.services.workflow_storage import file_lock
 from zet.services.library_reference_service import read_library_json, write_library_json
+
+_revision_write_owner = ContextVar("narrative_revision_write_owner", default=None)
 
 
 class NarrativeRepository:
@@ -72,6 +76,7 @@ class NarrativeRepository:
         return record
 
     def write(self, record, story: str, scene: str = "", target: str = "") -> dict:
+        self._check_revision_owner(story)
         data = record if isinstance(record, dict) else asdict(record)
         path = self.path(story, scene, target)
         library = self.usage_provider() if self.usage_provider else None
@@ -85,8 +90,37 @@ class NarrativeRepository:
         return [read_library_json(path, self.library_root) for path in sorted(self.root.glob("*/story.json"))]
 
     def delete(self, story: str, scene: str = "", target: str = "") -> None:
+        self._check_revision_owner(story)
         self.read(story, scene, target)
         folder = self.folder(story, scene, target).resolve()
         if not folder.is_relative_to(self.root) or folder == self.root:
             raise ValueError("Deletion must stay inside narrative storage.")
         shutil.rmtree(folder)
+
+    def revision_write(self, story: str, revision_id: str):
+        """Authorize only the active revision executor to mutate a reserved story."""
+        from contextlib import contextmanager
+
+        @contextmanager
+        def scope():
+            token = _revision_write_owner.set((str(self.library_root), story, revision_id))
+            try:
+                yield
+            finally:
+                _revision_write_owner.reset(token)
+
+        return scope()
+
+    def _check_revision_owner(self, story):
+        marker = self.library_root / "_state" / "NarrativeRevisions" / f"{story}.active.json"
+        if not marker.is_file():
+            return
+        owner = _revision_write_owner.get()
+        if owner and owner[:2] == (str(self.library_root), story):
+            return
+        try:
+            active = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError("The active Narrative revision marker is unreadable; preserve the story for recovery.") from exc
+        revision_id = active.get("revision_id", "") if isinstance(active, dict) else ""
+        raise ValueError(f"Narrative authoring is reserved by revision {revision_id}; resume or keep its applied work first.")
