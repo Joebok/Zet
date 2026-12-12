@@ -340,7 +340,10 @@ export async function mountStoryWizard({root, id, api, href, options}) {
       studySelect.append(new Option('No study link', ''));
       for (const source of draft.sources.studies) {
         const study = sources.studies.find(row => row.id === source.id);
-        if (study && (element.kind === 'environment' || study.kind === element.kind || study.kind === 'other')) {
+        const eligible = study && (element.kind === 'environment' ||
+          element.kind === 'subject' && ['character','other'].includes(study.kind) ||
+          element.kind === 'prop' && ['prop','other'].includes(study.kind));
+        if (eligible) {
           studySelect.append(new Option(study.title + ' · ' + study.kind, study.id));
         }
       }
