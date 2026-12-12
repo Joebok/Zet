@@ -95,6 +95,26 @@ def create_narrative_router(app_provider):
     def wizard_preview(session_id: str, data: dict = Body(...)):
         return call(wizard().preview, session_id, data.get("revision"))
 
+    @router.get("/story-wizards/{session_id}/publication")
+    def wizard_publication_status(session_id: str):
+        return call(wizard().publication_status, session_id)
+
+    @router.post("/story-wizards/{session_id}/publication/preview")
+    def wizard_publication_preview(session_id: str, data: dict = Body(...)):
+        return call(wizard().preview, session_id, data.get("revision"))
+
+    @router.put("/story-wizards/{session_id}/publication/review")
+    def wizard_publication_review(session_id: str, data: dict = Body(...)):
+        return call(wizard().publication_review, session_id, data)
+
+    @router.post("/story-wizards/{session_id}/publication/apply")
+    def wizard_publication_apply(session_id: str, data: dict = Body(...)):
+        return call(wizard().publish, session_id, data)
+
+    @router.post("/story-wizards/{session_id}/publication/keep-partial")
+    def wizard_publication_keep_partial(session_id: str, data: dict = Body(...)):
+        return call(wizard().keep_partial, session_id, data)
+
     @router.get("/story-wizards/{session_id}/context")
     def wizard_context(session_id: str):
         return call(wizard().context_preview, session_id)

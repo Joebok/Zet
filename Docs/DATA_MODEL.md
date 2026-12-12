@@ -10,7 +10,7 @@ continuity links or review history; the session retains explicit source
 selections and mappings. AI attempt envelopes and results live below that
 session outside its accepted draft. Save checks the current revision. Export requires a complete draft
 and returns deterministic version-1 JSON for the existing Import storyboard
-preview. See [ADR 0084](DECISIONS/0084-resumable-storyboard-wizard.md) and the
+preview. Direct publication records a session-scoped receipt under `_state/NarrativeStoryboards/wizard-<session-id>/`; portable file imports retain digest-scoped receipts. A session publication pointer freezes the accepted draft after creation begins. Completed sessions reopen the ordinary Narrative story; incomplete records are retained for explicit recovery. Optional explicit per-element Inventory/study mappings and continuity review are saved on the wizard session and included in immutable publication evidence. The importer stores a per-scene intent and completed post-state digest; it applies element mappings after visual materialization; optional explicitly reviewed continuity is translated and saved by the existing continuity service. See [ADR 0085](DECISIONS/0085-wizard-story-publication.md), [ADR 0084](DECISIONS/0084-resumable-storyboard-wizard.md) and the
 [implementation plan](../plans/completed/issue-183-story-wizard.md) for boundaries and evidence.
 
 ## General question chat

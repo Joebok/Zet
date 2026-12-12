@@ -823,3 +823,13 @@ create records. No direct M7 publication or rendering is included. The session
 and export boundary is recorded in [ADR 0084](../DECISIONS/0084-resumable-storyboard-wizard.md).
 Follow the [completed implementation plan](../../plans/completed/issue-183-story-wizard.md)
 for review and validation limits.
+
+## Publish a story wizard draft (issue 184)
+
+`NarrativeStoryWizardService` validates and freezes a complete accepted draft; `NarrativeStoryboardImportService` materializes it with session-specific identity and a receipt under `_state/NarrativeStoryboards/`. Portable file imports retain raw-byte digest identity. The wizard API exposes publication preview, apply, status and keep-partial actions. Completed publication reopens the ordinary story; the wizard UI links to it. Creation writes image-free authoring records and applies only explicit, server-validated element Inventory/study mappings. Explicit participant, scene binding and fact continuity maps are translated from wizard-local keys and saved through `NarrativeContinuityService`. It does not dispatch prompts, jobs or image actions. See [ADR 0085](../DECISIONS/0085-wizard-story-publication.md) and [the operator guide](../STORY_WIZARD_GUIDE.md).
+
+Review evidence includes selected image byte checksums, selected asset catalog-record digests, logical-reference resolution, study revisions/content digests and selected continuity study projections. Publication revalidates sources for bindings that have not yet been applied; completed binding operations resume from their receipt even if a source later changes. Importer story/scene/target record writes also carry expected JSON digests in the shared receipt; the source catalog's global revision is not captured.
+
+Before saving a publication review, typed continuity is translated to its reserved destination identities and validated with `NarrativeContinuityService` against a virtual map of the planned scene elements. Apply uses the same translation helper and validator. Recovery rejects missing records or memberships whose creation was already acknowledged, before writing further records.
+
+If the wizard pointer is durable but the importer receipt is absent, status is `reserved` and the UI offers resume to reconcile that write window. Keep-partial requires a materialized story and is idempotent after it reaches the terminal state.

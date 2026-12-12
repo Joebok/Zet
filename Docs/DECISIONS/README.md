@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0085 - Wizard story publication](0085-wizard-story-publication.md) records session-scoped create identity, frozen drafts and partial recovery.
+
+
 [0084 - Resumable storyboard wizard](0084-resumable-storyboard-wizard.md)
 records universe-scoped review drafts, frozen AI continuations and explicit
 visual-only export through the existing version-1 importer.
