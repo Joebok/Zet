@@ -24,7 +24,7 @@ export async function mountStoryWizard({root, id, api, href, options}) {
   let alert, disposed = false;
   const run = async callback => {
     try { await callback(); }
-    catch (error) { if (!disposed && alert) alert.textContent = error.message; }
+    catch (error) { if (!disposed && alert && !alert.childElementCount) alert.textContent = error.message; }
   };
   let timer, poll, dirty = false, write, busy = false, reviewDirty = false;
   const unmount = () => { disposed = true; controller.abort(); clearTimeout(timer); clearTimeout(poll); };
@@ -34,7 +34,7 @@ export async function mountStoryWizard({root, id, api, href, options}) {
   };
   if (id === 'list') {
     createUI('Story Wizards');
-    root.insertAdjacentHTML('beforeend', '<p><a href="' + esc(wizardUrl('new')) + '">New draft</a></p><label>Search drafts<input type="search"></label><label>Draft state<select>' + Object.entries(labels).map(([value,label]) => '<option value="' + value + '">' + label + '</option>').join('') + '</select></label><div class="narrative-grid"></div>');
+    root.insertAdjacentHTML('beforeend', '<p><a href="' + esc(wizardUrl('new')) + '">New draft</a></p><label>Search drafts<input type="search"></label><label>Draft state<select>' + [...Object.entries(labels),['published','Published']].map(([value,label]) => '<option value="' + value + '">' + label + '</option>').join('') + '</select></label><div class="narrative-grid"></div>');
     const grid = root.querySelector('.narrative-grid');
     const search = root.querySelector('input'), state = root.querySelector('select');
     const prefs = sessionStorage;
@@ -44,11 +44,11 @@ export async function mountStoryWizard({root, id, api, href, options}) {
     function render() {
       prefs.setItem(prefsKey, JSON.stringify({search: search.value, state: state.value}));
       grid.replaceChildren();
-      for (const row of rows.filter(row => row.lifecycle === state.value && row.title.toLowerCase().includes(search.value.trim().toLowerCase()))) {
+      for (const row of rows.filter(row => (state.value === 'published' ? Boolean(row.story_id) : row.lifecycle === state.value && (state.value !== 'active' || !row.story_id)) && row.title.toLowerCase().includes(search.value.trim().toLowerCase()))) {
         const card = document.createElement('article');
         card.className = 'narrative-card';
         const next = messages[row.pending_status] || (row.story_id ? 'Published' : row.stage === 'brief' ? 'Outline the story' : 'Continue drafting');
-        card.innerHTML = '<h2><a href="' + esc(wizardUrl(row.id)) + '">' + esc(row.title) + '</a></h2><p>' + esc(next) + '</p>' +
+        card.innerHTML = '<h2><a href="' + esc(wizardUrl(row.id)) + '">' + esc(row.title) + '</a></h2><p>' + esc(next) + (row.story_id && row.lifecycle !== 'active' ? ' · Published' : '') + '</p>' +
           (row.question ? '<p>' + esc(row.question) + '</p>' : '') + '<p><time>' + esc(new Date(row.updated_at).toLocaleString()) + '</time></p><div class="narrative-actions"></div>';
         const actions = card.querySelector('.narrative-actions');
         const patch = async data => {
@@ -63,6 +63,12 @@ export async function mountStoryWizard({root, id, api, href, options}) {
         if (row.lifecycle === 'active') button('Archive', () => patch({lifecycle:'archived'}), actions);
         else button('Restore', () => patch({lifecycle:'active'}), actions);
         if (row.lifecycle !== 'deleted') button('Move to Deleted', () => patch({lifecycle:'deleted'}), actions);
+        if (row.story_id) {
+          const published = document.createElement('a');
+          published.href = href({story:row.story_id});
+          published.textContent = 'Open Narrative story';
+          actions.append(published);
+        }
         grid.append(card);
       }
       if (!grid.children.length) grid.textContent = 'No drafts match this view.';
@@ -325,9 +331,35 @@ export async function mountStoryWizard({root, id, api, href, options}) {
     title(panel, 'Cast and visual elements');
     for (const element of scene.elements || []) {
       const card = document.createElement('fieldset'); panel.append(card);
-      field(card, 'Name', element, 'name');
+      const nameInput = field(card, 'Name', element, 'name');
       field(card, 'Kind', element, 'kind', 'select', ['subject','prop','environment'].map(value => [value,pretty(value)]));
       field(card, 'Appearance', element, 'appearance', 'textarea');
+      const linkedStudy = document.createElement('label');
+      linkedStudy.append('Linked study');
+      const studySelect = document.createElement('select');
+      studySelect.append(new Option('No study link', ''));
+      for (const source of draft.sources.studies) {
+        const study = sources.studies.find(row => row.id === source.id);
+        if (study && (element.kind === 'environment' || study.kind === element.kind || study.kind === 'other')) {
+          studySelect.append(new Option(study.title + ' · ' + study.kind, study.id));
+        }
+      }
+      const map = mappings.find(row => row.scene_key === scene.key && row.element_key === element.key);
+      studySelect.value = map?.study_id || '';
+      studySelect.disabled = readOnly;
+      listen(studySelect, 'change', () => {
+        const existing = mappings.find(row => row.scene_key === scene.key && row.element_key === element.key);
+        if (existing) existing.study_id = studySelect.value;
+        else mappings.push({scene_key:scene.key,element_key:element.key,study_id:studySelect.value,asset_id:'',reference_key:''});
+        const selectedStudy = sources.studies.find(row => row.id === studySelect.value);
+        if (selectedStudy && nameInput.value === 'New element') {
+          element.name = selectedStudy.title;
+          nameInput.value = selectedStudy.title;
+          touch();
+        }
+        reviewDirty = true; saveStatus.textContent = 'Unsaved publication review';
+      });
+      linkedStudy.append(studySelect); card.append(linkedStudy);
       button('Remove element', () => {
         if (scene.groups.some(group => group.members.includes(element.key))) throw new Error('Remove this element from its interaction groups first.');
         if (mappings.some(row => row.scene_key === scene.key && row.element_key === element.key) ||
@@ -340,6 +372,11 @@ export async function mountStoryWizard({root, id, api, href, options}) {
     button('Add element', () => { scene.elements ??= []; scene.elements.push({key:crypto.randomUUID(),name:'New element',kind:'subject'}); touch(); renderStage(); }, panel, readOnly);
     scene.backdrop ??= {}; scene.groups ??= []; scene.assembly ??= {};
     targetForm(panel, 'Backdrop', scene.backdrop);
+    if (!(scene.backdrop.narrative || '').trim()) {
+      const hint = document.createElement('p');
+      hint.textContent = 'Add backdrop direction before publishing this scene.';
+      panel.append(hint);
+    }
     for (const group of scene.groups) {
       const box = targetForm(panel, group.title, group, scene);
       button('Remove group', () => { scene.groups = scene.groups.filter(row => row !== group); touch(); renderStage(); }, box, readOnly);
@@ -348,6 +385,11 @@ export async function mountStoryWizard({root, id, api, href, options}) {
       scene.groups.push({key:crypto.randomUUID(),title:'Interaction group',members:[scene.elements[0].key]}); touch(); renderStage();
     }, panel, readOnly || !scene.elements?.length);
     targetForm(panel, 'Final assembly', scene.assembly);
+    if (!(scene.assembly.staging || '').trim()) {
+      const hint = document.createElement('p');
+      hint.textContent = 'Describe how the characters and props are positioned in the finished scene.';
+      panel.append(hint);
+    }
     aiControls(panel, 'scene', scene.key);
   }
 
@@ -467,7 +509,33 @@ export async function mountStoryWizard({root, id, api, href, options}) {
     const preview = async () => {
       await flush();
       const result = await api(path + '/publication/preview','POST',{revision});
-      if (!result.valid && !result.digest) throw new Error((result.issues || result.errors || []).map(row => typeof row === 'string' ? row : row.message).filter(Boolean).join(' ') || 'Complete scene development before publishing.');
+      if (!result.valid && !result.digest) {
+        const problems = (result.issues || result.errors || []).map(row => typeof row === 'string' ? row : row.message).filter(Boolean);
+        alert.replaceChildren();
+        for (const message of problems) {
+          const item = document.createElement('p'); item.textContent = message; alert.append(item);
+        }
+        for (const row of result.findings || []) {
+          const jump = document.createElement('button');
+          jump.type = 'button';
+          jump.textContent = row.scene_title + ': ' + row.message;
+          jump.addEventListener('click', () => {
+            selectedScene = row.scene_key;
+            selectStage(3);
+            requestAnimationFrame(() => {
+              const details = [...root.querySelectorAll('details')];
+              if (row.field === 'backdrop') details.find(node => node.querySelector('summary')?.textContent === 'Backdrop')?.setAttribute('open','');
+              if (row.field === 'assembly') details.find(node => node.querySelector('summary')?.textContent === 'Final assembly')?.setAttribute('open','');
+              if (row.field === 'groups') details.filter(node => !['Backdrop','Final assembly'].includes(node.querySelector('summary')?.textContent)).forEach(node => node.setAttribute('open',''));
+              const heading = [...root.querySelectorAll('h2')].find(node => node.textContent === 'Cast and visual elements');
+              const fieldLabel = row.field === 'intent' ? [...root.querySelectorAll('label')].find(node => node.textContent.startsWith('Intent and action')) : null;
+              (fieldLabel || heading || root.querySelector('[data-stage]'))?.scrollIntoView({behavior:'smooth',block:'center'});
+            });
+          });
+          alert.append(jump);
+        }
+        throw new Error(problems.length ? 'Resolve the scene issues listed above.' : 'Complete scene development before publishing.');
+      }
       alert.textContent = 'Storyboard is ready.';
       return result;
     };

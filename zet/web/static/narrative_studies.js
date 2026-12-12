@@ -38,7 +38,10 @@ export function mountNarrativeStudies(activeUniverse, route) {
   const api = async (path, options = {}) => {
     const response = await fetch(path, {...options, headers:{'Content-Type':'application/json','X-Zet-Universe':universe,...options.headers}});
     const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || 'Study request failed.');
+    if (!response.ok) {
+      const detail = data.detail;
+      throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail) || 'Study request failed.');
+    }
     return data;
   };
   const session = () => { try { return JSON.parse(review.dataset.session || '{}'); } catch { return {}; } };
@@ -187,7 +190,7 @@ export function mountNarrativeStudies(activeUniverse, route) {
       saveStatus.textContent = 'New study';
       return;
     }
-    const {study} = await api('/api/narrative-studies/' + encodeURIComponent(route));
+    const {study} = await api('/api/narrative-studies/' + encodeURIComponent(route) + '?universe_id=' + encodeURIComponent(universe));
     if (disposed) return;
     await sources(study.source_links);
     if (!disposed) showStudy(study);

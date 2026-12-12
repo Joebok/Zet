@@ -940,8 +940,12 @@ See [data contracts](DATA_MODEL.md#optional-outerwear-containers-issue-147) and
   [story_wizard_publication.js](../zet/web/static/story_wizard_publication.js).
 - [NarrativeStoryWizardService](../zet/services/narrative_story_wizard_service.py)
   owns draft state, scene mutations, scoped attempts and publication. Its
-  repository reads v1 and v2 sessions. Narrative routes expose compact
-  progress and dispatch state transitions to the service.
+  repository reads v1 and v2 sessions. It returns per-scene completeness
+  findings for preview while preserving structural validation. Narrative
+  routes expose compact progress and dispatch state transitions to the service.
 - [NarrativeStudyService](../zet/services/narrative_study_service.py) owns
   accepted-value comparisons. [NarrativeContinuityService](../zet/services/narrative_continuity_service.py)
   applies story-owned choices and produces the scoped downstream context.
+  Study detail requests include the explicit universe query required by its
+  route guard. The wizard list derives Published from its existing story link;
+  scene study bindings share the publication review mapping.

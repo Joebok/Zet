@@ -836,7 +836,13 @@ only for an explicitly mapped saved source scene; wizard-local keys never stand
 in for Narrative IDs. A focused scene request excludes broad story discussion.
 
 Story Telling opens the Story Wizards collection and its dedicated editors.
-Use a typed outline and development form. Review questions and individual
+Use Active, Archived, Deleted and Published views to find drafts and their
+published stories. Scene development can link an element to a study already
+selected in Cast and context; publication review edits the same scene/element
+mapping. Preview returns per-scene completeness findings with section targets,
+while malformed session data remains a structural validation error. Narrative
+study detail reads carry the explicit universe query required by the scoped
+study API. Use a typed outline and development form. Review questions and individual
 proposal changes in the corresponding outline or scene. Preview calls the
 existing storyboard importer preview. Download contains only portable visual
 authoring. Study and continuity provenance stay in saved authoring records.
@@ -890,7 +896,9 @@ If the wizard pointer is durable but the importer receipt is absent, status is `
 ## Dedicated Narrative authoring pages
 
 Story Telling opens dedicated list and editor pages for Narrative Studies and
-Story Wizards. Existing wizard bookmarks still resolve. Wizard sessions read
+Story Wizards. Existing wizard bookmarks still resolve. Published records are
+listed separately by their story link, while Archived and Deleted retain their
+lifecycle views. Wizard sessions read
 versions 1 and 2, with version 2 owning draft state, deleted scenes, approved
 study fields and pending turns keyed by scope. The wizard publishes through the
 existing receipt and review service and exports the same visual storyboard

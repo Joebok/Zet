@@ -393,20 +393,46 @@ class NarrativeStoryWizardService:
     def validate(self, session_id):
         value = self.repository.read(session_id)
         issues = []
+        findings = []
         if not value["title"].strip():
             issues.append("Enter a story title.")
         if not value["scenes"]:
             issues.append("Add and develop at least one scene.")
         else:
             try:
-                validate_session(value, complete=True)
+                validate_session(value)
             except ValueError as exc:
                 issues.append(str(exc))
+            else:
+                for scene in value["scenes"]:
+                    scene_key = scene["key"]
+                    scene_title = scene.get("title") or "Untitled scene"
+                    def finding(section, field, message):
+                        findings.append({"scene_key":scene_key,"scene_title":scene_title,
+                                         "section":section,"field":field,"message":message})
+                    if not scene.get("intent", "").strip():
+                        finding("development", "intent", "Add intent and action.")
+                    if not scene.get("elements"):
+                        finding("development", "elements", "Add at least one visual element.")
+                    if not scene.get("backdrop", {}).get("narrative", "").strip():
+                        finding("development", "backdrop", "Add backdrop direction.")
+                    if not scene.get("assembly", {}).get("staging", "").strip():
+                        finding("development", "assembly", "Add final assembly staging.")
+                    grouped = {member for group in scene.get("groups", []) for member in group.get("members", [])}
+                    for element in scene.get("elements", []):
+                        if element.get("kind", "subject") != "environment" and element["key"] not in grouped:
+                            finding("development", "groups", f"Add {element['name']} to an interaction group.")
+                    for group in scene.get("groups", []):
+                        if not group.get("narrative", "").strip():
+                            finding("development", "groups", f"Add narrative to {group.get('title') or 'the interaction group'}.")
+                        if not group.get("staging", "").strip():
+                            finding("development", "groups", f"Add staging to {group.get('title') or 'the interaction group'}.")
         keys = {scene["key"] for scene in value["scenes"]}
         for key, source in value["sources"].get("scene_mappings", {}).items():
             if key not in keys or not isinstance(source, dict):
                 issues.append("Source continuity mappings must refer to saved wizard scenes.")
-        return {"valid": not issues, "issues": issues}
+        return {"valid": not issues and not findings, "issues": issues + [row["message"] for row in findings],
+                "findings":findings}
 
     def preview(self, session_id, revision):
         value = self.repository.read(session_id)
