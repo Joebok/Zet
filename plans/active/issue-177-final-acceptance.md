@@ -1,6 +1,6 @@
 # Finish and accept Zet assistance
 
-2026-12-12. Test feedback reopened authoring acceptance. The [Narrative authoring follow-up](issue-177-narrative-authoring.md) is implemented with isolated verification. Test acceptance of this candidate is pending. Earlier validation covers only the prior candidate.
+2026-12-12. Test feedback reopened authoring acceptance. The [Narrative authoring follow-up](issue-177-narrative-authoring.md) and the [Last Ferry Test follow-up](../completed/issue-177-last-ferry-test-follow-up.md) are implemented. The follow-up is verified on Test at `3fa1a1f9ab9cf27ddf7f2ebd7a4503b93b00b465`. The full #177 milestone acceptance and Joe's product review remain pending.
 
 Active | [#177](https://github.com/Joebok/Zet/issues/177) | 2026-12-11 | Implementation delivered for review. Human acceptance pending.
 
