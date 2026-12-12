@@ -18,7 +18,19 @@ The three `prompt_generator*` roles are retired metadata retained so existing co
 
 [Pipeline LLM requirements](../PIPELINE_LLM_REQUIREMENTS.md) owns the task-level inventory of maintained and compatibility producers, actual image attachments, response requirements, and context estimates. Update it when a producer, attachment, response schema, or role lifecycle changes.
 
-Active roles cover General Question chat (skill-free conversation); Narrative interview/prompt writing; Inventory identity/metadata and image-to-prompt drafting; reconstruction authoring/review; character description/review; Costume observation/template/evidence/render review; governing-template review; local prompt improvement and post-render Character.md improvement; dedicated character refinement; comparative ranking; the two Body assessment paths; and Recipe Lab QA. Historical template revisions and traditional asset/condensation producers are compatibility roles. Scene Builder and scene-prompt analysis are retired settings. Their cards do not enable workflows. CodexDefault is a shared model default, not a role.
+Active roles cover General Question chat (skill-free conversation); Narrative scoped revision, interview and prompt writing; Inventory identity/metadata and image-to-prompt drafting; reconstruction authoring/review; character description/review; Costume observation/template/evidence/render review; governing-template review; local prompt improvement and post-render Character.md improvement; dedicated character refinement; comparative ranking; the two Body assessment paths; and Recipe Lab QA. Historical template revisions and traditional asset/condensation producers are compatibility roles. Scene Builder and scene-prompt analysis are retired settings. Their cards do not enable workflows. CodexDefault is a shared model default, not a role.
+
+## Narrative revision role
+
+`narrative_revision` is a text-only proposal role for a saved story, one scene
+or one subscene. The service supplies bounded captured authoring and the
+explicit direction; the response schema permits only questions and
+allowlisted Narrative operations. It receives no image attachments and has no
+write authority. `NarrativeRevisionService` validates every operation and
+creates a durable review proposal; only explicit user Apply mutates Narrative.
+Requests are frozen per attempt and Retry reuses those saved inputs. See
+[Narrative](NARRATIVE.md#scoped-revisions-of-existing-stories-issue-185) and
+[ADR 0087](../DECISIONS/0087-reviewed-narrative-revisions.md).
 
 Only prompt authors, reusable prompt fragments, and prompt reviewers receive the Qwen guidance. Identity/catalog facts, observations, pure ranking, Body compliance and rubric QA do not. Review guidance scopes existing correction suggestions; deterministic correction assembly does not acquire an LLM pass. Local character compilation remains deterministic. The Minor Character prompt-writing role receives Qwen edit guidance. Its interview role proposes field replacements. `minor_intake` makes source observations for blank shared template fields and inherits the Quick Character Wizard vision model unless overridden in Config. Character descriptions retain fragment guidance when they use shared reconstruction analysis.
 

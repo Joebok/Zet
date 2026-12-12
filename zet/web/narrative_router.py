@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from zet.services.image_production_service import RenderAlreadyStarted
 from zet.services.narrative_scene_service import ProtectedNarrativeImages
+from zet.services.narrative_revision_service import NarrativeRevisionConflict
 from zet.services.protected_effect_preview import ProtectedEffectsChanged
 from zet.web.captured_image_response import captured_image_response
 
@@ -21,6 +22,9 @@ def create_narrative_router(app_provider):
             raise HTTPException(409, detail={"message": str(exc), "protected_images": exc.images}) from exc
         except ProtectedEffectsChanged as exc:
             raise HTTPException(409, detail={"message": str(exc), "preview": exc.preview}) from exc
+        except NarrativeRevisionConflict as exc:
+            raise HTTPException(409, detail={"message": str(exc), "conflicts": exc.conflicts,
+                                             "recovery_id": exc.recovery_id}) from exc
         except KeyError as exc:
             raise HTTPException(404, detail=str(exc).strip("'")) from exc
         except (ValueError, FileNotFoundError) as exc:
@@ -65,6 +69,22 @@ def create_narrative_router(app_provider):
     @router.post("/stories/{story}/revisions")
     def revision_create(story: str, data: dict = Body(...)):
         return call(revisions().create, story, data)
+
+    @router.get("/stories/{story}/revisions")
+    def revision_list(story: str):
+        return call(revisions().list, story)
+
+    @router.post("/stories/{story}/revisions/{revision}/generate")
+    def revision_generate(story: str, revision: str, data: dict = Body(...)):
+        return call(revisions().generate, story, revision, data)
+
+    @router.post("/stories/{story}/revisions/{revision}/retry")
+    def revision_retry(story: str, revision: str, data: dict = Body(...)):
+        return call(revisions().retry, story, revision, data)
+
+    @router.post("/stories/{story}/revisions/{revision}/cancel")
+    def revision_cancel(story: str, revision: str, data: dict = Body(...)):
+        return call(revisions().cancel, story, revision, data)
 
     @router.put("/stories/{story}/revisions/{revision}/proposal")
     def revision_proposal(story: str, revision: str, data: dict = Body(...)):

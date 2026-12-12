@@ -44,6 +44,19 @@ own reviewed current-master report/apply/resume/restore. See
 
 ## Current maintenance routes
 
+Scoped Narrative revisions: [`NarrativeRevisionService`](../zet/services/narrative_revision_service.py)
+owns bounded proposals, captured basis, field/group preview, and durable apply
+recovery; [`NarrativeRevisionRepository`](../zet/repositories/narrative_revision_repository.py)
+owns session/attempt/receipt files. [`NarrativeRepository`](../zet/repositories/narrative_repository.py)
+serializes the per-story reservation check with writes and deletes and provides
+side-effect-free normalized revision reads. `narrative_router.py` owns thin
+revision endpoints; `narrative.js` mounts and disposes
+[`narrative_revision.js`](../zet/web/static/narrative_revision.js) on saved story
+pages. The normal element workspace retains reference/study binding ownership.
+See [Narrative](COMPONENTS/NARRATIVE.md#scoped-revisions-of-existing-stories-issue-185),
+[ADR 0087](DECISIONS/0087-reviewed-narrative-revisions.md), and the active
+[issue plan](../plans/active/issue-185-scoped-narrative-revision.md).
+
 Image editing: [`ImageEditService`](../zet/services/image_edit_service.py) owns
 source admission, canonical raster transforms, preview and idempotent Inventory
 copy publication. [`image_edit_router.py`](../zet/web/image_edit_router.py) is the

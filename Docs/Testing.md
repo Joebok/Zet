@@ -1,5 +1,32 @@
 # Local testing
 
+## Scoped Narrative revisions (issue 185, 2026-12-12)
+
+Disposable Python checks under `test-results/issue-185/` passed ordered scene
+insertion, same-record unrelated-field preservation, interrupted child-write
+recovery/replay, receipt-without-marker fencing, grouped image-free
+element/subscene creation, existing-target assignment, and domain-validated
+continuity fact creation. A synthetic finished-candidate projection retained
+selected/locked state, captured prompt/input/receipt fields, and image bytes
+across a shared scene-authoring update. This does not exercise a catalog-backed
+Inventory publication or lock transaction.
+
+The approved 20-scenario E2E command printed `ok` for all 20 scenarios with
+`ZET_TEST_PYTHON=C:/Python314/python.exe` and a worktree-local
+`PLAYWRIGHT_BROWSERS_PATH`. The runner did not exit after the final scenario
+line and was interrupted, so no clean suite exit code is recorded. Focused S1,
+S3 and Narrative finishing runs reached all three selected scenarios and had
+the same teardown behavior. The first attempt used an ephemeral browser cache;
+scenario 9 then failed to find Chromium. Pinning the browser cache resolved it,
+and scenario 9 passed in the full run. Python AST, changed JavaScript syntax
+and `git diff --check` passed.
+
+No revision-specific permanent scenario or provider call was added. The
+revision UI's two-tab, narrow-layout, delayed-response and real apply/recovery
+journeys remain unverified. Provider quality, real Inventory lock/publication
+hash comparison, and collector behavior during a held revision reservation
+remain unverified. See the [issue plan](../plans/active/issue-185-scoped-narrative-revision.md).
+
 ## Resumable storyboard wizard (issue 183, 2026-12-11)
 
 The approved `npm.cmd run test:e2e` baseline passed all 20 scenarios after the

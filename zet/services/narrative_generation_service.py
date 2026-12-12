@@ -185,6 +185,7 @@ class NarrativeGenerationService:
 
     def start(self, story: str, scene: str, target: str, data: dict) -> dict:
         with self.repository.lock():
+            self.repository.ensure_writable(story)
             record = self.repository.read(story, scene, target)
             self._refresh(story, scene, target, record)
             kind = data.get("action", "generate")

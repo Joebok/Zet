@@ -5,6 +5,7 @@ import {mountProductionWorkspace} from './production_workspace.js?v=20261124-wor
 import {mountCandidateBoard, confirmCandidateDeletion} from './candidate_board.js?v=20261210-render-controls';
 import {isNarrativeActive, narrativeBoardModel} from './narrative_candidate_board.js?v=20261115-candidate-identities';
 import {mountNarrativeStudies} from './narrative_studies.js?v=issue180';
+import {mountNarrativeRevision} from './narrative_revision.js?v=issue185-revision-1';
 export async function mountNarrative(host, requestedUniverse = '', onContext = null) {
 let disposed = false;
 let pollTimer = null;
@@ -49,6 +50,7 @@ let brush = null;
 let reviewCandidate = null;
 let previewSizing = null;
 let sourcePicker = null;
+let revisionDispose = null;
 let contextState = 'loading';
 let contextLabels = {};
 let candidateRestorePending = params.get('task_context') === '1';
@@ -185,7 +187,7 @@ async function api(url, method = 'GET', data) {
       if (approved === null) return null;
       return api(url, method, {...data, confirm_ids: approved});
     }
-    throw new Error(typeof result.detail === 'string' ? result.detail : JSON.stringify(result.detail || result));
+    throw new Error(typeof result.detail === 'string' ? result.detail : result.detail?.message || JSON.stringify(result.detail || result));
   }
   return result;
 }
@@ -451,6 +453,8 @@ async function loadPage() {
 }
 
 async function loadPageContent() {
+  revisionDispose?.();
+  revisionDispose = null;
   interviewImage = '';
   host.querySelector('#narrative-interview-review').close();
   interviewReviewId = null;
@@ -507,17 +511,36 @@ async function loadPageContent() {
         <p>Copies the setup and image references. Rendered images and final assembly are left empty.</p>
         <button class="primary" disabled>Copy scene</button><p role="status" id="scene-copy-status"></p>
       </form></details></section>
-      <div class="narrative-grid" id="narrative-story-scenes" data-fullscreen-set></div>`;
+      <div class="narrative-grid" id="narrative-story-scenes" data-fullscreen-set></div>
+      <div id="narrative-revision-root"></div>`;
     renderStoryScenes(detail.scenes);
     let continuityWorkspace = null;
+    let continuityDirty = false;
     const continuityEditor = host.querySelector('#continuity-json'), continuityStatus = host.querySelector('#continuity-status');
     continuityEditor.value = JSON.stringify({version:1,participants:[],scenes:{},facts:[],reviews:{}}, null, 2);
+    continuityEditor.addEventListener('input', () => { continuityDirty = true; });
+    revisionDispose = mountNarrativeRevision(host, route.story, detail, api, async () => {
+      const hasDrafts = dirty.size > 0 || sceneDirty.size > 0 || continuityDirty;
+      if (hasDrafts && !window.confirm('Save the current story and continuity edits before capturing or applying this revision? Choose Cancel to stop and save the edits first.')) {
+        throw new Error('Revision capture cancelled. Save or discard the current edits first.');
+      }
+      if (dirty.size || sceneDirty.size) await save();
+      if (continuityDirty) {
+        let continuity;
+        try { continuity = JSON.parse(continuityEditor.value); } catch { throw new Error('Continuity must be valid JSON before revision capture.'); }
+        continuityWorkspace ||= await api(`/api/narrative/stories/${route.story}/continuity`);
+        continuityWorkspace = await api(`/api/narrative/stories/${route.story}/continuity`, 'PUT', {revision:continuityWorkspace.revision, continuity});
+        continuityEditor.value = JSON.stringify(continuityWorkspace.continuity, null, 2);
+        continuityDirty = false;
+      }
+    });
     host.querySelector('#save-continuity').addEventListener('click', () => action(async () => {
       let continuity;
       try { continuity = JSON.parse(continuityEditor.value); } catch { throw new Error('Continuity must be valid JSON.'); }
       continuityWorkspace ||= await api(`/api/narrative/stories/${route.story}/continuity`);
       continuityWorkspace = await api(`/api/narrative/stories/${route.story}/continuity`, 'PUT', {revision:continuityWorkspace.revision, continuity});
       continuityEditor.value = JSON.stringify(continuityWorkspace.continuity, null, 2);
+      continuityDirty = false;
       continuityStatus.textContent = 'Continuity saved.';
     }));
     host.querySelector('#preview-continuity').addEventListener('click', () => action(async () => {
@@ -529,6 +552,7 @@ async function loadPageContent() {
       continuityWorkspace ||= await api(`/api/narrative/stories/${route.story}/continuity`);
       continuityWorkspace = await api(`/api/narrative/stories/${route.story}/continuity/${host.querySelector('#continuity-scene').value}/review`, 'POST', {revision:continuityWorkspace.revision});
       continuityEditor.value = JSON.stringify(continuityWorkspace.continuity, null, 2);
+      continuityDirty = false;
       continuityStatus.textContent = 'Scene continuity review acknowledged.';
     }));
     const copyBox = host.querySelector('#scene-copy'), copyForm = host.querySelector('#copy-narrative-scene');
@@ -2000,6 +2024,8 @@ return {
     if (disposed) return;
     await save();
     disposed = true;
+    revisionDispose?.();
+    revisionDispose = null;
     clearInterval(pollTimer); clearTimeout(saveTimer); events.abort();
     disposeBoard();
     restoreProvider?.();

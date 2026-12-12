@@ -306,7 +306,7 @@ class NarrativeSceneService:
                 if element is None:
                     raise KeyError("Element not found.")
             else:
-                element = asdict(NarrativeElement(str(data.get("name") or "New element")))
+                element = self.new_element_record(data)
                 record["elements"].append(element)
             element.setdefault("reference_key", "")
             previous_binding = (element.get("asset_id"), element.get("reference_key"))
@@ -320,6 +320,59 @@ class NarrativeSceneService:
                 self.library_asset(element["asset_id"])
             self.persist(record, story, scene)
             return element
+
+    def element_binding_basis(self, fields: dict) -> dict:
+        """Resolve explicitly selected image/study bindings through their owners."""
+        asset_id = str(fields.get("asset_id") or "")
+        reference_key = str(fields.get("reference_key") or "")
+        study_id = str(fields.get("study_id") or "")
+        if asset_id and reference_key:
+            raise ValueError("Choose either an Inventory asset or a logical reference.")
+        basis = {}
+        if asset_id:
+            self.library_asset(asset_id)
+            asset = self.app.entity_library_service.get_asset(asset_id)
+            basis["image"] = {"asset_id": asset_id, "checksum": asset.get("checksum"),
+                              "file_name": asset.get("file_name"), "status": asset.get("status")}
+        if reference_key:
+            try:
+                asset = self.app.entity_library_service.resolve_reference(reference_key)
+            except EntityLibraryServiceError as exc:
+                raise ValueError(str(exc)) from exc
+            self.library_asset(asset["asset_id"])
+            basis["reference"] = {"reference_key": reference_key, "asset_id": asset["asset_id"],
+                                  "checksum": asset.get("checksum"), "file_name": asset.get("file_name"),
+                                  "status": asset.get("status")}
+        if study_id:
+            study = self.app.narrative_study_service.get_study(study_id)
+            basis["study"] = {"study_id": study["id"], "revision": study["revision"]}
+        return basis
+
+    def apply_revision_element_fields(self, element: dict, fields: dict) -> dict:
+        """Apply validated element fields and advance study-binding revision once."""
+        previous_study = str(element.get("study_id") or "")
+        element.update(fields)
+        current_study = str(element.get("study_id") or "")
+        if current_study != previous_study:
+            element["study_binding_revision"] = int(element.get("study_binding_revision", 0)) + 1
+        element.setdefault("reference_key", "")
+        element.setdefault("asset_id", "")
+        element.setdefault("study_id", "")
+        element.setdefault("study_binding_revision", 0)
+        return element
+
+    @staticmethod
+    def new_element_record(data: dict, element_id: str = "") -> dict:
+        """Build an unbound element through the same defaults as ordinary authoring."""
+        element = asdict(NarrativeElement(str(data.get("name") or "New element")))
+        if element_id:
+            element["id"] = element_id
+        element.update({key: data[key] for key in ("name", "kind", "appearance") if key in data})
+        if not isinstance(element["name"], str) or not element["name"].strip() or element["kind"] not in {"subject", "prop", "environment"}:
+            raise ValueError("An element needs a name and subject, prop, or environment type.")
+        if not isinstance(element.get("appearance"), str):
+            raise ValueError("Element appearance must be text.")
+        return element
 
     def set_element_study(self, story: str, scene: str, element_id: str, data: dict) -> dict:
         """Bind/unbind a saved element without changing its visual description."""
@@ -370,22 +423,17 @@ class NarrativeSceneService:
                                     if self.repository.read(story, scene, target_id)["kind"] == "assembly"), None)
                 if existing_id:
                     return self.repository.read(story, scene, existing_id)
-            record = NarrativeTarget(self._title(data), kind)
-            record.width, record.height = canvas_dimensions(parent["canvas"])
-            if kind == "subscene":
-                record.aspect_ratio = parent["canvas"]
-            if kind == "backdrop":
-                record.framing = "Wide environment"
-                record.universe_style_variant = "environmental"
-            elif kind == "assembly":
-                record.framing = "Final scene"
-                record.narrative = parent["intent"]
-            record = asdict(record)
-            if kind == "assembly":
+            if kind != "assembly":
+                record = self.new_subscene_record(parent, data)
+            else:
+                record = asdict(NarrativeTarget(self._title(data), kind))
+                record["width"], record["height"] = canvas_dimensions(parent["canvas"])
+                record["framing"] = "Final scene"
+                record["narrative"] = parent["intent"]
+                self._patch(record, data, TARGET_FIELDS)
+                self._set_subscene_ratio(record, data)
+                self._validate_target(record, parent)
                 record["assembly_mode"] = "harmonize_composite"
-            self._patch(record, data, TARGET_FIELDS)
-            self._set_subscene_ratio(record, data)
-            self._validate_target(record, parent)
             if kind == "assembly":
                 record["layers"] = self.app.narrative_assembly_service.initial_layers(story, scene, record["layers"])
                 record["layers"] = self.app.narrative_assembly_service.bind_layers(story, scene, record, [])
@@ -395,6 +443,26 @@ class NarrativeSceneService:
             parent["target_ids"].append(record["id"])
             self.persist(parent, story, scene)
             return record
+
+    @classmethod
+    def new_subscene_record(cls, parent: dict, data: dict, target_id: str = "") -> dict:
+        """Build an image-free subscene/backdrop with ordinary authoring defaults."""
+        kind = data.get("kind", "subscene")
+        if kind not in {"subscene", "backdrop"}:
+            raise ValueError("Choose subscene or backdrop.")
+        record = asdict(NarrativeTarget(cls._title(data), kind))
+        if target_id:
+            record["id"] = target_id
+        record["width"], record["height"] = canvas_dimensions(parent["canvas"])
+        if kind == "subscene":
+            record["aspect_ratio"] = parent["canvas"]
+        else:
+            record["framing"] = "Wide environment"
+            record["universe_style_variant"] = "environmental"
+        cls._patch(record, data, TARGET_FIELDS)
+        cls._set_subscene_ratio(record, data)
+        cls._validate_target(record, parent)
+        return record
 
     def update_target(self, story: str, scene: str, target: str, data: dict) -> dict:
         if "width" in data or "height" in data:

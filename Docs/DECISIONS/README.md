@@ -223,3 +223,5 @@ explicitly authored body landmark, with frozen requests preserved.
 [0075 - Worktree dev staging and explicit activation](0075-worktree-dev-staging.md) records source isolation, focused staging with universe fallback, held pending jobs, and explicit activation into a private dev transport. Implementation remains in progress.
 
 [0077 - Reusable outerwear](0077-layered-outerwear.md) records optional layered Dressing identity, source admission and backward compatibility.
+
+[0087 - Reviewed, recoverable Narrative revisions](0087-reviewed-narrative-revisions.md) records bounded authoring proposals, explicit source review, field-level apply, and per-story recovery fencing.

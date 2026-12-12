@@ -37,7 +37,21 @@ class NarrativeRevisionRepository:
             return None
         if not isinstance(value, dict) or value.get("story_id") != story_id or not isinstance(value.get("revision_id"), str):
             raise ValueError("The active Narrative revision marker is invalid; preserve it for recovery.")
+        self._id(value["revision_id"])
         return value
+
+    def read_pending_apply(self, story_id):
+        """Find an apply whose intent was saved before a crash lost its marker."""
+        root = self.root / self._id(story_id)
+        if not root.is_dir():
+            return None
+        for folder in root.iterdir():
+            if not folder.is_dir() or not re.fullmatch(r"[a-f0-9]{32}", folder.name):
+                continue
+            receipt = self.read_apply(story_id, folder.name)
+            if receipt and receipt.get("status") in {"applying", "recovery_required"}:
+                return {"story_id": story_id, "revision_id": folder.name, "status": receipt["status"]}
+        return None
 
     def write_active(self, story_id, revision_id):
         write_json_atomic(self.active_path(story_id), {"story_id": story_id, "revision_id": revision_id})
@@ -62,6 +76,27 @@ class NarrativeRevisionRepository:
         if value.get("version") != 1:
             raise ValueError("Unsupported Narrative revision version.")
         write_json_atomic(self.folder(value["story_id"], value["id"]) / "session.json", value)
+
+    def list(self, story_id):
+        root = self.root / self._id(story_id)
+        if not root.is_dir():
+            return []
+        rows = []
+        for folder in root.iterdir():
+            if not folder.is_dir() or not re.fullmatch(r"[a-f0-9]{32}", folder.name):
+                continue
+            try:
+                value = self.read(story_id, folder.name)
+            except (KeyError, ValueError, OSError):
+                continue
+            row = {k: value.get(k) for k in ("id", "scope", "scene_id", "target_id", "status", "revision", "created_at")}
+            receipt = self.read_apply(story_id, folder.name)
+            row["apply_status"] = receipt.get("status") if receipt else None
+            active = self.read_active(story_id)
+            row["active"] = bool((active and active["revision_id"] == folder.name)
+                                  or row["apply_status"] in {"applying", "recovery_required"})
+            rows.append(row)
+        return sorted(rows, key=lambda row: row.get("created_at", ""), reverse=True)
 
     def read_apply(self, story_id, revision_id):
         path = self.folder(story_id, revision_id) / "apply.json"
