@@ -59,6 +59,33 @@ def create_narrative_router(app_provider):
     def wizard():
         return app_provider().narrative_story_wizard_service
 
+    def revisions():
+        return app_provider().narrative_revision_service
+
+    @router.post("/stories/{story}/revisions")
+    def revision_create(story: str, data: dict = Body(...)):
+        return call(revisions().create, story, data)
+
+    @router.put("/stories/{story}/revisions/{revision}/proposal")
+    def revision_proposal(story: str, revision: str, data: dict = Body(...)):
+        return call(revisions().propose, story, revision, data)
+
+    @router.post("/stories/{story}/revisions/{revision}/preview")
+    def revision_preview(story: str, revision: str, data: dict = Body(...)):
+        return call(revisions().preview, story, revision, data)
+
+    @router.get("/stories/{story}/revisions/{revision}")
+    def revision_status(story: str, revision: str):
+        return call(revisions().status, story, revision)
+
+    @router.post("/stories/{story}/revisions/{revision}/apply")
+    def revision_apply(story: str, revision: str, data: dict = Body(...)):
+        return call(revisions().apply, story, revision, data)
+
+    @router.post("/stories/{story}/revisions/{revision}/keep-applied")
+    def revision_keep(story: str, revision: str):
+        return call(revisions().keep_applied, story, revision)
+
     @router.get("/story-wizards")
     def wizard_list():
         return call(wizard().list)
