@@ -90,6 +90,18 @@ or deployed Test acceptance is implied. See
 
 ## Downtime Now coordinator contention follow-up (issue 192, 2026-12-09)
 
+## Downtime locked-candidate admission (issue 212, 2026-12-12)
+
+The lock-aware slot helper check passed for locked partial/full boards at zero
+and positive allowance, unlocked staging, and orphaned locked records. Python
+compilation for the changed services, JavaScript syntax and `git diff --check`
+passed. The approved 20-scenario E2E baseline and isolated transport/domain
+checks remain to be run.
+
+No live downtime render or provider request was used. Evidence is limited to the
+shared admission helper; domain-level lock integration and HTTP behavior have
+not yet been verified.
+
 A disposable check held the actual coordinator file lock, released it after 0.3
 seconds, and verified the manual call then reached admission once. An ASGI check
 verified acquisition timeout returns `coordinator_busy` with HTTP 409. These

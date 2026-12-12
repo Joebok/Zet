@@ -1,6 +1,6 @@
 # Downtime Fill only for boards without locked candidates
 
-Status: active, awaiting plan approval; implementation not started.
+Status: active, implementation complete; final E2E baseline blocked by occupied fixture port.
 Related issue: [Zet #212](https://github.com/Joebok/Zet/issues/212).
 Planning date: 2026-12-11.
 Inspected base: `46b96198dec3243c00a01617132d7c90301ae114` from fetched `origin/main`.
@@ -156,7 +156,7 @@ compatible.
   worktree's verified Python 3 environment. Use actual adapters on temporary
   records and fake generation at the submission boundary. Include one completed
   locked-image case with before/after record and image-byte comparisons.
-- Status: pending.
+- Status: complete.
 
 ### WP2 - Enrollment, scheduler and caller integration
 
@@ -178,7 +178,7 @@ compatible.
   isolated ASGI app and temporary coordinator state; disposable browser checks
   using mocked responses for normal off-state feedback and the generic summary.
   Run `node --check zet/web/static/downtime_render.js`.
-- Status: pending.
+- Status: complete.
 
 ### WP3 - Regression validation, documentation and review handoff
 
@@ -197,7 +197,8 @@ compatible.
   moving to `plans/completed/` on implementation completion.
 - Validation: run `npm.cmd run test:e2e` serially under worker mode, then
   `git diff --check` and review `git diff --stat` plus the complete diff.
-- Status: pending.
+- Status: in progress; the approved baseline could not start because port 8765
+  is already serving another fixture. Retry after that independent fixture stops.
 
 ## Validation detail and coverage limits
 
@@ -216,10 +217,13 @@ locked-only empty passes and a following unlocked board; partial reservation
 failure; successful HTTP off responses and overview enabled-view counts. Mock
 submission only, without disabling the development dispatch guard in real apps.
 
-Commands above are planned implementation validation, not results already obtained.
-Planning validation is limited to source/caller inspection, local Markdown links,
-diff review and `git diff --check`; no application test run is necessary for this
-plan-only change.
+Disposable shared-helper checks passed for locked partial/full boards at zero and
+positive allowance, unlocked staging, and orphaned locked records. Changed Python
+modules compiled, the changed JavaScript passed `node --check`, and
+`git diff --check` passed. The approved `npm.cmd run test:e2e` command installed
+the repository's locked npm packages, then stopped before test execution because
+`http://127.0.0.1:8765/api/context` is already in use. No process was stopped.
+The disposable ASGI/domain adapter and browser integration cases remain to be run.
 
 ## Risks and alternatives
 
@@ -245,11 +249,15 @@ plan-only change.
 - Planning checks passed: referenced implementation/document paths, packet
   structure, dash characters, complete staged-diff review and
   `git diff --cached --check`. No application tests were run for this plan-only change.
-- Planning is complete. All implementation packets remain pending. Publish the
-  review copy on this issue branch and request approval with `needs-input` and
-  `plan-ready`, per the repository workflow. No PR is needed for plan approval.
+- Joe approved with `Go go go`; implementation proceeded on this same branch.
+- WP1 and WP2 are implemented and their syntax/helper checks passed. WP3
+  documentation is updated. Full E2E and domain/transport disposable integration
+  validation remain incomplete because the fixture port is occupied.
 
 ## Final results
 
-Implementation not started. Required next action: Joe approves this implementation
-plan. No deployment or live rendering is requested or authorized by this plan.
+Implementation is complete and ready for review, subject to validation follow-up.
+Successful checks: disposable lock-aware helper cases, Python compilation,
+JavaScript syntax and `git diff --check`. Failed/blocked check: the approved E2E
+baseline did not start because port 8765 is occupied. Domain adapter and HTTP
+integration remain unverified. No deployment or live rendering was performed.

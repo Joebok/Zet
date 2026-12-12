@@ -461,7 +461,8 @@ class MinorCharacterService(QuickCharacterWizardService):
             return fill_downtime_slots(limit, self._board(value, view)["slots"],
                 lambda: self._board(self._read(session_id), view)["slots"],
                 lambda count: self.generate(session_id, view, {"revision": value["revision"],
-                    "template_hash": self._template(session_id)[1], "render_mode": "final", "count": count}))
+                    "template_hash": self._template(session_id)[1], "render_mode": "final", "count": count}),
+                candidates=self._board(value, view)["candidates"])
 
     def generate(self, sid, view, data):
         with self._lock(sid):

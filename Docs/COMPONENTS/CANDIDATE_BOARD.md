@@ -1,10 +1,13 @@
 # Candidate Board UI specification
 
 All four active board families expose **Downtime Fill** in shared Render
-Controls. It can be enabled before prerequisites are ready. The toggle turns off
-after the empty slots receive queued Finals, or when an already-full board is
-checked. Skipped boards with remaining empty slots stay enabled. Clearing slots
-later requires re-enabling the toggle. **Tools > Downtime rendering** lists enabled
+Controls. It can be enabled before prerequisites are ready, provided the board
+has no locked candidate. A locked candidate in a current slot keeps enrollment
+off; if a lock appears after enrollment, the next admission check silently turns
+that board off before staging. The toggle turns off after the empty slots receive
+queued Finals, or when an already-full board is checked. Skipped boards with
+remaining empty slots stay enabled. Clearing slots later requires re-enabling the
+toggle. **Tools > Downtime rendering** lists enabled
 boards with Open board and Turn off controls, respecting universe visibility.
 The shared UI refreshes enrollment on entry, tab return, actions, and render state
 transitions; it has no timer. See [ADR 0067](../DECISIONS/0067-downtime-rendering.md).

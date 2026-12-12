@@ -180,7 +180,8 @@ class NarrativeGenerationService:
             return fill_downtime_slots(limit, record["slots"],
                 lambda: self.repository.read(story, scene, target)["slots"],
                 lambda count: self.start(story, scene, target,
-                    {"action": "render", "render_mode": "final", "count": count}))
+                    {"action": "render", "render_mode": "final", "count": count}),
+                candidates=record["candidates"])
 
     def start(self, story: str, scene: str, target: str, data: dict) -> dict:
         with self.repository.lock():

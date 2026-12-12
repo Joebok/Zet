@@ -19,6 +19,11 @@ and budget-free. Configuration and timing rules are owned by
 [Data model](../DATA_MODEL.md#downtime-rendering) and
 [ADR 0074](../DECISIONS/0074-downtime-render-budgets.md).
 
+Candidate Boards with a locked candidate in a current slot stay unenrolled or are
+silently consumed before staging, including when the image allowance is zero.
+The domain checks its current saved lock state under its existing board lock;
+accepted jobs are not cancelled. See [ADR 0067](../DECISIONS/0067-downtime-rendering.md).
+
 Slot render collection checks pending candidates at 30-second intervals. Queue age alone does not fail a slot; terminal worker errors remain failures and collection errors retain the pending request. Timeout recovery reuses only current slot identities and never submits a replacement request.
 
 Zet is a **producer/subscriber** of a separate AI Proxy system. Queue payloads may be shared across machines; consumer routes and completion state may be local. This document owns transport/recovery flow; per-workflow state semantics belong to [LOCAL_CHARACTERS](LOCAL_CHARACTERS.md), [SCENE_BUILDER](SCENE_BUILDER.md), or [NARRATIVE](NARRATIVE.md).

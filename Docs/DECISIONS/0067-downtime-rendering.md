@@ -36,6 +36,14 @@ explicit re-enrollment. Enrollment identities fence a disable/re-enable race.
 Ordinary slot state settles a restart between the last reservation and consumption.
 Accepted jobs retain normal cancellation, harvest, retry, selection, and locking.
 
+Before enabling and again under each domain board lock before staging, admission
+checks whether a locked candidate occupies a current slot. A match consumes or
+keeps the enrollment off silently and submits no new work. The lock check is
+independent of the slot allowance; selected unlocked candidates do not block it.
+Candidate locks are defined by the Character, Minor Character and Narrative
+domain records. Image Generation has no candidate lock state, so its behavior is
+unchanged. Accepted work is not cancelled when a lock is added later.
+
 ### Manual page actions (2026-12-09, issue 192)
 
 **Downtime Now** is an explicit exception to the elapsed idle threshold and minute
