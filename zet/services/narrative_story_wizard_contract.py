@@ -23,7 +23,7 @@ def storyboard(session):
 
 
 def validate_session(session, *, complete=False):
-    if not isinstance(session, dict) or session.get("version") != 1:
+    if not isinstance(session, dict) or session.get("version") not in (1, 2):
         raise ValueError("Unsupported story wizard draft version.")
     for key in ("title", "brief"):
         if not isinstance(session.get(key), str) or len(session[key].encode("utf-8")) > 8192:

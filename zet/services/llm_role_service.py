@@ -113,6 +113,8 @@ def validate_provider(role: LLMRole, model: str) -> None:
 def global_role_default(config, role: LLMRole | str, *, fallback: str = "") -> str:
     role = get_role(role) if isinstance(role, str) else role
     default = str(getattr(config, role.model_setting, fallback) or fallback)
+    if role.model_setting == "ai_narrative_scene_model" and default in {"", "general:latest"}:
+        return "codex:gpt-6-luna"
     if role.model_setting == "codex_default_model" and not default.startswith("codex:"):
         default = "codex:" + default
     return default

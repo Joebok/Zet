@@ -1,7 +1,7 @@
 # Narrative dashboard scenes
 
 Manual reusable studies are owned by `NarrativeStudyService` and stored under
-`NarrativeStudies/<id>/study.json` in each universe. The Narrative Studies dialog
+`NarrativeStudies/<id>/study.json` in each universe. The Narrative Studies editor
 supports standalone manual studies, optional explicit catalog/Minor Character
 source links, revision-fenced edits, and scene-element study binding. Established
 material remains separate from notes and questions. Element bindings do not
@@ -835,14 +835,13 @@ envelope and result outside the accepted draft. Scene planning uses M5 continuit
 only for an explicitly mapped saved source scene; wizard-local keys never stand
 in for Narrative IDs. A focused scene request excludes broad story discussion.
 
-The Narrative overview links to a manual JSON editor and resumable draft list.
-Sequence and selected-scene actions submit one proposal at a time; questions,
-acceptance, rejection, cancellation, retry, and active progress are explicit.
-Preview calls the existing storyboard importer preview. Download contains only
-portable visual authoring; study/continuity provenance remains in the session
-because storyboard format v1 rejects extra properties. Download does not import or
-create records. No direct M7 publication or rendering is included. The session
-and export boundary is recorded in [ADR 0084](../DECISIONS/0084-resumable-storyboard-wizard.md).
+Story Telling opens the Story Wizards collection and its dedicated editors.
+Use a typed outline and development form. Review questions and individual
+proposal changes in the corresponding outline or scene. Preview calls the
+existing storyboard importer preview. Download contains only portable visual
+authoring. Study and continuity provenance stay in saved authoring records.
+Publication is a separate action described below. The initial session and
+export contract is recorded in [ADR 0084](../DECISIONS/0084-resumable-storyboard-wizard.md).
 Follow the [completed implementation plan](../../plans/completed/issue-183-story-wizard.md)
 for review and validation limits.
 
@@ -887,3 +886,17 @@ are not part of revision writes. This preserves their completed production
 record while new work is prepared against current authoring.
 
 If the wizard pointer is durable but the importer receipt is absent, status is `reserved` and the UI offers resume to reconcile that write window. Keep-partial requires a materialized story and is idempotent after it reaches the terminal state.
+
+## Dedicated Narrative authoring pages
+
+Story Telling opens dedicated list and editor pages for Narrative Studies and
+Story Wizards. Existing wizard bookmarks still resolve. Wizard sessions read
+versions 1 and 2, with version 2 owning draft state, deleted scenes, approved
+study fields and pending turns keyed by scope. The wizard publishes through the
+existing receipt and review service and exports the same visual storyboard
+format. See the [author guide](../STORY_WIZARD_GUIDE.md) for The Last Ferry.
+
+Draft previews and new authoring requests use approved study values. Published
+stories have independent approvals, including field-by-field updates for their
+lifetime. Scoped continuity still controls temporal and participant visibility.
+See [ADR 0088](../DECISIONS/0088-narrative-authoring-state.md).

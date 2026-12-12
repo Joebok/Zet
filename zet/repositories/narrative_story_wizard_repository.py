@@ -1,9 +1,11 @@
 """Universe-bound storage for resumable storyboard wizard sessions."""
+import json
 from pathlib import Path
 import re
 
 from zet.services.atomic_file_service import read_json, write_json_atomic
 from zet.services.workflow_storage import file_lock
+from zet.services.narrative_story_wizard_contract import MAX_SESSION_BYTES
 
 
 class NarrativeStoryWizardRepository:
@@ -30,15 +32,17 @@ class NarrativeStoryWizardRepository:
             value = read_json(self.path(session_id))
         except FileNotFoundError as exc:
             raise KeyError("Story wizard draft not found.") from exc
-        if (not isinstance(value, dict) or value.get("version") != 1
+        if (not isinstance(value, dict) or value.get("version") not in (1, 2)
                 or value.get("id") != session_id
                 or value.get("universe_id") != self.universe_id):
             raise ValueError("Story wizard draft belongs to another universe or has an unsupported version.")
         return value
 
     def write(self, value):
-        if value.get("universe_id") != self.universe_id or value.get("version") != 1:
+        if value.get("universe_id") != self.universe_id or value.get("version") not in (1, 2):
             raise ValueError("Story wizard owner or version does not match this universe.")
+        if len(json.dumps(value, ensure_ascii=False).encode("utf-8")) > MAX_SESSION_BYTES:
+            raise ValueError("Story wizard draft exceeds 2 MiB.")
         write_json_atomic(self.path(value["id"]), value)
 
     def list(self):
@@ -52,5 +56,13 @@ class NarrativeStoryWizardRepository:
                 row = self.read(folder.name)
             except (KeyError, ValueError, OSError):
                 continue
-            rows.append({key: row.get(key) for key in ("id", "title", "stage", "revision", "updated_at")})
+            summary = {key: row.get(key) for key in ("id", "title", "stage", "revision", "updated_at")}
+            states = {"QUESTIONS": 0, "REVIEW": 1, "RUNNING": 2, "FAILED": 3}
+            turns = list(row.get("turns", {}).values())
+            pending = row.get("pending") or min(turns, key=lambda turn: states.get(turn.get("status"), 4), default={})
+            summary.update(lifecycle=row.get("lifecycle", "active"),
+                           pending_status=pending.get("status"),
+                           question=next(iter(pending.get("questions") or []), "")[:180],
+                           story_id=(row.get("publication") or {}).get("story_id"))
+            rows.append(summary)
         return sorted(rows, key=lambda row: row.get("updated_at", ""), reverse=True)

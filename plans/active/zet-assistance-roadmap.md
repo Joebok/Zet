@@ -1,6 +1,6 @@
 # Zet assistance and story wizard master roadmap
 
-2026-12-12. Test feedback reopened authoring acceptance. The [Narrative authoring follow-up](issue-177-narrative-authoring.md) awaits approval. Earlier validation covers only the prior candidate.
+2026-12-12. Test feedback reopened authoring acceptance. The [Narrative authoring follow-up](issue-177-narrative-authoring.md) is implemented with isolated verification. Test acceptance of this candidate is pending. Earlier validation covers only the prior candidate.
 
 Status: approved active roadmap; M1-M9 merged. M8 merged in [PR #217](https://github.com/Joebok/Zet/pull/217) as `d935d2edc2e1e8d04a73527309a27a4ba389bc8b`; [PR #218](https://github.com/Joebok/Zet/pull/218) archives its documentation and records validation limits in the [completed issue #185 plan](../completed/issue-185-scoped-narrative-revision.md). M9 implementation merged in [PR #219](https://github.com/Joebok/Zet/pull/219); its [completed implementation plan](../completed/issue-186-narrative-prompt-diagnostics.md) records the contracts and unverified checks. M5's earlier Test handoff is historical; its manual acceptance was not independently verified during M6 planning. M2 repair is deployed to Test and the bounded Codex/local-provider acceptance walkthrough passed, with live pending-switch timing recorded as unverified.
 M1 delivery: [issue #178 completed plan](../completed/issue-178-shared-assistance-contracts.md), implementation `ddc94a76`, merged in [PR #188](https://github.com/Joebok/Zet/pull/188).

@@ -35,6 +35,55 @@ class NarrativeContinuityService:
                     result["scene_titles"][scene_id] = "Unavailable scene"
             return result
 
+    def _study_selections(self, story):
+        selections = {key: set(record["accepted"]) for key, record in story.get("study_values", {}).items()}
+        for person in self._continuity(story)["participants"]:
+            if person["study_id"]:
+                selections.setdefault(person["study_id"], set()).update(person["study_fields"])
+        return {key: sorted(fields) for key, fields in selections.items() if fields}
+
+    def study_updates(self, story_id):
+        story = self.repository.read(story_id)
+        records = story.get("study_values", {})
+        store = self.app.narrative_study_service
+        return [store.review_fields(key, fields, records.get(key))
+                for key, fields in self._study_selections(story).items()]
+
+    def apply_study_updates(self, story_id, data):
+        with self.repository.lock():
+            story = self.repository.read(story_id)
+            if story.get("revision", 1) != data.get("revision"):
+                raise ValueError("Story changed. Refresh before applying study values.")
+            key = data.get("study_id")
+            fields = self._study_selections(story).get(key)
+            if not fields:
+                raise ValueError("Choose a study linked to this story.")
+            records = story.setdefault("study_values", {})
+            store = self.app.narrative_study_service
+            records[key] = store.apply_field_review(key, fields, records.get(key),
+                                                     data.get("study_revision"), data.get("choices"))
+            story["revision"] = story.get("revision", 1) + 1
+            self.repository.write(story, story_id)
+        return self.workspace(story_id)
+
+    def install_study_values(self, story_id, values):
+        with self.repository.lock():
+            story = self.repository.read(story_id)
+            if story.get("study_values", {}) == values:
+                return
+            if story.get("study_values"):
+                raise ValueError("The story's accepted study values changed during publication.")
+            story["study_values"] = deepcopy(values)
+            story["revision"] = story.get("revision", 1) + 1
+            self.repository.write(story, story_id)
+
+    def _participant_study(self, story, person):
+        store = self.app.narrative_study_service
+        record = story.get("study_values", {}).get(person["study_id"])
+        if not record or not set(person["study_fields"]) <= record["accepted"].keys():
+            return None
+        return store.accepted_snapshot(person["study_id"], person["study_fields"], record)
+
     def save(self, story_id, data):
         if not isinstance(data, dict) or set(data) != {"revision", "continuity"}:
             raise ValueError("Save the current story revision and continuity workspace.")
@@ -45,6 +94,25 @@ class NarrativeContinuityService:
             value = deepcopy(data["continuity"])
             self._validate(story, value)
             if value != self._continuity(story):
+                before = {row["id"]: row for row in self._continuity(story)["participants"]}
+                records = story.setdefault("study_values", {})
+                store = self.app.narrative_study_service
+                for row in value["participants"]:
+                    key = row["study_id"]
+                    previous = before.get(row["id"], {})
+                    if not key:
+                        continue
+                    old_fields = previous.get("study_fields", []) if previous.get("study_id") == key else []
+                    saved = records.get(key, {}).get("accepted", {})
+                    added = sorted(set(row["study_fields"]) - set(old_fields) - saved.keys())
+                    if not added:
+                        continue
+                    snapshot = store.context_snapshot(key, added)
+                    record = records.setdefault(key, {"title": snapshot["title"], "study_kind": snapshot["study_kind"],
+                        "accepted": {}, "seen": {}})
+                    record["accepted"].update(snapshot["fields"])
+                    record["seen"].update(snapshot["fields"])
+                    row["study_revision"] = snapshot["revision"]
                 story["continuity"] = value
                 story["revision"] = story.get("revision", 1) + 1
                 self.repository.write(story, story_id)
@@ -74,7 +142,9 @@ class NarrativeContinuityService:
             if row["study_id"]:
                 if not fields:
                     raise ValueError("Select reusable study fields explicitly.")
-                self.app.narrative_study_service.context_snapshot(row["study_id"], fields)
+                record = story.get("study_values", {}).get(row["study_id"])
+                if not record or not set(fields) <= record["accepted"].keys():
+                    self.app.narrative_study_service.context_snapshot(row["study_id"], fields)
             elif fields or row["study_revision"]:
                 raise ValueError("Study fields require a linked study.")
             pids.add(row["id"])
@@ -142,8 +212,7 @@ class NarrativeContinuityService:
         for person in people:
             if person["study_id"]:
                 study_contexts.append({"participant_id": person["id"], "study":
-                                       self.app.narrative_study_service.context_snapshot(
-                                           person["study_id"], person["study_fields"])})
+                                       self._participant_study(story, person)})
         return {"order": prefix, "scenes": scenes, "facts": facts,
                 "participants": people, "studies": study_contexts,
                 "participation": participation}
@@ -222,8 +291,11 @@ class NarrativeContinuityService:
                     person = participants[pid]
                     item = {"id": pid, "name": person["name"], "interpretation": person["interpretation"]}
                     if person["study_id"]:
-                        study = self.app.narrative_study_service.context_snapshot(person["study_id"], person["study_fields"])
-                        item["study"] = study
+                        study = self._participant_study(story, person)
+                        if study is not None:
+                            item["study"] = study
+                        else:
+                            item["study_review_needed"] = True
                     people.append(item)
             acknowledged = bool(scene_id and value["reviews"].get(scene_id) ==
                                 self._digest(self._review_basis(story_id, story, scene_id)))
@@ -232,6 +304,12 @@ class NarrativeContinuityService:
                        "brief": story.get("brief", "") if purpose != "target_authoring" else "",
                        "participants": people, "facts": content,
                        "review_needed": bool(scene_id and not acknowledged)}
+            if purpose == "story_discussion":
+                store = self.app.narrative_study_service
+                represented = {person["study"]["study_id"] for person in people if "study" in person}
+                payload["studies"] = [store.accepted_snapshot(key, sorted(record["accepted"]), record)
+                                      for key, record in sorted(story.get("study_values", {}).items())
+                                      if key not in represented and record["accepted"]]
             if purpose != "story_discussion" and not acknowledged:
                 payload["facts"] = []
             return {"context": payload, "digest": self._digest(payload), "story_revision": story.get("revision", 1)}

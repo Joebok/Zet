@@ -1,6 +1,6 @@
 # Narrative authoring from study to published story
 
-[Issue 177](https://github.com/Joebok/Zet/issues/177) | [Draft PR 220](https://github.com/Joebok/Zet/pull/220) | 2026-12-12 | Awaiting Joe's approval for follow-up work
+[Issue 177](https://github.com/Joebok/Zet/issues/177) | [Draft PR 220](https://github.com/Joebok/Zet/pull/220) | 2026-12-12 | Implemented on the issue branch | Test acceptance pending
 
 ## Goal and observations
 
@@ -37,7 +37,7 @@ Proposed extensions use existing universe-bound repositories, domain services an
 
 ## Luna work packets
 
-All pending. Paths below are relative to zet/services for Python services and zet/web/static for browser modules unless qualified. Each packet includes its verification. API and browser checks below are disposable in isolated dev with stubbed providers. Run module syntax checks for changed JS and git diff --check per packet.
+Implementation completed across the packets below. See the observed checks and remaining Test acceptance at the end. Paths below are relative to zet/services for Python services and zet/web/static for browser modules unless qualified. Each packet includes its verification. API and browser checks below are disposable in isolated dev with stubbed providers. Run module syntax checks for changed JS and git diff --check per packet.
 
 | ID | Depends on | Owner and work | Acceptance and verification |
 | --- | --- | --- | --- |
@@ -80,4 +80,8 @@ All pending. Paths below are relative to zet/services for Python services and ze
 
 ## Progress and results
 
-2026-12-12. Planning and read-only investigation complete. Recovery placement and explicit baseline confirmation are proposed safeguards. No follow-up implementation, runtime validation or deployment yet. Previous suite results apply only to the earlier candidate.
+2026-12-12. Joe approved implementation. The issue branch now has dedicated collections and typed editors, reversible lifecycle, per-scope AI turns, compact polling and study review for drafts and published stories. The first study save is explicit so opening or abandoning a new form does not create a record. Draft recovery offers original placement or a named position. See [ADR 0088](../../Docs/DECISIONS/0088-narrative-authoring-state.md).
+
+Isolated Playwright checks exercised the manual Last Ferry outline, deletion and restoration, publication and authored continuity, and different study choices in the draft and its published story. A prepared answer passed through the queue after a real Codex transport request selected GPT Luna 6. The question appeared in the mounted editor and survived reload. The check also reopened a synthetic v1 draft, upgraded it on explicit edit, moved it through all lifecycle states and generated an empty outline with selective apply. These checks used disposable fixtures and left no permanent scenario. The existing fast suite passed all 20 scenarios. Python compilation, changed JavaScript syntax checks, inherited and explicit model resolution checks, and Git diff checks passed.
+
+Both original Test bookmarks and live model quality remain pending. Test data and release were untouched during implementation. The exact local acceptance steps for the candidate are in [The Last Ferry](../../Docs/STORY_WIZARD_GUIDE.md#the-last-ferry).

@@ -4,6 +4,7 @@ import {mountProductionWorkspace} from './production_workspace.js?v=20261124-wor
 /** Mounted Narrative editor; all listeners and polling belong to this mount. */
 import {mountCandidateBoard, confirmCandidateDeletion} from './candidate_board.js?v=20261210-render-controls';
 import {isNarrativeActive, narrativeBoardModel} from './narrative_candidate_board.js?v=20261115-candidate-identities';
+import {mountStoryWizard, mountStudyChanges, mountContinuityForm} from './story_wizard.js';
 import {mountNarrativeStudies} from './narrative_studies.js?v=issue180';
 import {mountNarrativeRevision} from './narrative_revision.js?v=issue185-revision-1';
 export async function mountNarrative(host, requestedUniverse = '', onContext = null) {
@@ -15,7 +16,7 @@ function listen(target, type, callback, options = {}) {
   target.addEventListener(type, callback, {...options, signal: events.signal});
 }
 const root = host.querySelector('#narrative-root');
-const studiesMount = mountNarrativeStudies(requestedUniverse || new URLSearchParams(location.search).get('universe_id') || '');
+let studiesMount, wizardMount;
 root.replaceChildren();
 const message = host.querySelector('#narrative-message');
 const params = new URLSearchParams(location.search);
@@ -36,7 +37,7 @@ const boardDrafts = new Map();
 let boardSizing = {};
 let sizingError = '';
 let elementDraft = null;
-let modelOptions = {model:'general:latest', codex_models:[]};
+let modelOptions = {model:'codex:gpt-6-luna', codex_models:[]};
 let knownModels = [];
 let historySignature = '';
 let interviewReplies = 0;
@@ -51,7 +52,6 @@ let reviewCandidate = null;
 let previewSizing = null;
 let sourcePicker = null;
 let revisionDispose = null;
-let wizardView = null;
 let contextState = 'loading';
 let contextLabels = {};
 let candidateRestorePending = params.get('task_context') === '1';
@@ -417,27 +417,10 @@ function updateSceneOrderControls() {
   });
 }
 
-function wizardField(id) {
-  return root.querySelector(`#${id}`).value;
-}
-
-function wizardChanged(id) {
-  return wizardField(id) !== wizardView.values[id];
-}
-
-async function saveWizardDraft(view) {
-  const {title, brief, scenes} = JSON.parse(wizardField('wizard-json'));
-  const sources = {
-    studies: JSON.parse(wizardField('wizard-studies')),
-    story: wizardField('wizard-source-story'),
-    scene_mappings: JSON.parse(wizardField('wizard-scene-mappings')),
-  };
-  await api(view.path, 'PUT', {revision: view.revision, title, brief, scenes, constraints: view.constraints, sources});
-}
-
 async function navigate(next, push = true) {
   if(imageEditor?.saving)return;
   imageEditor?.cancel();
+  await wizardMount?.flush?.();
   await save();
   const url = typeof next === 'string' ? next : href(next);
   if (push) history.pushState({}, '', url);
@@ -452,7 +435,10 @@ async function loadPage() {
   disposeBoard();
   if (root.contains(message)) host.insertBefore(message, root);
   root.replaceChildren();
-  wizardView = null;
+  wizardMount?.unmount();
+  wizardMount = null;
+  studiesMount?.unmount();
+  studiesMount = null;
   sceneDetail = null;
   sceneDirty = new Set();
   contextLabels = {};
@@ -493,41 +479,19 @@ async function loadPageContent() {
   const query = new URLSearchParams(location.search);
   route = {story:query.get('story'), scene:query.get('scene'), target:query.get('target')};
   dirty = new Set(); historySignature = ''; interviewReplies = 0;
-  if (query.get('wizard') === 'new') {
-    root.innerHTML = `<h1>New storyboard draft</h1><section class="narrative-card"><label>Title<input id="wizard-title" value="Untitled story"></label><label>Brief<textarea id="wizard-brief"></textarea></label><button id="wizard-create" class="primary">Create draft</button></section>`;
-    host.querySelector('#narrative-breadcrumb').textContent = 'Story wizard';
+  host.querySelector('#narrative-studies-open').href = href({study:'list'});
+  host.querySelector('#narrative-wizards-open').href = href({wizard:'list'});
+  if (query.get('study')) {
+    studiesMount = mountNarrativeStudies(universe, query.get('study'));
+    host.querySelector('#narrative-breadcrumb').textContent = 'Narrative Studies';
+    document.body.dataset.narrativeReady = 'true';
     return;
   }
   if (query.get('wizard')) {
-    const id=query.get('wizard'); const session=await api(`/api/narrative/story-wizards/${encodeURIComponent(id)}`); const listing=await api('/api/narrative/story-wizards'); const sourceOptions=await api('/api/narrative/story-wizards/sources'); const publication=await api(`/api/narrative/story-wizards/${encodeURIComponent(id)}/publication`);
-    root.innerHTML=`<div class="narrative-stories-heading"><h1>Storyboard wizard</h1><div class="narrative-actions"><a href="/?page=narrative&workspace=story&universe_id=${encodeURIComponent(universe)}">Narrative Scenes</a><select id="wizard-resume"><option value="">Resume another draft</option>${listing.map(row=>`<option value="${esc(row.id)}">${esc(row.title||'Untitled story')}</option>`).join('')}</select></div></div><section class="narrative-card"><p>Edit the saved visual draft as version 1 storyboard JSON. Selected study and continuity links remain in this session.</p><label>Study IDs and selected fields (JSON)<textarea id="wizard-studies" rows="4" spellcheck="false">${esc(JSON.stringify(session.sources.studies,null,2))}</textarea></label><label>Source story ID for author-level continuity (includes later scenes and restricted facts)<input id="wizard-source-story" value="${esc(session.sources.story||'')}"></label><label>Draft scene to source scene mappings (JSON)<textarea id="wizard-scene-mappings" rows="3" spellcheck="false">${esc(JSON.stringify(session.sources.scene_mappings,null,2))}</textarea></label><details><summary>Available studies</summary><pre>${esc(JSON.stringify(sourceOptions,null,2))}</pre></details><section class="wizard-publication-review"><h2>Review element references and studies</h2><p>Choose approved Inventory images and study links for each draft element. Unassigned elements stay independent.</p><div id="wizard-publication-visual-review"></div><button type="button" id="wizard-publication-clear">Clear all element links</button><textarea id="wizard-publication-mappings" hidden>${esc(JSON.stringify(publication.reviewed_elements||session.publication_review?.elements||[],null,2))}</textarea></section><button id="wizard-publication-review">Save and validate publication review</button><label>Reviewed story continuity (JSON with participants, scene bindings, and facts keyed by wizard scene keys)<textarea id="wizard-publication-continuity" rows="10" spellcheck="false">${esc(JSON.stringify(publication.continuity||session.publication_review?.continuity||{participants:[],scenes:{},facts:[]},null,2))}</textarea></label><label>Draft direction<textarea id="wizard-direction" rows="3" placeholder="What should the selected proposal improve?"></textarea></label><label>Develop scene<select id="wizard-scene"><option value="">Choose a saved scene</option>${session.scenes.map(row=>`<option value="${esc(row.key)}">${esc(row.title)}</option>`).join('')}</select></label><div class="narrative-actions"><button id="wizard-sequence">Propose scene sequence</button><button id="wizard-develop">Develop selected scene</button></div><label>Storyboard draft<textarea id="wizard-json" rows="28" spellcheck="false">${esc(JSON.stringify({title:session.title,brief:session.brief,scenes:session.scenes},null,2))}</textarea></label><div class="narrative-actions"><button id="wizard-save">Save draft</button><button id="wizard-context">Preview selected context</button><button id="wizard-preview">Validate and preview</button><button id="wizard-publish" class="primary" ${publication.status!=='not_started'?'disabled':''}>Create Narrative story</button><button id="wizard-export" class="primary">Download storyboard</button><span id="wizard-revision" data-revision="${session.revision}">Revision ${session.revision}</span></div>${session.pending?.status==='RUNNING'?'<button id="wizard-cancel">Cancel request</button>':''}${session.pending?.status==='FAILED'?'<button id="wizard-retry">Retry frozen request</button>':''}${session.pending?.status==='REVIEW'?`<section><h2>Proposed changes</h2><pre>${esc(JSON.stringify(session.pending.proposal,null,2))}</pre><button id="wizard-accept">Accept proposal</button><button id="wizard-reject">Reject proposal</button></section>`:''}${session.pending?.status==='FAILED'?`<p role="alert">${esc(session.pending.error||'Request failed.')}</p>`:''}${session.pending?.status==='QUESTIONS'?`<section><h2>Questions</h2><pre>${esc(JSON.stringify(session.pending.questions,null,2))}</pre><label>Your answer<textarea id="wizard-answer"></textarea></label><button id="wizard-answer-submit">Send answer</button></section>`:''}<pre id="wizard-status" role="status">${esc(JSON.stringify(session.pending?.status==='QUESTIONS'?session.pending.questions:session.validation,null,2))}</pre></section>`;
-    const publicationUi = await import('/static/story_wizard_publication.js?v=20261211-review-picker');
-    publicationUi.mountStoryWizardPublication({root,scenes:session.scenes,studies:sourceOptions.studies||[],api});
-    const trackedFields = ['wizard-json', 'wizard-studies', 'wizard-source-story',
-      'wizard-scene-mappings', 'wizard-publication-mappings', 'wizard-publication-continuity'];
-    wizardView = {
-      path: `/api/narrative/story-wizards/${encodeURIComponent(id)}`,
-      revision: session.revision,
-      attemptId: session.pending?.attempt_id,
-      constraints: session.constraints,
-      publicationDigest: publication.digest,
-      values: Object.fromEntries(trackedFields.map(key => [key, wizardField(key)])),
-    };
-    if(publication.status==='complete') root.insertAdjacentHTML('afterbegin',`<section class="narrative-card"><p>Published to Narrative.</p><a href="/?page=narrative&workspace=story&story=${encodeURIComponent(publication.story_id)}&universe_id=${encodeURIComponent(universe)}">Open story</a></section>`);
-    else if(publication.status==='reserved'||publication.status==='building'||publication.status==='kept_partial') root.insertAdjacentHTML('afterbegin',`<section class="narrative-card"><h2>Publication ${esc(publication.status)}</h2><p>${publication.story_id?`Story ID: ${esc(publication.story_id)}`:'Publication identity is reserved; its receipt will be recovered on resume.'}</p>${publication.story_id?`<a href="/?page=narrative&workspace=story&story=${encodeURIComponent(publication.story_id)}&universe_id=${encodeURIComponent(universe)}">Open story</a>`:''}${publication.status==='reserved'?'<button id="wizard-publish-resume">Resume publication</button>':publication.status==='building'?'<button id="wizard-publish-resume">Resume publication</button><button id="wizard-publish-keep">Keep partial story and stop publication</button>':''}</section>`);
-    host.querySelector('#narrative-breadcrumb').textContent='Story wizard';
-    if (session.pending?.status === 'RUNNING') {
-      const view = wizardView;
-      const refresh = () => {
-        if (disposed || wizardView !== view) return;
-        if (busy || Object.keys(view.values).some(wizardChanged) || wizardField('wizard-direction')) {
-          pollTimer = setTimeout(refresh, 1500);
-          return;
-        }
-        loadPage().catch(error => status(error.message, true));
-      };
-      pollTimer = setTimeout(refresh, 1500);
-    }
+    host.querySelector('#narrative-breadcrumb').textContent = 'Story Wizards';
+    try { wizardMount = await mountStoryWizard({root, id:query.get('wizard'), api, href, options:modelOptions}); }
+    catch (error) { status(error.message, true); }
+    document.body.dataset.narrativeReady = 'true';
     return;
   }
   host.querySelector('#narrative-home').href = href({});
@@ -535,7 +499,7 @@ async function loadPageContent() {
   if (!route.story) {
     detail = null;
     const stories = await api('/api/narrative/stories');
-    root.innerHTML = `<div class="narrative-stories-heading"><h1>Narrative Scenes</h1><div class="narrative-actions"><a href="/?page=narrative&workspace=story&universe_id=${encodeURIComponent(universe)}&wizard=new">Story wizard</a><button id="storyboard-button">Import storyboard</button><button id="new-story-button" class="primary">New Story</button></div></div>
+    root.innerHTML = `<div class="narrative-stories-heading"><h1>Narrative Scenes</h1><div class="narrative-actions"><a href="/?page=narrative&workspace=story&universe_id=${encodeURIComponent(universe)}&wizard=list">Story Wizards</a><button id="storyboard-button">Import storyboard</button><button id="new-story-button" class="primary">New Story</button></div></div>
       <div class="narrative-grid">${stories.map(story => `<article class="narrative-card"><h2>${link(story.title, {story:story.id})}</h2><p>${esc(story.brief)}</p>
       <div class="narrative-story-scenes" data-fullscreen-set>${story.scenes.map(scene => {
           const assembly = scene.final_assembly;
@@ -551,7 +515,7 @@ async function loadPageContent() {
     root.innerHTML = `<h1>${esc(detail.title)}</h1><section class="narrative-card">${label('title',detail.title,false)}${label('brief',detail.brief)}<button type="button" id="scene-text-story-style">Scene text style</button>
       <div class="narrative-actions"><button data-action="save">Save story</button><button class="danger" data-action="delete">Delete story</button></div></section>
       <section class="narrative-card"><h2>Story animation</h2><p>Create an animation from locked final assemblies, with an optional soundtrack. Camera motion and confirmed text visibility can be edited per shot.</p><button type="button" id="open-story-animation">Open Animation workspace</button><div id="story-animation-workspace" hidden></div></section>
-      <section class="narrative-card" id="story-continuity"><h2>Story continuity</h2><p>Record participants, scene bindings and anchored facts as version 1 JSON. Facts are scoped when Ask and Narrative assistance use them.</p><label>Continuity record<textarea id="continuity-json" rows="18" spellcheck="false"></textarea></label><label>Review continuity through scene<select id="continuity-scene">${detail.scenes.map(scene=>`<option value="${esc(scene.id)}">${esc(scene.title)}</option>`).join('')}</select></label><div class="narrative-actions"><button type="button" id="save-continuity">Save continuity</button><button type="button" id="review-continuity">Acknowledge review</button><button type="button" id="preview-continuity">Preview story context</button></div><pre id="continuity-status" role="status"></pre></section>
+      <section class="narrative-card" id="story-continuity"><h2>Story continuity</h2><p>Facts are scoped when Ask and Narrative assistance use them.</p><button type="button" id="edit-story-continuity">Edit participants and facts</button><div id="continuity-editor"></div><label>Review continuity through scene<select id="continuity-scene">${detail.scenes.map(scene=>`<option value="${esc(scene.id)}">${esc(scene.title)}</option>`).join('')}</select></label><div class="narrative-actions"><button type="button" id="save-continuity" disabled>Save continuity</button><button type="button" id="review-continuity">Acknowledge review</button><button type="button" id="preview-continuity">Preview story context</button></div><pre id="continuity-status" role="status"></pre><button type="button" id="review-study-updates">Review linked study changes</button><div id="story-study-updates"></div></section>
       <section class="narrative-card"><h2>New scene</h2><form id="new-narrative-scene" class="narrative-inline"><input aria-label="Scene title" name="title" required placeholder="Scene title"><button class="primary">Create scene</button></form>
       <details id="scene-copy"><summary>Copy scene</summary><form id="copy-narrative-scene">
         <label>Source story<select name="source_story_id" aria-label="Copy source story" required></select></label>
@@ -565,44 +529,80 @@ async function loadPageContent() {
     renderStoryScenes(detail.scenes);
     let continuityWorkspace = null;
     let continuityDirty = false;
-    const continuityEditor = host.querySelector('#continuity-json'), continuityStatus = host.querySelector('#continuity-status');
-    continuityEditor.value = JSON.stringify({version:1,participants:[],scenes:{},facts:[],reviews:{}}, null, 2);
-    continuityEditor.addEventListener('input', () => { continuityDirty = true; });
+    const continuityStatus = host.querySelector('#continuity-status');
+    const continuityEditor = host.querySelector('#continuity-editor');
+    let continuityForm;
+    const continuityPath = '/api/narrative/stories/' + encodeURIComponent(route.story) + '/continuity';
+    const saveContinuity = async () => {
+      if (!continuityDirty || !continuityForm) return;
+      const value = {...continuityWorkspace.continuity,
+        participants:continuityForm.participants.map(({key,...row}) => ({id:key,study_revision:"",...row})),
+        scenes:continuityForm.scenes,
+        facts:continuityForm.facts.map(row => ({id:row.id || crypto.randomUUID(),...row})),
+      };
+      continuityWorkspace = await api(continuityPath,'PUT',{revision:continuityWorkspace.revision,continuity:value});
+      continuityWorkspace.continuity.facts.forEach((row,index) => { continuityForm.facts[index].id = row.id; });
+      continuityDirty = false;
+      continuityStatus.textContent = 'Continuity saved.';
+    };
+    host.querySelector('#edit-story-continuity').addEventListener('click', () => action(async () => {
+      if (continuityForm) return;
+      const [workspace, sources, ...scenes] = await Promise.all([
+        api(continuityPath), api('/api/narrative/story-wizards/sources'),
+        ...detail.scenes.map(scene => api('/api/narrative/stories/' + encodeURIComponent(route.story) + '/scenes/' + encodeURIComponent(scene.id))),
+      ]);
+      if (!continuityEditor.isConnected) return;
+      continuityWorkspace = workspace;
+      const {participants, facts, scenes:bindings} = workspace.continuity;
+      continuityForm = {participants:participants.map(({id,...row}) => ({key:id,...row})),
+        scenes:structuredClone(bindings), facts:structuredClone(facts)};
+      mountContinuityForm({parent:continuityEditor, continuity:continuityForm, studies:sources.studies,
+        scenes:scenes.map(scene => ({key:scene.id,title:scene.title,elements:scene.elements.map(row => ({key:row.id,name:row.name}))})),
+        onEdit:() => { continuityDirty = true; continuityStatus.textContent = 'Unsaved continuity changes.'; }, open:true});
+      host.querySelector('#save-continuity').disabled = false;
+      host.querySelector('#edit-story-continuity').hidden = true;
+    }));
     revisionDispose = mountNarrativeRevision(host, route.story, detail, api, async () => {
       const hasDrafts = dirty.size > 0 || sceneDirty.size > 0 || continuityDirty;
       if (hasDrafts && !window.confirm('Save the current story and continuity edits before capturing or applying this revision? Choose Cancel to stop and save the edits first.')) {
         throw new Error('Revision capture cancelled. Save or discard the current edits first.');
       }
       if (dirty.size || sceneDirty.size) await save();
-      if (continuityDirty) {
-        let continuity;
-        try { continuity = JSON.parse(continuityEditor.value); } catch { throw new Error('Continuity must be valid JSON before revision capture.'); }
-        continuityWorkspace ||= await api(`/api/narrative/stories/${route.story}/continuity`);
-        continuityWorkspace = await api(`/api/narrative/stories/${route.story}/continuity`, 'PUT', {revision:continuityWorkspace.revision, continuity});
-        continuityEditor.value = JSON.stringify(continuityWorkspace.continuity, null, 2);
-        continuityDirty = false;
-      }
+      await saveContinuity();
     });
-    host.querySelector('#save-continuity').addEventListener('click', () => action(async () => {
-      let continuity;
-      try { continuity = JSON.parse(continuityEditor.value); } catch { throw new Error('Continuity must be valid JSON.'); }
-      continuityWorkspace ||= await api(`/api/narrative/stories/${route.story}/continuity`);
-      continuityWorkspace = await api(`/api/narrative/stories/${route.story}/continuity`, 'PUT', {revision:continuityWorkspace.revision, continuity});
-      continuityEditor.value = JSON.stringify(continuityWorkspace.continuity, null, 2);
-      continuityDirty = false;
-      continuityStatus.textContent = 'Continuity saved.';
-    }));
+    host.querySelector('#save-continuity').addEventListener('click', () => action(saveContinuity));
     host.querySelector('#preview-continuity').addEventListener('click', () => action(async () => {
       continuityWorkspace ||= await api(`/api/narrative/stories/${route.story}/continuity`);
       const preview = await api(`/api/narrative/stories/${route.story}/continuity/preview`, 'POST', {purpose:'story_discussion'});
-      continuityStatus.textContent = JSON.stringify(preview.context, null, 2);
+      const context = preview.context;
+      continuityStatus.textContent = [...(context.participants || []).map(row => [row.name,row.interpretation].filter(Boolean).join(' · ')),
+        ...(context.facts || []).map(row => row.text)].join('\n') || 'No continuity has been established.';
     }));
     host.querySelector('#review-continuity').addEventListener('click', () => action(async () => {
+      if (continuityDirty) throw new Error('Save your continuity edits before acknowledging review.');
       continuityWorkspace ||= await api(`/api/narrative/stories/${route.story}/continuity`);
       continuityWorkspace = await api(`/api/narrative/stories/${route.story}/continuity/${host.querySelector('#continuity-scene').value}/review`, 'POST', {revision:continuityWorkspace.revision});
-      continuityEditor.value = JSON.stringify(continuityWorkspace.continuity, null, 2);
-      continuityDirty = false;
       continuityStatus.textContent = 'Scene continuity review acknowledged.';
+    }));
+    host.querySelector('#review-study-updates').addEventListener('click', () => action(async () => {
+      if (continuityDirty) throw new Error('Save continuity edits before reviewing study updates.');
+      await save();
+      const storyPath = '/api/narrative/stories/' + encodeURIComponent(route.story);
+      const container = host.querySelector('#story-study-updates');
+      const refresh = async () => {
+        continuityWorkspace = await api(storyPath + '/continuity');
+        const updates = await api(storyPath + '/study-updates');
+        if (!container.isConnected) return;
+        mountStudyChanges({root:container, updates, apply:async (row,choices) => {
+          if (continuityDirty) throw new Error('Save continuity edits before applying study updates.');
+          continuityWorkspace = await api(storyPath + '/study-updates','PUT',{
+            revision:continuityWorkspace.revision, study_id:row.study_id, study_revision:row.revision, choices,
+          });
+          continuityStatus.textContent = 'Study review saved.';
+          await refresh();
+        }});
+      };
+      await refresh();
     }));
     const copyBox = host.querySelector('#scene-copy'), copyForm = host.querySelector('#copy-narrative-scene');
     const storyChoice = copyForm.elements.source_story_id, sceneChoice = copyForm.elements.source_scene_id;
@@ -1689,7 +1689,7 @@ listen(host,'input',event=>{
 });
 
 listen(host,'change',event=>{
-  if(event.target.id==='wizard-resume'&&event.target.value){navigate({wizard:event.target.value}).catch(error=>status(error.message,true));return;}
+
   if (event.target.matches('#storyboard-form input[type=file]')) {
     delete host.dataset.storyboardContent;
     delete host.dataset.storyboardDigest;
@@ -1732,127 +1732,6 @@ listen(host,'change',event=>{
 listen(host,'click',event=>{
   const button = event.target.closest('button,a');
   if (!button) return;
-  if (button.id === 'wizard-create') {
-    action(async()=>{const value=await api('/api/narrative/story-wizards','POST',{title:host.querySelector('#wizard-title').value,brief:host.querySelector('#wizard-brief').value});await navigate({wizard:value.id});});return;
-  }
-  if (button.id.startsWith('wizard-') && wizardView) {
-    const view = wizardView;
-    const draftFields = ['wizard-json', 'wizard-studies', 'wizard-source-story', 'wizard-scene-mappings'];
-    const reviewFields = ['wizard-publication-mappings', 'wizard-publication-continuity'];
-    const requireSavedDraft = () => {
-      if (draftFields.some(wizardChanged)) throw new Error('Save the storyboard and its context selections first.');
-    };
-    const {path, revision, attemptId, publicationDigest} = view;
-    const pending = {revision, attempt_id: attemptId};
-    const showResult = result => { root.querySelector('#wizard-status').textContent = JSON.stringify(result, null, 2); };
-    switch (button.id) {
-      case 'wizard-save':
-      case 'wizard-context':
-        action(async () => {
-          const preview = button.id === 'wizard-context';
-          if (preview && wizardChanged('wizard-json')) throw new Error('Save the storyboard draft before previewing context.');
-          if (!preview || draftFields.some(wizardChanged)) {
-            if (reviewFields.some(wizardChanged)) throw new Error('Copy or save your publication review edits before saving the draft.');
-            await saveWizardDraft(view);
-            await loadPage();
-          }
-          if (preview) showResult(await api(`${path}/context`));
-        });
-        return;
-      case 'wizard-sequence':
-      case 'wizard-develop':
-        action(async () => {
-          requireSavedDraft();
-          const scope = button.id === 'wizard-sequence' ? 'sequence' : 'scene';
-          await api(`${path}/generate`, 'POST', {
-            revision, scope, scene_key: wizardField('wizard-scene'), direction: wizardField('wizard-direction'),
-          });
-          await loadPage();
-        });
-        return;
-      case 'wizard-accept':
-      case 'wizard-reject':
-      case 'wizard-cancel':
-      case 'wizard-retry':
-      case 'wizard-answer-submit':
-        action(async () => {
-          if (button.id !== 'wizard-cancel') requireSavedDraft();
-          if (reviewFields.some(wizardChanged)) throw new Error('Copy or save your publication review edits before continuing.');
-          let operation;
-          let payload = pending;
-          switch (button.id) {
-            case 'wizard-accept':
-            case 'wizard-reject':
-              operation = 'resolve';
-              payload = {...pending, accept: button.id === 'wizard-accept'};
-              break;
-            case 'wizard-answer-submit':
-              operation = 'answer';
-              payload = {...pending, answer: wizardField('wizard-answer')};
-              break;
-            case 'wizard-retry':
-              operation = 'retry';
-              break;
-            default:
-              operation = 'cancel';
-          }
-          await api(`${path}/${operation}`, 'POST', payload);
-          await loadPage();
-        });
-        return;
-      case 'wizard-publication-review':
-        action(async () => {
-          requireSavedDraft();
-          const result = await api(`${path}/publication/review`, 'PUT', {
-            revision, elements: JSON.parse(wizardField('wizard-publication-mappings')),
-            continuity: JSON.parse(wizardField('wizard-publication-continuity')),
-          });
-          await loadPage();
-          showResult(result);
-        });
-        return;
-      case 'wizard-publish':
-      case 'wizard-publish-resume':
-      case 'wizard-publish-keep':
-        action(async () => {
-          if (button.id === 'wizard-publish-keep') {
-            await api(`${path}/publication/keep-partial`, 'POST', {digest: publicationDigest});
-            await loadPage();
-            return;
-          }
-          let digest = publicationDigest;
-          if (button.id === 'wizard-publish') {
-            requireSavedDraft();
-            if (reviewFields.some(wizardChanged)) throw new Error('Save and validate your publication review before creating the story.');
-            const preview = await api(`${path}/publication/preview`, 'POST', {revision});
-            if (!preview.valid && !preview.digest) {
-              showResult(preview);
-              throw new Error('Complete the storyboard before publishing.');
-            }
-            digest = preview.digest;
-          }
-          const result = await api(`${path}/publication/apply`, 'POST', {revision, digest});
-          if (result.url) location.href = result.url;
-          else await loadPage();
-        });
-        return;
-      case 'wizard-preview':
-        action(async () => {
-          requireSavedDraft();
-          showResult(await api(`${path}/preview`, 'POST', {revision}));
-        });
-        return;
-      case 'wizard-export': {
-        const link = document.createElement('a');
-        link.href = `${path}/export?revision=${revision}&universe_id=${encodeURIComponent(universe)}`;
-        link.download = 'storyboard.json';
-        document.body.append(link);
-        link.click();
-        link.remove();
-        return;
-      }
-    }
-  }
   if (button.dataset.fullscreenImage) {
     const images = [...(button.closest('[data-fullscreen-set]')?.querySelectorAll('button[data-fullscreen-image]') || [])]
       .map(item=>({src:item.dataset.fullscreenImage,alt:item.dataset.fullscreenAlt}));
@@ -2184,7 +2063,8 @@ return {
     disposeBoard();
     restoreProvider?.();
     if (window.ZetNarrativeAskContext) delete window.ZetNarrativeAskContext;
-    studiesMount.unmount();
+    studiesMount?.unmount();
+    wizardMount?.unmount();
     for (const dialog of host.querySelectorAll('dialog[open]')) dialog.close();
     for (const image of host.querySelectorAll('[data-blob]')) URL.revokeObjectURL(image.dataset.blob);
   }
