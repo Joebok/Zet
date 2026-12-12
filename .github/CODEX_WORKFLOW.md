@@ -265,21 +265,30 @@ Test does not require a placeholder PR or block independent ready issues.
 
 ### Authorized deployment from a coding shell
 
-Keep `ZET_WORKER_MODE=1` in coding shells. When Joe explicitly requests the
-specific deployment or Test operation, invoke the matching wrapper with
-`-AuthorizedDeployment`:
+Keep `ZET_WORKER_MODE=1` in coding shells. When Joe explicitly requests a
+deployment or Test operation, use the primary Zet checkout
+(`C:\Users\Joe\Projects\Zet`) for the first wrapper invocation. Each wrapper
+looks for `.venv\Scripts\python.exe` beside its own script. Check that the primary
+checkout has the interpreter and a matching wrapper with `-AuthorizedDeployment`
+before invoking it. If a prerequisite is missing, use another prepared Zet
+checkout with the matching wrapper or report the missing prerequisite if none is
+available. A Test candidate worktree only needs to supply the committed source.
+
+Invoke the command for the requested operation. For Test deployments, replace the
+two placeholders with the absolute candidate worktree path and full commit SHA.
 
 ```powershell
-./Update_Release.ps1 -AuthorizedDeployment
-./Update_Test.ps1 -Action Deploy -SourcePath <candidate-worktree> -Revision <commit> -AuthorizedDeployment
+& 'C:\Users\Joe\Projects\Zet\Update_Release.ps1' -AuthorizedDeployment
+& 'C:\Users\Joe\Projects\Zet\Update_Test.ps1' -Action Deploy -SourcePath '<candidate-worktree>' -Revision '<full-commit-sha>' -AuthorizedDeployment
+& 'C:\Users\Joe\Projects\Zet\Update_Test.ps1' -Action Start -AuthorizedDeployment
+& 'C:\Users\Joe\Projects\Zet\Update_Test.ps1' -Action Stop -AuthorizedDeployment
 ```
 
-Use the wrapper from a checkout containing this entry point and its prepared
-Python environment. The switch launches only the selected existing deployment
-manager in a child without the worker marker; it leaves the calling shell and
-ordinary config guard intact. Production still stages merged `origin/main`;
-Test still stages the selected committed candidate. Existing identity, root,
-template, compatibility, validation and recovery checks continue to apply.
+The switch launches only the selected deployment manager in a child without the
+worker marker. It leaves the calling shell and ordinary config guard intact.
+Production stages merged `origin/main`. Test Deploy stages the selected commit,
+and Test Start and Stop operate on the recorded Test release. Existing identity,
+root, template, compatibility, validation and recovery checks continue to apply.
 
 Joe's explicit request is sufficient authorization; do not ask again merely
 because the shell is marked as a worker. Without that request, retain the Test
