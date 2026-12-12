@@ -270,7 +270,10 @@ class NarrativeStoryWizardService:
             for row in data["elements"]:
                 if not isinstance(row, dict) or set(row) - {"scene_key", "element_key", "asset_id", "reference_key", "study_id"}:
                     raise ValueError("Element mapping contains unsupported fields.")
-                key = (row.get("scene_key"), row.get("element_key"))
+                scene_key, element_key = row.get("scene_key"), row.get("element_key")
+                if not isinstance(scene_key, str) or not isinstance(element_key, str):
+                    raise ValueError("Element mapping must identify one unique draft scene and element.")
+                key = (scene_key, element_key)
                 if key not in allowed or key in seen:
                     raise ValueError("Element mapping must identify one unique draft scene and element.")
                 seen.add(key)
@@ -297,15 +300,18 @@ class NarrativeStoryWizardService:
                     or len(continuity["facts"]) > 512 or len(json.dumps(continuity, ensure_ascii=False).encode()) > 256 * 1024):
                 raise ValueError("Reviewed continuity must contain bounded participants, scenes and facts.")
             scene_keys = {row["key"] for row in session["scenes"]}
-            participant_keys = {row.get("key") for row in continuity["participants"] if isinstance(row, dict)}
             element_keys = {(scene["key"], element["key"]) for scene in session["scenes"] for element in scene["elements"]}
-            if (len(participant_keys) != len(continuity["participants"]) or None in participant_keys
-                    or any(not isinstance(row, dict) or not isinstance(row.get("key"), str) or not row["key"]
-                           or not isinstance(row.get("name"), str) or not row["name"].strip()
-                           or not isinstance(row.get("study_id", ""), str)
-                           or not isinstance(row.get("study_fields", []), list)
-                           or not isinstance(row.get("interpretation", ""), str)
-                           for row in continuity["participants"])):
+            if any(not isinstance(row, dict) or not isinstance(row.get("key"), str) or not row["key"]
+                   or not isinstance(row.get("name"), str) or not row["name"].strip()
+                   or not isinstance(row.get("study_id", ""), str)
+                   or not isinstance(row.get("study_fields", []), list)
+                   or not all(isinstance(field, str) for field in row.get("study_fields", []))
+                   or len(set(row.get("study_fields", []))) != len(row.get("study_fields", []))
+                   or not isinstance(row.get("interpretation", ""), str)
+                   for row in continuity["participants"]):
+                raise ValueError("Continuity participant keys must be unique and explicit.")
+            participant_keys = {row["key"] for row in continuity["participants"]}
+            if len(participant_keys) != len(continuity["participants"]):
                 raise ValueError("Continuity participant keys must be unique and explicit.")
             for person in continuity["participants"]:
                 if person.get("study_id"):
@@ -323,6 +329,7 @@ class NarrativeStoryWizardService:
                         or not all(isinstance(fact.get(key), str) for key in ("key", "status", "text", "anchor", "audience"))
                         or not isinstance(fact.get("subjects"), list) or not all(isinstance(item, str) for item in fact["subjects"])
                         or type(fact.get("visible")) is not bool
+                        or not isinstance(fact["anchor"], str) or not isinstance(fact["audience"], str)
                         or fact["anchor"] not in {"start", *scene_keys}
                         or fact["audience"] not in {"all", *participant_keys}
                         or set(fact["subjects"]) - participant_keys):
