@@ -61,5 +61,5 @@ rechecks the captured source evidence before Apply. No binding is required.
 
 ## Evidence
 
-See the [issue #185 plan](../../plans/active/issue-185-scoped-narrative-revision.md)
+See the [completed issue #185 plan](../../plans/completed/issue-185-scoped-narrative-revision.md)
 for implementation ownership, scope and validation evidence.
