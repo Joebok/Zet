@@ -44,6 +44,15 @@ own reviewed current-master report/apply/resume/restore. See
 
 ## Current maintenance routes
 
+Image editing: [`ImageEditService`](../zet/services/image_edit_service.py) owns
+source admission, canonical raster transforms, preview and idempotent Inventory
+copy publication. [`image_edit_router.py`](../zet/web/image_edit_router.py) is the
+universe-guarded transport; [`image_editor.js`](../zet/web/static/image_editor.js)
+and `image_crop_editor.js` own the reusable dialog and rectangle interaction.
+`narrative.js` provides the element-reference adapter and existing **Save element**
+commit. No Narrative schema or new persistence owner is needed. See
+[Narrative](COMPONENTS/NARRATIVE.md) and [ADR 0086](DECISIONS/0086-narrative-reference-image-editor.md).
+
 AI Queue cancellation: `AIJobCleanupService` owns durable discard intent and
 deferred job-scoped cleanup. `AIJobCoordinator._settle_deleted` invokes existing
 domain collectors before request removal; `FileProxyClient.withdraw_queued`

@@ -1,5 +1,9 @@
 # Architectural decision records
 
+[0086 - Narrative reference image editor](0086-narrative-reference-image-editor.md)
+records canonical raster adjustments, retry-safe Inventory copies and the existing
+two-save Narrative element binding contract.
+
 [0085 - Wizard story publication](0085-wizard-story-publication.md) records session-scoped create identity, frozen drafts and partial recovery.
 
 

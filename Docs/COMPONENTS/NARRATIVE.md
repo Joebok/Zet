@@ -65,6 +65,15 @@ continue to recover from their parent job records. The `/progress` endpoint refr
 queue state and returns compact job statuses. The browser polls it only during
 visible active work and fetches target detail when job state changes.
 
+Scene elements with an Inventory reference expose **Modify reference** through
+the shared `ZetImageEditor`. Editing saves a new approved Inventory PNG and then
+updates only the open element draft; **Save element** commits that binding for all
+assigned subscenes. Cancelling the element form after saving the copy leaves the
+Inventory item available and the saved element unchanged, matching other explicit
+imports. Element JSON needs no edit recipe field: new requests resolve the bound
+asset through the existing ordered reference path, while prior jobs and retries
+retain their captured bytes. See [ADR 0086](../DECISIONS/0086-narrative-reference-image-editor.md).
+
 The up arrow queues a Qwen upscale for a completed, unlocked Draft. Its sole
 input is the raw Draft artwork. A successful render replaces the image in its
 existing slot and retains the original generation prompt. Assembly lettering
@@ -114,6 +123,7 @@ S1/S3 and Narrative finishing remain the maintained regression scenarios.
 | [NarrativeProxyService](../../zet/services/narrative_proxy_service.py) | Narrative text-provider dispatch/collection and target identity; delegates image ask publication/result collection to `ImageProductionService` |
 | [ImageProductionService](../../zet/services/image_production_service.py) | Shared AI_Proxy image ask publication and ownership-checked result collection used by Narrative and Character; `NarrativeGenerationService` still owns Narrative job state and slot placement |
 | [NarrativeReferenceService](../../zet/services/narrative_reference_service.py) | Pinned backdrop inputs, local reuse/crop actions and independent imported subscenes |
+| [ImageEditService](../../zet/services/image_edit_service.py), [image_edit_router.py](../../zet/web/image_edit_router.py) | Canonical raster transforms and explicit Inventory-copy publication; `narrative.js` adapts the reusable browser editor to the element draft |
 | [NarrativeAssemblyService](../../zet/services/narrative_assembly_service.py) | Source/layer binding, editable extraction/cutouts, deterministic composition and frozen assembly snapshots |
 | [narrative_router.py](../../zet/web/narrative_router.py), [narrative.html](../../zet/web/templates/narrative.html), [narrative.js](../../zet/web/static/narrative.js) | HTTP/browser presentation and calls into Narrative services; context capture integrates with shared [task_capture.js](../../zet/web/static/task_capture.js) |
 | [StoryAnimationService](../../zet/services/story_animation_service.py), [story_animation_html_compiler.py](../../zet/services/story_animation_html_compiler.py) | Versioned story animation instructions, locked source snapshots, timeline validation/resolution and standalone HTML compilation |

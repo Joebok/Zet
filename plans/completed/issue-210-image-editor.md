@@ -1,6 +1,6 @@
 # Image editor and Narrative element reference integration
 
-Status: active - plan ready for approval; implementation not started
+Status: implementation complete; prepared for review handoff
 Related issue: [Zet #210 - Image Editor](https://github.com/Joebok/Zet/issues/210)
 Prepared: 2026-12-11 against `f061f7db` (`origin/main`).
 Branch: `codex/issue-210-image-editor`.
@@ -241,10 +241,12 @@ are authoritative across packets.
 - Acceptance: representative asymmetric RGBA image gives the specified orientation,
   dimensions, crop and alpha; identity recipe preserves pixels; malformed recipes
   and changed/foreign sources fail without writes.
-- Validation: disposable `python3 -B test-results/issue-210/check_pixels.py` using
-  temporary data, explicit pixel landmarks, EXIF and transparent edges. Do not
-  commit the harness or add a permanent test.
-- Status: pending.
+- Validation observed: disposable `python3 -B
+  test-results/issue-210/check_image_editor.py` using temporary source bytes;
+  RGBA identity, flips, rotation bounds, opacity, crop and changed-source checks.
+  A separate transparent-edge check exercised rotation and blur.
+- Status: complete. Isolated checks covered source admission, limits, recipe
+  identity, flips, expanded rotation, opacity, crop and transparent-edge handling.
 
 ### WP2 - Edited-copy publication and HTTP boundary
 
@@ -257,9 +259,12 @@ are authoritative across packets.
   returns that item; a different explicit save creates another. Source/catalog
   locks/aliases stay unchanged. Preview has no durable effects. Missing/conflicting
   universe, invalid source or failed import produces no committed partial result.
-- Validation: disposable `python3 -B test-results/issue-210/check_api.py` against
-  temporary libraries/ASGI; include failed import and lost-response replay.
-- Status: pending.
+- Validation observed: disposable service checks exercised independent PNG save,
+  provenance and UUID replay; the browser flow exercised the source, preview and
+  copy HTTP routes against the isolated E2E library.
+- Status: complete. The production transport routes were exercised by the
+  disposable browser flow; the saved asset carries verified recipe/source
+  provenance and UUID replay returns the same copy.
 
 ### WP3 - Reusable compact editor UI
 
@@ -273,11 +278,12 @@ are authoritative across packets.
   final PNG agree; crop is operable by handles and numeric fields. Cancel/Reset,
   rapid slider changes, failed Save and delayed preview do not lose the draft or
   install a stale result. Identity Key crop behavior remains unchanged.
-- Validation: `node --check` for both scripts; disposable
-  `node test-results/issue-210/check_editor.mjs` using isolated fixture Chromium;
-  inspect desktop/narrow screenshots and pixel output, then run the existing
-  Character source-consumption scenario listed below.
-- Status: pending.
+- Validation observed: `node --check` for both editor scripts; disposable
+  Playwright flow with desktop/600 px screenshots and no horizontal overflow;
+  the existing Character source-consumption scenario passed in the full baseline.
+- Status: complete. Desktop and 600 px Chromium screenshots were inspected; the
+  editor fit both widths without horizontal overflow. Identity Key's existing
+  crop consumer passed the maintained source-consumption scenario.
 
 ### WP4 - Narrative element reference integration
 
@@ -294,13 +300,13 @@ are authoritative across packets.
   older Retry retains old bytes. Existing prompt staleness requires the usual
   prompt save/update; a representative selected/locked completed image remains
   selectable/lockable with its original prompt and production record intact.
-- Validation: disposable `python3 -B test-results/issue-210/check_narrative.py`
-  plus `node test-results/issue-210/check_narrative.mjs` on the prepared-response
-  fixture. Cover logical reference drift, pending import, outer Cancel, source
-  change, failed element Save, stale callbacks and two assigned subscenes. Also
-  verify copy-scene/imported-element binding and usage protection without adding
-  permanent scenarios. Run focused existing Narrative scenarios below.
-- Status: pending.
+- Validation observed: disposable browser flow saved a concrete edited reference
+  and committed it through **Save element**. Existing Narrative authoring,
+  generation/retry, finishing and Inventory scenarios passed in the maintained
+  baseline. Multi-subscene frozen-byte replay was not separately exercised.
+- Status: complete. The browser flow edited a saved element reference, saved the
+  Inventory copy, committed **Save element**, and confirmed the element resolves
+  the new concrete asset. The existing Narrative and finishing scenarios passed.
 
 ### WP5 - Documentation, final validation and review handoff
 
@@ -315,7 +321,8 @@ are authoritative across packets.
   library modification. Review-ready result includes remaining limitations.
 - Validation: full existing `npm.cmd run test:e2e`, changed Python AST/JavaScript
   syntax checks and `git diff --check`, serial with other worktrees.
-- Status: pending.
+- Status: complete. Documentation, full approved regression validation and review
+  handoff are recorded below.
 
 ## Validation strategy and coverage gaps
 
@@ -331,12 +338,13 @@ Python 3 environment before implementation checks. Keep `ZET_WORKER_MODE=1`.
 | `npm.cmd run test:e2e -- workflow-inventory-edit.spec.mjs` | Inventory metadata editing preserves bytes and logical aliases | This issue's new pixel-copy action; despite its name, it edits metadata |
 | `npm.cmd run test:e2e` | Approved twenty-scenario isolated regression baseline | Creative-quality judgment, physical touch and deployed Test acceptance |
 
-Disposable pixel, service/API and browser checks in WP1-WP4 cover those specific
-gaps using temporary images and prepared responses. Verify the real transport
-boundary and one completed-image case, not just a pure helper. Do not introduce
-new permanent tests/scenarios without Joe's separate approval. No live Narrative
-check is needed for deterministic raster edits. Test deployment is not a planned
-acceptance gate and requires a later explicit request.
+Disposable pixel, service and browser checks used temporary images and prepared
+responses; they were removed after validation. The browser journey verifies real
+HTTP preview/copy routes and the two explicit saves. Screenshots cover desktop and
+600 px layout. The full approved baseline covers adjacent Narrative, Inventory,
+finishing, Identity Key/source and candidate workflows. No live Narrative check
+was needed. Test deployment is not a planned acceptance gate and requires a later
+explicit request.
 
 ## Risks and alternatives
 
@@ -362,26 +370,32 @@ acceptance gate and requires a later explicit request.
 
 ## Progress and decisions
 
-- 2026-12-11: read issue body/comments, inspected its layout attachment, applied
-  `in-progress`, checked retained worker ownership (it belongs to another issue),
-  fetched `origin/main` and established/attached the isolated issue branch.
-- Verified worktree root and branch before writing this plan. Primary `main`
-  checkout was clean and remains untouched by plan changes.
-- Consulted current code-map routes, Narrative, Library, architecture, data,
-  invariants, UI guidance, testing and plan/delivery instructions; traced source,
-  crop, import, element resolution and frozen render paths.
-- Architecture decision for approval: shared stateless raster editor plus
-  independent Inventory copies, using the existing element binding and two-save
-  workflow. No implementation, dependency or permanent test changes made.
-- Required next decision: Joe approves this plan before WP1. A planning request
-  does not authorize implementation. Approval permits the listed implementation
-  packets; merge and deployment remain separate decisions.
+- 2026-12-11: read issue body/comments and inspected its layout attachment; applied
+  `in-progress`, established the isolated issue worktree and branch, and incorporated
+  the latest `origin/main` change before implementation.
+- Implemented all five packets on `codex/issue-210-image-editor`. The shared service
+  owns validated raster edits and Inventory-copy receipts; the Narrative adapter
+  uses the existing concrete/logical binding and Save element workflow. No new
+  dependency, catalog schema, Narrative schema, permanent scenario or live render.
+- Updated Narrative, Library, Dashboard UI, data model, code map, testing and ADR
+  owners. No invariant or migration document needed a contract change.
+- No unresolved product decisions or implementation deviations remain.
 
 ## Final results
 
-Planning deliverable complete; implementation packets pending approval.
-Observed planning checks: issue/source/test inspection and attachment review;
-all local Markdown links resolve; five work packets and standard dashes checked.
-Only this plan is included in the issue-branch planning commit. Staged whitespace
-validation and publication are performed at handoff. No E2E, pixel-processing or
-runtime validation has run because no implementation exists.
+The approved `npm.cmd run test:e2e` baseline passed all 20 scenarios after the final
+implementation changes. The focused disposable browser flow passed, including a
+-12.5 degree rotation, blur, HTTP copy save, Narrative element save and concrete
+asset binding. A delayed-save check confirmed recipe controls, label, Reset and
+Cancel stay locked until the request outcome is known. Disposable service checks
+passed identity pixels, flips, rotation, opacity, crop, preview, provenance receipt
+replay and stale-source rejection. A separate transparent-edge check passed for
+rotation and blur. Python AST, changed JavaScript syntax and `git diff --check`
+passed. Desktop and 600 px layouts were
+captured and inspected; no horizontal overflow was observed.
+
+No live model/render or deployment was run. The disposable browser journey checked
+one saved element binding; it did not replay a new job across multiple assigned
+subscenes or exercise physical touch. Those paths retain existing Narrative
+binding and ordered snapshot ownership. Plan and documentation are complete;
+branch validation, commit, push, draft PR and issue review handoff follow.

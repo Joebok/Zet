@@ -1,6 +1,7 @@
 /* Pixel-coordinate rectangle editing. Persistence belongs to the owning workflow. */
 (() => {
-  function mount({host, preview, src, cropBox = null, requireCrop = false, readOnly = false, onChange = () => {}, onError = () => {}}) {
+  function mount({host, preview, src, cropBox = null, requireCrop = false, readOnly = false,
+    altText = "Image crop area. Draw or adjust a crop rectangle.", onChange = () => {}, onError = () => {}}) {
     const controller = new AbortController(), {signal} = controller;
     const root = document.createElement("div"); root.className = "image-crop-editor";
     const tools = document.createElement("div"); tools.className = "button-row";
@@ -8,7 +9,7 @@
     const reset = document.createElement("button"); reset.type = "button"; reset.textContent = "Use full image";
     tools.append(draw, reset);
     const stage = document.createElement("div"); stage.className = "image-crop-stage";
-    const image = document.createElement("img"); image.alt = "Identity Key source. Draw or adjust a crop rectangle.";
+    const image = document.createElement("img"); image.alt = altText;
     image.draggable = false;
     const selection = document.createElement("div"); selection.className = "image-crop-selection";
     for (const side of ["nw", "n", "ne", "e", "se", "s", "sw", "w"]) {

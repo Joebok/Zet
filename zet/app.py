@@ -449,6 +449,8 @@ class ZetApp:
         image_catalog_service.narrative = app.narrative_scene_service
         entity_library_service.pipeline_provider = lambda: image_catalog_service.list_items(include_base=True)
         app.entity_library_service = entity_library_service
+        from zet.services.image_edit_service import ImageEditService
+        app.image_edit_service = ImageEditService(app)
         app.library_deletion_service = LibraryDeletionService(
             path_service, local_asset_sources, entity_library_repository
         )
