@@ -123,14 +123,15 @@ class LocalCharacterOverviewService:
             if scope["costume"]:
                 label = f"{scope['character']} · {scope['phase']} · {scope['pipeline']} · {scope['costume']} · {view}"
             try:
-                downtime.set(identity, True, label)
+                enrollment = downtime.set(identity, True, label)
             except Exception as exc:
                 if enabled:
                     raise LocalCharacterOverviewError(
                         f"Enabled {len(enabled)} of {len(views)} views before a save failed. "
                         "Retry safely to finish enabling this container.") from exc
                 raise LocalCharacterOverviewError(str(exc)) from exc
-            enabled.append(view)
+            if enrollment["enabled"]:
+                enabled.append(view)
         return {"character": scope["character"], "phase": scope["phase"],
                 "pipeline": scope["pipeline"], "costume": scope["costume"],
                 "enabled_views": enabled}

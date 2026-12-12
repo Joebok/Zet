@@ -17,16 +17,21 @@ from zet.services.storage_health_service import storage_health
 class DowntimeFillResult:
     full: bool
     reserved: int
+    locked: bool = False
 
 
 class DowntimeAdmissionError(Exception):
     """A failed fill may have reserved work; stop further admission this pass."""
 
 
-def fill_downtime_slots(limit, slots, read_slots, stage):
+def fill_downtime_slots(limit, slots, read_slots, stage, candidates=None):
     """Called under the domain lock; account for durable image-slot reservations."""
     if type(limit) is not int or limit < 0:
         raise ValueError("Downtime slot limit must be a non-negative integer.")
+    if candidates is not None and any(
+            candidates.get(candidate_id, {}).get("locked")
+            for candidate_id in slots if candidate_id):
+        return DowntimeFillResult(slots.count(None) == 0, 0, locked=True)
     empty = slots.count(None)
     count = min(empty, limit)
     if count:
@@ -126,7 +131,10 @@ class DowntimeRenderService:
             raise ValueError("Choose whether to fill this board in downtime.")
         if enabled and not self.enabled_for_app(self.app):
             raise ValueError("Downtime scheduling is disabled in a development session.")
-        return self.repository.set(self.identity(identity), enabled, label)
+        identity = self.identity(identity)
+        if enabled and self.fill(identity, 0).locked:
+            enabled = False
+        return self.repository.set(identity, enabled, label)
 
     def listing(self):
         with self.repository.locked():
@@ -408,7 +416,8 @@ class DowntimeRenderService:
         """Shared admission, including partial reservations and episode fencing."""
         claimed = previous.get("admitted_idle_since") == episode
         attempted = False
-        summary = {"outcome": "completed", "reserved": 0, "full": 0, "skipped": 0, "changed": 0, "failed": 0}
+        summary = {"outcome": "completed", "reserved": 0, "full": 0, "locked": 0,
+                   "skipped": 0, "changed": 0, "failed": 0}
         try:
             for service, requested in enrolled:
                 if requested is not None:
@@ -427,6 +436,15 @@ class DowntimeRenderService:
                             summary["changed"] += 1
                             continue
                         identity = cls.identity(boards[key]["identity"])
+                        try:
+                            probe = service.fill(identity, 0)
+                        except (ValueError, KeyError, FileNotFoundError):
+                            probe = None
+                        if probe and probe.locked:
+                            boards.pop(key)
+                            repository.write(boards)
+                            summary["locked"] += 1
+                            continue
                         limit = allowance.remaining(datetime.now(timezone.utc))
                         if limit and not claimed:
                             # Persist before any durable reservation, including on failure.
@@ -442,7 +460,13 @@ class DowntimeRenderService:
                             continue
                         allowance.reserved += result.reserved
                         summary["reserved"] += result.reserved
-                        if result.full:
+                        if result.locked:
+                            current = repository.read()
+                            if current.get(key, {}).get("enrollment_id") == enrollment_id:
+                                current.pop(key)
+                                repository.write(current)
+                            summary["locked"] += 1
+                        elif result.full:
                             boards.pop(key)
                             repository.write(boards)
                             summary["full"] += 1

@@ -78,7 +78,10 @@ existing per-view enrollment for all currently unlocked views, including views
 with missing render prerequisites; ordinary downtime admission evaluates those
 prerequisites later. Fully locked groups omit the action. The service rechecks
 current published locks and initializes unopened containers through the normal
-container path. Enrollment remains per view in the shared downtime registry.
+container path. Enrollment remains per view in the shared downtime registry. The
+server also checks the current board lock and overview counts only views that
+were actually enrolled. A lock found at a later admission check silently turns
+off that view before staging.
 Overview management renames a character or phase and archives a phase or the whole
 character. Rename preserves catalog identities and rewrites structured workflow
 paths. Interrupted renames leave a recovery journal under universe state. Character
