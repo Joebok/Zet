@@ -25,7 +25,9 @@ def main():
     claim = sub.add_parser("claim")
     claim.add_argument("--worktree", type=Path, default=Path.cwd())
     sub.add_parser("status")
-    sub.add_parser("reconcile")
+    reconcile = sub.add_parser("reconcile")
+    reconcile.add_argument("--issue", type=int, help="Reconcile one explicitly selected closed issue claim.")
+    reconcile.add_argument("--confirm-stopped", action="store_true", help="Confirm the retained worker has stopped before retiring its claim.")
     context = sub.add_parser("context")
     context.add_argument("--token", required=True)
     evidence = sub.add_parser("evidence")
@@ -56,6 +58,10 @@ def main():
     args = parser.parse_args()
     if args.action == "checkpoint" and args.plan_ready and (args.state != "needs-input" or not args.message_file):
         parser.error("--plan-ready requires --state needs-input and --message-file")
+    if args.action == "reconcile" and args.confirm_stopped and args.issue is None:
+        parser.error("--confirm-stopped requires --issue")
+    if args.action == "reconcile" and args.issue is not None and not args.confirm_stopped:
+        parser.error("targeted reconciliation requires --confirm-stopped")
     try:
         store = TaskWorkflowRepository(args.state_root)
         settings = store.get("settings", args.repository, {})
@@ -85,7 +91,7 @@ def main():
         elif args.action == "reconcile":
             if not bridge:
                 raise ValueError("Start the local Zet server with its authenticated worker bridge before reconciliation.")
-            result = worker.reconcile()
+            result = worker.reconcile(args.issue, confirm_stopped=args.confirm_stopped)
         elif args.action == "recover":
             result = worker.recover(args.token)
         elif args.action in {"context", "evidence", "deliver", "ready"}:

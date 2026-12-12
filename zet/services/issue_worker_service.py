@@ -36,8 +36,12 @@ class IssueWorkerService:
         desired = sorted((labels(issue) - WORKFLOW_LABELS) | {state} | ({"plan-ready"} if plan_ready else set()))
         self.github.repo_api(f"/issues/{number}/labels", method="PUT", payload={"labels": desired})
 
-    def reconcile(self):
+    def reconcile(self, issue_number=None, *, confirm_stopped=False):
         """Retain merged delivery history without taking or reviving ownership."""
+        if issue_number is not None:
+            if not confirm_stopped:
+                raise TaskServiceError("Targeted reconciliation requires confirmation that the old worker stopped.", 422)
+            return self.reconcile_closed_claim(issue_number)
         completed = []
         with self.store.transaction() as db:
             active = self.store.read(db, "worker", self.github.repository)
@@ -60,6 +64,42 @@ class IssueWorkerService:
                     self.store.write(db, "status", "worker", {"checked_at": time.time(), "state": "completed", "error": None})
                 completed.append(claim["issue_number"])
         return {"state": "reconciled" if completed else "unchanged", "completed": completed}
+
+    def reconcile_closed_claim(self, issue_number):
+        """Retire a stopped worker claim only when its validated PR closed the issue."""
+        key = f"{self.github.repository}#{issue_number}"
+        with self.store.transaction() as db:
+            active = self.store.read(db, "worker", self.github.repository)
+            history = self.store.read(db, "issue-work", key)
+            if not active or not history or active.get("token") != history.get("token"):
+                raise TaskServiceError("The active claim and issue history do not identify the same delivery.", 409)
+            if active.get("issue_number") != issue_number or history.get("issue_number") != issue_number:
+                raise TaskServiceError("The retained claim does not match the selected issue.", 409)
+            if active.get("state") == "completed" and history.get("state") == "completed":
+                return {"state": "unchanged", "completed": [issue_number]}
+            if active.get("state") != "in-progress" or history.get("state") != "in-progress":
+                raise TaskServiceError("Only a matching interrupted in-progress claim can be reconciled.", 409)
+            if active != history:
+                raise TaskServiceError("The active claim differs from its retained issue history.", 409)
+            pr_number = active.get("pr_number")
+            validation = active.get("validation", {})
+            if not pr_number or not validation.get("passed") or not validation.get("revision"):
+                raise TaskServiceError("The retained claim has no successful revision validation and PR.", 409)
+
+            issue = self.github.repo_api(f"/issues/{issue_number}")
+            pr = self.github.repo_api(f"/pulls/{pr_number}")
+            if issue.get("state") != "closed":
+                raise TaskServiceError("The selected issue is still open.", 409)
+            if (not pr.get("merged_at") or pr.get("base", {}).get("ref") != "main"
+                    or pr.get("head", {}).get("ref") != active.get("branch")
+                    or pr.get("head", {}).get("sha") != validation["revision"]):
+                raise TaskServiceError("The merged PR does not match the validated retained delivery.", 409)
+
+            active.update(state="completed", merged_at=pr["merged_at"], updated_at=time.time())
+            self.store.write(db, "worker", self.github.repository, active)
+            self.store.write(db, "issue-work", key, active)
+            self.store.write(db, "status", "worker", {"checked_at": time.time(), "state": "completed", "error": None})
+        return {"state": "reconciled", "completed": [issue_number]}
 
     def claim(self, worktree):
         self.reconcile()
