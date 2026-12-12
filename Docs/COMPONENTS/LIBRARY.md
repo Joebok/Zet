@@ -128,6 +128,16 @@ asset IDs, logical keys and legacy-image bindings protect catalog images; archiv
 source documents in migration provenance are not live consumers. Authoring changes
 refresh usages. Phase/costume deletion checks current Narrative consumers before moving files. Costume deletion selects literal costume-qualified local origins (slug or display name) and exact character/phase/costume catalog classifications; older checksum-only origins require classification and must never imply ownership of every costume in a phase. The same selected asset IDs govern protection and purge. A blocked costume delete includes each Story/Scene title, reference locator and a Narrative scene link when the authored records can be resolved; unreadable records retain their usage path and locator in the reported context.
 
+The shared Inventory image editor resolves its source through the bound
+`EntityLibraryService`, verifies the source bytes on preview/save, and imports
+edited PNGs through `ZetApp.entity_library_import`. Each explicit save has a fresh
+`image-edit:<save UUID>` origin key and `generated_from` provenance containing the
+source selector/hash, versioned recipe and output hash. Retrying the same save
+identity reuses only the matching receipt. Editing does not replace an asset, move
+logical aliases, inherit pipeline classification or publish a lock. Narrative
+element writes separately bind the new copy and continue to participate in normal
+usage protection.
+
 Migration imports use `legacy_scene` and `legacy_reference` origins and stable origin
 keys; character pipeline reconciliation cannot obsolete them. Imports preserve bytes,
 checksums and provenance. Scene deletion removes its usage, not the historical image

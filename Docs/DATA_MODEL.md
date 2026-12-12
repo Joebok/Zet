@@ -331,6 +331,14 @@ New batches have additive version-1 `character_progression` in `state.json`, own
 
 Logical references can bind an image or reference set and survive image replacement. Usage records connect consumers and locations to assets/references; services use them to protect archive/delete and merge operations. A usage with a direct asset ID remains bound to that image even if it also carries a historical logical key; a key-only usage follows the key's current binding. Refresh validates both fields independently, reports missing endpoints, and retains the valid endpoint. Read [EntityLibraryService](../zet/services/entity_library_service.py) for ID construction, allowed values, deduplication, and operation-specific validation instead of treating filenames as identity.
 
+Whole-image edits are independent PNG Inventory assets. Their existing catalog
+provenance records the `image_edit` origin, `image-edit:<save UUID>` retry key,
+source asset and logical selector, source hash and dimensions, version-1 normalized
+recipe, and output hash. Narrative element JSON stores only its existing concrete
+`asset_id` binding after the user saves the element; there is no editor recipe field,
+catalog schema migration, alias transfer, or pipeline lock transfer. See
+[ADR 0086](DECISIONS/0086-narrative-reference-image-editor.md).
+
 Active image-bound logical references cannot target archived images. Pipeline
 reconciliation deactivates references in the same transaction that archives their
 assets. To repair an existing mismatch, use the preview-first

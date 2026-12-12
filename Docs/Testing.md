@@ -2398,3 +2398,23 @@ See [the completed plan](../plans/completed/issue-147-outerwear.md).
 Final completed-image checks also passed with the former Outerwear master missing. The final ordinary Dressing S2 rerun passed (14.9 seconds including setup).
 
 Final lifecycle review added an explicit refusal for selected unpublished images when deleting a template. The disposable protection check and character-management E2E both passed after that guard. Published images continue through the existing confirmation preview.
+
+## Narrative reference image editor (issue #210, 2026-12-11)
+
+The maintained `npm.cmd run test:e2e` baseline passed all 20 scenarios. A
+disposable browser flow also opened **Modify reference**, changed blur, saved an
+Inventory copy through the production HTTP routes, and committed it with **Save
+element**; the saved scene points to the returned copy. Disposable service checks
+passed RGBA identity, flips, expanded rotation bounds, alpha opacity, crop,
+preview, provenance receipt replay and changed-source rejection. The service checks
+preview and save use the same transform function. Python AST and changed
+JavaScript syntax checks passed. The disposable browser spec was removed; no
+permanent scenario, dependency, live render or normal-library write was added.
+
+After the final alpha-aware rotation/blur and pre-allocation rotation bound changes,
+the focused disposable browser flow, transparent-edge checks and pixel/service
+checks passed. The browser flow also delayed the copy request and verified that
+label, crop controls, Reset and Cancel remain locked until its outcome is known.
+Desktop (1365 px) and narrow (600 px) screenshots were inspected; both editor
+dialog and page content had no horizontal overflow. Full maintained baseline was
+rerun on the completed diff: 20 passed.

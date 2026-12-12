@@ -1256,6 +1256,9 @@ def _create_available_app(
     app.include_router(create_character_asset_container_router(lambda: _app(app.state.config_path), _image_generation_service))
     app.include_router(create_ad_hoc_image_generation_router(_image_generation_service))
 
+    from zet.web.image_edit_router import create_image_edit_router
+    app.include_router(create_image_edit_router(lambda: _app(app.state.config_path)))
+
     app.include_router(create_minor_character_router(lambda: _app(app.state.config_path).minor_character_service))
     app.include_router(create_narrative_router(lambda: _app(app.state.config_path)))
     from zet.web.narrative_study_router import create_narrative_study_router

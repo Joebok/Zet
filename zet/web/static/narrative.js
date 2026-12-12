@@ -1488,8 +1488,8 @@ async function editElement(id) {
     <label class="narrative-field" for="element-appearance">Appearance notes<textarea id="element-appearance" name="appearance" aria-describedby="element-appearance-help">${esc(elementDraft.appearance)}</textarea></label><small id="element-appearance-help" class="narrative-field-help">${esc(scene.field_purposes.appearance)}</small>
     <label class="narrative-field">Reference role<select name="reference_role">${['appearance','costume','object shape','environment','style'].map(role=>`<option ${role===elementDraft.reference_role ? 'selected' : ''}>${role}</option>`).join('')}</select></label>
     <label class="narrative-field">Reusable study<select name="study_id"><option value="">No linked study</option></select></label>
-    <p id="element-reference-label">${elementDraft.reference_key ? 'Current reference: '+esc(elementDraft.reference_key) : elementDraft.asset_id ? 'Reference image attached' : 'Text only — no reference image'}</p>
-    <div class="narrative-actions"><button type="button" id="choose-reference">Choose from Image Inventory</button><button type="button" id="remove-reference">Remove reference</button></div>
+    <p id="element-reference-label"></p>
+    <div class="narrative-reference-preview"><img id="element-reference-thumbnail" alt="Selected element reference preview" hidden><div class="narrative-actions"><button type="button" id="choose-reference">Choose from Image Inventory</button><button type="button" id="modify-reference" ${elementDraft.asset_id || elementDraft.reference_key ? '' : 'disabled'}>Modify reference</button><button type="button" id="remove-reference">Remove reference</button></div></div>
     <div class="narrative-reference-import"><div id="element-reference-input-zone" aria-label="Import a scene element reference"></div>
       <label>Inventory label<input id="element-reference-import-label" maxlength="200" value="${esc(elementDraft.name)}"></label>
       <img id="element-reference-preview" alt="New reference image preview" hidden>
@@ -1497,12 +1497,13 @@ async function editElement(id) {
       <p id="element-reference-import-status" role="status"></p>
       <label hidden>Reference image file<input id="element-reference-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label></div>
     <div class="narrative-actions"><button class="primary">Save element</button><button type="button" data-close="element-dialog">Cancel</button></div></form>`;
-  dialog.showModal();
   if (id) {
     const studies = await api(`/api/narrative-studies?universe_id=${encodeURIComponent(universe)}`);
     const picker = dialog.querySelector('[name="study_id"]');
     picker.innerHTML += studies.studies.map(study=>`<option value="${study.id}" ${study.id===elementDraft.study_id?'selected':''}>${esc(study.title)} · ${esc(study.kind)}</option>`).join('');
   }
+  dialog.showModal();
+  updateElementReference();
   const referenceFile = dialog.querySelector('#element-reference-file');
   const referenceZone = dialog.querySelector('#element-reference-input-zone');
   const referenceImport = dialog.querySelector('#element-reference-import');
@@ -1510,6 +1511,23 @@ async function editElement(id) {
   const referencePreview = dialog.querySelector('#element-reference-preview');
   const referenceStatus = dialog.querySelector('#element-reference-import-status');
   let previewUrl = '';
+  dialog.querySelector('#modify-reference').addEventListener('click', async () => {
+    const draft = elementDraft, savedRoute = {...route}, selectedUniverse = universe;
+    const selector = draft.reference_key ? {reference_key:draft.reference_key} : {asset_id:draft.asset_id};
+    try {
+      await window.ZetImageEditor.open({universe:selectedUniverse, source:selector,
+        label:`${draft.reference?.label || draft.name || 'Reference image'} - edited`,
+        isCurrent:()=>!disposed && elementDraft===draft && dialog.open
+          && route.scene===savedRoute.scene && universe===selectedUniverse
+          && (draft.reference_key ? draft.reference_key===selector.reference_key : draft.asset_id===selector.asset_id),
+        onSaved:(asset)=>{
+          draft.asset_id=asset.asset_id; draft.reference_key='';
+          draft.reference={asset_id:asset.asset_id,label:asset.label};
+          updateElementReference('Edited copy saved.');
+          referenceStatus.textContent='Edited copy saved to Inventory. Save element to use it in assigned subscenes.';
+        }});
+    } catch (error) { status(error.message,true); }
+  });
   window.ZetImageInput?.attach(referenceZone, referenceFile, {inventoryButton:dialog.querySelector('#choose-reference')});
   referenceFile.addEventListener('change', () => {
     const file = referenceFile.files?.[0];
@@ -1535,7 +1553,8 @@ async function editElement(id) {
       if (!dialog.open || elementDraft !== targetDraft) return;
       elementDraft.asset_id = payload.asset.asset_id;
       elementDraft.reference_key = '';
-      dialog.querySelector('#element-reference-label').textContent = `${label} · Imported and selected. Save the element to commit this reference.`;
+      elementDraft.reference = {asset_id:payload.asset.asset_id,label};
+      updateElementReference(`${label} · Imported and selected.`);
       referenceStatus.textContent = payload.message || 'Imported image selected. Save the element to use it.';
     } catch (error) {
       referenceStatus.textContent = error.message;
@@ -1543,6 +1562,20 @@ async function editElement(id) {
     }
   });
   dialog.addEventListener('close', () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, {once:true});
+}
+
+function updateElementReference(prefix = '') {
+  const dialog = host.querySelector('#element-dialog');
+  if (!dialog?.open) return;
+  const assetId = elementDraft.asset_id || elementDraft.reference?.asset_id || '';
+  const selector = elementDraft.reference_key ? `Current reference: ${elementDraft.reference?.label || elementDraft.reference_key}` : assetId ? 'Reference image attached' : 'Text only — no reference image';
+  const label = dialog.querySelector('#element-reference-label');
+  const thumbnail = dialog.querySelector('#element-reference-thumbnail');
+  const modify = dialog.querySelector('#modify-reference');
+  label.textContent = `${prefix ? prefix + ' · ' : ''}${selector}${assetId && !elementDraft.reference_key ? ' · Save element to use this reference.' : ''}`;
+  thumbnail.hidden = !assetId;
+  thumbnail.src = assetId ? assetUrl(assetId) : '';
+  modify.disabled = !assetId && !elementDraft.reference_key;
 }
 
 async function librarySearch() {
@@ -1727,9 +1760,10 @@ listen(host,'click',event=>{
   if (button.dataset.libraryAsset) {
     elementDraft.reference_key = button.dataset.referenceKey || '';
     elementDraft.asset_id = elementDraft.reference_key ? '' : button.dataset.libraryAsset;
+    elementDraft.reference = {asset_id:button.dataset.libraryAsset,label:button.dataset.label};
     const form = host.querySelector('#element-form');
     if (!form.elements.name.value) form.elements.name.value = button.dataset.label;
-    host.querySelector('#element-reference-label').textContent = button.dataset.label + (elementDraft.reference_key ? ' · Current costume reference' : '');
+    updateElementReference(button.dataset.label + (elementDraft.reference_key ? ' · Current logical reference' : ''));
     host.querySelector('#library-dialog').close(); return;
   }
   if (button.id === 'choose-reference') {
@@ -1739,7 +1773,7 @@ listen(host,'click',event=>{
     dialog.showModal(); librarySearch().catch(error=>status(error.message,true)); return;
   }
   if (button.id === 'remove-reference') {
-    elementDraft.asset_id = ''; elementDraft.reference_key = ''; host.querySelector('#element-reference-label').textContent = 'Text only — no reference image'; return;
+    elementDraft.asset_id = ''; elementDraft.reference_key = ''; elementDraft.reference = null; updateElementReference(); return;
   }
   if (!['editElement','removeElement','deleteElement','deleteSubscene','retryJob','action','currentSelection','maskLayer','removeLayer'].some(key=>button.dataset[key])&&!['mask-apply','mask-reset'].includes(button.id)) return;
   action(async()=>{

@@ -576,6 +576,15 @@ with only an `image_path` and tag. Image Generation reads entity details when an
 asset ID exists and otherwise captures the catalog image through `/api/file`.
 Reconstruction retains entity bindings or captures catalog-only source bytes.
 
+The shared `ZetImageEditor` owns one modal's transform recipe, server previews,
+crop controls, stale-preview fencing and copy-save retry. `image_crop_editor.js`
+owns the pixel-coordinate crop rectangle and exact crop preview used by the
+Identity Key and whole-image editors. `narrative.js` supplies a captured universe
+and the current element reference, then installs a saved Inventory asset only
+into that still-current draft. Its separate **Save element** action commits the
+reference. Editor styles are scoped in `image_editor.css`; no second browser
+pixel-processing path produces the saved image.
+
 Reads require a secure context and can show native Paste approval UI. Actual
 behavior depends on the browser and copied representation; see
 [WebKit clipboard documentation](https://webkit.org/blog/10855/async-clipboard-api/)
