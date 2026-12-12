@@ -390,3 +390,26 @@ def assemble_prompt(detail: dict, prose: dict, references: list[dict]) -> str:
         operation = "Adapt the supplied environment-only backdrop with no people or characters.\n"
     return (f"Scene\n{operation}{prose['scene'].strip()}\n\nReferences\n" + ("\n".join(bindings) or "No reference images.")
             + f"\n\nRendering\n{prose['rendering'].strip()}\n\nConstraints\n" + "\n".join(constraints))
+
+
+def prompt_fragments(detail: dict, prose: dict, references: list[dict]) -> dict:
+    """Describe section boundaries supported by the actual prompt assembler."""
+    prompt = assemble_prompt(detail, prose, references)
+    import re
+    headings = list(re.finditer(r"(?m)^(Scene|References|Rendering|Constraints|Placement)\n", prompt))
+    expected = 5 if detail.get("kind") == "assembly" and detail.get("assembly_mode") == "assemble_references" else 4
+    if len(headings) != expected or [item.group(1) for item in headings] not in (
+            ["Scene", "References", "Rendering", "Constraints"],
+            ["Scene", "References", "Placement", "Rendering", "Constraints"]):
+        return {"version": 1, "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+                "fragments": [], "availability": "ambiguous_section_boundaries"}
+    fragments = []
+    origins = {"Scene": "mixed_scene_section", "References": "deterministic_bindings",
+               "Rendering": "model_written", "Constraints": "deterministic_constraints",
+               "Placement": "deterministic_placement"}
+    for index, match in enumerate(headings):
+        end = headings[index + 1].start() if index + 1 < len(headings) else len(prompt)
+        fragments.append({"start": match.start(), "end": end, "section": match.group(1),
+                          "origin": origins[match.group(1)]})
+    return {"version": 1, "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+            "fragments": fragments}

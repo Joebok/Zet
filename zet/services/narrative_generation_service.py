@@ -15,7 +15,7 @@ from PIL import Image
 
 from zet.models.narrative import NarrativeCandidate, new_id
 from zet.services.atomic_file_service import write_bytes_atomic
-from zet.services.narrative_prompt_service import assemble_prompt, llm_request, prompt_input_basis, visual_elements
+from zet.services.narrative_prompt_service import assemble_prompt, llm_request, prompt_fragments, prompt_input_basis, visual_elements
 from zet.services.narrative_interview_service import interview_review
 from zet.services.narrative_proxy_service import CONSUMER, NarrativeProxyService
 from zet.services.image_render_request import draft_upscale_request, verify_upscale_output
@@ -421,7 +421,8 @@ class NarrativeGenerationService:
                 candidate["source_snapshot"] = deepcopy(parent["detail"]["source_snapshot"])
                 candidate["backdrop_adaptation"] = deepcopy(parent["detail"].get("backdrop_adaptation", {}))
             candidate["prompt_provenance"] = deepcopy(parent["detail"].get("prompt_provenance", {}) if parent["kind"] == "render" else
-                                                        {**parent.get("provenance", {}), "job_id": parent["id"], "edited": False})
+                                                        {**parent.get("provenance", {}), "job_id": parent["id"], "edited": False,
+                                                         "prompt_fragments": parent.get("prompt_fragments")})
             request = candidate.get("render_request")
             if not request:
                 request = self._render_request(target, candidate, parent, prompt)
@@ -538,6 +539,9 @@ class NarrativeGenerationService:
                                 finish=(lambda contents: self.assembly.finish(story, scene, target, snapshot, contents))
                                 if snapshot else None)
                             candidate["image"] = relative
+                            candidate["image_production_job_id"] = job["id"]
+                            job["output_provenance"] = {"version": 1, "operation": "render",
+                                "image": relative, "sha256": hashlib.sha256(result).hexdigest()}
                             record_render_completion(candidate, duration_seconds=job.get("proxy_duration_seconds"))
                             self._invalidate_luna_for_harvest(record)
                             harvested.append(job)
@@ -548,6 +552,7 @@ class NarrativeGenerationService:
                             job["result"] = value
                         else:
                             prompt = assemble_prompt(job["detail"], value, job["references"])
+                            job["prompt_fragments"] = prompt_fragments(job["detail"], value, job["references"])
                             job["result"] = prompt
                             current_detail = self.author.target(story, scene, target)
                             still_current = (record["active_llm_job"] == job["id"]
@@ -558,7 +563,8 @@ class NarrativeGenerationService:
                                 previous_prompt = record["prompt"]
                                 record["prompt"] = prompt
                                 record["prompt_provenance"] = {**job.get("provenance", {}), "job_id": job["id"],
-                                                                "edited": False, "input_basis": job["prompt_input_basis"]}
+                                                                "edited": False, "input_basis": job["prompt_input_basis"],
+                                                                "prompt_fragments": job["prompt_fragments"]}
                                 self.author.mark_prompt_change(record, previous_prompt)
                             else:
                                 job["prompt_stale"] = True
@@ -619,6 +625,11 @@ class NarrativeGenerationService:
             job.update(status="FAILED", error=str(exc))
             candidate.update(status="COMPLETE", error=f"Upscale failed. {exc}")
         else:
+            job["captured_output_request"] = deepcopy(request)
+            job["output_provenance"] = {"version": 1, "operation": "upscale", "image": relative,
+                "sha256": hashlib.sha256(result).hexdigest(),
+                "input_sha256": request.get("inputs", [{}])[0].get("sha256", "")}
+            candidate["image_production_job_id"] = job["id"]
             pending = record.setdefault("cleanup_pending", [])
             pending.append(candidate["image"])
             finished = candidate.pop("scene_text_final", {}).get("image")

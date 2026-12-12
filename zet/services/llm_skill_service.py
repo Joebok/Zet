@@ -77,6 +77,8 @@ def prepare_instructions(role_key: str, model: str, base_system: str, context: d
             packages.append(("narrative-revision", ["SKILL.md"]))
         elif profile == "study-consultation-v1" and role.key == "general_chat":
             packages.extend([("authoring-consultation", ["SKILL.md"]), ("study-development", ["SKILL.md"])])
+        elif profile == "narrative-diagnostic-consultation-v1" and role.key == "general_chat":
+            packages.extend([("authoring-consultation", ["SKILL.md"]), ("narrative-diagnostics", ["SKILL.md"])])
         elif profile != "narrative-staging-v1" or role.task_profile != profile:
             raise ValueError(f"Invalid task profile for {role.key}: {profile}")
         else:

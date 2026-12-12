@@ -160,6 +160,8 @@ class PipelineControlService:
                        "authoring-consultation" if role_def.key == "general_chat" else "")
             module_names = modules or (["SKILL.md"] if package else [])
             templates = [self._llm_template(name, str(RESOURCE_ROOT / package / name)) for name in module_names]
+            if role_def.key == "general_chat":
+                templates.append(self._llm_template("Narrative diagnostic consultation", str(RESOURCE_ROOT / "narrative-diagnostics" / "SKILL.md")))
             if role["key"] == "prompt_condense":
                 templates.append(self._llm_template("Legacy condensation task", self.config.prompt_condense_file))
             elif role["key"] == "prompt_analysis":

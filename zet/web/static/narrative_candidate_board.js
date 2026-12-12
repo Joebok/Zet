@@ -86,6 +86,7 @@ export function narrativeBoardModel({detail, scopeKey, revision, drafts, busy, l
     if (assembly) actions.push(action('edit-text', 'Edit Text', {placement: review, disabledReason: busyReason || ready || (item.locked ? 'Unlock this image before editing.' : '')}));
     actions.push(action('inventory', 'View in Inventory', {placement: review, disabledReason: busyReason || (!item.locked || !item.image ? 'Lock this image to view it in Inventory.' : '')}));
     actions.push(action('capture-task', 'Create task', {placement: review}));
+    actions.push(action('explain-candidate', 'Explain image', {placement: review, disabledReason: busyReason || ready}));
     return {key: String(index + 1), candidate, actions, renderActive:running, replacementBlock:busyReason,
       cancelAttempt:item.status === "QUEUED" && detail.jobs[item.job_id]?.kind === "image" ? item.job_id : null};
   });
@@ -103,6 +104,7 @@ export function narrativeBoardModel({detail, scopeKey, revision, drafts, busy, l
   }
   const actions = [
     action('synthesize', hasSavedPrompt ? 'Update Prompt' : 'Write Prompt', {group: 'prompt', role: 'primary', disabledReason: authorReason}),
+    action('explain-prompt', 'Explain prompt', {group: 'prompt', disabledReason: busyReason}),
     action('luna-review', 'Luna Review', {group: 'luna', disabledReason: busyReason || (luna.status === 'RUNNING' ? 'Review is running.' :
       slots.some(slot => slot.candidate?.status === 'COMPLETE' && slot.candidate.image) ? '' : 'Generate an image first.')}),
   ];

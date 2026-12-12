@@ -105,6 +105,12 @@ the preview digest at Send. `NarrativeSceneService.ask_context` owns a read-only
 projection using the same effective visual inheritance helper as target detail;
 `SourceEditorService` supplies canonical template reads. Saved/draft content,
 per-turn summary and prepared provider inputs stay bound to the submitted attempt.
+`NarrativeDiagnosticService` owns bounded current/candidate evidence projections
+through `revision_read`; Ask selects the fixed diagnostic guidance profile from
+that captured context. Candidate image attachments are membership/hash checked
+and use the existing Ask image snapshot. Narrative's explicit Explain actions
+open this flow. See [Narrative prompt diagnostics](COMPONENTS/NARRATIVE.md) and
+[the completed issue #186 plan](../plans/completed/issue-186-narrative-prompt-diagnostics.md).
 The global Config pipeline-controls form saves `AIProxy.HttpBaseURL`; the Test
 release manager carries that value forward from the prior verified release.
 
