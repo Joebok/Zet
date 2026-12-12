@@ -197,8 +197,9 @@ compatible.
   moving to `plans/completed/` on implementation completion.
 - Validation: run `npm.cmd run test:e2e` serially under worker mode, then
   `git diff --check` and review `git diff --stat` plus the complete diff.
-- Status: in progress; the approved baseline could not start because port 8765
-  is already serving another fixture. Retry after that independent fixture stops.
+- Status: blocked; port 8765 is occupied by an independent fixture. A retry
+  started Playwright against the occupied socket and failed fixture connections;
+  discard that run as invalid and retry after the port is available.
 
 ## Validation detail and coverage limits
 
@@ -221,9 +222,11 @@ Disposable shared-helper checks passed for locked partial/full boards at zero an
 positive allowance, unlocked staging, and orphaned locked records. Changed Python
 modules compiled, the changed JavaScript passed `node --check`, and
 `git diff --check` passed. The approved `npm.cmd run test:e2e` command installed
-the repository's locked npm packages, then stopped before test execution because
-`http://127.0.0.1:8765/api/context` is already in use. No process was stopped.
-The disposable ASGI/domain adapter and browser integration cases remain to be run.
+the repository's locked npm packages. Its first invocation detected
+`http://127.0.0.1:8765/api/context` in use and stopped. A retry began Playwright,
+but the fixture server could not bind the same port and scenarios received
+connection failures. Treat that run as invalid regression evidence. No process
+was stopped. Disposable ASGI/domain adapter and browser integration checks remain.
 
 ## Risks and alternatives
 
@@ -256,8 +259,9 @@ The disposable ASGI/domain adapter and browser integration cases remain to be ru
 
 ## Final results
 
-Implementation is complete and ready for review, subject to validation follow-up.
+Implementation is complete and available as a draft PR, subject to validation follow-up.
 Successful checks: disposable lock-aware helper cases, Python compilation,
 JavaScript syntax and `git diff --check`. Failed/blocked check: the approved E2E
-baseline did not start because port 8765 is occupied. Domain adapter and HTTP
-integration remain unverified. No deployment or live rendering was performed.
+baseline could not bind its fixture server on port 8765 and retry scenarios failed
+to connect; discard those results. Domain adapter and HTTP integration remain
+unverified. No deployment or live rendering was performed.
