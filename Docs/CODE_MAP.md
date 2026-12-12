@@ -55,7 +55,7 @@ revision endpoints; `narrative.js` mounts and disposes
 pages. The normal element workspace retains reference/study binding ownership.
 See [Narrative](COMPONENTS/NARRATIVE.md#scoped-revisions-of-existing-stories-issue-185),
 [ADR 0087](DECISIONS/0087-reviewed-narrative-revisions.md), and the active
-[issue plan](../plans/active/issue-185-scoped-narrative-revision.md).
+[completed issue plan](../plans/completed/issue-185-scoped-narrative-revision.md).
 
 Image editing: [`ImageEditService`](../zet/services/image_edit_service.py) owns
 source admission, canonical raster transforms, preview and idempotent Inventory
