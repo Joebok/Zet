@@ -139,3 +139,32 @@ output bytes were compared. An ordered multi-image production request and source
 image bytes were outside the fixture used here. The separate live check was not
 run. Joe's review of the finished journey and decision on Test are pending. Keep
 the plans active until acceptance.
+
+### Follow-up Test acceptance, 2026-12-12
+
+Candidate `3fa1a1f9ab9cf27ddf7f2ebd7a4503b93b00b465` is running at
+`http://localhost:8082` in Test. The deployment wrapper passed all 20 approved
+E2E scenarios and the health check reported this revision. Browser inspection
+confirmed a saved Mara study opens with its established values, the story draft
+resumes without active polling, and the study assistant model defaults to GPT
+Luna 6. Two scenes produced six completeness findings together; choosing the
+backdrop finding selected the correct scene and opened Backdrop. The Published
+filter showed the manual acceptance card and its Narrative story link, while
+Active excluded it after a page reload.
+
+Changed two fields in the Test copy of Mara's study. In a draft, accepted the
+motivation update and kept the saved voice. In a published story, linked a
+temporary Mara participant and reviewed two later field changes, keeping one
+and accepting the other. Both review panels cleared after applying. Scene
+development showed Mara as an eligible study for a Subject, filled the new
+element name and saved the same association in publication review. It remained
+linked after reload. The temporary participant and scene element were removed,
+and the study values were restored after checking. No AI request, render or
+image change was made.
+
+Visual review: the inline requirements are readable and the finding buttons make
+the long scene form easier to navigate. The scene editor still requires vertical
+scrolling through its shared controls; consider focusing the first missing field
+after navigation as a small usability follow-up. This is a suggestion, not a
+release blocker. Manual acceptance of the whole #177 milestone journey and live
+model quality remain pending.
