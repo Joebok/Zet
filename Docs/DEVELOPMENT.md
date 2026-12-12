@@ -11,11 +11,10 @@ not a production deployment or fresh deployed-health report.
 
 ## Isolated Test release
 
-`Update_Test.ps1` manages Zet Test separately from the production updater. Run
-`./Update_Test.ps1 -Action Deploy` to stage and launch the current checkout's
-committed `HEAD`,
-on `127.0.0.1:8082`, `-Action Start` to restart its active release, and
-`-Action Stop` to stop only its dashboard and harvester. Test runtime state and
+`Update_Test.ps1` manages Zet Test separately from the production updater. Use
+`-Action Deploy` to stage and launch a committed revision on `127.0.0.1:8082`,
+`-Action Start` to restart the active release, and `-Action Stop` to stop its
+dashboard and harvester. Test runtime state and
 logs are under `C:/Users/Joe/Projects/Zet_Runtime_Test/state`; its authored
 library is `E:/Zet/Zet_Library_Test`, and its AI queue is
 `D:/Zet/AI_Queue`, shared with the single machine AI_Proxy instance. Zet Test
@@ -31,29 +30,17 @@ release while continuing to use `config.test.toml` for Test identity and data
 roots. Use `http://127.0.0.1:11433` when the dashboard and proxy share this host.
 
 The Test updater accepts `-SourcePath <worktree>` and optional `-Revision <commit>`.
-For example, from the issue worktree use `./Update_Test.ps1 -Action Deploy`; from
-another checkout select it with `./Update_Test.ps1 -Action Deploy -SourcePath
-C:\work\Zet-issue`, optionally adding `-Revision <commit>`. It stages that local
-commit without pushing or merging. The candidate checkout must have no tracked
-edits; untracked files are listed and excluded. The source is not pulled, rebased
+Use the primary Zet checkout's wrapper and pass the candidate worktree with
+`-SourcePath`, plus `-Revision` to pin the candidate commit. The wrapper uses the
+primary checkout's Python environment. It stages the local commit without pushing
+or merging. The candidate checkout must have no tracked edits; untracked files
+are listed and excluded. The source is not pulled, rebased
 or changed. Fetch `origin/main` and inspect divergence before choosing whether to
 integrate it. `Start` and `Stop` continue to manage the recorded Test release.
 Production updater behavior remains main-only.
 
-For a Joe-authorized Test deployment from a coding shell, append
-`-AuthorizedDeployment`, for example:
-
-```powershell
-./Update_Test.ps1 -Action Deploy -SourcePath C:\work\Zet-issue -Revision <commit> -AuthorizedDeployment
-```
-
-The same switch supports explicitly authorized `Start` and `Stop` operations.
-It runs only the Test manager child without `ZET_WORKER_MODE`; the calling shell
-keeps its marker and ordinary development protection. Without the switch,
-protected shells refuse with this guidance before loading Test configuration.
-Production uses `./Update_Release.ps1 -AuthorizedDeployment`. Ordinary terminals
-without the marker can continue using the existing commands. The switch does not
-grant authority or filesystem access; follow
+For an explicitly authorized deployment, start, or stop from a coding shell,
+use the primary checkout commands in
 [the deployment authorization workflow](../.github/CODEX_WORKFLOW.md#authorized-deployment-from-a-coding-shell).
 
 ### Update diagnostics

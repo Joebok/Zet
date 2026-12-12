@@ -67,7 +67,7 @@ Zet is a local creative-production dashboard for character references, illustrat
 
 ### Explicitly authorized deployment
 
-- Keep `ZET_WORKER_MODE=1` for coding, tests and dev sessions. After Joe explicitly authorizes a Production update or Test deployment/start/stop, use the matching wrapper's `-AuthorizedDeployment` switch. Follow [the deployment handoff](.github/CODEX_WORKFLOW.md#authorized-deployment-from-a-coding-shell); the switch scopes the exception to the selected deployment manager child and its descendants.
+- Keep `ZET_WORKER_MODE=1` for coding, tests and dev sessions. After Joe explicitly authorizes a Production update or Test deployment/start/stop, invoke the wrapper in the primary Zet checkout (`C:\Users\Joe\Projects\Zet`) with `-AuthorizedDeployment` on the first attempt. For Test deployments, pass the issue worktree and full candidate SHA with `-SourcePath` and `-Revision`. Use the commands in [the deployment handoff](.github/CODEX_WORKFLOW.md#authorized-deployment-from-a-coding-shell).
 - Do not clear the marker in the calling shell, change the project environment policy, or improvise configuration-loader bypasses. Issue pickup, plan approval, implementation, PR delivery and merge do not themselves authorize deployment. An explicit deployment request authorizes the supported command without a second confirmation; the switch does not grant filesystem access or waive other deployment checks.
 
 ### Authorized worktree dev environment
