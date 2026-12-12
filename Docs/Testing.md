@@ -11,15 +11,25 @@ selected/locked state, captured prompt/input/receipt fields, and image bytes
 across a shared scene-authoring update. This does not exercise a catalog-backed
 Inventory publication or lock transaction.
 
-The approved 20-scenario E2E command printed `ok` for all 20 scenarios with
+A controlled Narrative image collector check confirmed that a completed proxy
+result remains unreleased when the revision reservation blocks its record
+write, then is collected after recovery settles. A second injected failure
+confirmed that a saved story update recovers when its acknowledgement is lost.
+These checks used prepared results and temporary files, not a live render or a
+collector process restart.
+Reference-role changes are covered by a disposable preview check that names the
+assigned target and marks new work for prompt review.
+
+At commit `15207b4b`, the approved 20-scenario E2E command printed `ok` for all 20 scenarios with
 `ZET_TEST_PYTHON=C:/Python314/python.exe` and a worktree-local
 `PLAYWRIGHT_BROWSERS_PATH`. The runner did not exit after the final scenario
 line and was interrupted, so no clean suite exit code is recorded. Focused S1,
 S3 and Narrative finishing runs reached all three selected scenarios and had
 the same teardown behavior. The first attempt used an ephemeral browser cache;
 scenario 9 then failed to find Chromium. Pinning the browser cache resolved it,
-and scenario 9 passed in the full run. Python AST, changed JavaScript syntax
-and `git diff --check` passed.
+and scenario 9 passed in the full run. The later reference-role preview change
+passed its focused disposable regression. Python AST, changed JavaScript syntax
+and `git diff --check` passed on the updated branch.
 
 No revision-specific permanent scenario or provider call was added. The
 revision UI's two-tab, narrow-layout, delayed-response and real apply/recovery

@@ -13,7 +13,7 @@ Authority: Joe approved implementation with `Go go go`. The earlier PR #216 was 
 
 PR #216 supplied the initial storage, service, route and reservation scaffolding; it was merged with those gaps documented. This completion branch adds the story-page entry point and saved-session recovery controls; durable AI admission/cancel/retry; bounded captured context; explicit group choices and selected impact preview; field-level merge; ordered scene insertion; image-free element/subscene creation and membership; validated continuity fact creation; explicit review-time image/reference/study choices validated through existing owners; repository-level reservation and deterministic recovery; and affected ownership documentation. Model output cannot invent persistent source IDs; selections are made in the review UI and revalidated before Apply.
 
-Disposable checks now cover ordered insertion, apply retry after a child-write boundary, receipt-without-marker fencing, same-record unrelated-field preservation, element/subscene grouping, continuity validation and a selected/locked finished-candidate evidence projection with image-byte hashing. The approved E2E suite printed `ok` for all 20 scenarios with a stable worktree-local browser cache; the runner did not exit after the final result line and was interrupted. The synthetic completed-image projection is not a live Inventory publication test. Provider quality, two-tab browser behavior, broad collector behavior during a deliberately interrupted apply, and real catalog-backed lock/publication preservation remain unverified. The final review PR remains the delivery checkpoint; merge and deployment are separately authorized.
+Disposable checks now cover ordered insertion, apply retry after child-write and lost-acknowledgement boundaries, receipt-without-marker fencing, same-record unrelated-field preservation, element/subscene grouping, continuity validation, reference-role impact, controlled collector deferral/replay, and a selected/locked finished-candidate evidence projection with image-byte hashing. At commit `15207b4b`, the approved E2E suite printed `ok` for all 20 scenarios with a stable worktree-local browser cache; the runner did not exit after the final result line and was interrupted. A focused reference-role regression then passed on the updated code. The synthetic completed-image projection is not a live Inventory publication test. Provider quality, two-tab browser behavior, collector process restart, Inventory-journal interaction during a held apply, and real catalog-backed lock/publication preservation remain unverified. The final review PR remains the delivery checkpoint; merge and deployment are separately authorized.
 
 ## Goal and usable stopping point
 
@@ -186,7 +186,7 @@ Each packet is Luna sized: one bounded responsibility with named interfaces, a s
 
 ### WP5 - Authoring reservation and existing writer coordination
 
-- Status: partial. `NarrativeRepository.write/delete` serialize reservation checks under the repository lock, pending receipts without markers remain fenced, and generation admission checks before snapshots/queue work. Repository boundary and existing Narrative E2E regressions pass. Deliberately concurrent collector/Inventory-journal behavior during a held recovery reservation has not been exercised.
+- Status: partial with a controlled collector check. `NarrativeRepository.write/delete` serialize reservation checks under the repository lock, pending receipts without markers remain fenced, and generation admission checks before snapshots/queue work. A prepared image result stays unreleased when a repository write is fenced, then collects after recovery. Inventory-journal interaction during a held recovery reservation and collector process restart remain unverified.
 
 - Dependencies: WP1, WP2, WP4.
 - Files/interfaces: `NarrativeRepository` lock/write/delete boundary; `NarrativeSceneService`, continuity, generation, reference/assembly and importer entry points; existing Inventory-journal recovery integration where affected.
@@ -196,7 +196,7 @@ Each packet is Luna sized: one bounded responsibility with named interfaces, a s
 
 ### WP6 - Idempotent apply, fault recovery and terminal outcomes
 
-- Status: partial. Ordered creation and field update replay use deterministic IDs and per-step receipts; injected child-write and marker-publication failures resume safely; incomplete structural groups cannot be kept. The full fault matrix, fresh-process restarts at every boundary and all group-boundary permutations remain unverified.
+- Status: partial with representative fault injection. Ordered creation and field update replay use deterministic IDs and per-step receipts; injected child-write and marker-publication failures resume safely; incomplete structural groups cannot be kept. The full fault matrix, fresh-process restarts at every boundary and all group-boundary permutations remain unverified.
 
 - Dependencies: WP1-WP5.
 - Files/interfaces: revision service/repository/contract; small Narrative-specific journal primitive shared with importer only where contracts match; existing prepared authoring/binding/continuity writers.
@@ -226,7 +226,7 @@ Each packet is Luna sized: one bounded responsibility with named interfaces, a s
 
 ### WP9 - Integrated acceptance, knowledge and review handoff
 
-- Status: review evidence assembled with limits. The final approved suite printed `ok` for all 20 scenarios on this branch using `ZET_TEST_PYTHON=C:/Python314/python.exe` and a worktree-local Playwright cache, but its wrapper did not exit after the final scenario and was interrupted. AST, JavaScript syntax, disposable service/recovery/continuity/finished-image projections and `git diff --check` passed. Real provider quality, browser-specific revision journeys, catalog-backed image hash comparison and controlled collector concurrency remain uncovered.
+- Status: review evidence assembled with limits. The final approved suite printed `ok` for all 20 scenarios on this branch using `ZET_TEST_PYTHON=C:/Python314/python.exe` and a worktree-local Playwright cache, but its wrapper did not exit after the final scenario and was interrupted. AST, JavaScript syntax, disposable service/recovery/continuity/finished-image projections, reference-role impact, controlled collector deferral/replay and `git diff --check` passed. Real provider quality, browser-specific revision journeys, catalog-backed image hash comparison, Inventory-journal concurrency and collector restart remain uncovered.
 
 - Dependencies: WP1-WP8.
 - Files/interfaces: affected documentation named above, this plan and master roadmap. Existing approved tests may be repaired only to preserve their purpose; add no permanent scenario.
