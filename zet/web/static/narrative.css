@@ -478,3 +478,41 @@ button.candidate-regen-final { color:var(--success); border-color:var(--success)
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+[data-stage] .wizard-authoring-card {
+  min-width: 0;
+  background: var(--success-soft);
+  padding: .65rem .8rem;
+  margin: .55rem 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+[data-stage] .wizard-authoring-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: start;
+  gap: .5rem .75rem;
+}
+[data-stage] .wizard-authoring-fields > :is(p, label:has(textarea)) { grid-column: 1 / -1; }
+[data-stage] .wizard-authoring-fields > label { min-width: 0; margin: 0; }
+[data-stage] .wizard-authoring-fields > button { justify-self: start; }
+[data-stage] details.wizard-authoring-card > summary { cursor: pointer; font-weight: 600; }
+[data-stage] details.wizard-authoring-card[open] > summary { margin-bottom: .6rem; }
+#study-assistance-review .study-proposal-card {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: .65rem;
+  padding: .7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+.study-proposal-card input[type="checkbox"] { width: auto; margin: .2rem 0 0; }
+.study-proposal-card > span { display: grid; gap: .3rem; overflow-wrap: anywhere; }
+.study-proposal-card > span > span { padding: .25rem .45rem; white-space: pre-wrap; }
+.study-proposal-card span strong { display: block; }
+.study-proposal-current { background: var(--surface-subtle); }
+.study-proposal-proposed { background: var(--success-soft); }
+.study-proposal-reason { color: var(--text-muted); }

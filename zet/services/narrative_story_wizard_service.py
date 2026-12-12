@@ -7,7 +7,9 @@ import json
 from uuid import uuid4
 
 from zet.repositories.narrative_story_wizard_repository import NarrativeStoryWizardRepository
-from zet.services.narrative_story_wizard_contract import VISUAL_FIELDS, digest, storyboard, validate_session
+from zet.services.narrative_story_wizard_contract import (
+    VISUAL_FIELDS, digest, normalize_scene_proposal, storyboard, validate_session,
+)
 from zet.services.ai_workflow_service import AIWorkflowService, AIPending
 from zet.services.llm_role_service import resolve_role_model
 
@@ -578,7 +580,8 @@ class NarrativeStoryWizardService:
             session["publication_review"]["source_evidence"] = self._publication_source_evidence(session["publication_review"])
             session["publication_review"]["study_values"] = self._publication_study_values(session, continuity)
             self._update_draft(session)
-        return {**self.preview(session_id, session["revision"]), "revision": session["revision"]}
+        return {**self.preview(session_id, session["revision"]), "revision": session["revision"],
+                "publication_review": session["publication_review"]}
 
     @staticmethod
     def _publication_identity(session_id):
@@ -878,6 +881,17 @@ class NarrativeStoryWizardService:
             from zet.services.llm_skill_service import prepare_instructions
             sources = self.context_preview(session_id, data.get("scene_key") if scope == "scene" else None)
             context = {"task_profile": "storyboard-draft-v1", "scope": scope}
+            if scope == "sequence":
+                identity_instructions = (
+                    "Preserve existing scene keys. Use an empty key for each new scene. "
+                    "Omit a scene only to propose removing it. Use one beat per visual moment."
+                )
+            else:
+                identity_instructions = (
+                    "Keep the selected scene key. Preserve the key of each retained element and interaction group. "
+                    "Give each new element and group a distinct temporary key, such as new-element-1 or new-group-1. "
+                    "Use those exact element keys in group members and include every referenced element."
+                )
             prompt = json.dumps({"title": session["title"], "brief": session["brief"],
                                  "accepted_constraints": session["constraints"], "accepted_scenes": [] if scope == "scene" else [
                                      {key: row.get(key, "") for key in ("key", "title", "intent")} for row in session["scenes"]],
@@ -886,7 +900,7 @@ class NarrativeStoryWizardService:
                                  "direction": direction, "mode": mode,
                                  "instructions": ("Return a proposal with no questions." if mode == "generate" else
                                      "Start with focused clarification questions about plot and pacing for an outline, or framing and light for a scene.")
-                                 + " Preserve existing scene keys. Use an empty key for every addition. Omit a scene only to propose removing it. Preserve accepted constraints and use one beat per visual moment."}, ensure_ascii=False, separators=(",", ":"))
+                                 + " Preserve accepted constraints. " + identity_instructions}, ensure_ascii=False, separators=(",", ":"))
             guidance = prepare_instructions("narrative_story_wizard", model, "Draft a reviewable visual storyboard.", context, schema)
             guidance["llm_guidance"]["prompt_sha256"] = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
             prepared = {"version": 1, "model": model, "role": "narrative_story_wizard", "context": context,
@@ -964,6 +978,8 @@ class NarrativeStoryWizardService:
                 if not isinstance(candidate, dict):
                     raise ValueError("Scene proposal is missing its scene.")
                 candidate["key"] = prepared["scene_key"]
+                saved_scene = json.loads(prepared["prompt"])["selected_scene"]
+                normalize_scene_proposal(candidate, saved_scene)
                 from zet.services.narrative_storyboard_format import parse_storyboard
                 parse_storyboard(json.dumps({"format":"zet-scene-storyboard","version":1,
                     "title":"Draft","brief":"","scenes":[candidate]},ensure_ascii=False))
@@ -1115,6 +1131,17 @@ class NarrativeStoryWizardService:
                                 current[field] = candidate[field]
                             else:
                                 current.pop(field, None)
+                    current = session["scenes"][index]
+                    review = session.get("publication_review", {})
+                    element_keys = {element["key"] for element in current.get("elements", [])}
+                    linked_keys = {row["element_key"] for row in review.get("elements", [])
+                                   if row["scene_key"] == current["key"]}
+                    binding = review.get("continuity", {}).get("scenes", {}).get(current["key"], {})
+                    linked_keys.update(binding.get("bindings", {}).values())
+                    if linked_keys - element_keys:
+                        raise ValueError("These changes would remove elements with saved study links, visual references or continuity bindings. Keep the elements or clear their mappings first.")
+                    if any(set(group["members"]) - element_keys for group in current.get("groups", [])):
+                        raise ValueError("The chosen elements and interaction groups do not fit together. Select both changes or keep their existing combination.")
             pending["status"] = "ACCEPTED" if data["accept"] else "REJECTED"
             pending["proposal"] = {}
             session.setdefault("receipts", {})[data["attempt_id"]] = data["accept"]

@@ -96,8 +96,23 @@ export function mountNarrativeStudies(activeUniverse, route) {
       check.type = 'checkbox';
       check.dataset.proposal = row.id;
       check.checked = savedChoices.has(row.id);
-      const content = document.createElement('pre');
-      content.textContent = `${row.field}\nCurrent: ${current?.established?.[row.field] || ''}\nProposed: ${row.value}\nReason: ${row.reason}`;
+      label.className = 'study-proposal-card';
+      const content = document.createElement('span');
+      const heading = document.createElement('strong');
+      heading.textContent = row.field.replaceAll('_', ' ');
+      content.append(heading);
+      for (const [name, value] of [
+        ['Current', current?.established?.[row.field] || '(empty)'],
+        ['Proposed', row.value],
+        ['Reason', row.reason],
+      ]) {
+        const line = document.createElement('span');
+        line.className = 'study-proposal-' + name.toLowerCase();
+        const caption = document.createElement('strong');
+        caption.textContent = name;
+        line.append(caption, document.createTextNode(value));
+        content.append(line);
+      }
       label.append(check, content);
       review.append(label);
     }

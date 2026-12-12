@@ -127,10 +127,26 @@ export async function mountStoryWizard({root, id, api, href, options}) {
   const saveButton = root.querySelector('[data-save-button]');
   saveButton.disabled = readOnly;
   saveStatus.textContent = readOnly ? (session.publication ? 'Publication started' : 'Restore this draft to Active to edit') : 'Saved';
-  let generation = 0;
+  let generation = 0, reviewGeneration = 0;
+  let savedReview = JSON.stringify(session.publication_review || null);
+  const markReviewDirty = () => {
+    reviewGeneration++;
+    reviewDirty = true;
+    saveStatus.textContent = 'Unsaved publication review';
+  };
+  const showSaveStatus = () => {
+    saveStatus.textContent = dirty ? 'Unsaved draft changes' : reviewDirty ? 'Unsaved publication review' : 'Saved';
+  };
 
   function pickDraft(row) {
-    return Object.fromEntries(['title','brief','constraints','scenes','sources'].map(key => [key, structuredClone(row[key])]));
+    const fields = Object.fromEntries(['title','brief','constraints','scenes','sources'].map(key => [key, structuredClone(row[key])]));
+    for (const scene of fields.scenes) {
+      scene.elements ??= [];
+      scene.groups ??= [];
+      scene.backdrop ??= {};
+      scene.assembly ??= {};
+    }
+    return fields;
   }
   function touch() {
     if (readOnly) return;
@@ -138,44 +154,70 @@ export async function mountStoryWizard({root, id, api, href, options}) {
     dirty = true;
     saveStatus.textContent = 'Unsaved changes';
     clearTimeout(timer);
-    timer = setTimeout(() => void run(flush), 700);
+    timer = setTimeout(() => void run(() => flush(false)), 700);
   }
-  async function flush() {
+  async function flush(includeReview = true, refreshReview = false) {
     clearTimeout(timer);
-    if (write) { await write; return flush(); }
-    if (!dirty || disposed) return;
-    const sent = generation;
-    saveStatus.textContent = 'Saving…';
-    const snapshot = structuredClone(draft);
-    write = api(path, 'PUT', {revision,...snapshot}).catch(async error => {
-      if (!error.message.includes('changed') || disposed) throw error;
-      const latest = await api(path);
-      if (latest.publication || latest.lifecycle && latest.lifecycle !== 'active' ||
-          JSON.stringify(pickDraft(latest)) !== savedDraft) throw error;
-      revision = latest.revision;
-      return api(path, 'PUT', {revision,...snapshot});
-    });
+    if (write) { await write; return flush(includeReview, refreshReview); }
+    if (disposed || (!dirty && !(includeReview && (reviewDirty || refreshReview)))) return;
+    write = saveChanges(includeReview, refreshReview);
     try {
-      const row = await write;
-      if (disposed) return;
-      revision = row.revision;
-      savedDraft = JSON.stringify(pickDraft(row));
-      const next = row.turns?.[turnKey];
-      turns = row.turns || {};
-      if (pending?.attempt_id !== next?.attempt_id || pending?.status !== next?.status) {
-        pending = next;
-        renderTurn();
-      }
-      dirty = sent !== generation;
-      saveStatus.textContent = dirty ? 'Unsaved changes' : 'Saved';
-      header.textContent = row.title;
-      if (dirty) timer = setTimeout(() => void run(flush), 700);
-    } catch (error) {
-      saveStatus.textContent = 'Unsaved changes';
-      throw error;
-    } finally { write = null; }
+      await write;
+    } finally {
+      write = null;
+    }
+    if (dirty || includeReview && reviewDirty) await flush(includeReview);
   }
-  listen(saveButton, 'click', () => void run(flush));
+  async function saveChanges(includeReview, refreshReview) {
+    const save = async (endpoint, snapshot) => {
+      try {
+        return await api(endpoint, 'PUT', {revision,...snapshot});
+      } catch (error) {
+        if (!error.message.includes('changed') || disposed) throw error;
+        const latest = await api(path);
+        if (latest.publication || (latest.lifecycle && latest.lifecycle !== 'active') ||
+            JSON.stringify(pickDraft(latest)) !== savedDraft ||
+            JSON.stringify(latest.publication_review || null) !== savedReview) throw error;
+        revision = latest.revision;
+        return api(endpoint, 'PUT', {revision,...snapshot});
+      }
+    };
+    let savingReview = false;
+    try {
+      while (dirty && !disposed) {
+        const sent = generation;
+        saveStatus.textContent = 'Saving draft…';
+        const row = await save(path, structuredClone(draft));
+        if (disposed) return;
+        revision = row.revision;
+        savedDraft = JSON.stringify(pickDraft(row));
+        savedReview = JSON.stringify(row.publication_review || null);
+        turns = row.turns || {};
+        pending = turns[turnKey];
+        renderTurn();
+        header.textContent = row.title;
+        dirty = sent !== generation;
+      }
+      if (includeReview && (reviewDirty || refreshReview) && !disposed) {
+        savingReview = true;
+        const sent = reviewGeneration;
+        saveStatus.textContent = 'Saving publication review…';
+        const row = await save(path + '/publication/review', structuredClone({elements:mappings,continuity}));
+        if (disposed) return;
+        revision = row.revision;
+        savedReview = JSON.stringify(row.publication_review || null);
+        reviewDirty = sent !== reviewGeneration;
+      }
+      showSaveStatus();
+    } catch (error) {
+      saveStatus.textContent = (savingReview ? 'Publication review could not save: ' : 'Draft could not save: ') + error.message;
+      throw error;
+    }
+  }
+  listen(saveButton, 'click', () => {
+    alert.textContent = '';
+    void run(flush);
+  });
   const back = root.querySelector('a[href]');
   listen(back,'click',event => {
     if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -187,14 +229,12 @@ export async function mountStoryWizard({root, id, api, href, options}) {
   });
   async function operate(callback, rerender = true) {
     if (busy) return;
-    if (rerender && reviewDirty) throw new Error('Save the publication review before changing the saved outline or a scene.');
     busy = true;
     const active = document.activeElement;
     active?.setAttribute('aria-busy','true');
     panel.inert = true;
     try {
       await flush();
-      alert.textContent = '';
       const row = await callback();
       if (disposed) return;
       revision = row.revision;
@@ -203,6 +243,7 @@ export async function mountStoryWizard({root, id, api, href, options}) {
       if (rerender) {
         draft = pickDraft(row);
         savedDraft = JSON.stringify(draft);
+        savedReview = JSON.stringify(row.publication_review || null);
         deleted = row.deleted_scenes || {};
         continuity = row.publication_review?.continuity || continuity;
         mappings = row.publication_review?.elements || [];
@@ -225,6 +266,9 @@ export async function mountStoryWizard({root, id, api, href, options}) {
     el.textContent = text;
     parent.append(el);
   };
+  const styleOptions = [['canonical','Canonical'], ['environmental','Environmental']];
+  const targetStyleOptions = [['inherit','Inherit scene'], ...styleOptions];
+  let openGroup = '';
   const visual = ['setting','camera','perspective','lighting','style'];
   const ratios = ['', '1:1', '4:3', '3:4', '3:2', '2:3', '16:9', '9:16'];
   const ratioOptions = ratios.map(ratio => [ratio, ratio || 'Default']);
@@ -233,11 +277,23 @@ export async function mountStoryWizard({root, id, api, href, options}) {
     const box = document.createElement('details');
     box.innerHTML = '<summary>' + esc(name) + '</summary>';
     parent.append(box);
-    for (const key of ['title','narrative','staging','physical_context','framing','universe_style_variant']) {
-      field(box, pretty(key), target, key, key === 'title' || key === 'universe_style_variant' ? 'text' : 'textarea');
+    box.className = 'wizard-authoring-card';
+    const fields = document.createElement('div');
+    fields.className = 'wizard-authoring-fields';
+    box.append(fields);
+    const titleInput = field(fields, 'Title', target, 'title');
+    if (groupScene) listen(titleInput, 'input', () => {
+      box.querySelector('summary').textContent = titleInput.value.trim() || 'Interaction group';
+    });
+    const styleChoices = [...targetStyleOptions];
+    styleChoices.unshift(['', name === 'Backdrop' ? 'Default (Environmental)' : 'Default (Inherit scene)']);
+    const style = field(fields, 'Universe style variant', target, 'universe_style_variant', 'select', styleChoices);
+    listen(style, 'input', () => { if (!style.value) delete target.universe_style_variant; });
+    field(fields, 'Aspect ratio', target, 'aspect_ratio', 'select', ratioOptions);
+    field(fields, 'Use transparent background', target, 'use_transparent_background', 'checkbox');
+    for (const key of ['narrative','staging','physical_context','framing']) {
+      field(fields, pretty(key), target, key, 'textarea');
     }
-    field(box, 'Aspect ratio', target, 'aspect_ratio', 'select', ratioOptions.filter(([value]) => value));
-    field(box, 'Use transparent background', target, 'use_transparent_background', 'checkbox');
     if (groupScene) {
       const legend = document.createElement('p'); legend.textContent = 'Group members'; box.append(legend);
       for (const element of groupScene.elements || []) {
@@ -260,6 +316,15 @@ export async function mountStoryWizard({root, id, api, href, options}) {
     return box;
   }
   function aiControls(parent, scope, sceneKey = '') {
+    const controls = document.createElement('section');
+    controls.className = 'wizard-authoring-card wizard-authoring-fields';
+    const hint = document.createElement('p');
+    hint.textContent = scope === 'scene'
+      ? 'Start with the scene beat or add direction below. You can fill in the scene after reviewing the proposal.'
+      : 'Start with your story premise or add direction below. You can draft an empty outline.';
+    controls.append(hint);
+    parent.append(controls);
+    parent = controls;
     const input = field(parent, 'Direction for AI', {value:''}, 'value', 'textarea', [], () => {});
     const modelLabel = document.createElement('label'); modelLabel.textContent = 'Model';
     const model = document.createElement('select');
@@ -274,10 +339,10 @@ export async function mountStoryWizard({root, id, api, href, options}) {
     button('Interview me first', () => generate('interview'), parent, readOnly);
   }
   async function sceneAction(action, key, index) {
-    if (reviewDirty) throw new Error('Save your publication review before moving scenes.');
     return operate(() => api(path + '/scenes', 'POST', {revision, action, scene_key:key, ...(index === undefined ? {} : {index})}));
   }
   function outline() {
+    aiControls(panel, 'sequence');
     for (const [index, scene] of draft.scenes.entries()) {
       const card = document.createElement('fieldset');
       const legend = document.createElement('legend'); legend.textContent = 'Scene ' + (index + 1); card.append(legend);
@@ -295,7 +360,6 @@ export async function mountStoryWizard({root, id, api, href, options}) {
       panel.append(card);
     }
     button('Add scene', () => { draft.scenes.push(newScene()); touch(); renderStage(); }, panel, readOnly || draft.scenes.length >= 24);
-    aiControls(panel, 'sequence');
     const removed = Object.values(deleted);
     if (removed.length) {
       title(panel, 'Deleted scenes');
@@ -322,47 +386,68 @@ export async function mountStoryWizard({root, id, api, href, options}) {
     picker.value = selectedScene;
     listen(picker, 'change', () => { selectedScene = picker.value; selectStage(3); });
     panel.append(picker);
-    field(panel, 'Title', scene, 'title');
-    field(panel, 'Intent and action', scene, 'intent', 'textarea');
-    for (const key of visual) field(panel, pretty(key), scene, key, 'textarea');
-    field(panel, 'Canvas', scene, 'canvas', 'select', ratioOptions.filter(([value]) => value));
-    field(panel, 'Use universe style', scene, 'use_universe_style', 'checkbox');
-    field(panel, 'Universe style variant', scene, 'universe_style_variant');
+    aiControls(panel, 'scene', scene.key);
+    const settings = document.createElement('div');
+    settings.className = 'wizard-authoring-fields';
+    panel.append(settings);
+    field(settings, 'Title', scene, 'title');
+    field(settings, 'Canvas', scene, 'canvas', 'select', [['','Default (16:9)'], ...ratioOptions.slice(1)]);
+    field(settings, 'Use universe style', scene, 'use_universe_style', 'checkbox');
+    field(settings, 'Universe style variant', scene, 'universe_style_variant', 'select', [['','Default (Canonical)'], ...styleOptions]);
+    field(settings, 'Intent and action', scene, 'intent', 'textarea');
+    for (const key of visual) field(settings, pretty(key), scene, key, 'textarea');
     title(panel, 'Cast and visual elements');
     for (const element of scene.elements || []) {
-      const card = document.createElement('fieldset'); panel.append(card);
+      const card = document.createElement('fieldset');
+      card.className = 'wizard-authoring-card wizard-authoring-fields';
+      panel.append(card);
       const nameInput = field(card, 'Name', element, 'name');
-      field(card, 'Kind', element, 'kind', 'select', ['subject','prop','environment'].map(value => [value,pretty(value)]));
-      field(card, 'Appearance', element, 'appearance', 'textarea');
+      const kindInput = field(card, 'Kind', element, 'kind', 'select', ['subject','prop','environment'].map(value => [value,pretty(value)]));
       const linkedStudy = document.createElement('label');
       linkedStudy.append('Linked study');
       const studySelect = document.createElement('select');
-      studySelect.append(new Option('No study link', ''));
-      for (const source of draft.sources.studies) {
-        const study = sources.studies.find(row => row.id === source.id);
-        const eligible = study && (element.kind === 'environment' ||
-          element.kind === 'subject' && ['character','other'].includes(study.kind) ||
-          element.kind === 'prop' && ['prop','other'].includes(study.kind));
-        if (eligible) {
-          studySelect.append(new Option(study.title + ' · ' + study.kind, study.id));
+      const studyHint = document.createElement('small');
+      const mapping = () => mappings.find(row => row.scene_key === scene.key && row.element_key === element.key);
+      const updateChoices = () => {
+        const selectedId = mapping()?.study_id || '';
+        studySelect.replaceChildren(new Option('No study link', ''));
+        for (const source of draft.sources.studies) {
+          const study = sources.studies.find(row => row.id === source.id);
+          if (study && (element.kind === 'environment' ||
+              (element.kind === 'subject' ? ['character','other'] : ['prop','other']).includes(study.kind))) {
+            studySelect.append(new Option(study.title + ' · ' + study.kind, study.id));
+          }
         }
-      }
-      const map = mappings.find(row => row.scene_key === scene.key && row.element_key === element.key);
-      studySelect.value = map?.study_id || '';
+        studyHint.textContent = 'Add studies and choose their fields in Cast and context.';
+        if (selectedId && ![...studySelect.options].some(option => option.value === selectedId)) {
+          const study = sources.studies.find(row => row.id === selectedId);
+          studySelect.append(new Option((study?.title || 'Saved study') + ' · outside current choices', selectedId));
+        }
+        studySelect.value = selectedId;
+      };
+      updateChoices();
       studySelect.disabled = readOnly;
+      listen(kindInput, 'input', updateChoices);
       listen(studySelect, 'change', () => {
-        const existing = mappings.find(row => row.scene_key === scene.key && row.element_key === element.key);
-        if (existing) existing.study_id = studySelect.value;
-        else mappings.push({scene_key:scene.key,element_key:element.key,study_id:studySelect.value,asset_id:'',reference_key:''});
+        const existing = mapping();
+        if (existing) {
+          existing.study_id = studySelect.value;
+          if (!existing.study_id && !existing.asset_id && !existing.reference_key) {
+            mappings = mappings.filter(row => row !== existing);
+          }
+        } else if (studySelect.value) {
+          mappings.push({scene_key:scene.key,element_key:element.key,study_id:studySelect.value,asset_id:'',reference_key:''});
+        }
         const selectedStudy = sources.studies.find(row => row.id === studySelect.value);
         if (selectedStudy && nameInput.value === 'New element') {
           element.name = selectedStudy.title;
           nameInput.value = selectedStudy.title;
           touch();
         }
-        reviewDirty = true; saveStatus.textContent = 'Unsaved publication review';
+        markReviewDirty();
       });
-      linkedStudy.append(studySelect); card.append(linkedStudy);
+      linkedStudy.append(studySelect, studyHint); card.append(linkedStudy);
+      field(card, 'Appearance', element, 'appearance', 'textarea');
       button('Remove element', () => {
         if (scene.groups.some(group => group.members.includes(element.key))) throw new Error('Remove this element from its interaction groups first.');
         if (mappings.some(row => row.scene_key === scene.key && row.element_key === element.key) ||
@@ -373,19 +458,25 @@ export async function mountStoryWizard({root, id, api, href, options}) {
       }, card, readOnly);
     }
     button('Add element', () => { scene.elements ??= []; scene.elements.push({key:crypto.randomUUID(),name:'New element',kind:'subject'}); touch(); renderStage(); }, panel, readOnly);
-    scene.backdrop ??= {}; scene.groups ??= []; scene.assembly ??= {};
     targetForm(panel, 'Backdrop', scene.backdrop);
     if (!(scene.backdrop.narrative || '').trim()) {
       const hint = document.createElement('p');
       hint.textContent = 'Add backdrop direction before publishing this scene.';
       panel.append(hint);
     }
+    title(panel, 'Interaction groups (' + scene.groups.length + ')');
     for (const group of scene.groups) {
       const box = targetForm(panel, group.title, group, scene);
+      if (group.key === openGroup) {
+        box.open = true;
+        openGroup = '';
+        box.querySelector('summary').focus();
+      }
       button('Remove group', () => { scene.groups = scene.groups.filter(row => row !== group); touch(); renderStage(); }, box, readOnly);
     }
     button('Add interaction group', () => {
-      scene.groups.push({key:crypto.randomUUID(),title:'Interaction group',members:[scene.elements[0].key]}); touch(); renderStage();
+      openGroup = crypto.randomUUID();
+      scene.groups.push({key:openGroup,title:'Interaction group',members:[scene.elements[0].key]}); touch(); renderStage();
     }, panel, readOnly || !scene.elements?.length);
     targetForm(panel, 'Final assembly', scene.assembly);
     if (!(scene.assembly.staging || '').trim()) {
@@ -393,15 +484,16 @@ export async function mountStoryWizard({root, id, api, href, options}) {
       hint.textContent = 'Describe how the characters and props are positioned in the finished scene.';
       panel.append(hint);
     }
-    aiControls(panel, 'scene', scene.key);
   }
 
 
   function cast() {
     const filter = document.createElement('input'); filter.type = 'search'; filter.placeholder = 'Search by name or kind';
     filter.setAttribute('aria-label','Search studies'); panel.append(filter);
+    const summary = document.createElement('p'); panel.append(summary);
     const list = document.createElement('div'); panel.append(list);
     function results() {
+      summary.textContent = draft.sources.studies.length + ' studies selected for this story. Save makes the selections available when you reopen the draft.';
       list.replaceChildren();
       for (const study of sources.studies.filter(row => (row.title + ' ' + row.kind).toLowerCase().includes(filter.value.toLowerCase()))) {
         const item = document.createElement('details');
@@ -424,6 +516,11 @@ export async function mountStoryWizard({root, id, api, href, options}) {
             });
           }
           button('Unlink study', () => { draft.sources.studies = draft.sources.studies.filter(row => row !== selection); touch(); results(); }, item, readOnly);
+        }
+        if (!selection && !study.populated.length) {
+          const hint = document.createElement('p');
+          hint.textContent = 'Save at least one established field in Narrative Studies to select this study.';
+          item.append(hint);
         }
         list.append(item);
       }
@@ -501,13 +598,10 @@ export async function mountStoryWizard({root, id, api, href, options}) {
     const input = panel.querySelector('#wizard-publication-mappings');
     input.value = JSON.stringify(mappings);
     mountStoryWizardPublication({root:panel, scenes:draft.scenes, studies:sources.studies,api});
-    listen(input,'change',() => { mappings = JSON.parse(input.value); reviewDirty = true; saveStatus.textContent = 'Unsaved publication review'; });
+    listen(input,'change',() => { mappings = JSON.parse(input.value); markReviewDirty(); });
     mountContinuityForm({parent:panel, continuity, scenes:draft.scenes, studies:sources.studies, readOnly,
-      onEdit:() => { reviewDirty = true; saveStatus.textContent = 'Unsaved publication review'; }});
-    const saveReview = async () => {
-      await operate(() => api(path + '/publication/review','PUT',{revision,elements:mappings,continuity}),false);
-      reviewDirty = false; saveStatus.textContent = 'Saved';
-    };
+      onEdit:markReviewDirty});
+    const saveReview = () => flush(true, true);
     button('Save publication review',async () => { await saveReview(); alert.textContent = 'Publication review saved.'; },panel);
     const preview = async () => {
       await flush();
@@ -598,7 +692,8 @@ export async function mountStoryWizard({root, id, api, href, options}) {
     title(turn,messages[pending.status]);
     const scope = pending.scope === 'sequence' ? 'Scene outline' : draft.scenes.find(row => row.key === pending.scene_key)?.title || 'Scene development';
     turn.append(document.createTextNode(scope + (pending.model ? ' · ' + pending.model : '')));
-    const request = (endpoint,data = {}, rerender = false) => operate(() => api(path + '/' + endpoint,'POST',{revision,attempt_id:pending.attempt_id,...data}),rerender);
+    const attemptId = pending.attempt_id;
+    const request = (endpoint,data = {}, rerender = false) => operate(() => api(path + '/' + endpoint,'POST',{revision,attempt_id:attemptId,...data}),rerender);
     if (pending.status === 'RUNNING') {
       turn.append(document.createTextNode(' · Waiting for the result'));
       if (pending.started_at) {
@@ -607,6 +702,10 @@ export async function mountStoryWizard({root, id, api, href, options}) {
         turn.append(began);
       }
       button('Cancel request',() => request('cancel'),turn,readOnly);
+    } else if (pending.status === 'STALE') {
+      const message = document.createElement('p');
+      message.textContent = 'The draft changed. Start a new request with the saved changes.';
+      turn.append(message);
     } else if (pending.status === 'FAILED') {
       const p = document.createElement('p'); p.textContent = pending.error || 'Request failed.'; turn.append(p);
       button('Retry frozen request',() => request('retry'),turn,readOnly);
@@ -672,10 +771,18 @@ export async function mountStoryWizard({root, id, api, href, options}) {
         const describe = value => Array.isArray(value) ? value.map(row => row.name || row.title || '').filter(Boolean).join(', ') : typeof value === 'object' && value ? Object.values(value).filter(row => typeof row === 'string').join(' · ') : String(value ?? '');
         for (const key of new Set([...Object.keys(before),...Object.keys(after)])) if (key !== 'key' && JSON.stringify(before[key]) !== JSON.stringify(after[key])) add(key,pretty(key) + ': ' + describe(before[key]) + ' → ' + describe(after[key]));
       }
-      button('Apply selected changes',() => {
+      button('Apply selected changes',async () => {
+        if (busy) return;
         const changes = checks.filter(check => check.checked).map(check => check.value);
         if (!changes.length) throw new Error('Select at least one change or dismiss the proposal.');
-        return request('resolve',{accept:true,changes},true);
+        alert.textContent = 'Applying selected changes…';
+        try {
+          await request('resolve',{accept:true,changes},true);
+          choicesByAttempt.delete(attemptId);
+          alert.textContent = 'Selected changes applied.';
+        } catch (error) {
+          alert.textContent = 'Could not apply selected changes: ' + error.message;
+        }
       },turn,readOnly);
       button('Dismiss proposal',() => request('resolve',{accept:false}),turn,readOnly);
     }
@@ -761,7 +868,7 @@ function createAuthoringField(parent, label, object, key, type, values, readOnly
     input.disabled = readOnly;
     if (type === 'select') {
       for (const [value, caption] of values) input.append(new Option(caption, value));
-      if (object[key] && ![...input.options].some(option => option.value === object[key])) input.append(new Option('Unavailable choice', object[key]));
+      if (object[key] && ![...input.options].some(option => option.value === object[key])) input.append(new Option('Unavailable: ' + object[key], object[key]));
     } else if (type === 'checkbox') {
       input.type = type;
       input.checked = Boolean(object[key]);
