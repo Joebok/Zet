@@ -1,5 +1,7 @@
 # Finish and accept Zet assistance
 
+2026-12-12. Test feedback reopened authoring acceptance. The [Narrative authoring follow-up](issue-177-narrative-authoring.md) awaits approval. Earlier validation covers only the prior candidate.
+
 Active | [#177](https://github.com/Joebok/Zet/issues/177) | 2026-12-11 | Implementation delivered for review. Human acceptance pending.
 
 ## Outcome and evidence
