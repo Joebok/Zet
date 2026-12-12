@@ -50,7 +50,13 @@ class NarrativeContinuityService:
                 self.repository.write(story, story_id)
             return self.workspace(story_id)
 
-    def _validate(self, story, value):
+    def validate_publication(self, story, continuity, scene_records):
+        """Validate a reviewed continuity graph before its destination is materialized."""
+        if not isinstance(scene_records, dict) or set(scene_records) != set(story.get("scene_ids", [])):
+            raise ValueError("Publication continuity scene map does not match its destination story.")
+        self._validate(story, continuity, scene_records=scene_records)
+
+    def _validate(self, story, value, *, scene_records=None):
         if not isinstance(value, dict) or set(value) != {"version", "participants", "scenes", "facts", "reviews"} or value.get("version") != 1:
             raise ValueError("Continuity must use the supported version 1 structure.")
         participants, scenes, facts, reviews = (value[k] for k in ("participants", "scenes", "facts", "reviews"))
@@ -78,7 +84,7 @@ class NarrativeContinuityService:
         for sid, record in scenes.items():
             if not isinstance(record, dict) or set(record) != {"bindings", "viewpoint"} or not isinstance(record["bindings"], dict):
                 raise ValueError("Scene participation needs element bindings and a viewpoint.")
-            scene = self.repository.read(story["id"], sid)
+            scene = scene_records[sid] if scene_records is not None else self.repository.read(story["id"], sid)
             element_ids = {item["id"] for item in scene["elements"]}
             if any(pid not in pids or eid not in element_ids for pid, eid in record["bindings"].items()):
                 raise ValueError("Map participants only to elements in this scene.")
