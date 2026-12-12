@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0088 - Narrative authoring state and study review](0088-narrative-authoring-state.md)
+records versioned drafts, scoped turns, retained scenes and reviewed study values.
+
 [0086 - Narrative reference image editor](0086-narrative-reference-image-editor.md)
 records canonical raster adjustments, retry-safe Inventory copies and the existing
 two-save Narrative element binding contract.

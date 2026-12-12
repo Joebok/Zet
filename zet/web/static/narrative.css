@@ -243,7 +243,8 @@ button.candidate-regen-final { color:var(--success); border-color:var(--success)
   #narrative-root { padding: 0 12px; }
   #narrative-breadcrumb, #narrative-message { margin: 12px; }
   .narrative-header { background: transparent; padding: 4px 12px; justify-content: flex-end; }
-  .narrative-header > a { display: none; }
+  .narrative-header > #narrative-home { display: none; }
+  .narrative-header > a { color: var(--text); }
   #narrative-model { color: var(--text-muted); font-size: .75rem; }
   #narrative-breadcrumb, #narrative-message { margin: 6px 12px; }
   .narrative-app button { min-height: 44px; }
@@ -431,4 +432,49 @@ button.candidate-regen-final { color:var(--success); border-color:var(--success)
   .wizard-publication-image-option { align-items:stretch; }
   .wizard-publication-image-option .narrative-actions { width:100%; }
   .wizard-publication-image-option button { flex:1; }
+}
+
+
+/* Story authoring collections and forms */
+#narrative-studies-page {
+  margin: 0 auto;
+  max-width: 68rem;
+  padding: 0 1rem 1.5rem;
+}
+#study-form, #study-established, #study-fields,
+[data-stage], [data-stage] fieldset, [data-stage] details[open],
+[data-turn]:not([hidden]), #story-study-updates fieldset {
+  display: grid;
+  gap: .65rem;
+  min-width: 0;
+}
+#study-form[hidden], #narrative-studies-page[hidden] { display: none; }
+#study-form label, [data-stage] label, [data-turn] label, #story-study-updates label {
+  display: grid;
+  gap: .25rem;
+}
+[data-stage] label:has(input[type="checkbox"]), [data-turn] label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: baseline;
+}
+#narrative-root nav[aria-label="Draft stages"] [aria-current="step"] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+[data-stage] button, [data-turn] button { justify-self: start; }
+[data-stage] textarea, #study-form textarea { min-height: 4rem; }
+
+.study-field-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem,100%), 1fr));
+  gap: .5rem;
+}
+.study-field-values > span {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: .35rem;
+  padding: .5rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

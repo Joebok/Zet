@@ -39,7 +39,7 @@ class Config:
     ai_asset_workflow_model: str = "general:latest"
     codex_default_model: str = "gpt-6-luna"
     ai_scene_builder_model: str = "general:latest"
-    ai_narrative_scene_model: str = "general:latest"
+    ai_narrative_scene_model: str = "codex:gpt-6-luna"
     llm_role_models: dict[str, str] = field(default_factory=dict)
     universe_llm_role_models: dict[str, str] = field(default_factory=dict)
     local_body_reference_review_model: str = "image-analysis:latest"
@@ -411,7 +411,7 @@ class ConfigService:
                 ai_asset_workflow_model=str(ai_models.get("AssetWorkflow", "general:latest")),
                 codex_default_model=str(ai_models.get("CodexDefault", "gpt-6-luna")),
                 ai_scene_builder_model=str(ai_models.get("SceneBuilder", "general:latest")),
-                ai_narrative_scene_model=str(ai_models.get("NarrativeScene", "general:latest")),
+                ai_narrative_scene_model=str(ai_models.get("NarrativeScene", "codex:gpt-6-luna")),
                 local_body_reference_review_model=str(
                     ai_models.get("LocalBodyReferenceReview", "image-analysis:latest")
                 ),

@@ -21,7 +21,7 @@ The V5 history recovery on 2026-10-11 restored the approved fast E2E suite and r
 | Author reusable narrative studies | [Narrative](COMPONENTS/NARRATIVE.md) | [Data model](DATA_MODEL.md), [ADR 0082](DECISIONS/0082-narrative-study-ownership.md) |
 | Create a character and run its first Body and Head jobs | [Character Wizard operator guide](CHARACTER_WIZARD_GUIDE.md) | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) |
 | Create and operate a Minor Character workspace | [Minor Characters guide](MINOR_CHARACTERS_GUIDE.md) | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) |
-| Draft and export an editable Narrative storyboard | [Story wizard guide](STORY_WIZARD_GUIDE.md) | [Narrative](COMPONENTS/NARRATIVE.md#story-wizard-drafts-issue-183), active plan |
+| Draft, review and publish a Narrative storyboard | [Story wizard guide](STORY_WIZARD_GUIDE.md) | [Narrative](COMPONENTS/NARRATIVE.md#dedicated-narrative-authoring-pages) |
 | Draft a costume and run a private FRONT test | [Costume Wizard guide](COSTUME_WIZARD_GUIDE.md) | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) |
 | Change local character generation/review | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) | [Queues](COMPONENTS/QUEUES.md), invariants |
 | Debug jobs, restart recovery, or missing images | [Queues](COMPONENTS/QUEUES.md) | [Development](DEVELOPMENT.md), owning workflow |
