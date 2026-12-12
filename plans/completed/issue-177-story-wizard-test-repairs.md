@@ -1,6 +1,6 @@
 # Story Wizard Test repairs
 
-Active plan for [Zet #177](https://github.com/Joebok/Zet/issues/177) and [draft PR #220](https://github.com/Joebok/Zet/pull/220).
+Implementation and Test deployment complete for [Zet #177](https://github.com/Joebok/Zet/issues/177) and [draft PR #220](https://github.com/Joebok/Zet/pull/220).
 
 ## Goal
 
@@ -75,4 +75,11 @@ Let Joe resume **The Very Last Ferry** and complete the [Story Wizard walkthroug
 
 The approved 20-scenario suite provides shared regression coverage. Focused disposable checks cover wizard-specific behavior missing from that suite. Use isolated dev storage and a private fixture queue for scripted replays. The existing optional live Narrative check is outside this run. Deployment and a Test smoke check require the approved work to have passed isolated validation. PR approval and production delivery are separate decisions.
 
-2026-12-12 planning verified the branch, Test release manifest, persisted draft state and code paths. The code and Test release are awaiting implementation of this plan. No test run is claimed for this planning pass.
+2026-12-12 planning verified the branch, Test release manifest, persisted draft state and code paths. Joe then approved implementation and Test deployment.
+
+## Results
+
+- Implemented all six packets. JavaScript syntax, Python compilation and Git whitespace checks passed. The approved `npm.cmd run test:e2e` suite passed all 20 scenarios locally.
+- Disposable browser replay covered Cast and context, changing Kind and linking a prop, compact group controls, the style dropdown, a rejected publication review save followed by retry, an edit made during Save, clean exit, first-click Apply, reload, and incomplete and successful publication previews. A prepared study reply verified the checkbox beside the Current, Proposed and Reason rows. Prepared scene replies covered blank keys, duplicate keys, group remapping, ambiguous references, and preserving saved link identity. Apply generated no additional request.
+- The Test updater staged `69cefa92032ee6af756f6d974d3535cad3fa4ad7`, passed all 20 scenarios again, confirmed health on port 8082 and started the answer harvester. A read-only smoke check opened the original ferry draft and inspected Ringing, style options, group count and Cast and context. The saved draft matched its pre-deployment SHA-256 hash.
+- The first reported waiting display was not reproduced from the historical session. The isolated checks used prepared replies. Joe's live walkthrough and PR acceptance remain pending. Start a fresh request in Ringing to use the updated proposal instructions.
