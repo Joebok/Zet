@@ -31,3 +31,10 @@ AI requests use the configured `narrative_story_wizard` model role through
 AI_Proxy. A sequence or scene request is bounded, saved before dispatch, and
 reviewed before acceptance. Retry reuses its frozen request. Changes to a draft
 make an outstanding proposal stale.
+
+Publishing opens the normal Narrative story. From that saved story, **Revise
+this story with a proposal** can add an ordered scene or revise a saved
+interaction without copying the story. The separate revision session does not
+change the wizard's accepted draft or publication receipt. Review each change
+group and its affected work before Apply; saved image and render evidence stay
+attached to their existing Narrative records. See [Narrative](COMPONENTS/NARRATIVE.md#scoped-revisions-of-existing-stories-issue-185).

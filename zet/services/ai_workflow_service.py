@@ -39,6 +39,7 @@ class AIWorkflowService:
         "character_wizard": {"run_turn"},
         "narrative_study": {"run_turn"},
         "narrative_story_wizard": {"run_turn"},
+        "narrative_revision": {"run_turn"},
         "costume": {"_draft_job", "_section_job", "_render_job", "_refine_job"},
         "reconstruction": {"_run", "_comparison_task", "_correction_task", "_analyze_asset_prompt"},
         "image_prompt": {"_run"},
@@ -186,6 +187,8 @@ class AIWorkflowService:
             return self.app.narrative_study_assistance_service
         if name == "narrative_story_wizard":
             return self.app.narrative_story_wizard_service
+        if name == "narrative_revision":
+            return self.app.narrative_revision_service
         if name == "costume":
             return self.app.costume_wizard_service
         if name in {"reconstruction", "image_prompt"}:
@@ -223,7 +226,7 @@ class AIWorkflowService:
                 self._save(path, record)
                 service_obj = self._service(record["service"])
                 admission = None
-                if record["service"] in {"narrative_study", "narrative_story_wizard"}:
+                if record["service"] in {"narrative_study", "narrative_story_wizard", "narrative_revision"}:
                     admission = lambda: service_obj.admission(*record["args"])
                 token = current_workflow.set({"id": task_id, "counts": {}, "request_ids": record.get("request_ids", []), "owner": record["owner"], "service": record["service"], "admission": admission})
                 try:
@@ -242,6 +245,11 @@ class AIWorkflowService:
                         except Exception:
                             pass
                     elif record["service"] == "narrative_story_wizard":
+                        try:
+                            service_obj.fail(*record["args"], exc)
+                        except Exception:
+                            pass
+                    elif record["service"] == "narrative_revision":
                         try:
                             service_obj.fail(*record["args"], exc)
                         except Exception:

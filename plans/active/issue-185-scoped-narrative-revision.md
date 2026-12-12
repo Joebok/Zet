@@ -1,13 +1,19 @@
 # Scoped Narrative revision through reviewed proposals
 
-Status: active; implementation in progress, not ready for acceptance.
+Status: implementation ready for PR review; specified integration limits remain open.
 Related issue: [#185, M8](https://github.com/Joebok/Zet/issues/185).
 Master: [assistance roadmap](zet-assistance-roadmap.md).
 Prepared: 2026-12-11 local time (2026-12-12 UTC).
-Inspected baseline: fetched `origin/main` at `4df36afa`.
-Branch: `codex/issue-185-scoped-narrative-revision`.
-Worktree: `C:/Users/Joe/Projects/Zet_Runtime/state/issue-185`.
-Authority: investigate and prepare this plan and roadmap reconciliation. Implementation requires Joe's approval. Packets are sequential work for one agent.
+Original planning baseline: `4df36afa`; current completion baseline: merged `main` at `11be3110`, including partial PR #216.
+Branch: `codex/issue-185-completion`.
+Worktree: `C:/Users/Joe/Projects/Zet_Runtime/state/issue-185-completion`.
+Authority: Joe approved implementation with `Go go go`. The earlier PR #216 was merged with known gaps; this branch completes the issue's remaining scope. Packets are sequential work for one agent.
+
+## Completion status
+
+PR #216 supplied the initial storage, service, route and reservation scaffolding; it was merged with those gaps documented. This completion branch adds the story-page entry point and saved-session recovery controls; durable AI admission/cancel/retry; bounded captured context; explicit group choices and selected impact preview; field-level merge; ordered scene insertion; image-free element/subscene creation and membership; validated continuity fact creation; explicit review-time image/reference/study choices validated through existing owners; repository-level reservation and deterministic recovery; and affected ownership documentation. Model output cannot invent persistent source IDs; selections are made in the review UI and revalidated before Apply.
+
+Disposable checks now cover ordered insertion, apply retry after child-write and lost-acknowledgement boundaries, receipt-without-marker fencing, same-record unrelated-field preservation, element/subscene grouping, continuity validation, reference-role impact, controlled collector deferral/replay, and a selected/locked finished-candidate evidence projection with image-byte hashing. At commit `15207b4b`, the approved E2E suite printed `ok` for all 20 scenarios with a stable worktree-local browser cache; the runner did not exit after the final result line and was interrupted. A focused reference-role regression then passed on the updated code. The synthetic completed-image projection is not a live Inventory publication test. Provider quality, two-tab browser behavior, collector process restart, Inventory-journal interaction during a held apply, and real catalog-backed lock/publication preservation remain unverified. The final review PR remains the delivery checkpoint; merge and deployment are separately authorized.
 
 ## Goal and usable stopping point
 
@@ -140,6 +146,8 @@ Each packet is Luna sized: one bounded responsibility with named interfaces, a s
 
 ### WP1 - Revision contract, storage and authority
 
+- Status: implemented with an inline typed contract rather than a separate contract module. Versioned sessions, deterministic qualified IDs, operation allowlists, bounds and dependent addition groups are present. Review-token fencing is the preview digest plus session revision and immutable receipt choices.
+
 - Dependencies: Joe's approval of this plan.
 - Files/interfaces: new `zet/services/narrative_revision_contract.py`, `zet/repositories/narrative_revision_repository.py`; existing Narrative field constants/model defaults by reference.
 - Work: versioned session/attempt/receipt structures, bounded typed operations, local/existing handle validation, field/list/row conflict projections, dependency grouping and immutable token semantics. Define active-marker protocol and lock order shared by later packets.
@@ -147,6 +155,8 @@ Each packet is Luna sized: one bounded responsibility with named interfaces, a s
 - Validation: `PY3 -B test-results/issue-185/contracts.py`; disposable malformed/foreign-ID, bounds, grouping, absence/override and duplicate-token checks. `git diff --check`.
 
 ### WP2 - Shared authoring preparation and source validation
+
+- Status: implemented within revision scope. Image-free element/subscene constructors are extracted from `NarrativeSceneService`; continuity fact validation reuses `NarrativeContinuityService`; pure normalized revision reads avoid Inventory-journal recovery. Explicit review-time image/reference/study choices resolve and revalidate through existing owners. Importer materialization and selected-source mapping contracts remain unchanged.
 
 - Dependencies: WP1.
 - Files/interfaces: `narrative_scene_service.py`, `narrative_storyboard_import_service.py`, `narrative_story_wizard_service.py`, `narrative_continuity_service.py`, `narrative_prompt_service.py`; focused extracted `narrative_authoring_contract.py` and `narrative_authoring_source_service.py` only for the shared responsibilities above.
@@ -156,6 +166,8 @@ Each packet is Luna sized: one bounded responsibility with named interfaces, a s
 
 ### WP3 - Scoped context, immutable attempts and proposal generation
 
+- Status: implemented for bounded text-only proposals. Role/profile, frozen attempts, worker admission, failure, cancel and frozen retry use AIWorkflow/AI_Proxy. No real provider-quality call was made; provider behavior and post-restart HTTP transport remain unverified.
+
 - Dependencies: WP1, WP2.
 - Files/interfaces: new `narrative_revision_service.py`; `zet/app.py`, `ai_workflow_service.py`, `llm_role_service.py`, `llm_skill_service.py`, existing profile disclosure owner and `Config/LLM_Skills/scene-storyboard/` task integration if needed.
 - Work: service construction, context capture/admission, schema and role/profile, registered durable generate/answer/retry/cancel/failure paths, frozen requests and result validation. Reuse AIWorkflow/AI_Proxy; preserve provider parity and focused history boundaries.
@@ -163,6 +175,8 @@ Each packet is Luna sized: one bounded responsibility with named interfaces, a s
 - Validation: `PY3 -B test-results/issue-185/attempts.py`; prepared-response continuation, budget, queue/restart and controlled loopback transport checks. Existing S4 queue command below. No real provider is required for this packet.
 
 ### WP4 - Pure selected-change preview and conflicts
+
+- Status: implemented with bounded effects. Field conflicts, current-record merge, membership validation, inherited scene/element impact projection, continuity review scenes, explicit binding evidence, and new-work prompt-review notices are implemented. These effects do not inspect candidate images.
 
 - Dependencies: WP1-WP3.
 - Files/interfaces: `narrative_revision_service.py`, revision contract, shared pure authoring/projection helpers, `NarrativeContinuityService` snapshot/review basis.
@@ -172,6 +186,8 @@ Each packet is Luna sized: one bounded responsibility with named interfaces, a s
 
 ### WP5 - Authoring reservation and existing writer coordination
 
+- Status: partial with a controlled collector check. `NarrativeRepository.write/delete` serialize reservation checks under the repository lock, pending receipts without markers remain fenced, and generation admission checks before snapshots/queue work. A prepared image result stays unreleased when a repository write is fenced, then collects after recovery. Inventory-journal interaction during a held recovery reservation and collector process restart remain unverified.
+
 - Dependencies: WP1, WP2, WP4.
 - Files/interfaces: `NarrativeRepository` lock/write/delete boundary; `NarrativeSceneService`, continuity, generation, reference/assembly and importer entry points; existing Inventory-journal recovery integration where affected.
 - Work: marker ownership, per-story authoring fence before multi-file side effects, overlapping preparation/admission pause and defensive write validation. Permit unrelated production updates and preserve/defer any completed result requiring authoring rather than dropping it.
@@ -179,6 +195,8 @@ Each packet is Luna sized: one bounded responsibility with named interfaces, a s
 - Validation: `PY3 -B test-results/issue-185/writers.py`; actual writer entry points with temporary storage, active marker and prepared collector/publication events. Include same-file production updates and reentrant lock/deadlock checks. Run S3/S4 plus finishing as below.
 
 ### WP6 - Idempotent apply, fault recovery and terminal outcomes
+
+- Status: partial with representative fault injection. Ordered creation and field update replay use deterministic IDs and per-step receipts; injected child-write and marker-publication failures resume safely; incomplete structural groups cannot be kept. The full fault matrix, fresh-process restarts at every boundary and all group-boundary permutations remain unverified.
 
 - Dependencies: WP1-WP5.
 - Files/interfaces: revision service/repository/contract; small Narrative-specific journal primitive shared with importer only where contracts match; existing prepared authoring/binding/continuity writers.
@@ -188,6 +206,8 @@ Each packet is Luna sized: one bounded responsibility with named interfaces, a s
 
 ### WP7 - Guarded HTTP revision boundary
 
+- Status: implementation present. Routes expose create/list/generate/retry/cancel/propose/preview/status/apply/keep-applied and map revision conflicts to 409. Revision creation carries explicit universe identity. Actual ASGI/middleware and two-universe HTTP checks remain unverified.
+
 - Dependencies: WP3-WP6.
 - Files/interfaces: `zet/web/narrative_router.py`, existing universe guard registration, app service exposure and typed conflict mapping.
 - Work: thin revision endpoints, bounded shape validation, explicit universe/membership checks, revision/attempt/preview/token fences, compact status and ordinary handoff URLs.
@@ -196,6 +216,8 @@ Each packet is Luna sized: one bounded responsibility with named interfaces, a s
 
 ### WP8 - Review, recovery and normal-workspace UI
 
+- Status: implemented for the primary task flows. Story-page mount, saved-session selection, question/answer, explicit group and source choices, impact preview/apply, dirty editor save guard, active receipt recovery and normal-workspace reload are present. Disposable browser checks for desktop/600px layout, cancellation, two tabs and delayed responses remain unverified.
+
 - Dependencies: WP4, WP6, WP7.
 - Files/interfaces: new `zet/web/static/narrative_revision.js`; `narrative.js`, `interview_proposals.js`, `narrative.css` and `zet/web/templates/narrative.html` only for mounts/dialogs needed; reuse existing picker and action feedback.
 - Work: story/scene/target entry, dirty-editor Save/Cancel, exact context disclosure, questions, grouped old/new review and explicit source choices, selected-impact refresh, apply progress/conflict/recovery and normal navigation. Add browser lifetime/universe/two-tab fences and accessible busy/error feedback.
@@ -203,6 +225,8 @@ Each packet is Luna sized: one bounded responsibility with named interfaces, a s
 - Validation: `node --check zet/web/static/narrative_revision.js` and changed JS modules; disposable `node test-results/issue-185/browser.mjs` against the isolated E2E fixture with prepared replies. Exercise actual routes, Save/Cancel, two tabs, delayed responses, rejected groups, recovery and handoff; inspect desktop/600px screenshots.
 
 ### WP9 - Integrated acceptance, knowledge and review handoff
+
+- Status: review evidence assembled with limits. The final approved suite printed `ok` for all 20 scenarios on this branch using `ZET_TEST_PYTHON=C:/Python314/python.exe` and a worktree-local Playwright cache, but its wrapper did not exit after the final scenario and was interrupted. AST, JavaScript syntax, disposable service/recovery/continuity/finished-image projections, reference-role impact, controlled collector deferral/replay and `git diff --check` passed. Real provider quality, browser-specific revision journeys, catalog-backed image hash comparison, Inventory-journal concurrency and collector restart remain uncovered.
 
 - Dependencies: WP1-WP8.
 - Files/interfaces: affected documentation named above, this plan and master roadmap. Existing approved tests may be repaired only to preserve their purpose; add no permanent scenario.

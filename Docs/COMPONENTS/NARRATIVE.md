@@ -842,4 +842,36 @@ Review evidence includes selected image byte checksums, selected asset catalog-r
 
 Before saving a publication review, typed continuity is translated to its reserved destination identities and validated with `NarrativeContinuityService` against a virtual map of the planned scene elements. Apply uses the same translation helper and validator. Recovery rejects missing records or memberships whose creation was already acknowledged, before writing further records.
 
+## Scoped revisions of existing stories (issue 185)
+
+`NarrativeRevisionService` prepares bounded story, scene or subscene proposals
+against captured IDs and saved authoring fields. `/api/narrative/stories/{story}/revisions`
+and `narrative_revision.js` expose saved sessions, questions, group review,
+selected-effect preview, apply and recovery from the ordinary story page. The
+AI can propose allowlisted field updates, ordered scene creation, image-free
+element/subscene creation, and validated story continuity facts. It cannot
+write Narrative files, choose arbitrary record paths, alter assemblies, or
+select or infer persistent source identities. The review UI can explicitly
+choose an existing Inventory image, logical reference, or reusable study for an
+element operation. Those choices are resolved by the current Inventory and
+study owners and revalidated before Apply. New elements may remain unbound.
+
+`NarrativeRevisionRepository` retains immutable attempts and `apply.json`
+receipts under `_state/NarrativeRevisions/<story>/<revision>/`. Apply reserves
+the story only while work is incomplete. `NarrativeRepository` serializes the
+reservation check with every write/delete; its revision-specific read avoids
+target journal recovery during preview. Selected scalar fields merge into
+fresh records, child files precede membership, and deterministic IDs make
+Resume idempotent. A missing marker with an applying receipt remains visible
+and fenced. Keep applied work requires a completed dependency-group boundary.
+See [ADR 0087](../DECISIONS/0087-reviewed-narrative-revisions.md).
+
+Preview reports directly changed targets, targets affected by inherited scene
+visuals or assigned element appearance, continuity review scenes, explicit
+element binding effects, and whether new work needs prompt review. It does not
+scan candidate images. Existing
+candidate prompts, captured render inputs, selected/locked IDs and image bytes
+are not part of revision writes. This preserves their completed production
+record while new work is prepared against current authoring.
+
 If the wizard pointer is durable but the importer receipt is absent, status is `reserved` and the UI offers resume to reconcile that write window. Keep-partial requires a materialized story and is idempotent after it reaches the terminal state.

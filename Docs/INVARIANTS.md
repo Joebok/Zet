@@ -314,3 +314,22 @@ Questions, answers and unaccepted or rejected suggestions are evidence, never es
 ## Storyboard drafts remain isolated until explicit import
 
 Story wizard sessions and frozen request evidence are universe-scoped under `NarrativeStoryWizards`. Provider output is proposed content until revision/attempt-fenced acceptance. Study facts and existing story continuity enter requests only by explicit selection and mapping, and changed source context fences acceptance. Version-1 export contains visual authoring only; it creates no Narrative record, Inventory binding, or image work. A user explicitly chooses the existing importer after a complete-draft preview. See [ADR 0084](DECISIONS/0084-resumable-storyboard-wizard.md).
+
+## Scoped Narrative revisions
+
+Assistant output remains a bounded proposal until explicit Apply. Revision
+operations use captured, universe-owned Narrative IDs and allowlisted fields;
+new records receive deterministic IDs. Dependent creation and membership are
+selected together. Apply saves its receipt before authoring writes, creates
+children before parent membership, merges only reviewed fields, and retains
+partial progress for explicit Resume. The repository reservation is checked
+under its write lock; an incomplete receipt without a published marker also
+blocks ordinary writers. Pending proposals do not reserve a story.
+
+Revision preview reads saved normalized records without target Inventory
+journal recovery. It never scans completed candidates. Revision operations do
+not rewrite candidate prompts, render inputs, job/harvest evidence, selected
+or locked IDs, Inventory publication or image bytes. Changes to current
+authoring may require prompt review for new work, while finished-image review,
+selection and locking continue under [ADR 0045](DECISIONS/0045-finished-image-source-policy.md).
+See [ADR 0087](DECISIONS/0087-reviewed-narrative-revisions.md).

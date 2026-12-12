@@ -13,6 +13,26 @@ and returns deterministic version-1 JSON for the existing Import storyboard
 preview. Direct publication records a session-scoped receipt under `_state/NarrativeStoryboards/wizard-<session-id>/`; portable file imports retain digest-scoped receipts. A session publication pointer freezes the accepted draft after creation begins. Completed sessions reopen the ordinary Narrative story; incomplete records are retained for explicit recovery. Optional explicit per-element Inventory/study mappings and continuity review are saved on the wizard session and included in immutable publication evidence. The importer stores a per-scene intent and completed post-state digest; it applies element mappings after visual materialization; optional explicitly reviewed continuity is translated and saved by the existing continuity service. See [ADR 0085](DECISIONS/0085-wizard-story-publication.md), [ADR 0084](DECISIONS/0084-resumable-storyboard-wizard.md) and the
 [implementation plan](../plans/completed/issue-183-story-wizard.md) for boundaries and evidence.
 
+## Scoped Narrative revisions (issue 185)
+
+`<universe>/_state/NarrativeRevisions/<story-id>/<revision-id>/` stores the
+versioned session, frozen `attempts/<attempt-id>/request.json` and result, and
+the `apply.json` receipt. `<story-id>.active.json` is the per-story authoring
+reservation while a receipt is applying or awaiting recovery. Session and
+receipt IDs are path-validated 32-character lowercase hex values; proposal
+record IDs are local keys, with persistent IDs derived deterministically from
+the story, revision and qualified key. The receipt, rather than session UI
+state, owns accepted apply choices and per-operation progress. No Narrative
+record schema migration is introduced. See [ADR 0087](DECISIONS/0087-reviewed-narrative-revisions.md).
+
+The operation schema is allowlisted: story/scene/target/element fields,
+ordered scene creation, image-free element/subscene creation, explicitly
+reviewed Inventory/reference/study bindings, and validated continuity fact
+creation. Binding source IDs are selected in the review UI, resolved through
+the existing Inventory and Narrative study owners, and checked again before
+Apply. Revision reads normalize saved defaults without recovering Inventory
+journals; ordinary reads retain their existing recovery behavior.
+
 ## General question chat
 
 `<universe>/_state/GeneralChat/settings.json` stores the versioned selected model.
