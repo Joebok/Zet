@@ -368,7 +368,7 @@ class NarrativeRevisionService:
                     record = element
                 self._validate_fields(op["kind"], record, op["fields"], story_id, session["scene_id"])
                 source_basis = {}
-                binding_fields = {"asset_id", "reference_key", "study_id"}
+                binding_fields = {"asset_id", "reference_key", "reference_role", "study_id"}
                 if op["kind"] in {"element", "create_element"} and binding_fields.intersection(op["fields"]):
                     binding_values = deepcopy(record or {})
                     binding_values.update(op["fields"])
@@ -564,11 +564,11 @@ class NarrativeRevisionService:
                         raw = self.repository.revision_projection(story_id, scene_id, target_id)
                         if op["record_id"] in raw.get("element_ids", []):
                             mark(target_id, raw.get("title", target_id), "Assigned element appearance changed")
-                if op["kind"] in {"element", "create_element"} and {"asset_id", "reference_key", "study_id"}.intersection(op["new"]):
+                if op["kind"] in {"element", "create_element"} and {"asset_id", "reference_key", "reference_role", "study_id"}.intersection(op["new"]):
                     element_id = op.get("new_id") or op["record_id"]
                     binding_changes.append({"element_id": element_id,
-                        "old": {key: op["old"].get(key) for key in ("asset_id", "reference_key", "study_id") if key in op["old"]},
-                        "new": {key: op["new"].get(key) for key in ("asset_id", "reference_key", "study_id") if key in op["new"]}})
+                        "old": {key: op["old"].get(key) for key in ("asset_id", "reference_key", "reference_role", "study_id") if key in op["old"]},
+                        "new": {key: op["new"].get(key) for key in ("asset_id", "reference_key", "reference_role", "study_id") if key in op["new"]}})
                     for target_id in scene.get("target_ids", []):
                         raw = self.repository.revision_projection(story_id, scene_id, target_id)
                         if (op["kind"] == "element" and element_id in raw.get("element_ids", [])):
@@ -609,7 +609,7 @@ class NarrativeRevisionService:
             return
         if kind == "create_element":
             self.scene.new_element_record(fields)
-            if {"asset_id", "reference_key", "study_id"}.intersection(fields):
+            if {"asset_id", "reference_key", "reference_role", "study_id"}.intersection(fields):
                 candidate = {"asset_id": "", "reference_key": "", "study_id": "", **fields}
                 self.scene.element_binding_basis(candidate)
             if fields.get("reference_role", "appearance") not in {"appearance", "costume", "object shape", "environment", "style"}:
@@ -698,7 +698,7 @@ class NarrativeRevisionService:
             if fields.get("reference_role", candidate.get("reference_role", "appearance")) not in {
                     "appearance", "costume", "object shape", "environment", "style"}:
                 raise ValueError("Choose a supported element reference role.")
-            binding_fields = {"asset_id", "reference_key", "study_id"}
+            binding_fields = {"asset_id", "reference_key", "reference_role", "study_id"}
             if binding_fields.intersection(fields):
                 changed_binding = any(str(fields.get(key) or "") != str(record.get(key) or "")
                                       for key in binding_fields.intersection(fields))
