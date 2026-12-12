@@ -3882,7 +3882,7 @@ if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, cha
         history.replaceState({}, '', '/?'+params);
       } catch (error) { window.ZetTaskCapture.notice(error.message); }
     }
-    const {mountNarrative} = await import('/static/narrative.js?v=20261209-ask-repair-1');
+    const {mountNarrative} = await import('/static/narrative.js?v=issue177-wizard-review');
     if (!pageLoadIsCurrent(pageLoad)) return false;
     const pending = mountNarrative(document.querySelector('#narrative-page'), state.universeId, async next=>{
       const requested = location.search;

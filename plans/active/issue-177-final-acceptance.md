@@ -1,6 +1,6 @@
 # Finish and accept Zet assistance
 
-Active | [#177](https://github.com/Joebok/Zet/issues/177) | 2026-12-11 | Awaiting Joe's approval
+Active | [#177](https://github.com/Joebok/Zet/issues/177) | 2026-12-11 | Implementation delivered for review. Human acceptance pending.
 
 ## Outcome and evidence
 
@@ -22,7 +22,7 @@ automatic renders, permanent tests or product expansion.
 
 ## Luna packets
 
-All pending. Run serially. Record commit, isolated universe, actions, expected
+Implementation and isolated checks recorded below. Record commit, isolated universe, actions, expected
 and observed results, evidence and open defects per packet here. Fix reproducible
 contract violations at their owner and rerun the failed path and adjacent handoff.
 Stop for a decision on changed product intent or substantial extra work.
@@ -111,3 +111,29 @@ after acceptance. Leave merge, deployment and manual board stages to Joe.
 2026-12-11 - Planning only. Reviewed milestone status, service guards, browser
 handlers and existing test scope. The stale-tab risk comes from source inspection.
 No runtime reproduction, implementation, inference or finished-product sign-off yet.
+
+### Implementation and isolated checks, 2026-12-11
+
+Joe approved implementation. The browser now sends the displayed draft revision
+and attempt identity for wizard actions. Context preview uses the displayed
+revision when saving changed sources. It preserves unsaved edits on conflict and
+avoids rewriting unchanged selections. Publication uses the saved source review
+and resumes with the recorded digest. No service, route or storage format changed.
+
+| Packet | Observed result |
+| --- | --- |
+| 1 | Two Chromium tabs used the real wizard service with prepared proposal replies. Tab B rejected proposal A and generated B. Accepting from stale tab A left B pending and unchanged. Stale context preview preserved the unsaved selection and made no write. The current tab accepted B. |
+| 2 | Created artwork-free character and prop studies. The other fixture universe could not read the prop. The Ask browser preview used the selected established voice, with no private note or unselected motivation in the context. The interview only applied the checked suggestion. |
+| 3 | Accepted and reloaded a two-scene sequence and developed both scenes. Exported version 1 previewed through the importer with visual order intact. A study edit after publication review required renewed review. An injected interruption after reservation resumed into one story, and repeated Apply returned the same story. After each scene's continuity acknowledgement, the fog fact appeared only in scene two's scoped view and in broad story discussion. |
+| 4 | A fixture render completed through the queue collector. Rejected and accepted one target revision through the API. Saved output SHA-256, the other scene and wizard receipt matched before and after. Explain prompt and Explain image worked in the browser. Attached output bytes matched the saved image and the final diagnostic request left the selected candidate unchanged. |
+| 5 | Approved `npm.cmd run test:e2e` passed 20/20 in 2.6 minutes. Module syntax and Git diff checks passed. Updated the worked example with saved publication review, conflict handling and continuity acknowledgement. |
+
+The disposable fixtures used the E2E server with isolated paths and prepared model
+responses. The acceptance run measured Ask context preview and study proposal
+application. A provider answer held across a universe switch, a live model's
+creative quality, a revision driven via its browser controls and a diagnostic
+with multiple retained input attachments still need direct evidence. Candidate
+output bytes were compared. An ordered multi-image production request and source
+image bytes were outside the fixture used here. The separate live check was not
+run. Joe's review of the finished journey and decision on Test are pending. Keep
+the plans active until acceptance.

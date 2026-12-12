@@ -51,6 +51,7 @@ let reviewCandidate = null;
 let previewSizing = null;
 let sourcePicker = null;
 let revisionDispose = null;
+let wizardView = null;
 let contextState = 'loading';
 let contextLabels = {};
 let candidateRestorePending = params.get('task_context') === '1';
@@ -416,6 +417,24 @@ function updateSceneOrderControls() {
   });
 }
 
+function wizardField(id) {
+  return root.querySelector(`#${id}`).value;
+}
+
+function wizardChanged(id) {
+  return wizardField(id) !== wizardView.values[id];
+}
+
+async function saveWizardDraft(view) {
+  const {title, brief, scenes} = JSON.parse(wizardField('wizard-json'));
+  const sources = {
+    studies: JSON.parse(wizardField('wizard-studies')),
+    story: wizardField('wizard-source-story'),
+    scene_mappings: JSON.parse(wizardField('wizard-scene-mappings')),
+  };
+  await api(view.path, 'PUT', {revision: view.revision, title, brief, scenes, constraints: view.constraints, sources});
+}
+
 async function navigate(next, push = true) {
   if(imageEditor?.saving)return;
   imageEditor?.cancel();
@@ -433,6 +452,7 @@ async function loadPage() {
   disposeBoard();
   if (root.contains(message)) host.insertBefore(message, root);
   root.replaceChildren();
+  wizardView = null;
   sceneDetail = null;
   sceneDirty = new Set();
   contextLabels = {};
@@ -483,12 +503,31 @@ async function loadPageContent() {
     root.innerHTML=`<div class="narrative-stories-heading"><h1>Storyboard wizard</h1><div class="narrative-actions"><a href="/?page=narrative&workspace=story&universe_id=${encodeURIComponent(universe)}">Narrative Scenes</a><select id="wizard-resume"><option value="">Resume another draft</option>${listing.map(row=>`<option value="${esc(row.id)}">${esc(row.title||'Untitled story')}</option>`).join('')}</select></div></div><section class="narrative-card"><p>Edit the saved visual draft as version 1 storyboard JSON. Selected study and continuity links remain in this session.</p><label>Study IDs and selected fields (JSON)<textarea id="wizard-studies" rows="4" spellcheck="false">${esc(JSON.stringify(session.sources.studies,null,2))}</textarea></label><label>Source story ID for author-level continuity (includes later scenes and restricted facts)<input id="wizard-source-story" value="${esc(session.sources.story||'')}"></label><label>Draft scene to source scene mappings (JSON)<textarea id="wizard-scene-mappings" rows="3" spellcheck="false">${esc(JSON.stringify(session.sources.scene_mappings,null,2))}</textarea></label><details><summary>Available studies</summary><pre>${esc(JSON.stringify(sourceOptions,null,2))}</pre></details><section class="wizard-publication-review"><h2>Review element references and studies</h2><p>Choose approved Inventory images and study links for each draft element. Unassigned elements stay independent.</p><div id="wizard-publication-visual-review"></div><button type="button" id="wizard-publication-clear">Clear all element links</button><textarea id="wizard-publication-mappings" hidden>${esc(JSON.stringify(publication.reviewed_elements||session.publication_review?.elements||[],null,2))}</textarea></section><button id="wizard-publication-review">Save and validate publication review</button><label>Reviewed story continuity (JSON with participants, scene bindings, and facts keyed by wizard scene keys)<textarea id="wizard-publication-continuity" rows="10" spellcheck="false">${esc(JSON.stringify(publication.continuity||session.publication_review?.continuity||{participants:[],scenes:{},facts:[]},null,2))}</textarea></label><label>Draft direction<textarea id="wizard-direction" rows="3" placeholder="What should the selected proposal improve?"></textarea></label><label>Develop scene<select id="wizard-scene"><option value="">Choose a saved scene</option>${session.scenes.map(row=>`<option value="${esc(row.key)}">${esc(row.title)}</option>`).join('')}</select></label><div class="narrative-actions"><button id="wizard-sequence">Propose scene sequence</button><button id="wizard-develop">Develop selected scene</button></div><label>Storyboard draft<textarea id="wizard-json" rows="28" spellcheck="false">${esc(JSON.stringify({title:session.title,brief:session.brief,scenes:session.scenes},null,2))}</textarea></label><div class="narrative-actions"><button id="wizard-save">Save draft</button><button id="wizard-context">Preview selected context</button><button id="wizard-preview">Validate and preview</button><button id="wizard-publish" class="primary" ${publication.status!=='not_started'?'disabled':''}>Create Narrative story</button><button id="wizard-export" class="primary">Download storyboard</button><span id="wizard-revision" data-revision="${session.revision}">Revision ${session.revision}</span></div>${session.pending?.status==='RUNNING'?'<button id="wizard-cancel">Cancel request</button>':''}${session.pending?.status==='FAILED'?'<button id="wizard-retry">Retry frozen request</button>':''}${session.pending?.status==='REVIEW'?`<section><h2>Proposed changes</h2><pre>${esc(JSON.stringify(session.pending.proposal,null,2))}</pre><button id="wizard-accept">Accept proposal</button><button id="wizard-reject">Reject proposal</button></section>`:''}${session.pending?.status==='FAILED'?`<p role="alert">${esc(session.pending.error||'Request failed.')}</p>`:''}${session.pending?.status==='QUESTIONS'?`<section><h2>Questions</h2><pre>${esc(JSON.stringify(session.pending.questions,null,2))}</pre><label>Your answer<textarea id="wizard-answer"></textarea></label><button id="wizard-answer-submit">Send answer</button></section>`:''}<pre id="wizard-status" role="status">${esc(JSON.stringify(session.pending?.status==='QUESTIONS'?session.pending.questions:session.validation,null,2))}</pre></section>`;
     const publicationUi = await import('/static/story_wizard_publication.js?v=20261211-review-picker');
     publicationUi.mountStoryWizardPublication({root,scenes:session.scenes,studies:sourceOptions.studies||[],api});
-    const wizardDraft = root.querySelector('#wizard-json');
-    wizardDraft.dataset.savedValue = wizardDraft.value;
+    const trackedFields = ['wizard-json', 'wizard-studies', 'wizard-source-story',
+      'wizard-scene-mappings', 'wizard-publication-mappings', 'wizard-publication-continuity'];
+    wizardView = {
+      path: `/api/narrative/story-wizards/${encodeURIComponent(id)}`,
+      revision: session.revision,
+      attemptId: session.pending?.attempt_id,
+      constraints: session.constraints,
+      publicationDigest: publication.digest,
+      values: Object.fromEntries(trackedFields.map(key => [key, wizardField(key)])),
+    };
     if(publication.status==='complete') root.insertAdjacentHTML('afterbegin',`<section class="narrative-card"><p>Published to Narrative.</p><a href="/?page=narrative&workspace=story&story=${encodeURIComponent(publication.story_id)}&universe_id=${encodeURIComponent(universe)}">Open story</a></section>`);
     else if(publication.status==='reserved'||publication.status==='building'||publication.status==='kept_partial') root.insertAdjacentHTML('afterbegin',`<section class="narrative-card"><h2>Publication ${esc(publication.status)}</h2><p>${publication.story_id?`Story ID: ${esc(publication.story_id)}`:'Publication identity is reserved; its receipt will be recovered on resume.'}</p>${publication.story_id?`<a href="/?page=narrative&workspace=story&story=${encodeURIComponent(publication.story_id)}&universe_id=${encodeURIComponent(universe)}">Open story</a>`:''}${publication.status==='reserved'?'<button id="wizard-publish-resume">Resume publication</button>':publication.status==='building'?'<button id="wizard-publish-resume">Resume publication</button><button id="wizard-publish-keep">Keep partial story and stop publication</button>':''}</section>`);
     host.querySelector('#narrative-breadcrumb').textContent='Story wizard';
-    if(session.pending?.status==='RUNNING') pollTimer=setTimeout(()=>{if(!disposed)loadPage().catch(error=>status(error.message,true));},1500);
+    if (session.pending?.status === 'RUNNING') {
+      const view = wizardView;
+      const refresh = () => {
+        if (disposed || wizardView !== view) return;
+        if (busy || Object.keys(view.values).some(wizardChanged) || wizardField('wizard-direction')) {
+          pollTimer = setTimeout(refresh, 1500);
+          return;
+        }
+        loadPage().catch(error => status(error.message, true));
+      };
+      pollTimer = setTimeout(refresh, 1500);
+    }
     return;
   }
   host.querySelector('#narrative-home').href = href({});
@@ -1696,25 +1735,123 @@ listen(host,'click',event=>{
   if (button.id === 'wizard-create') {
     action(async()=>{const value=await api('/api/narrative/story-wizards','POST',{title:host.querySelector('#wizard-title').value,brief:host.querySelector('#wizard-brief').value});await navigate({wizard:value.id});});return;
   }
-  if (button.id === 'wizard-save') {
-    action(async()=>{const id=new URLSearchParams(location.search).get('wizard');const revision=Number(host.querySelector('#wizard-revision').dataset.revision);const draft=host.querySelector('#wizard-json');const spec=JSON.parse(draft.value);const current=await api(`/api/narrative/story-wizards/${id}`);const value=await api(`/api/narrative/story-wizards/${id}`,'PUT',{revision,title:spec.title,brief:spec.brief,constraints:current.constraints,scenes:spec.scenes,sources:{studies:JSON.parse(host.querySelector('#wizard-studies').value),story:host.querySelector('#wizard-source-story').value,scene_mappings:JSON.parse(host.querySelector('#wizard-scene-mappings').value)}});host.querySelector('#wizard-revision').dataset.revision=value.revision;host.querySelector('#wizard-revision').textContent=`Revision ${value.revision}`;draft.dataset.savedValue=draft.value;host.querySelector('#wizard-status').textContent=JSON.stringify(value.validation,null,2);});return;
-  }
-  if (button.id === 'wizard-sequence' || button.id === 'wizard-develop') {
-    action(async()=>{const id=new URLSearchParams(location.search).get('wizard');const revision=Number(host.querySelector('#wizard-revision').dataset.revision);const scope=button.id==='wizard-sequence'?'sequence':'scene';const scene_key=host.querySelector('#wizard-scene').value;const value=await api(`/api/narrative/story-wizards/${id}/generate`,'POST',{revision,scope,scene_key,direction:host.querySelector('#wizard-direction').value});await loadPage();host.querySelector('#wizard-status').textContent=JSON.stringify(value.pending?.status==='RUNNING'?'Proposal is running.':value.pending?.questions||'Proposal ready for review.',null,2);});return;
-  }
-  if (button.id === 'wizard-context') { action(async()=>{const id=new URLSearchParams(location.search).get('wizard');const current=await api(`/api/narrative/story-wizards/${id}`);const sources={studies:JSON.parse(host.querySelector('#wizard-studies').value),story:host.querySelector('#wizard-source-story').value,scene_mappings:JSON.parse(host.querySelector('#wizard-scene-mappings').value)};const saved=await api(`/api/narrative/story-wizards/${id}`,'PUT',{revision:current.revision,title:current.title,brief:current.brief,constraints:current.constraints,scenes:current.scenes,sources});host.querySelector('#wizard-revision').dataset.revision=saved.revision;const context=await api(`/api/narrative/story-wizards/${id}/context`);host.querySelector('#wizard-status').textContent=JSON.stringify(context,null,2);});return; }
-  if (button.id === 'wizard-accept' || button.id === 'wizard-reject') {
-    action(async()=>{const id=new URLSearchParams(location.search).get('wizard');const value=await api(`/api/narrative/story-wizards/${id}`);await api(`/api/narrative/story-wizards/${id}/resolve`,'POST',{revision:value.revision,attempt_id:value.pending.attempt_id,accept:button.id==='wizard-accept'});await loadPage();});return;
-  }
-  if (button.id === 'wizard-cancel' || button.id === 'wizard-retry') { action(async()=>{const id=new URLSearchParams(location.search).get('wizard');const value=await api(`/api/narrative/story-wizards/${id}`);await api(`/api/narrative/story-wizards/${id}/${button.id==='wizard-cancel'?'cancel':'retry'}`,'POST',{revision:value.revision,attempt_id:value.pending.attempt_id});await loadPage();});return; }
-  if (button.id === 'wizard-answer-submit') {
-    action(async()=>{const id=new URLSearchParams(location.search).get('wizard');const value=await api(`/api/narrative/story-wizards/${id}`);await api(`/api/narrative/story-wizards/${id}/answer`,'POST',{revision:value.revision,attempt_id:value.pending.attempt_id,answer:host.querySelector('#wizard-answer').value});await loadPage();});return;
-  }
-  if (button.id === 'wizard-publication-review') { action(async()=>{const id=new URLSearchParams(location.search).get('wizard');const draft=host.querySelector('#wizard-json');if(draft.value!==draft.dataset.savedValue)throw new Error('Save the storyboard draft before reviewing publication mappings.');const revision=Number(host.querySelector('#wizard-revision').dataset.revision);const value=await api(`/api/narrative/story-wizards/${id}/publication/review`,'PUT',{revision,elements:JSON.parse(host.querySelector('#wizard-publication-mappings').value),continuity:JSON.parse(host.querySelector('#wizard-publication-continuity').value)});await loadPage();host.querySelector('#wizard-status').textContent=JSON.stringify(value,null,2);});return;}
-  if (button.id === 'wizard-publish' || button.id === 'wizard-publish-resume' || button.id === 'wizard-publish-keep') { action(async()=>{const id=new URLSearchParams(location.search).get('wizard');if(button.id==='wizard-publish-keep'){const current=await api(`/api/narrative/story-wizards/${id}/publication`);await api(`/api/narrative/story-wizards/${id}/publication/keep-partial`,'POST',{digest:current.digest});}else{if(button.id==='wizard-publish'){const draft=host.querySelector('#wizard-json');if(draft.value!==draft.dataset.savedValue)throw new Error('Save the storyboard draft before publishing it.');}const current=await api(`/api/narrative/story-wizards/${id}`);let revision=Number(host.querySelector('#wizard-revision').dataset.revision);if(button.id==='wizard-publish'){const reviewed=await api(`/api/narrative/story-wizards/${id}/publication/review`,'PUT',{revision,elements:JSON.parse(host.querySelector('#wizard-publication-mappings').value),continuity:JSON.parse(host.querySelector('#wizard-publication-continuity').value)});revision=reviewed.revision;host.querySelector('#wizard-revision').dataset.revision=revision;}const preview=await api(`/api/narrative/story-wizards/${id}/publication/preview`,'POST',{revision});const result=await api(`/api/narrative/story-wizards/${id}/publication/apply`,'POST',{revision,digest:preview.digest});if(result.url){location.href=result.url;return;}}await loadPage();});return;}
-  if (button.id === 'wizard-preview' || button.id === 'wizard-export') {
-    if(button.id==='wizard-export'){const id=new URLSearchParams(location.search).get('wizard');const revision=Number(host.querySelector('#wizard-revision').dataset.revision);const link=document.createElement('a');link.href=`/api/narrative/story-wizards/${id}/export?revision=${revision}&universe_id=${encodeURIComponent(universe)}`;link.download=`storyboard-${id.slice(0,8)}.json`;document.body.append(link);link.click();link.remove();return;}
-    action(async()=>{const id=new URLSearchParams(location.search).get('wizard');const revision=Number(host.querySelector('#wizard-revision').dataset.revision);const value=await api(`/api/narrative/story-wizards/${id}/preview`,'POST',{revision});host.querySelector('#wizard-status').textContent=JSON.stringify(value,null,2);});return;
+  if (button.id.startsWith('wizard-') && wizardView) {
+    const view = wizardView;
+    const draftFields = ['wizard-json', 'wizard-studies', 'wizard-source-story', 'wizard-scene-mappings'];
+    const reviewFields = ['wizard-publication-mappings', 'wizard-publication-continuity'];
+    const requireSavedDraft = () => {
+      if (draftFields.some(wizardChanged)) throw new Error('Save the storyboard and its context selections first.');
+    };
+    const {path, revision, attemptId, publicationDigest} = view;
+    const pending = {revision, attempt_id: attemptId};
+    const showResult = result => { root.querySelector('#wizard-status').textContent = JSON.stringify(result, null, 2); };
+    switch (button.id) {
+      case 'wizard-save':
+      case 'wizard-context':
+        action(async () => {
+          const preview = button.id === 'wizard-context';
+          if (preview && wizardChanged('wizard-json')) throw new Error('Save the storyboard draft before previewing context.');
+          if (!preview || draftFields.some(wizardChanged)) {
+            if (reviewFields.some(wizardChanged)) throw new Error('Copy or save your publication review edits before saving the draft.');
+            await saveWizardDraft(view);
+            await loadPage();
+          }
+          if (preview) showResult(await api(`${path}/context`));
+        });
+        return;
+      case 'wizard-sequence':
+      case 'wizard-develop':
+        action(async () => {
+          requireSavedDraft();
+          const scope = button.id === 'wizard-sequence' ? 'sequence' : 'scene';
+          await api(`${path}/generate`, 'POST', {
+            revision, scope, scene_key: wizardField('wizard-scene'), direction: wizardField('wizard-direction'),
+          });
+          await loadPage();
+        });
+        return;
+      case 'wizard-accept':
+      case 'wizard-reject':
+      case 'wizard-cancel':
+      case 'wizard-retry':
+      case 'wizard-answer-submit':
+        action(async () => {
+          if (button.id !== 'wizard-cancel') requireSavedDraft();
+          if (reviewFields.some(wizardChanged)) throw new Error('Copy or save your publication review edits before continuing.');
+          let operation;
+          let payload = pending;
+          switch (button.id) {
+            case 'wizard-accept':
+            case 'wizard-reject':
+              operation = 'resolve';
+              payload = {...pending, accept: button.id === 'wizard-accept'};
+              break;
+            case 'wizard-answer-submit':
+              operation = 'answer';
+              payload = {...pending, answer: wizardField('wizard-answer')};
+              break;
+            case 'wizard-retry':
+              operation = 'retry';
+              break;
+            default:
+              operation = 'cancel';
+          }
+          await api(`${path}/${operation}`, 'POST', payload);
+          await loadPage();
+        });
+        return;
+      case 'wizard-publication-review':
+        action(async () => {
+          requireSavedDraft();
+          const result = await api(`${path}/publication/review`, 'PUT', {
+            revision, elements: JSON.parse(wizardField('wizard-publication-mappings')),
+            continuity: JSON.parse(wizardField('wizard-publication-continuity')),
+          });
+          await loadPage();
+          showResult(result);
+        });
+        return;
+      case 'wizard-publish':
+      case 'wizard-publish-resume':
+      case 'wizard-publish-keep':
+        action(async () => {
+          if (button.id === 'wizard-publish-keep') {
+            await api(`${path}/publication/keep-partial`, 'POST', {digest: publicationDigest});
+            await loadPage();
+            return;
+          }
+          let digest = publicationDigest;
+          if (button.id === 'wizard-publish') {
+            requireSavedDraft();
+            if (reviewFields.some(wizardChanged)) throw new Error('Save and validate your publication review before creating the story.');
+            const preview = await api(`${path}/publication/preview`, 'POST', {revision});
+            if (!preview.valid && !preview.digest) {
+              showResult(preview);
+              throw new Error('Complete the storyboard before publishing.');
+            }
+            digest = preview.digest;
+          }
+          const result = await api(`${path}/publication/apply`, 'POST', {revision, digest});
+          if (result.url) location.href = result.url;
+          else await loadPage();
+        });
+        return;
+      case 'wizard-preview':
+        action(async () => {
+          requireSavedDraft();
+          showResult(await api(`${path}/preview`, 'POST', {revision}));
+        });
+        return;
+      case 'wizard-export': {
+        const link = document.createElement('a');
+        link.href = `${path}/export?revision=${revision}&universe_id=${encodeURIComponent(universe)}`;
+        link.download = 'storyboard.json';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        return;
+      }
+    }
   }
   if (button.dataset.fullscreenImage) {
     const images = [...(button.closest('[data-fullscreen-set]')?.querySelectorAll('button[data-fullscreen-image]') || [])]

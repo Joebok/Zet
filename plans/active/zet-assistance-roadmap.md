@@ -369,3 +369,12 @@ Update only affected docs, including LLM roles, Narrative, data model, invariant
 Observed checks on 2026-12-08: 19 local document links resolved; all nine milestone charters and issue links were present; the dependency graph was acyclic; nine native sub-issue links and ten blocked-by relationships were created successfully. The first staged diff check found an extra EOF blank line; it was corrected and `git diff --cached --check` passed. The roadmap was committed and pushed for review in draft PR #187. No milestone carries `codex-ready`.
 
 No feature code, tests, library data, live inference, rendering, merge or deployment was performed during roadmap preparation. Documentation validation must not be reported as validation of the future milestones.
+
+### Final integration implementation, 2026-12-11
+
+Wizard actions now use the draft revision and attempt shown in the tab.
+Publication uses the saved source review, which lets the existing server
+guard catch a changed source. The Last Ferry passed a disposable study,
+draft, publication, scoped revision and image explanation journey. The
+approved regression suite passed 20/20. See [acceptance evidence and gaps](issue-177-final-acceptance.md#implementation-and-isolated-checks-2026-12-11).
+Human review remains open.
