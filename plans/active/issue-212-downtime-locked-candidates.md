@@ -259,6 +259,24 @@ disposable domain adapter, ASGI and browser integration checks were not run.
 
 ## Final results
 
+### Production regression follow-up
+
+Joe reported all queued Character boards being skipped after deployment. The
+adapter supplied `value["candidates"]`, but candidates live at
+`value["boards"][view]["candidates"]`. The resulting `KeyError` was caught as a
+domain admission skip. Corrected that single lookup on branch
+`codex/issue-212-board-lock-map` from merged main and reopened #212.
+
+Disposable verification now exercises the actual Character adapter against a
+temporary in-memory copy of Mia/Adult/Dock_Outfit/LEFT_PROFILE (six empty slots,
+no locked candidate), with generation replaced at its submission boundary.
+It passes zero-limit observation, two slot reservations, locked candidate refusal
+and full-board detection. Production source bytes remain unchanged. A separate
+temporary-repository check passes locked enrollment refusal and scheduler
+continuation to an open board without reducing its allowance. No real job or
+production write was performed. The approved `npm.cmd run test:e2e` rerun passed
+all 20 scenarios in 2.3 minutes, and `git diff --check` passed.
+
 Implementation is complete and available as a draft PR.
 Successful checks: disposable lock-aware helper cases, Python compilation,
 JavaScript syntax, `git diff --check`, and the approved 20-scenario E2E baseline

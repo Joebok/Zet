@@ -92,6 +92,18 @@ or deployed Test acceptance is implied. See
 
 ## Downtime locked-candidate admission (issue 212, 2026-12-12)
 
+Production regression follow-up: Character container candidates are stored inside
+each view board. The original adapter passed a nonexistent top-level candidate
+map, raising `KeyError` and causing admission to skip otherwise eligible boards.
+The corrected adapter uses the requested view's map. A disposable actual-adapter
+check read Mia/Adult/Dock_Outfit/LEFT_PROFILE into temporary state: six empty
+slots, no locked candidate. Zero-limit observation and positive-limit reservation
+passed with fake submission, as did locked and full variants; production source
+bytes were unchanged. A separate temporary-repository check passed locked
+enrollment refusal and scheduler continuation to an open board with the full
+allowance. No real job was submitted. The approved `npm.cmd run test:e2e` rerun
+passed all 20 scenarios in 2.3 minutes; `git diff --check` passed.
+
 The lock-aware slot helper check passed for locked partial/full boards at zero
 and positive allowance, unlocked staging, and orphaned locked records. Python
 compilation for the changed services, JavaScript syntax and `git diff --check`

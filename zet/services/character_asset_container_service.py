@@ -684,7 +684,7 @@ class CharacterAssetContainerService:
                 lambda: self.detail(character, phase, pipeline, costume, outerwear=outerwear)["boards"][view]["slots"],
                 lambda count: self.generate(character, phase, pipeline, costume, view,
                     count=count, render_mode="final", expected_revision=value["revision"], outerwear=outerwear),
-                candidates=value["candidates"])
+                candidates=value["boards"][view]["candidates"])
 
     def generate(self, character: str, phase: str, pipeline: str, costume: str, view: str, outerwear: str = "", **options) -> dict:
         path = self._path(self._scope(character, phase, pipeline, costume, outerwear=outerwear))
