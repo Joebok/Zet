@@ -1,6 +1,6 @@
 # Evidence-based Narrative prompt explanations
 
-Status: complete; PR review handoff prepared.
+Status: complete; draft PR #219 review handoff prepared.
 Related issue: [#186](https://github.com/Joebok/Zet/issues/186), M9 of the [assistance roadmap](../active/zet-assistance-roadmap.md).
 Prepared: 2026-12-11, America/Los_Angeles.
 Inspected baseline: `d935d2edc2e1e8d04a73527309a27a4ba389bc8b` on fetched `origin/main`.
@@ -207,7 +207,7 @@ Use the authorized isolated Dev environment for at most four text consultations 
 
 ## Final results
 
-Delivered behavior: Ask accepts bounded version-1 current/editor/candidate evidence, uses the fixed evidence consultation guidance, and can attach an explicitly selected candidate image after digest, ownership, path containment and content-hash checks. Narrative offers Explain prompt and Explain image. Prompt assembly captures hash-bound Unicode section spans for deterministic references/constraints and identifies model-written sections only at section level; ambiguous serialized headings produce unavailable spans. Successful render placement records output identity/hash; successful upscale retains its captured request and output identity before temporary cleanup. Legacy history remains explicit as unavailable. Source differences do not affect selection or locking.
+Delivered behavior in commit `5be5975e`, draft [PR #219](https://github.com/Joebok/Zet/pull/219): Ask accepts bounded version-1 current/editor/candidate evidence, uses the fixed evidence consultation guidance, and can attach an explicitly selected candidate image after digest, ownership, path containment and content-hash checks. Narrative offers Explain prompt and Explain image. Prompt assembly captures hash-bound Unicode section spans for deterministic references/constraints and identifies model-written sections only at section level; ambiguous serialized headings produce unavailable spans. Successful render placement records output identity/hash; successful upscale retains its captured request and output identity before temporary cleanup. Legacy history remains explicit as unavailable. Source differences do not affect selection or locking.
 
 Limitations: the current UI selects saved current inputs or a candidate; the server accepts an editor snapshot, but the UI does not expose that basis. The hypothetical bindings/constraints-only preparation is not surfaced. Attribution is by assembler section, not authored-field-to-word mapping. The safe reader proves no writes by using `revision_read`, but pending-journal non-recovery was not exercised with a dedicated fixture. Real-provider usefulness and attached-pixel visual quality remain unevaluated. The original user outcomes are preserved; these are validation and attribution limits for review.
 
