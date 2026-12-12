@@ -104,6 +104,23 @@ enrollment refusal and scheduler continuation to an open board with the full
 allowance. No real job was submitted. The approved `npm.cmd run test:e2e` rerun
 passed all 20 scenarios in 2.3 minutes; `git diff --check` passed.
 
+Additional disposable checks passed 69 cases through the actual downtime domain
+adapters and shared typed dispatch, enrollment and admission. They cover Body
+Reference, Head Image Edit, Assembly, Costume Dressing with and without outerwear,
+Minor STYLE and FRONT, Narrative and Image Generation. Open, selected-unlocked,
+Draft/Final locked, full, orphan-lock and sibling-lock cases were exercised where
+applicable. Locked enrollment is consumed with zero allowance while retaining an
+already claimed idle episode. Submission arguments retain the requested owner,
+view, Final mode and outerwear. Base and layered Dressing paths, enrollment keys
+and navigation remain distinct; locks are isolated in both directions.
+
+Character uses its actual scope/path/detail readers on temporary container JSON;
+Image Generation uses its actual asset reader. Minor and Narrative reads use
+temporary JSON at their domain read boundaries. Generation callbacks are fake;
+these checks do not claim real provider/render readiness or a live HTTP run.
+The script is retained under ignored
+`test-results/issue-212/check_all_board_adapters.py`. No permanent test was added.
+
 The lock-aware slot helper check passed for locked partial/full boards at zero
 and positive allowance, unlocked staging, and orphaned locked records. Python
 compilation for the changed services, JavaScript syntax and `git diff --check`
@@ -111,9 +128,8 @@ passed. The approved `npm.cmd run test:e2e` baseline passed all 20 scenarios in
 2.3 minutes. It logged one non-fatal Windows fixture `PermissionError` during AI
 workflow resume. The disposable domain/transport integration checks remain unrun.
 
-No live downtime render or provider request was used. Evidence is limited to the
-shared admission helper; domain-level lock integration and HTTP behavior have
-not yet been verified.
+No live downtime render or provider request was used. Follow-up domain adapter
+verification is recorded above; live HTTP and provider behavior remain unverified.
 
 A disposable check held the actual coordinator file lock, released it after 0.3
 seconds, and verified the manual call then reached admission once. An ASGI check
