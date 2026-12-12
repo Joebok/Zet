@@ -19,7 +19,7 @@ rendering, selection/locking, finishing, animation and zines. No maintained
 scenario, live provider/render request or Test deployment was added or run. See
 the [completed implementation plan](../plans/completed/issue-186-narrative-prompt-diagnostics.md).
 
-## Scoped Narrative revisions (issue 185, 2026-12-12)
+## Scoped Narrative revisions (issue 185, 2026-12-11)
 
 Disposable Python checks under `test-results/issue-185/` passed ordered scene
 insertion, same-record unrelated-field preservation, interrupted child-write
@@ -54,7 +54,7 @@ No revision-specific permanent scenario or provider call was added. The
 revision UI's two-tab, narrow-layout, delayed-response and real apply/recovery
 journeys remain unverified. Provider quality, real Inventory lock/publication
 hash comparison, and collector behavior during a held revision reservation
-remain unverified. See the [issue plan](../plans/active/issue-185-scoped-narrative-revision.md).
+remain unverified. See the [completed issue plan](../plans/completed/issue-185-scoped-narrative-revision.md).
 
 ## Resumable storyboard wizard (issue 183, 2026-12-11)
 
