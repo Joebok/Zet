@@ -95,8 +95,9 @@ or deployed Test acceptance is implied. See
 The lock-aware slot helper check passed for locked partial/full boards at zero
 and positive allowance, unlocked staging, and orphaned locked records. Python
 compilation for the changed services, JavaScript syntax and `git diff --check`
-passed. The approved 20-scenario E2E baseline and isolated transport/domain
-checks remain to be run.
+passed. The approved `npm.cmd run test:e2e` baseline passed all 20 scenarios in
+2.3 minutes. It logged one non-fatal Windows fixture `PermissionError` during AI
+workflow resume. The disposable domain/transport integration checks remain unrun.
 
 No live downtime render or provider request was used. Evidence is limited to the
 shared admission helper; domain-level lock integration and HTTP behavior have

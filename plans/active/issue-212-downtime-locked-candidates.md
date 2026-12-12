@@ -1,6 +1,6 @@
 # Downtime Fill only for boards without locked candidates
 
-Status: active, implementation complete; final E2E baseline blocked by occupied fixture port.
+Status: active, implementation complete; approved E2E baseline passed.
 Related issue: [Zet #212](https://github.com/Joebok/Zet/issues/212).
 Planning date: 2026-12-11.
 Inspected base: `46b96198dec3243c00a01617132d7c90301ae114` from fetched `origin/main`.
@@ -197,9 +197,9 @@ compatible.
   moving to `plans/completed/` on implementation completion.
 - Validation: run `npm.cmd run test:e2e` serially under worker mode, then
   `git diff --check` and review `git diff --stat` plus the complete diff.
-- Status: blocked; port 8765 is occupied by an independent fixture. A retry
-  started Playwright against the occupied socket and failed fixture connections;
-  discard that run as invalid and retry after the port is available.
+- Status: complete; the approved 20-scenario baseline passed after the fixture
+  port became available. One non-fatal Windows fixture `PermissionError` was
+  logged during AI workflow resume.
 
 ## Validation detail and coverage limits
 
@@ -221,12 +221,12 @@ submission only, without disabling the development dispatch guard in real apps.
 Disposable shared-helper checks passed for locked partial/full boards at zero and
 positive allowance, unlocked staging, and orphaned locked records. Changed Python
 modules compiled, the changed JavaScript passed `node --check`, and
-`git diff --check` passed. The approved `npm.cmd run test:e2e` command installed
-the repository's locked npm packages. Its first invocation detected
-`http://127.0.0.1:8765/api/context` in use and stopped. A retry began Playwright,
-but the fixture server could not bind the same port and scenarios received
-connection failures. Treat that run as invalid regression evidence. No process
-was stopped. Disposable ASGI/domain adapter and browser integration checks remain.
+`git diff --check` passed. The approved `npm.cmd run test:e2e` baseline passed
+all 20 scenarios in 2.3 minutes after the fixture port became available. The
+passing run logged one non-fatal Windows fixture `PermissionError` while resuming
+an AI workflow. An earlier run failed to bind the occupied fixture port and its
+scenario connection failures were discarded. No process was stopped. The planned
+disposable domain adapter, ASGI and browser integration checks were not run.
 
 ## Risks and alternatives
 
@@ -253,15 +253,15 @@ was stopped. Disposable ASGI/domain adapter and browser integration checks remai
   structure, dash characters, complete staged-diff review and
   `git diff --cached --check`. No application tests were run for this plan-only change.
 - Joe approved with `Go go go`; implementation proceeded on this same branch.
-- WP1 and WP2 are implemented and their syntax/helper checks passed. WP3
-  documentation is updated. Full E2E and domain/transport disposable integration
-  validation remain incomplete because the fixture port is occupied.
+- WP1 and WP2 are implemented and syntax/helper checks passed. WP3 documentation
+  is updated and all 20 approved E2E scenarios passed. The planned disposable
+  domain adapter, ASGI and browser integration checks remain unrun.
 
 ## Final results
 
-Implementation is complete and available as a draft PR, subject to validation follow-up.
+Implementation is complete and available as a draft PR.
 Successful checks: disposable lock-aware helper cases, Python compilation,
-JavaScript syntax and `git diff --check`. Failed/blocked check: the approved E2E
-baseline could not bind its fixture server on port 8765 and retry scenarios failed
-to connect; discard those results. Domain adapter and HTTP integration remain
-unverified. No deployment or live rendering was performed.
+JavaScript syntax, `git diff --check`, and the approved 20-scenario E2E baseline
+(2.3 minutes; one non-fatal fixture PermissionError). The disposable domain
+adapter and HTTP integration checks remain unverified. No deployment or live
+rendering was performed.
