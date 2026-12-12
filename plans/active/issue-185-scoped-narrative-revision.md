@@ -1,6 +1,6 @@
 # Scoped Narrative revision through reviewed proposals
 
-Status: active, plan ready for review; implementation not started.
+Status: active; implementation in progress, not ready for acceptance.
 Related issue: [#185, M8](https://github.com/Joebok/Zet/issues/185).
 Master: [assistance roadmap](zet-assistance-roadmap.md).
 Prepared: 2026-12-11 local time (2026-12-12 UTC).
@@ -241,5 +241,7 @@ Synthetic transport/browser checks establish contracts, not useful creative qual
 - Planning only: read #185 and all four comments; checked current source, owning documents, approved test assertions and M7's completed plan; verified #184 closed and PR #211 merged through the command line. Applied `in-progress` successfully and trusted board synchronization without polling it.
 - Created the isolated issue branch from fetched `origin/main`; verified root/branch before writing. Primary checkout changes are not part of this plan.
 - Reconciled actual M7 receipt/ID construction with earlier proposed interfaces. Selected the bounded conflict/group/recovery contracts above and nine sequential Luna sized packets. Updated the master roadmap in this worktree.
-- Documentation validation: all 36 local plan/roadmap links resolve (including the linked skills directory); all nine packets contain dependencies, ownership, work, acceptance and validation; both changed documents contain no en/em dash. `git diff --check` passed. The first link probe incorrectly required the existing skills-directory link to be a file; the corrected probe accepts existing directories. No feature code, permanent test, library data, model request, rendering, merge or deployment has been changed or run for planning.
-- Final implementation results: pending Joe's approval and implementation. Keep this plan active.
+- Joe approved implementation with Go go go. Added a universe-local revision session/receipt repository, allowlisted saved-field proposal and explicit accept/reject preview/apply service, and mounted service construction and basic HTTP operations. Apply journals changed fields and resumes after a write before acknowledgement; recovery status and keep-applied terminal action are exposed.
+- The current implementation is incomplete against the approved plan: it does not yet provide AI/AIWorkflow attempts, additive scene/element/subscene operations, shared-field impact analysis, writer reservation/coordination, a revision review UI, accepted-source validation, or the required fault/completed-image matrix. In particular, the active marker is not yet enforced by ordinary Narrative writers; do not use this as a safe interrupted-apply release. Do not mark acceptance criteria complete or make the PR ready.
+- Validation checkpoint: verified Python 3.14.6; changed Python modules compile; existing `narrative.js` syntax and `git diff --check` passed. Approved `npm.cmd run test:e2e` ran all 20 scenarios: 19 passed and `workflow-character-wizard.spec.mjs` failed. Narrative S1/S3 and the animation, finishing and zine scenarios passed. The failing trace still needs inspection and diagnosis. Existing regressions do not cover the new revision contract. No disposable service/HTTP/fault/finished-image matrix has run.
+- No permanent scenario, normal library edit, model request, render, merge or deployment has been performed. Keep the plan active and report the remaining implementation work as a blocker at any handoff.
