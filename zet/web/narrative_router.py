@@ -33,6 +33,14 @@ def create_narrative_router(app_provider):
     def author():
         return app_provider().narrative_scene_service
 
+    @router.get("/stories/{story}/study-updates")
+    def story_study_updates(story: str):
+        return call(app_provider().narrative_continuity_service.study_updates, story)
+
+    @router.put("/stories/{story}/study-updates")
+    def story_apply_study_updates(story: str, data: dict = Body(...)):
+        return call(app_provider().narrative_continuity_service.apply_study_updates, story, data)
+
     @router.get("/stories/{story}/continuity")
     def continuity_workspace(story: str):
         return call(app_provider().narrative_continuity_service.workspace, story)
@@ -121,6 +129,26 @@ def create_narrative_router(app_provider):
     @router.get("/story-wizards/{session_id}")
     def wizard_detail(session_id: str):
         return call(wizard().detail, session_id)
+
+    @router.patch("/story-wizards/{session_id}")
+    def wizard_manage(session_id: str, data: dict = Body(...)):
+        return call(wizard().manage, session_id, data)
+
+    @router.get("/story-wizards/{session_id}/study-updates")
+    def wizard_study_updates(session_id: str):
+        return call(wizard().study_updates, session_id)
+
+    @router.put("/story-wizards/{session_id}/study-updates")
+    def wizard_apply_study_updates(session_id: str, data: dict = Body(...)):
+        return call(wizard().apply_study_updates, session_id, data)
+
+    @router.post("/story-wizards/{session_id}/scenes")
+    def wizard_scene_action(session_id: str, data: dict = Body(...)):
+        return call(wizard().manage_scene, session_id, data)
+
+    @router.get("/story-wizards/{session_id}/progress")
+    def wizard_progress(session_id: str):
+        return call(wizard().progress, session_id)
 
     @router.put("/story-wizards/{session_id}")
     def wizard_save(session_id: str, data: dict = Body(...)):
@@ -227,6 +255,8 @@ def create_narrative_router(app_provider):
         from zet.services.ai_model_catalog_service import AIModelCatalogService
         from zet.services.llm_role_service import resolve_role_model
         return {"model": resolve_role_model(app.config, "narrative_prompt"), "slot_count": 8, "renderer": "Qwen Image 2.1",
+                "wizard_model": resolve_role_model(app.config, "narrative_story_wizard"),
+                "study_model": resolve_role_model(app.config, "narrative_study"),
                 "codex_models": [item["id"] for item in AIModelCatalogService(app.config.base_ai_queue_path, config=app.config).models(providers=["codex"])]}
 
     @router.get("/scene-text-style")

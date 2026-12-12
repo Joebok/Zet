@@ -49,7 +49,7 @@ CodexDefault = "gpt-6-luna"
 PromptAnalysis = "image-analysis:latest"
 ImageDescription = "image-analysis:latest"
 SceneBuilder = "general:latest"
-NarrativeScene = "general:latest"
+NarrativeScene = "codex:gpt-6-luna"
 
 LocalBodyReferenceReview = "image-analysis:latest"
 [LocalRender]

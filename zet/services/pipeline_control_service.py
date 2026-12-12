@@ -48,7 +48,7 @@ class AutomationSettings:
     comfyui_timeout_seconds: float = 300.0
     ai_asset_workflow_model: str = "general:latest"
     codex_default_model: str = "gpt-6-luna"
-    ai_narrative_scene_model: str = "general:latest"
+    ai_narrative_scene_model: str = "codex:gpt-6-luna"
     llm_role_models: dict[str, str] = field(default_factory=dict)
     prompt_condense_model: str = "general:latest"
     ai_prompt_analysis_model: str = "general:latest"

@@ -1,7 +1,9 @@
 """Validation and stable-key helpers for accepted storyboard wizard drafts."""
+from collections import Counter
 from copy import deepcopy
 import hashlib
 import json
+from uuid import uuid4
 
 from zet.services.narrative_storyboard_format import parse_storyboard
 
@@ -22,8 +24,36 @@ def storyboard(session):
             "scenes": deepcopy(session["scenes"])}
 
 
+def normalize_scene_proposal(candidate, saved_scene):
+    """Resolve proposal-local references while retaining accepted record keys."""
+    element_aliases = {}
+    for field in ("elements", "groups"):
+        rows = candidate.get(field, [])
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise ValueError(f"The scene proposal must contain valid {field}.")
+        saved_keys = {row["key"] for row in saved_scene.get(field, [])}
+        aliases = [row.get("key", "") for row in rows]
+        if any(not isinstance(alias, str) for alias in aliases):
+            raise ValueError(f"The scene proposal used a non-text {field} reference.")
+        counts = Counter(aliases)
+        if any(counts[key] > 1 for key in saved_keys):
+            raise ValueError(f"The scene proposal reused a saved key in {field}. Start a new request.")
+        for row, alias in zip(rows, aliases):
+            row["key"] = alias if alias in saved_keys else uuid4().hex
+            if field == "elements" and counts[alias] == 1:
+                element_aliases[alias] = row["key"]
+
+    for group in candidate.get("groups", []):
+        members = group.get("members")
+        if not isinstance(members, list) or any(
+            not isinstance(member, str) or member not in element_aliases for member in members
+        ):
+            raise ValueError("An interaction group in the proposal has an unknown or ambiguous element reference. Start a new request.")
+        group["members"] = [element_aliases[member] for member in members]
+
+
 def validate_session(session, *, complete=False):
-    if not isinstance(session, dict) or session.get("version") != 1:
+    if not isinstance(session, dict) or session.get("version") not in (1, 2):
         raise ValueError("Unsupported story wizard draft version.")
     for key in ("title", "brief"):
         if not isinstance(session.get(key), str) or len(session[key].encode("utf-8")) > 8192:

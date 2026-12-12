@@ -1,6 +1,8 @@
 # Zet assistance and story wizard master roadmap
 
-Status: approved active roadmap; M1-M8 merged. M8 merged in [PR #217](https://github.com/Joebok/Zet/pull/217) as `d935d2edc2e1e8d04a73527309a27a4ba389bc8b`; [PR #218](https://github.com/Joebok/Zet/pull/218) archives its documentation and records validation limits in the [completed issue #185 plan](../completed/issue-185-scoped-narrative-revision.md). M9 implementation is complete and under review in draft [PR #219](https://github.com/Joebok/Zet/pull/219); its [completed implementation plan](../completed/issue-186-narrative-prompt-diagnostics.md) records the contracts and unverified checks. M5's earlier Test handoff is historical; its manual acceptance was not independently verified during M6 planning. M2 repair is deployed to Test and the bounded Codex/local-provider acceptance walkthrough passed, with live pending-switch timing recorded as unverified.
+2026-12-12. Test feedback reopened authoring acceptance. The [Narrative authoring follow-up](issue-177-narrative-authoring.md) is implemented with isolated verification. Test acceptance of this candidate is pending. Earlier validation covers only the prior candidate.
+
+Status: approved active roadmap; M1-M9 merged. M8 merged in [PR #217](https://github.com/Joebok/Zet/pull/217) as `d935d2edc2e1e8d04a73527309a27a4ba389bc8b`; [PR #218](https://github.com/Joebok/Zet/pull/218) archives its documentation and records validation limits in the [completed issue #185 plan](../completed/issue-185-scoped-narrative-revision.md). M9 implementation merged in [PR #219](https://github.com/Joebok/Zet/pull/219); its [completed implementation plan](../completed/issue-186-narrative-prompt-diagnostics.md) records the contracts and unverified checks. M5's earlier Test handoff is historical; its manual acceptance was not independently verified during M6 planning. M2 repair is deployed to Test and the bounded Codex/local-provider acceptance walkthrough passed, with live pending-switch timing recorded as unverified.
 M1 delivery: [issue #178 completed plan](../completed/issue-178-shared-assistance-contracts.md), implementation `ddc94a76`, merged in [PR #188](https://github.com/Joebok/Zet/pull/188).
 M2: [initial issue #179 plan](../completed/issue-179-scoped-ask-context.md) and [acceptance/defect repair plan](../completed/issue-179-ask-test-acceptance-repair.md) are complete. Candidate `7eae1953` exposed an unregistered file-proxy role handoff. Repair SHA `a5e08361` is deployed to Test; Codex and `general:latest` answered scoped-context questions across both acceptance universes. Full-template local admission correctly rejected at the 8,192-token budget. A live universe switch during a pending answer settled too quickly to observe; disposable held-response checks cover deterministic fencing.
 Coordination issue: [#177](https://github.com/Joebok/Zet/issues/177).
@@ -327,6 +329,15 @@ remain unchanged.
 | 2026-12-11 | Concrete seven-packet plan and approved E2E assertions | Current/captured separation, optional pixels and prepared-request bounds needed more work than surrounding Narrative scenarios exercise. | M9 | Reassess effort as Large within original range; retain current limits, use bounded disposable checks and record uncovered browser/provider/pixel verification. Clarify coordination #177 and #186; no downstream issue rewrite required. | Plan approved; implemented in draft PR #219 |
 | 2026-12-11 | Issue #186 implementation `5be5975e`, full approved E2E baseline, focused Narrative and disposable Ask/profile checks | Captured section spans, candidate input markers, future output hashes and upscale requests now feed read-only Ask diagnostics. Current UI has saved-current/candidate views; editor offer is accepted server-side. Hypothetical preparation, real provider quality, manual browser attachment, pending-journal fixture and direct image-byte comparison remain unverified. | M9; no current downstream milestone | Preserve these verification limits in review; PR #218's open roadmap archive still overlaps and must retain both M8 and M9 records. Deployment is not implied. | Implementation ready for review; no Test deployment |
 
+### Final integration discovery, 2026-12-11
+
+All nine tickets are closed at main 78754400 after #218 and #219. The parent
+remains open for [integrated acceptance](issue-177-final-acceptance.md).
+M6 browser decisions fetch the latest attempt before resolving, despite service
+guards. Verify stale-tab behavior before trusting M7 publication. M1-M9 need
+one connected walkthrough including M9 attachments and completed evidence.
+Joe's approval is pending. No downstream milestone scope changes proposed.
+
 ## Invariants, budget and approval boundaries
 
 - Every milestone ends with a fully functioning Zet, including when later tickets are never implemented. No stub UI, unimplemented API, compulsory migration or disabled existing path is an acceptable stopping point.
@@ -360,3 +371,12 @@ Update only affected docs, including LLM roles, Narrative, data model, invariant
 Observed checks on 2026-12-08: 19 local document links resolved; all nine milestone charters and issue links were present; the dependency graph was acyclic; nine native sub-issue links and ten blocked-by relationships were created successfully. The first staged diff check found an extra EOF blank line; it was corrected and `git diff --cached --check` passed. The roadmap was committed and pushed for review in draft PR #187. No milestone carries `codex-ready`.
 
 No feature code, tests, library data, live inference, rendering, merge or deployment was performed during roadmap preparation. Documentation validation must not be reported as validation of the future milestones.
+
+### Final integration implementation, 2026-12-11
+
+Wizard actions now use the draft revision and attempt shown in the tab.
+Publication uses the saved source review, which lets the existing server
+guard catch a changed source. The Last Ferry passed a disposable study,
+draft, publication, scoped revision and image explanation journey. The
+approved regression suite passed 20/20. See [acceptance evidence and gaps](issue-177-final-acceptance.md#implementation-and-isolated-checks-2026-12-11).
+Human review remains open.

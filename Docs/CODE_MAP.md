@@ -927,6 +927,29 @@ See [data contracts](DATA_MODEL.md#optional-outerwear-containers-issue-147) and
 `NarrativeStudyAssistanceService` owns bounded questions/proposals, frozen request envelopes, attempt lifecycle and the registered durable continuation; `NarrativeStudyService` owns accepted-field projection and atomic selective apply. `llm_role_service`/`llm_skill_service` bind the study-development resource. `AskContextService` projects explicitly selected saved study fields. The study router and `narrative_studies.js` expose start, answer, retry, cancel and apply through the guarded universe route family. Existing `AIWorkflowService`/`AIJobService` own publication, continuation and collection. See [Narrative](COMPONENTS/NARRATIVE.md#study-assistance-issue-181) and [ADR 0083](DECISIONS/0083-reviewed-study-assistance.md).
 
 
+## Story Wizard save and proposal identity
+
+[The wizard client](../zet/web/static/story_wizard.js) coordinates draft and publication review saves. Linked study options update with element kind using the selected story context, and Review and publish consumes the same mappings. [The proposal contract](../zet/services/narrative_story_wizard_contract.py) resolves AI-local references to stable keys before strict storyboard validation. [The service](../zet/services/narrative_story_wizard_service.py) checks selected scene changes against saved element references and group membership before committing the proposal receipt.
+
 ## Wizard story publication (issue 184)
 
-`NarrativeStoryWizardService` owns completeness/admission and the wizard publication pointer; `NarrativeStoryboardImportService` owns session-scoped receipt identity and ordinary image-free Story/Scene/Target creation. The Narrative router exposes publication preview/apply/status/keep-partial, and `narrative.js` presents creation and the normal story handoff. Portable import remains digest-scoped. `NarrativeContinuityService.validate_publication` reuses the shared domain validator against reserved destination IDs and planned scene records before review persistence. See [Narrative](COMPONENTS/NARRATIVE.md#publish-a-story-wizard-draft-issue-184) and [ADR 0085](DECISIONS/0085-wizard-story-publication.md).
+`NarrativeStoryWizardService` owns completeness/admission and the wizard publication pointer; `NarrativeStoryboardImportService` owns session-scoped receipt identity and ordinary image-free Story/Scene/Target creation. The Narrative router exposes publication preview/apply/status/keep-partial, and `story_wizard.js` presents creation and the normal story handoff. Portable import remains digest-scoped. `NarrativeContinuityService.validate_publication` reuses the shared domain validator against reserved destination IDs and planned scene records before review persistence. See [Narrative](COMPONENTS/NARRATIVE.md#publish-a-story-wizard-draft-issue-184) and [ADR 0085](DECISIONS/0085-wizard-story-publication.md).
+
+## Narrative authoring collections (issue 177)
+
+- The Narrative shell reads the study and wizard deep links. The editors live
+  in [narrative_studies.js](../zet/web/static/narrative_studies.js) and
+  [story_wizard.js](../zet/web/static/story_wizard.js). Wizard and published
+  story continuity share the typed form. The Inventory chooser remains in
+  [story_wizard_publication.js](../zet/web/static/story_wizard_publication.js).
+- [NarrativeStoryWizardService](../zet/services/narrative_story_wizard_service.py)
+  owns draft state, scene mutations, scoped attempts and publication. Its
+  repository reads v1 and v2 sessions. It returns per-scene completeness
+  findings for preview while preserving structural validation. Narrative
+  routes expose compact progress and dispatch state transitions to the service.
+- [NarrativeStudyService](../zet/services/narrative_study_service.py) owns
+  accepted-value comparisons. [NarrativeContinuityService](../zet/services/narrative_continuity_service.py)
+  applies story-owned choices and produces the scoped downstream context.
+  Study detail requests include the explicit universe query required by its
+  route guard. The wizard list derives Published from its existing story link;
+  scene study bindings share the publication review mapping.

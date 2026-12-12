@@ -162,3 +162,13 @@ uses `storyboard-draft-v1` with the shared scene-storyboard resource. Each
 sequence or selected-scene request is frozen and reviewed before acceptance.
 The skill's external import instructions remain available; the task profile
 adds in-app scope and proposal authority. See [story wizard drafts](NARRATIVE.md#story-wizard-drafts-issue-183).
+
+## Narrative text defaults
+
+The Narrative interview, study, story wizard, revision and prompt-writing
+roles start on GPT Luna 6 (codex:gpt-6-luna). The inherited general:latest
+setting resolves to Luna for backward compatibility with older config files.
+Explicit role and per-request choices retain their normal precedence. General
+Question starts on Luna for a new conversation configuration. Exact retries
+continue to use the model stored with the original request. If the chosen
+model is unavailable, the request reports the catalog error.

@@ -76,7 +76,18 @@ class NarrativeRevisionService:
             if target.get("kind") != "subscene":
                 raise ValueError("Focused interaction revisions require a subscene target.")
             basis["target"] = {k: target.get(k) for k in FIELDS["target"] if k in target}
+        studies = self._reviewed_study_context(story_id, scope, scene_id, target_id)
+        if studies:
+            basis["study_context_digest"] = digest(studies)
         return basis
+
+    def _reviewed_study_context(self, story_id, scope, scene_id, target_id):
+        if scope == "target":
+            return []
+        purpose = "story_discussion" if scope == "story" else "scene_planning"
+        packet = self.app.narrative_continuity_service.snapshot(
+            story_id, purpose, scene_id=scene_id or "", target_id=target_id or "")["context"]
+        return [*packet.get("studies", []), *[row["study"] for row in packet.get("participants", []) if "study" in row]]
 
     def admission(self, story_id, revision_id, attempt_id):
         """Recheck durable attempt ownership immediately before proxy dispatch."""
@@ -117,6 +128,9 @@ class NarrativeRevisionService:
                 target = self.repository.revision_read(story_id, session["scene_id"], session["target_id"])
                 context["target"] = {key: target.get(key) for key in FIELDS["target"] | {"id", "kind", "element_ids"}
                     if key in target}
+        studies = self._reviewed_study_context(story_id, session["scope"], session.get("scene_id"), session.get("target_id"))
+        if studies:
+            context["accepted_studies"] = studies
         return context
 
     @staticmethod

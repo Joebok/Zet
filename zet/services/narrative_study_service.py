@@ -80,6 +80,47 @@ class NarrativeStudyService:
                 "study_kind": record["kind"], "revision": record["revision"],
                 "fields": values, "excluded_fields": [field for field in ESTABLISHED_FIELDS if field not in fields]}
 
+    def review_fields(self, study_id, fields, record):
+        try:
+            current = self.context_snapshot(study_id, fields)
+        except (KeyError, FileNotFoundError):
+            return {"study_id": study_id, "missing": True, "fields": []}
+        accepted = (record or {}).get("accepted", {})
+        seen = (record or {}).get("seen", {})
+        return {"study_id": study_id, "title": current["title"], "revision": current["revision"],
+                "fields": [{"key": key, "accepted": accepted.get(key), "current": value}
+                           for key, value in current["fields"].items()
+                           if key not in accepted or seen.get(key) != value]}
+
+    def apply_field_review(self, study_id, fields, record, revision, choices):
+        current = self.context_snapshot(study_id, fields)
+        if current["revision"] != revision:
+            raise ValueError("The study changed again. Review the latest values.")
+        record = deepcopy(record or {"accepted": {}, "seen": {}})
+        accepted, seen = record["accepted"], record["seen"]
+        pending = {key for key, value in current["fields"].items()
+                   if key not in accepted or seen.get(key) != value}
+        if not isinstance(choices, dict) or set(choices) != pending:
+            raise ValueError("Choose Accept or Keep existing for each changed field.")
+        for key, action in choices.items():
+            if action == "accept":
+                accepted[key] = current["fields"][key]
+            elif action != "keep" or key not in accepted:
+                raise ValueError("Confirm the baseline for fields without a saved value.")
+            seen[key] = current["fields"][key]
+        record["title"] = record.get("title") or current["title"]
+        record["study_kind"] = record.get("study_kind") or current["study_kind"]
+        return record
+
+    @staticmethod
+    def accepted_snapshot(study_id, fields, record):
+        if not record or not set(fields) <= set(record["accepted"]):
+            raise ValueError("Review the study baseline before using it in new requests.")
+        values = {key: record["accepted"][key] for key in fields}
+        return {"kind": "narrative_study", "study_id": study_id, "title": record["title"],
+                "study_kind": record["study_kind"], "revision": 0, "fields": values,
+                "excluded_fields": [key for key in ESTABLISHED_FIELDS if key not in fields]}
+
     def assistance_apply(self, study_id, data):
         allowed = {"universe_id", "study_revision", "session_revision", "attempt_id", "session_id", "choices", "operation_id"}
         if not isinstance(data, dict) or set(data) - allowed:
