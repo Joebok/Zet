@@ -385,9 +385,18 @@ class FittingRoomService:
             directory, _ = self._read(scope, fit_id)
             service._fitting_template_override = str(directory / "attempts" / run_id / "template.md")
             try:
-                value = service.generate(character, phase, "costume-dressing", costume, view,
-                    count=4, render_mode="draft", expected_revision=value["revision"],
-                    costume_settings=settings, aspect_ratio=aspect_ratio, outerwear=outerwear)
+                from zet.services.character_asset_container_service import CharacterAssetContainerError
+                for retry in range(5):
+                    value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
+                    try:
+                        service.generate(character, phase, "costume-dressing", costume, view,
+                            count=4, render_mode="draft", expected_revision=value["revision"],
+                            costume_settings=settings, aspect_ratio=aspect_ratio, outerwear=outerwear)
+                        break
+                    except CharacterAssetContainerError as exc:
+                        if "container changed. refresh before preparing renders." not in str(exc).lower() or retry == 4:
+                            raise
+                        time.sleep(.1)
             finally:
                 service._fitting_template_override = None
         while True:
