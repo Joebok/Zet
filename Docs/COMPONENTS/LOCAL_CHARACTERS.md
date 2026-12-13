@@ -1275,6 +1275,25 @@ reload, decisions, and acceptance, so revision and candidate checks use the
 displayed base-plus-outerwear container. Accepted edits still target the selected
 governing masters; accepting an Outerwear edit updates its shared master.
 
+## Fitting Room test fits (issue #225)
+
+`FittingRoomService` stores named private fits and their run state under the selected
+universe library. `FittingRoomBoardService` adapts the existing Candidate Board and
+`CharacterAssetContainerService` compiler to a fit-owned path, preserving queue
+ownership, preparation, collection, review, selection, and captured-input behavior.
+Each Try it on run snapshots its private template and effective view recipe. Full runs
+review and select FRONT before other views; partial runs retain the selected FRONT and
+only replace chosen non-FRONT boards. AI job collection and workflow recovery route
+fit-owned work back to the private board.
+
+Template Editor and candidate-backed Template Improvement are restricted to the fit's
+private editable source. Promotion targets the costume master for base fits and the
+shared Outerwear master for layered fits. Optional original-board clearing previews
+and rechecks selected/locked effects and uses the normal Inventory unbind path. The
+Character Overview launches the visually separate named-fit panels; their view links
+open private candidates, and their thumbnails use the shared fullscreen viewer.
+Downtime Fill remains on production groups. See [ADR 0089](../DECISIONS/0089-fitting-room-test-fits.md).
+
 All three non-FRONT modes remain supported. Rotate uses the combined dressed
 reference first and the base-only target-view image second. Frozen requests retain
 combination identity, effective settings and template hashes. Current template or

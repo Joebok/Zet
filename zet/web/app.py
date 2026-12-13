@@ -41,6 +41,7 @@ from zet.services.local_asset_store_service import LocalAssetStoreService
 from zet.services.pipeline_retirement import require_active_pipeline
 from zet.services.local_character_overview_service import LocalCharacterOverviewService
 from zet.web.character_asset_container_router import create_character_asset_container_router
+from zet.web.fitting_room_router import create_fitting_room_router
 from zet.web.ad_hoc_image_generation_router import create_ad_hoc_image_generation_router
 from zet.web.minor_character_router import create_minor_character_router
 from zet.web.narrative_router import create_narrative_router
@@ -1254,6 +1255,7 @@ def _create_available_app(
             return image_services(selected)[1]
 
     app.include_router(create_character_asset_container_router(lambda: _app(app.state.config_path), _image_generation_service))
+    app.include_router(create_fitting_room_router(lambda: _app(app.state.config_path)))
     app.include_router(create_ad_hoc_image_generation_router(_image_generation_service))
 
     from zet.web.image_edit_router import create_image_edit_router

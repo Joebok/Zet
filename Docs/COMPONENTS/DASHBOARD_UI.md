@@ -365,6 +365,20 @@ danger action. Backend services still own every protection and state transition.
 
 ## Character and costume template editor (2026-10-26)
 
+## Fitting Room
+
+Character Overview's **Fitting Room** action opens an overview-style workspace for a
+costume or costume-plus-outerwear combination. Each named fit has a distinct bounded
+panel with status, actions, and eight selected-image cards. View titles open the fit's
+private Candidate Board; thumbnails open the shared fullscreen viewer. Each panel
+offers the appropriate private template editor, candidate-backed **Improve Template**,
+**Try it on**, and promotion controls. The run dialog selects views (all by default),
+requires all eight when FRONT is selected, and shows selected images that will be
+replaced. The original per-view recipe and aspect ratio are defaults, with per-run
+controls for Doll-dressing with FRONT or Rotate. Compare supports two fits or one fit
+against live Original and leaves empty sides visible. Production groups retain the
+**Downtime Fill** action; fit panels and private boards do not show it. See [ADR 0089](../DECISIONS/0089-fitting-room-test-fits.md).
+
 Character Asset Container overviews show Container Settings and Template
 Improvement as separate disclosures. The latter offers current-prompt analysis
 or a finished-candidate picker, optional direction/model, editable governing

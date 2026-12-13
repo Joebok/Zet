@@ -55,7 +55,7 @@ class CharacterContainerTemplateService:
         public = {key: value for key, value in record.items()
                   if key not in {"master_text", "proposed_text", "sources", "answer"}}
         if record.get("schema_version") == 2:
-            public["sources"] = [{k: v for k, v in source.items() if k != "text"}
+            public["sources"] = [{k: v for k, v in source.items() if k not in {"text", "write_path"}}
                                  for source in record["sources"]]
             return public
         public["diff_rows"] = template_diff_rows(record["master_text"], record["proposed_text"])
@@ -497,6 +497,11 @@ class CharacterContainerTemplateService:
                     if section_errors else "All proposed corrections were rejected.", failure_stage=stage)
         except Exception as exc:
             record.update(status="FAILED", error=str(exc), failure_stage=stage)
+        if scope.get("fitting_room_id"):
+            try:
+                self._read(scope, proposal_id)
+            except (OSError, ValueError):
+                return
         write_json_atomic(path, record)
 
     def propose(self, character: str, phase: str, pipeline: str, costume: str,
@@ -796,9 +801,10 @@ class CharacterContainerTemplateService:
             write_json_atomic(path, record)
             try:
                 for source in changed:
-                    if Path(source["source_path"]).read_text(encoding="utf-8").replace("\r\n", "\n") == source["replacement"]:
+                    write_path = source.get("write_path") or source["source_path"]
+                    if Path(write_path).read_text(encoding="utf-8").replace("\r\n", "\n") == source["replacement"]:
                         continue  # A prior partial promotion already saved this exact source.
-                    result = editor.save({"path": source["source_path"], "editor_type": "markdown_file",
+                    result = editor.save({"path": write_path, "editor_type": "markdown_file",
                         "text": source["replacement"], "master_revision": source["sha256"]})
                     if result.get("status") != "SAVED":
                         raise CharacterContainerTemplateError(result.get("message") or "Master save failed.")

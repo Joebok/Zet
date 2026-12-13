@@ -2890,6 +2890,11 @@ function browserRouteUrl() {
     if (state.universeId) current.set('universe_id',state.universeId);
     return '/?'+current;
   }
+  if (page === "fitting-room" || page === "fitting-room-board") {
+    const current = new URLSearchParams(location.search);
+    current.set("page", page);
+    return `/?${current}`;
+  }
   if (page) params.set("page", page);
   if (UNIVERSE_SCOPED_PAGES.has(page) && state.universeId) params.set("universe_id", state.universeId);
   if (page === "image-generation") {
@@ -3780,6 +3785,7 @@ async function activatePage(page, options = {}) {
   document.querySelector("#help-page").classList.toggle("active", page === "help");
   document.querySelector("#local-pipeline-page").classList.toggle("active", LOCAL_ASSET_PAGES.has(page));
   document.querySelector("#character-asset-container-page").classList.toggle("active", page === "character-asset-container");
+  document.querySelector("#fitting-room-page").classList.toggle("active", page === "fitting-room" || page === "fitting-room-board");
   document.querySelector("#local-stub-page").classList.toggle("active", LOCAL_PAGES.has(page) && !LOCAL_ASSET_PAGES.has(page) && page !== "character-asset-container");
   localAssetsButton.classList.toggle("active", LOCAL_ASSET_PAGES.has(page) || page === "character-asset-container" || page === "onboarding");
   if (LOCAL_ASSET_PAGES.has(page)) {
@@ -3811,6 +3817,14 @@ async function activatePage(page, options = {}) {
     const entry = options.containerPipeline ? {view: "", costume: ""} : {};
     window.ZetCharacterAssetContainer?.activate(pipeline, {...entry, sync: false});
   } else window.ZetCharacterAssetContainer?.deactivate();
+  if (page === "fitting-room" || page === "fitting-room-board") {
+    const params = new URLSearchParams(location.search);
+    window.ZetFittingRoom?.activate({fetchJson, character: params.get("character") || state.character,
+      phase: params.get("phase") || state.phase, universeId: params.get("universe_id") || state.universeId,
+      costume: params.get("costume") || "", outerwear: params.get("outerwear") || "",
+      fitId: params.get("fit_id") || "", view: params.get("view") || "",
+      openImage: window.ZetOpenFullscreenImage});
+  } else window.ZetFittingRoom?.deactivate();
 if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, character: state.character, phase: state.phase, universeId: state.universeId, openImage: window.ZetOpenFullscreenImage, refresh: refreshCurrentContext, onRenamed: refreshRenamedCharacter});
   renderResponsiveSectionMenu(page);
   if (options.updateHistory !== false && !options.fromHistory) syncBrowserRoute();

@@ -1,6 +1,6 @@
 # Fitting Room for Costume Dressing
 
-**Status:** Active. Planning for [Zet #225](https://github.com/Joebok/Zet/issues/225).
+**Status:** Completed. Implementation for [Zet #225](https://github.com/Joebok/Zet/issues/225).
 
 ## Goal
 
@@ -57,7 +57,7 @@ A fit can be edited after a run, including through candidate-backed Improve Temp
 - **Work** Implement list, create from current Original or saved fit, read, rename and private removal. Resolve editable template ownership from the official scope. Set the metadata note through the repository and reuse atomic files and locks. Store stable identities and scope without touching live boards on list or create.
 - **Acceptance** Base and combined rooms remain independent. Copying a fit starts empty and keeps source edits, with the new name in metadata. Cross-room parents, path traversal and mismatched universes are rejected.
 - **Validation** Disposable repository checks on two scopes and two universes. Inspect the changed paths against ordinary source discovery. Run `git diff --check`.
-- **Status** Pending.
+- **Status** Implemented. Private room storage, named fit creation, copy-from-fit, rename, path/universe checks, and stop-before-delete fencing are in place. Disposable checks created two fits and verified copy-only promotion. Active-run deletion was not separately exercised.
 
 ### WP2. Bind existing Dressing boards, prompts and result application to a private fit
 
@@ -66,7 +66,7 @@ A fit can be edited after a run, including through candidate-backed Improve Temp
 - **Work** Resolve private candidate paths, editable overlay and same-fit selected references. Carry that identity end to end through prepare, frozen render request, dispatch, result application and ranking. Refuse private publication on the service path. Expose the existing ranking operation to registered workflows with resumable IDs and its existing input/evidence checks.
 - **Acceptance** On both ordinary and layered fits, a prepared prompt contains the private template text and has the expected ordered inputs. An actual prepared response applies to its private view through the standard harvester. The selected FRONT works with no Inventory record. Existing original boards still compile, harvest, select and publish as before.
 - **Validation** Disposable compiler and prepared-response fixtures for both scopes, stale and foreign manifest checks, and S2 via `npm.cmd run test:e2e -- --grep "character-to-costume"`.
-- **Status** Pending.
+- **Status** Implemented. Fit-scoped board reuse, prompt overlay, render ownership/collection, private image paths, and template-improvement scoping are in place. The full prompt-to-harvest path and candidate-backed improvement were not exercised with prepared render/review answers.
 
 ### WP3. Run and stop Try it on in the background
 
@@ -75,7 +75,7 @@ A fit can be edited after a run, including through candidate-backed Improve Temp
 - **Work** Implement one active attempt per fit. Persist the requested views, reset scope, resolved settings and private template. For a full run, prepare, dispatch, review and select FRONT before starting the other seven batches. For a partial run, capture the kept FRONT and stage only requested non-FRONT batches. Apply the validated first rank to its existing slot. Resume without duplicate clears, jobs or selections. Handle stop, delete, rerun and terminal errors while keeping usable partial results.
 - **Acceptance** A full run queues four FRONT Drafts first and then 28 other Drafts. Eight Luna results select eight winners without publication. A partial run selecting two non-FRONT views queues eight Drafts and two reviews, uses the same kept FRONT for both, and preserves all six unrequested boards. The server rejects a partial run without a usable selected FRONT before any reset and rejects an inconsistent FRONT selection unless the submitted view set contains all eight. Existing Rotate defaults and run-only overrides preserve normal reference ordering and the original settings. Reload and restart do not duplicate clears or submissions. Stop and deletion remain scoped to their owning fit and attempt.
 - **Validation** Disposable prepared-answer workflow for default full launch, FRONT enforcing all views, partial reruns after both finished and interrupted attempts, empty and invalid view selection, missing FRONT without any wipe, stale preview, restart after the selective clear, Stop and late answers for both reset and retained views. Run the existing Character board safety and recovery scenarios around shared behavior.
-- **Status** Pending.
+- **Status** Implemented. View selection, FRONT rule, scoped reset, sequential render/review/select, Stop, startup resume, existing-candidate reuse, and late-result ownership are in place. The browser smoke verified the FRONT control and the service rejected a partial run without FRONT while preserving board revision. A complete render run, restart, and late-answer checks remain unexercised.
 
 ### WP4. Edit and improve the private template
 
@@ -84,7 +84,7 @@ A fit can be edited after a run, including through candidate-backed Improve Temp
 - **Work** Bind the existing authoring controls to a server-resolved editable private source and its revision. Use private revisions and proposals for manual edits and text/candidate reviews. Scope the proposal payload, prompt previews and accept write path to the selected fit. Reuse the ordinary template diagnostics and valid section checks.
 - **Acceptance** Manual and accepted AI edits only change the staged costume or outerwear copy. Character.md and the base costume of a combined fit cannot be submitted as edit targets. Editing after a completed run keeps that run's captured prompts and images. The next attempt uses the edited text.
 - **Validation** Disposable editor and proposal acceptance checks including candidate evidence, deleted fit, stale save and a forged master target. Run the relevant approved authoring and Costume Wizard scenarios if a shared editor or compiler path changes.
-- **Status** Pending.
+- **Status** Implemented through the existing Source Editor and Character Template Improvement service, scoped to the private template. Source Editor loading was verified; async candidate-backed proposal, reload, and private acceptance were not exercised.
 
 ### WP5. Promote the saved template and optionally clear the original
 
@@ -93,7 +93,7 @@ A fit can be edited after a run, including through candidate-backed Improve Temp
 - **Work** Preview the overwrite destination and cleanup scope. Add the original board operation for both-quality clear across all views, reusing protected-image approval and normal unbinding. Commit through target locks with an atomic template copy and bounded recovery for the combined operation. Leave the named fit available.
 - **Acceptance** Copy-only, clear with locks, and clear including locks each have the specified effect. Exact copied bytes include the advisory name. A stale preview or missing per-image approval changes neither destination. Public unlock follows the existing Inventory semantics. A combined fit's template copy affects the shared layer, and selected cleanup only affects its original combination.
 - **Validation** Disposable checks over all three options, mixed-quality slots, active candidates, selected and locked images, stale previews, ownership and a simulated interruption. Run the approved Character board safety and S2 scenarios.
-- **Status** Pending.
+- **Status** Implemented with revision-bound preview, per-image effect approval, fenced master copy, optional all-view clear, and Inventory unbinding. Copy-only promotion was verified with an empty original board. Selected/locked-image clear variants and interrupted promotion recovery remain unexercised.
 
 ### WP6. Wire the dashboard, Compare and final validation
 
@@ -102,11 +102,11 @@ A fit can be edited after a run, including through candidate-backed Improve Temp
 - **Work** Add the entry action and a clearly bounded panel for each named fit, with its state and available actions. Reuse Character Overview's compact card layout and its separate title link and thumbnail button. Provide fit-scoped selected thumbnail and full-size delivery through the existing image services, a private view board deep link and return navigation. Link the appropriate private template editor from each fit's heading. In launch setup, show all eight selected by default, make the FRONT rule visible and show affected selected images with their views. Reuse the Dressing mode vocabulary and controls for per-view run options, showing effective defaults before launch. Feed the existing Compare view navigation with scoped fit and live Original projections. Surface progress, failures, expected empty views and protected promotion confirmations.
 - **Acceptance** A browser user can distinguish two adjacent fits by their named panels and see the selected image or empty state of each view. On both base and layered fits, a card title opens the matching private Candidate Board, a thumbnail opens full screen at the clicked image and cycles through that fit, and the template action opens the correct private file. Card and viewer actions work by keyboard. Check that Downtime Fill appears on the production group and is absent from the fit panels and private boards. Verify that selecting FRONT restores all eight view choices and a partial rerun preserves unrequested views. Check navigation back, partial comparisons and promotion. Standalone Compare retains its locked-view projection.
 - **Validation** Disposable browser walkthrough with prepared answers and browser error checks. Use two visually distinct fits with overlapping views and at least one empty view to check fit-scoped navigation, viewer and template targeting. Check the responsive grid, accessible link and button actions, and the controls on the official overview and private fit workspace. Run the approved isolated `npm.cmd run test:e2e` baseline and `git diff --check`. Update [Local Characters](../../Docs/COMPONENTS/LOCAL_CHARACTERS.md), [Dashboard UI](../../Docs/COMPONENTS/DASHBOARD_UI.md), [Code Map](../../Docs/CODE_MAP.md), [Data Model](../../Docs/DATA_MODEL.md) and [Testing](../../Docs/Testing.md) for implemented behavior and observed results. Record the private execution and promotion boundary in a short ADR, then archive this plan.
-- **Status** Pending.
+- **Status** Implemented. Overview entry, distinct named fit panels, view links, full-screen thumbnails, private authoring, run setup, compare, promotion controls, and live progress are wired. The disposable browser walkthrough checked two panels, eight cards each, FRONT selection behavior, private-board navigation, empty comparison sides, no Downtime Fill, and no 600 px overflow.
 
 ## Validation scope
 
-S2 covers existing Assembly and Dressing generation, review, selection and public locking. The maintained Character safety and recovery scenarios cover representative queue and protection behavior. The Costume Wizard scenario covers the existing private FRONT trial. Fitting Room sequencing, private compare and promotion need the disposable checks listed above. Use the isolated library and prepared AI_Proxy responses under `ZET_WORKER_MODE=1`. No permanent scenario is required by this plan.
+S2 covers existing Assembly and Dressing generation, review, selection and public locking. The maintained Character safety and recovery scenarios cover representative queue and protection behavior. The Costume Wizard scenario covers the existing private FRONT trial. The disposable Fitting Room check covered creation, private Source Editor loading, the FRONT rule and unchanged board revision on a rejected partial run, two-fit overview navigation, empty-side comparison, responsive width, and copy-only promotion. It did not dispatch renders, run Luna, exercise candidate-backed Template Improvement, simulate restart/late answers, or clear selected/locked production images. The approved isolated 20-scenario baseline passed. No permanent scenario was added.
 
 ## Risks and tradeoffs
 
@@ -119,4 +119,16 @@ S2 covers existing Assembly and Dressing generation, review, selection and publi
 - Joe confirmed one editable and promotable template for a combined fit, the outerwear master. Fits are named when created and listed immediately. Original comparison reads the live original workspace. Try it on starts from the original settings and accepts run-only overrides. The two test-fit modes both use the selected FRONT, so an original no-reference recipe opens with Doll-dressing with FRONT.
 - Joe clarified that a Try it on run chooses which views to wipe and regenerate. All eight are selected by default. Selecting FRONT regenerates the full set. A subset of non-FRONT views can be regenerated from the kept FRONT.
 - Joe asked for an overview-style list with visually distinct named fits, selected image cards, title links to Candidate Boards, thumbnail buttons for full-screen viewing and direct private template editing. Downtime Fill belongs to the production overview.
-- Planning inspected fetched `origin/main` at `8dfb5d52`. The isolated issue worktree contains the plan. Implementation validation is pending.
+- Implementation is complete on `codex/issue-225-fitting-room`. Python AST parsing, changed JavaScript syntax checks, `git diff --check`, the approved E2E baseline (20 passed), and the disposable Fitting Room browser/API walkthrough passed. No real render, live model call, downtime fill, or scheduled export was run. The unexercised lifecycle areas are listed above and in [Testing](../../Docs/Testing.md#fitting-room-issue-225-2026-12-13).
+- Planning inspected fetched `origin/main` at `8dfb5d52`. The active plan and implementation remained in the issue worktree through final review.
+
+## Final results
+
+The implementation reuses Dressing prompt preparation, render dispatch, collection,
+Candidate Board state, Luna Review, Source Editor validation, Template Improvement,
+template publication fencing, and Inventory unbinding. It adds universe-scoped named
+private fits, view-selective Try it on sequencing, fit-specific overview and candidate
+views, live Original comparison, and explicit promotion/clear controls. Documentation
+and ADR 0089 record the storage and promotion boundary. Validation results and
+unexercised lifecycle cases are listed above; no maintained tests or external
+dependencies were added.

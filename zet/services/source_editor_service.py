@@ -23,6 +23,22 @@ class SourceEditorService:
         """Recognize canonical phase templates by ownership, never client editor type."""
         name = path.name.casefold()
         kind = "character" if name == "character.md" else "costume" if name.startswith("costume_") and path.suffix.casefold() == ".md" else None
+        if name == "template.md":
+            library = Path(self.zet_app.config.base_library_path).resolve()
+            try:
+                relative = path.resolve().relative_to(library / "_state" / "FittingRooms")
+                room_universe, *_rest, fits, fit_id, filename = relative.parts
+                from urllib.parse import unquote
+                room_universe = unquote(room_universe)
+                record_path = path.resolve().parent / "fit.json"
+                record = json.loads(record_path.read_text(encoding="utf-8"))
+                if (fits == "fits" and filename.casefold() == "template.md"
+                        and record.get("fit_id") == fit_id
+                        and record.get("scope", {}).get("universe_id") == room_universe
+                        and record.get("scope", {}).get("universe_id") == self.zet_app.universe_id):
+                    return "costume"
+            except (ValueError, OSError, json.JSONDecodeError):
+                pass
         if kind:
             root = Path(self.zet_app.config.base_character_path).resolve()
             if not path.is_relative_to(root) or len(path.relative_to(root).parts) != 3:

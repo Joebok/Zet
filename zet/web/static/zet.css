@@ -6468,6 +6468,17 @@ button:enabled:active, .button-link:active { filter: brightness(.92); }
 .character-hub-card > a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .character-hub-card strong { min-width:0; overflow:hidden; font-size:.72rem; line-height:1.15; text-overflow:ellipsis; white-space:nowrap; }
 .character-hub-card img,.character-hub-card span { width:100%; aspect-ratio:3/4; object-fit:contain; background:var(--surface-subtle); display:grid; place-items:center; text-align:center; color:var(--text-muted); }
+.fitting-room-fit { margin-block:16px; padding:16px; border:1px solid var(--border-strong,var(--border)); border-inline-start:5px solid var(--primary); border-radius:10px; background:var(--surface-subtle); }
+.fitting-room-fit-status { padding:4px 9px; border-radius:999px; background:var(--surface); color:var(--text-muted); font-size:.85rem; }
+.fitting-room-run-views { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; max-height:55vh; overflow:auto; }
+.fitting-room-run-views label { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:6px; padding:8px; border:1px solid var(--border); border-radius:6px; }
+.fitting-room-run-views img { grid-column:1/-1; width:100%; max-height:180px; object-fit:contain; background:var(--surface-subtle); }
+.fitting-room-compare-images { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.fitting-room-compare-images figure { margin:0; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
+.fitting-room-compare-images img { width:100%; height:min(65vh,720px); object-fit:contain; background:var(--surface-subtle); cursor:zoom-in; }
+.fitting-room-promote-effects { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; max-height:55vh; overflow:auto; }
+.fitting-room-promote-effect { display:grid; grid-template-columns:auto 1fr; gap:6px; align-items:center; padding:8px; border:1px solid var(--border); border-radius:8px; }
+.fitting-room-promote-effect img { grid-column:1/-1; width:100%; height:160px; object-fit:contain; background:var(--surface-subtle); }
 .turnaround-missing-links { display:flex; flex-wrap:wrap; gap:4px 9px; min-width:120px; }
 .turnaround-missing-links a { white-space:nowrap; }
 .character-overview-setup-actions { display:flex; justify-content:flex-start; }

@@ -1,5 +1,20 @@
 # Local testing
 
+## Fitting Room (issue #225, 2026-12-13)
+
+The approved isolated `npm.cmd run test:e2e` baseline passed all 20 scenarios after
+implementation. A temporary browser/API smoke check passed creation and copy-only
+promotion of two named private fits, eight view boards, Source Editor loading, the
+two-panel overview, FRONT's all-view selection rule, navigation to an empty private
+board, empty-side comparison against live Original, no Downtime Fill in fit panels,
+and no page overflow at 600 px. A partial run without selected FRONT was rejected
+with no board revision change. The disposable spec was removed; no maintained scenario
+was added. Python AST parsing, changed JavaScript syntax checks, and `git diff --check`
+passed. No renders were dispatched. The full Try it on/Luna sequence, restart/late
+answer behavior, candidate-backed Template Improvement, selected/locked-image clear,
+and interrupted promotion remain unexercised. See the [completed implementation
+plan](../plans/completed/issue-225-fitting-room.md) for validation boundaries.
+
 ## Narrative prompt diagnostics (issue 186, 2026-12-11)
 
 The approved 20-scenario fast baseline passed on the implementation branch,

@@ -572,6 +572,22 @@ class CharacterAssetContainerService:
         from zet.services.character_container_prompt_service import CharacterContainerPromptService
         project_root = Path(__file__).resolve().parents[2]
         try:
+            if scope.get("fitting_room_id"):
+                from zet.services.fitting_room_service import FittingRoomService
+                from zet.services.template_source_service import template_sources
+                fitting = FittingRoomService(self.app, project_root)
+                override = getattr(self, "_fitting_template_override", None)
+                if override:
+                    staged = {"text": Path(override).read_text(encoding="utf-8")}
+                else:
+                    staged = fitting.source_for_run(character, phase, costume, scope["fitting_room_id"], outerwear=outerwear)
+                source = self.governing_template(character, phase, pipeline, costume, outerwear=outerwear)
+                overlay = [{"source_path": str(source), "text": staged["text"]}]
+                with template_sources(overlay):
+                    return CharacterContainerPromptService(self.app, project_root).compile(
+                        scope, view, target, references, apply_phase_change=apply_phase_change,
+                        assembly_style_mode=assembly_style_mode, render_mode=render_mode,
+                        costume_settings=costume_settings)
             return CharacterContainerPromptService(self.app, project_root).compile(
                 scope, view, target, references, apply_phase_change=apply_phase_change,
                 assembly_style_mode=assembly_style_mode, render_mode=render_mode,
@@ -950,7 +966,8 @@ class CharacterAssetContainerService:
         return {"consumer": "zet-character-containers", "universe_id": scope["universe_id"],
                 "target_id": f"{value['container_id']}:{view}", "candidate_id": candidate_id,
                 "attempt_id": attempt_id, "character": scope["character"], "phase": scope["phase"],
-                "pipeline": scope["pipeline"], "costume": scope["costume"], **({"outerwear": scope["outerwear"]} if scope.get("outerwear") else {}), "view": view}
+                "pipeline": scope["pipeline"], "costume": scope["costume"], **({"outerwear": scope["outerwear"]} if scope.get("outerwear") else {}),
+                **({"fitting_room_id": scope["fitting_room_id"]} if scope.get("fitting_room_id") else {}), "view": view}
 
     @staticmethod
     def _preset(pipeline: str, has_references: bool, view: str, assembly_style_mode: str) -> str:
