@@ -1752,10 +1752,11 @@ function updateFullscreenNavigation() {
   fullscreenImagePrevious.setAttribute("aria-label", fullscreenViewNavigation ? "Previous view" : "Previous scene");
   fullscreenImageNext.setAttribute("aria-label", fullscreenViewNavigation ? "Next view" : "Next scene");
   const enabled = Number.isInteger(index) && scenes.length > 0;
+  const wraps = Boolean(fullscreenViewNavigation?.wrap) && scenes.length > 1;
   fullscreenImagePrevious.hidden = !enabled;
   fullscreenImageNext.hidden = !enabled;
-  fullscreenImagePrevious.disabled = !enabled || index === 0;
-  fullscreenImageNext.disabled = !enabled || index === scenes.length - 1;
+  fullscreenImagePrevious.disabled = !enabled || (!wraps && index === 0);
+  fullscreenImageNext.disabled = !enabled || (!wraps && index === scenes.length - 1);
   if ([fullscreenImagePrevious, fullscreenImageNext].includes(focusedControl) && focusedControl.disabled) {
     fullscreenImageClose.focus();
   }
@@ -1781,8 +1782,10 @@ function showFullscreenSceneDocument(document, scene) {
 
 async function navigateFullscreenScene(offset) {
   if (fullscreenViewNavigation) {
-    const nextIndex = fullscreenViewNavigation.index + offset;
-    const image = fullscreenViewNavigation.images[nextIndex];
+    const {index, images, wrap} = fullscreenViewNavigation;
+    const nextIndex = wrap ? (index + offset + images.length) % images.length : index + offset;
+    const image = images[nextIndex];
+    if (nextIndex === index) return;
     if (!image) return;
     fullscreenViewNavigation.index = nextIndex;
     fullscreenImageZoom.reset();
@@ -1858,7 +1861,7 @@ function openFullscreenImage(src, alt = "", options = {}) {
   }
   const imageIndex = options.images?.findIndex((image) => image.src === src) ?? -1;
   if (imageIndex >= 0) {
-    fullscreenViewNavigation = {index: imageIndex, images: options.images};
+    fullscreenViewNavigation = {index: imageIndex, images: options.images, wrap: options.wrapViews === true};
     updateFullscreenNavigation();
   }
   resetFullscreenCrop();

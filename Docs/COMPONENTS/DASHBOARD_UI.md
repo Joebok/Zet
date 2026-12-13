@@ -374,8 +374,9 @@ per-fit actions, private-board return controls, and candidate actions align left
 workspace omits its duplicate Character Overview link because the shell provides it.
 Try it on uses four rows of two view tiles on desktop and one column on narrow screens,
 with vertical scrolling instead of overlapping controls. View titles open the fit's
-private Candidate Board; thumbnails open the shared fullscreen viewer. Each panel
-offers the appropriate private template editor, candidate-backed **Improve Template**,
+private Candidate Board. Thumbnails open full-size images in the shared fullscreen
+viewer, where the arrows cycle through the available selected views. Each panel
+offers the appropriate private template editor, **Improve Template** with optional finished-image evidence,
 **Try it on**, and promotion controls. The run dialog selects views (all by default),
 requires all eight when FRONT is selected, and shows selected images that will be
 replaced. The original per-view recipe and aspect ratio are defaults, with per-run

@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = {context: null, scopeKey: "", generation: 0, details: new Map(), detail: null, original: null, timer: null, improveTimer: null, selected: new Set(), compareIndex: 0, compareSides: []};
+  const state = {context: null, scopeKey: "", generation: 0, improveGeneration: 0, details: new Map(), detail: null, original: null, timer: null, improveTimer: null, selected: new Set(), compareIndex: 0, compareSides: []};
   const views = ["FRONT", "FRONT_LEFT_3_4", "FRONT_RIGHT_3_4", "LEFT_PROFILE", "RIGHT_PROFILE", "BACK_LEFT_3_4", "BACK_RIGHT_3_4", "BACK"];
 
   function query(context) {
@@ -18,34 +18,57 @@
   }
 
   function selectedImages(context, fit) {
-    return Object.entries(fit.container.boards).flatMap(([view, board]) => board.selected_id ? [{
-      src: `/api/fitting-rooms/fits/${encodeURIComponent(fit.fit_id)}/image/${encodeURIComponent(view)}?${query(context)}`,
-      thumbnail: `/api/fitting-rooms/fits/${encodeURIComponent(fit.fit_id)}/candidates/${encodeURIComponent(board.selected_id)}/thumbnail?view=${encodeURIComponent(view)}&${query(context)}`,
-      alt: `${fit.name} ${view}`,
-    }] : []);
+    return views.flatMap(view => {
+      const board = fit.container.boards[view];
+      if (!board?.candidates[board.selected_id]?.image_path) return [];
+      return [{
+        view,
+        src: `/api/fitting-rooms/fits/${encodeURIComponent(fit.fit_id)}/image/${encodeURIComponent(view)}?${query(context)}`,
+        thumbnail: `/api/fitting-rooms/fits/${encodeURIComponent(fit.fit_id)}/candidates/${encodeURIComponent(board.selected_id)}/thumbnail?view=${encodeURIComponent(view)}&${query(context)}`,
+        alt: `${fit.name} ${view}`,
+      }];
+    });
+  }
+
+  function openSelectedImage(context, entry, images) {
+    context.openImage?.(entry.src, entry.alt, {images, wrapViews: true});
   }
 
   function improveFit(context, fit) {
+    const dialog = $("fitting-room-improve-dialog");
+    const generation = ++state.improveGeneration;
+    const active = () => dialog.open && generation === state.improveGeneration;
+    let started = false;
+    clearTimeout(state.improveTimer);
     const picker = $("fitting-room-improve-candidate");
     const choices = [];
     for (const [view, board] of Object.entries(fit.container.boards)) for (const candidate of Object.values(board.candidates)) {
-      if (board.slots.includes(candidate.candidate_id) && candidate.status === "COMPLETE") {
+      if (board.slots.includes(candidate.candidate_id) && candidate.status === "COMPLETE" && candidate.image_path) {
         choices.push({view, candidate, label: view.replaceAll("_", " ") + " · slot " + candidate.slot});
       }
     }
-    picker.replaceChildren(...choices.map(item => new Option(item.label, JSON.stringify({view:item.view,id:item.candidate.candidate_id}))));
+    picker.replaceChildren(new Option("Template only (no image)", ""),
+      ...choices.map((item, index) => new Option(item.label, String(index))));
     $("fitting-room-improve-proposal").replaceChildren();
-    $("fitting-room-improve-analyze").disabled = !choices.length;
+    const analyze = $("fitting-room-improve-analyze");
+    analyze.disabled = false;
     $("fitting-room-improve-title").textContent = "Improve " + fit.name + " template";
-    $("fitting-room-improve-dialog").showModal();
+    dialog.showModal();
+    dialog.onclose = () => clearTimeout(state.improveTimer);
     const render = proposal => {
+      if (!active()) return;
       const host = $("fitting-room-improve-proposal"); host.replaceChildren();
       const heading = document.createElement("h3"); heading.textContent = "Template review · " + proposal.status; host.append(heading);
       if (proposal.summary) { const p=document.createElement("p"); p.textContent=proposal.summary; host.append(p); }
+      if (proposal.error) {
+        const error = document.createElement("p");
+        error.textContent = proposal.error;
+        host.append(error);
+      }
       if (proposal.status === "PROPOSING") {
         const p=document.createElement("p"); p.textContent=proposal.progress?.message || "Review in progress"; host.append(p);
         clearTimeout(state.improveTimer);
-        state.improveTimer=setTimeout(async()=>{try { const next=await context.fetchJson("/api/fitting-rooms/fits/"+fit.fit_id+"/template-proposals/"+proposal.proposal_id+"?"+query(context)); render(next); } catch(error) { host.textContent=error.message; }},2500);
+        state.improveTimer=setTimeout(async()=>{if (!active()) return; try { const next=await context.fetchJson("/api/fitting-rooms/fits/"+fit.fit_id+"/template-proposals/"+proposal.proposal_id+"?"+query(context)); render(next); } catch(error) { if (active()) host.textContent=error.message; }},2500);
       }
       const findings=proposal.findings||[];
       for (const finding of findings) {
@@ -71,12 +94,35 @@
         }
       }
     };
-    $("fitting-room-improve-analyze").onclick=async()=>{
-      try {const selected=JSON.parse(picker.value);const proposal=await context.fetchJson("/api/fitting-rooms/fits/"+fit.fit_id+"/template-reviews?"+query(context),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"candidate",view:selected.view,candidate_id:selected.id,direction:$("fitting-room-improve-direction").value,source_ids:["private-template.md"],expected_revision:fit.container.revision})});render(proposal);}
-      catch(error){$("fitting-room-improve-proposal").textContent=error.message;}
+    analyze.onclick = async () => {
+      const selected = picker.value === "" ? null : choices[Number(picker.value)];
+      const payload = {
+        mode: selected ? "candidate" : "text",
+        direction: $("fitting-room-improve-direction").value,
+        source_ids: ["private-template.md"],
+        expected_revision: fit.container.revision,
+      };
+      if (selected) {
+        payload.view = selected.view;
+        payload.candidate_id = selected.candidate.candidate_id;
+      }
+      started = true;
+      clearTimeout(state.improveTimer);
+      analyze.disabled = true;
+      try {
+        const proposal = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "/template-reviews?" + query(context), {
+          method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
+        });
+        render(proposal);
+      } catch (error) {
+        if (active()) $("fitting-room-improve-proposal").textContent = error.message;
+      } finally {
+        if (active()) analyze.disabled = false;
+      }
     };
     void context.fetchJson("/api/fitting-rooms/fits/"+fit.fit_id+"/template-proposals?"+query(context))
-      .then(saved=>{if(saved.proposal)render(saved.proposal);}).catch(error=>{$("fitting-room-improve-proposal").textContent=error.message;});
+      .then(saved=>{if(!started && saved.proposal)render(saved.proposal);})
+      .catch(error=>{if(active() && !started)$("fitting-room-improve-proposal").textContent=error.message;});
   }
 
   function renderFit(context, fit) {
@@ -242,12 +288,12 @@
         button.type = "button";
         button.className = "character-hub-image-button";
         const image = document.createElement("img");
-        const imageSource=images.find(item => item.alt.endsWith(view));
-        image.src = imageSource?.thumbnail || "";
+        const imageSource = images.find(item => item.view === view);
+        image.src = imageSource.thumbnail;
         image.alt = `Open ${fit.name} ${view} full screen`;
         image.loading = "lazy";
         button.append(image);
-        button.addEventListener("click", () => state.context.openImage?.(image.src, image.alt, {images}));
+        button.addEventListener("click", () => openSelectedImage(context, imageSource, images));
         card.append(button);
       } else {
         const empty = document.createElement("span");
@@ -363,8 +409,10 @@
         const grid = document.createElement("div");
         grid.className = "character-hub-grid";
         const images = cards.filter(([, candidate])=>candidate.image_path).map(([id,candidate])=>({
+          id,
           src:`/api/fitting-rooms/fits/${encodeURIComponent(context.fitId)}/candidates/${encodeURIComponent(id)}/image?view=${encodeURIComponent(context.view)}&${query(context)}`,
           alt:`${detail.name} ${context.view} slot ${candidate.slot}`}));
+        const selectedViews = selectedImages(context, detail);
         if(!cards.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No candidates in this view yet.";grid.append(empty);}
         for (const [id, candidate] of cards) {
           const card = document.createElement("article");
@@ -375,7 +423,16 @@
             imageButton.type="button"; imageButton.className="character-hub-image-button";
             image.src=`/api/fitting-rooms/fits/${encodeURIComponent(context.fitId)}/candidates/${encodeURIComponent(id)}/thumbnail?view=${encodeURIComponent(context.view)}&${query(context)}`;
             image.alt=`Open ${detail.name} ${context.view} slot ${candidate.slot} full screen`; image.loading="lazy";
-            imageButton.append(image); imageButton.addEventListener("click",()=>context.openImage?.(images.find(item=>item.alt.endsWith(`slot ${candidate.slot}`))?.src,image.alt,{images})); card.append(imageButton);
+            imageButton.append(image);
+            imageButton.addEventListener("click", () => {
+              if (id === board.selected_id) {
+                openSelectedImage(context, selectedViews.find(item => item.view === context.view), selectedViews);
+              } else {
+                const entry = images.find(item => item.id === id);
+                context.openImage?.(entry.src, entry.alt, {images});
+              }
+            });
+            card.append(imageButton);
           }
           const action=document.createElement("button"); action.type="button";
           if(["SUBMITTING","QUEUED","RUNNING","DISPATCHING"].includes(candidate.status)){action.textContent="Cancel render";action.disabled=false;}
@@ -442,21 +499,22 @@
       const box = document.createElement("figure");
       const label = document.createElement("figcaption");
       label.textContent = side.label;
-      const candidate = side.fit?.container.boards[view]?.candidates[side.fit.container.boards[view].selected_id];
+      const context = state.context;
+      const images = side.fit ? selectedImages(context, side.fit) : views.flatMap(originalView =>
+        state.original?.boards?.[originalView]?.selected_id ? [{
+          view: originalView,
+          src: `/api/fitting-rooms/original-image/${encodeURIComponent(originalView)}?${query(context)}`,
+          alt: `Original ${originalView}`,
+        }] : []);
+      const entry = images.find(item => item.view === view);
       const image = document.createElement("img");
-      if (candidate) {
-        image.src = `/api/fitting-rooms/fits/${side.fit.fit_id}/image/${view}?${query(state.context)}`;
-        image.alt = `${side.label} ${view}`;
-      } else if (side.original && state.original?.boards?.[view]?.selected_id) {
-        const params = new URLSearchParams({character: state.context.character, phase: state.context.phase,
-          universe_id: state.context.universeId, costume: state.context.costume, outerwear: state.context.outerwear, view});
-        image.src = `/api/fitting-rooms/original-image/${view}?${params}`;
-        image.alt = `Original ${view}`;
-      } else {
+      if (!entry) {
         image.hidden = true;
         const empty=document.createElement("p"); empty.textContent="No selected image"; box.append(label,empty); return box;
       }
-      image.addEventListener("click", () => state.context.openImage?.(image.src, image.alt));
+      image.src = entry.src;
+      image.alt = entry.alt;
+      image.addEventListener("click", () => openSelectedImage(context, entry, images));
       box.append(label, image);
       return box;
     }));

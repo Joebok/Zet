@@ -1295,8 +1295,9 @@ Resume continues an eligible interrupted attempt using its original snapshot and
 It keeps completed views and Drafts and fills open slots in unfinished views. An attempt
 without verified private template provenance requires a new Try it on.
 
-Template Editor and candidate-backed Template Improvement are restricted to the fit's
-private editable source. Promotion targets the costume master for base fits and the
+Template Editor and Template Improvement are restricted to the fit's private editable
+source. Template Improvement can analyze the template before any renders or use a
+finished candidate as evidence. Promotion targets the costume master for base fits and the
 shared Outerwear master for layered fits. Optional original-board clearing previews
 and rechecks selected/locked effects and uses the normal Inventory unbind path. The
 Character Overview launches the visually separate named-fit panels; their view links
