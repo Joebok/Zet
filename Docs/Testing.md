@@ -15,6 +15,26 @@ answer behavior, candidate-backed Template Improvement, selected/locked-image cl
 and interrupted promotion remain unexercised. See the [completed implementation
 plan](../plans/completed/issue-225-fitting-room.md) for validation boundaries.
 
+## Fitting Room follow-up (issue #225, 2026-12-13)
+
+The approved E2E baseline passed all 20 scenarios on the follow-up branch and in
+the Test deployment at `03f545605e1341a2b1cd9c2be1e654877035c503`. A disposable
+Playwright check confirmed four rows of two view tiles at desktop width, a single
+column at 390 px, no horizontal dialog overflow, and the workspace-only controls
+hidden on its route. JavaScript syntax, Python AST parsing, and `git diff --check`
+passed.
+
+Test fit `Follow-up 4cef765a` completed four FRONT Drafts, completed Luna Review,
+selected winner `5e845076ec2943a3bf8f1ad82d28c0ed`, and advanced to
+`FRONT_LEFT_3_4`. A stale container revision then failed candidate preparation.
+A bounded retry was added and deployed, but the full run was not repeated on that
+revision. Test's Qwen Character Assembly board has selected published references
+for FRONT and both front 3/4 views only. LEFT PROFILE, RIGHT PROFILE, BACK LEFT
+3/4, BACK RIGHT 3/4, and BACK cannot be dressed until those source views are
+published. The failed follow-up fit and earlier `First` fit remain available, with
+no active render candidates after Test restart. Full eight-view and partial-run
+acceptance wait for the remaining source images. See the [active follow-up plan](../plans/active/issue-225-fitting-room-test-follow-up.md).
+
 ## Narrative prompt diagnostics (issue 186, 2026-12-11)
 
 The approved 20-scenario fast baseline passed on the implementation branch,

@@ -369,7 +369,11 @@ danger action. Backend services still own every protection and state transition.
 
 Character Overview's **Fitting Room** action opens an overview-style workspace for a
 costume or costume-plus-outerwear combination. Each named fit has a distinct bounded
-panel with status, actions, and eight selected-image cards. View titles open the fit's
+panel with status, actions, and eight selected-image cards. Workspace controls,
+per-fit actions, private-board return controls, and candidate actions align left. The
+workspace omits its duplicate Character Overview link because the shell provides it.
+Try it on uses four rows of two view tiles on desktop and one column on narrow screens,
+with vertical scrolling instead of overlapping controls. View titles open the fit's
 private Candidate Board; thumbnails open the shared fullscreen viewer. Each panel
 offers the appropriate private template editor, candidate-backed **Improve Template**,
 **Try it on**, and promotion controls. The run dialog selects views (all by default),

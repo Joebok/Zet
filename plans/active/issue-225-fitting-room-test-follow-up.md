@@ -1,6 +1,6 @@
 # Fitting Room Test follow-up
 
-Status: active, awaiting implementation approval. Related [Zet issue #225](https://github.com/Joebok/Zet/issues/225) and [draft PR #226](https://github.com/Joebok/Zet/pull/226).
+Status: active, waiting for Qwen Assembly images on the remaining views before full Test acceptance. Related [Zet issue #225](https://github.com/Joebok/Zet/issues/225) and [draft PR #226](https://github.com/Joebok/Zet/pull/226).
 
 Make controls easy to find on the Fitting Room and its fit boards. Restore the Try it on sequence so completed Drafts reach Luna review and the selected FRONT drives the remaining views.
 
@@ -10,6 +10,7 @@ Make controls easy to find on the Fitting Room and its fit boards. Restore the T
 - Arrange Try it on as two columns by four rows in the desktop dialog, with one column when the available width is too narrow. Give each tile a checkbox and view name on the first line, its mode selector below, and its existing image preview where present. Keep the aspect ratio and action row visible. Provide vertical scrolling if needed, with no horizontal scrolling or overlapping controls.
 - Keep the existing Draft generation and Luna review services. Repair their handoff within the Fitting Room runner. Preserve the original recipe defaults, selectable view modes, FRONT rule, and selected image previews.
 - Use a fresh named fit for Test verification. Preserve First and its four FRONT Drafts for inspection.
+- Run a full eight-view Test acceptance after Qwen has selected published Character Assembly images for all eight views. Test currently has them only for FRONT and the two front 3/4 views, so five other views correctly reject new Dressing requests for missing required references.
 
 ## Current behavior
 
@@ -30,8 +31,9 @@ Use Fitting Room-specific layout classes around the existing shared controls. Ke
 - Dependencies: none.
 - Files and interfaces: `zet/services/fitting_room_service.py`, with the existing `refresh_view()`, Luna review, and selection contracts in `zet/services/character_asset_container_service.py`.
 - Use compact progress to distinguish active slots, completed Drafts, and a genuine all-failed view. Recheck attempt ownership at stage transitions and retain existing stop and harvest fencing. Log unexpected exceptions with their view and stage so the UI can surface useful context. Keep the shared refresh response stable for manual board callers.
-- Acceptance: four completed FRONT candidates cause one review and a selected winner before any dependent view dispatches. One failed Draft does not block Luna when another succeeds. An all-failed FRONT, failed review, or interrupted attempt does not start dependent work. A partial run leaves unrequested boards and the kept FRONT alone.
+- Acceptance: four completed FRONT candidates cause one review and a selected winner before any dependent view dispatches. One failed Draft does not block Luna when another succeeds. An all-failed FRONT, failed review, or interrupted attempt does not start dependent work. A partial run leaves unrequested boards and the kept FRONT alone. Concurrent board changes during candidate preparation receive a bounded fresh-revision retry.
 - Validation: disposable fixture run through the actual service with fixture render and Luna answers. Exercise the refresh response, rank and select, and next dispatch with the selected FRONT in its input bindings. Check one failure case and that restart or stop does not duplicate dispatch. Run `git diff --check`.
+- Status: handoff fix implemented and verified on Test through four FRONT completions, Luna Review, winner selection, and next-view dispatch. A later Test race motivated the bounded retry below, which passed static and full E2E checks but has not yet been rerun against live renders.
 
 ### WP2 - Align controls and lay out the eight views
 
@@ -41,6 +43,7 @@ Use Fitting Room-specific layout classes around the existing shared controls. Ke
 - Build semantic view tiles with independent labels and full-width mode selects. Preserve view order, start with all eight checked, and require all eight when FRONT is checked. Keep non-FRONT choices and retained-image previews usable when FRONT is unchecked. At desktop width the tiles read across as FRONT and Front Left 3/4, Front Right 3/4 and Left Profile, Right Profile and Back Left 3/4, then Back Right 3/4 and Back. Stack tiles in reading order on narrow screens.
 - Acceptance: workspace, fit, and board controls start at the left edge of their groups. The duplicate Character Overview link is gone and the board return link works. At the reported dialog width and a narrow viewport, no controls overlap, labels stay readable, keyboard access follows reading order, and the dialog actions remain reachable.
 - Validation: `node --check zet/web/static/fitting_room.js` plus a disposable Playwright check at desktop and narrow widths. Verify all/subset selection, an alternate view mode, the candidate board and return link, and left-aligned toolbars with multiple fits.
+- Status: implemented. Desktop and narrow viewport measurements passed, and the duplicate link stays hidden on the workspace. All/subset behavior and private-board action alignment still need a focused repeat after deployment.
 
 ### WP3 - Verify a complete run and close the Test follow-up
 
@@ -48,3 +51,12 @@ Use Fitting Room-specific layout classes around the existing shared controls. Ke
 - Files and interfaces: disposable fixture and Test run, [Testing](../../Docs/Testing.md), [Dashboard UI](../../Docs/COMPONENTS/DASHBOARD_UI.md), [Local Characters](../../Docs/COMPONENTS/LOCAL_CHARACTERS.md), and the plan archive. Update the code map only if an entry point or owner changes.
 - Run `npm.cmd run test:e2e` and the disposable regression. After deploying the candidate to Test with authorization, create a fresh named fit in Qwen / Adult / Spacesuit in ZetTester. Verify Rendering FRONT, Reviewing FRONT, a selected winner, the next dependent view, and the terminal result across all eight views. Then use the new fit to check that a subset can rerun while retaining FRONT and the other unrequested views.
 - Preserve First's failed attempt and four completed FRONT Drafts. Record the exact candidate revision, layout checks, and observed queue and review outcomes in the completed plan.
+- Status: pending Qwen Assembly images for LEFT PROFILE, RIGHT PROFILE, BACK LEFT 3/4, BACK RIGHT 3/4, and BACK.
+
+## Progress and decisions
+
+- The approved `npm.cmd run test:e2e` suite passed all 20 scenarios on the worktree and during the Test deployment. The installed Test revision is `03f545605e1341a2b1cd9c2be1e654877035c503`.
+- The desktop dialog at 1100 px showed two tiles per row in view order across four rows. At 390 px the tiles stacked in one column, the dialog had no horizontal overflow, and vertical scrolling exposed every tile.
+- Fresh Test fit `Follow-up 4cef765a` reached FRONT `Reviewing`, completed Luna Review, selected winner `5e845076ec2943a3bf8f1ad82d28c0ed`, and advanced to `Rendering FRONT_LEFT_3_4`. A race during its candidate preparation then failed that view. The later bounded retry is deployed but was not exercised by this run.
+- The same run confirmed the other five views lack selected published Qwen Character Assembly images. Those are required production references for Costume Dressing. Preserve `First` and the failed follow-up fit. After Test restart, both had no active render candidates. No remaining jobs from the follow-up fit need cancellation.
+- Full eight-view and partial-run Test acceptance are waiting for Joe to finish the five remaining Assembly images. Re-read Test board state when resuming. Do not infer completion from elapsed time.

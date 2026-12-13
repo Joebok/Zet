@@ -1283,8 +1283,11 @@ universe library. `FittingRoomBoardService` adapts the existing Candidate Board 
 ownership, preparation, collection, review, selection, and captured-input behavior.
 Each Try it on run snapshots its private template and effective view recipe. Full runs
 review and select FRONT before other views; partial runs retain the selected FRONT and
-only replace chosen non-FRONT boards. AI job collection and workflow recovery route
-fit-owned work back to the private board.
+only replace chosen non-FRONT boards. The runner waits on the shared per-view progress
+response, then reads full board detail at the existing Luna review and selection
+boundaries. A bounded fresh-revision retry handles concurrent board updates during
+candidate preparation. AI job collection and workflow recovery route fit-owned work
+back to the private board.
 
 Template Editor and candidate-backed Template Improvement are restricted to the fit's
 private editable source. Promotion targets the costume master for base fits and the
