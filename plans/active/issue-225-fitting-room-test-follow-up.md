@@ -1,6 +1,6 @@
 # Fitting Room Test follow-up
 
-Status: active, waiting for Qwen Assembly images on the remaining views before full Test acceptance. Related [Zet issue #225](https://github.com/Joebok/Zet/issues/225) and [draft PR #226](https://github.com/Joebok/Zet/pull/226).
+Status: active. Qwen Assembly is complete. Joe deferred live acceptance while the [prompt and navigation fixes](../completed/issue-225-fitting-room-prompt-and-navigation.md) were implemented. Related [Zet issue #225](https://github.com/Joebok/Zet/issues/225) and [draft PR #226](https://github.com/Joebok/Zet/pull/226).
 
 Make controls easy to find on the Fitting Room and its fit boards. Restore the Try it on sequence so completed Drafts reach Luna review and the selected FRONT drives the remaining views.
 
@@ -51,7 +51,7 @@ Use Fitting Room-specific layout classes around the existing shared controls. Ke
 - Files and interfaces: disposable fixture and Test run, [Testing](../../Docs/Testing.md), [Dashboard UI](../../Docs/COMPONENTS/DASHBOARD_UI.md), [Local Characters](../../Docs/COMPONENTS/LOCAL_CHARACTERS.md), and the plan archive. Update the code map only if an entry point or owner changes.
 - Run `npm.cmd run test:e2e` and the disposable regression. After deploying the candidate to Test with authorization, create a fresh named fit in Qwen / Adult / Spacesuit in ZetTester. Verify Rendering FRONT, Reviewing FRONT, a selected winner, the next dependent view, and the terminal result across all eight views. Then use the new fit to check that a subset can rerun while retaining FRONT and the other unrequested views.
 - Preserve First's failed attempt and four completed FRONT Drafts. Record the exact candidate revision, layout checks, and observed queue and review outcomes in the completed plan.
-- Status: pending Qwen Assembly images for LEFT PROFILE, RIGHT PROFILE, BACK LEFT 3/4, BACK RIGHT 3/4, and BACK.
+- Status: deferred by Joe. First completed all eight views after the Assembly images were ready. The subsequent Electric Blue attempt was interrupted after its prepared prompts exposed a private template binding defect.
 
 ## Progress and decisions
 
@@ -59,4 +59,4 @@ Use Fitting Room-specific layout classes around the existing shared controls. Ke
 - The desktop dialog at 1100 px showed two tiles per row in view order across four rows. At 390 px the tiles stacked in one column, the dialog had no horizontal overflow, and vertical scrolling exposed every tile.
 - Fresh Test fit `Follow-up 4cef765a` reached FRONT `Reviewing`, completed Luna Review, selected winner `5e845076ec2943a3bf8f1ad82d28c0ed`, and advanced to `Rendering FRONT_LEFT_3_4`. A race during its candidate preparation then failed that view. The later bounded retry is deployed but was not exercised by this run.
 - The same run confirmed the other five views lack selected published Qwen Character Assembly images. Those are required production references for Costume Dressing. Preserve `First` and the failed follow-up fit. After Test restart, both had no active render candidates. No remaining jobs from the follow-up fit need cancellation.
-- Full eight-view and partial-run Test acceptance are waiting for Joe to finish the five remaining Assembly images. Re-read Test board state when resuming. Do not infer completion from elapsed time.
+- Final Test acceptance, including the Electric Blue and partial-run checks, is deferred at Joe's request. The linked follow-up passed isolated validation. Deploy an authorized candidate before resuming live acceptance.

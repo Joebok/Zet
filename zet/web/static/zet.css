@@ -9,6 +9,9 @@
   --primary: #0b5663;
   --primary-hover: #08434d;
   --primary-soft: #dcecef;
+  --fitting-room-accent: #34516f;
+  --fitting-room-hover: #273f58;
+  --fitting-room-tint: #e6eef8;
   --danger: #b42318;
   --danger-hover: #912018;
   --danger-soft: #fef3f2;
@@ -6468,7 +6471,38 @@ button:enabled:active, .button-link:active { filter: brightness(.92); }
 .character-hub-card > a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .character-hub-card strong { min-width:0; overflow:hidden; font-size:.72rem; line-height:1.15; text-overflow:ellipsis; white-space:nowrap; }
 .character-hub-card img,.character-hub-card span { width:100%; aspect-ratio:3/4; object-fit:contain; background:var(--surface-subtle); display:grid; place-items:center; text-align:center; color:var(--text-muted); }
-.fitting-room-fit { margin-block:16px; padding:16px; border:1px solid var(--border-strong,var(--border)); border-inline-start:5px solid var(--primary); border-radius:10px; background:var(--surface-subtle); }
+.fitting-room-fit { margin-block:16px; padding:16px; border:1px solid var(--border-strong,var(--border)); border-inline-start:5px solid var(--fitting-room-accent); border-radius:10px; background:var(--surface-subtle); }
+
+button.fitting-room-navigation,
+a.button-link.fitting-room-navigation,
+.fitting-room-context-label {
+  color: var(--fitting-room-accent);
+  background: var(--fitting-room-tint);
+  border-color: var(--fitting-room-accent);
+}
+
+button.fitting-room-navigation:hover,
+a.button-link.fitting-room-navigation:hover {
+  color: var(--fitting-room-hover);
+  border-color: var(--fitting-room-hover);
+}
+
+.fitting-room-context-label {
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+button.fitting-room-primary {
+  background: var(--fitting-room-accent);
+  border-color: var(--fitting-room-accent);
+  color: #fff;
+}
+
+button.fitting-room-primary:not(:disabled):hover {
+  background: var(--fitting-room-hover);
+  border-color: var(--fitting-room-hover);
+}
 .fitting-room-title-row { justify-content:flex-start; gap:16px; }
 .fitting-room-control-row,.fitting-room-fit-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:8px; margin-block:10px; }
 .fitting-room-fit > .character-hub-group-title { display:block; }

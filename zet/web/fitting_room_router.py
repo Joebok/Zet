@@ -81,6 +81,15 @@ def create_fitting_room_router(resolve_app):
         except (FittingRoomError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @router.post("/api/fitting-rooms/fits/{fit_id}/resume")
+    def resume(fit_id: str, payload: dict = Body(...), universe_id: str = Query("")):
+        try:
+            return service(universe_id).resume_attempt(payload.get("character", ""), payload.get("phase", ""),
+                payload.get("costume", ""), fit_id, outerwear=payload.get("outerwear", ""),
+                expected_attempt_id=payload.get("expected_attempt_id", ""))
+        except (FittingRoomError, ValueError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
     @router.post("/api/fitting-rooms/fits/{fit_id}/stop")
     def stop(fit_id: str, payload: dict = Body(...), universe_id: str = Query("")):
         try:

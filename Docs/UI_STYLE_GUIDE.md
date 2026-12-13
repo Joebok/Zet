@@ -46,6 +46,7 @@ across all components is the target.
 | Muted text | `--text-muted: #5f6b7a` | Supporting copy, timestamps, metadata |
 | Primary teal | `--primary: #0b5663` | Main action, active navigation, selected image outline |
 | Primary hover / soft | `--primary-hover: #08434d`; `--primary-soft: #dcecef` | Primary hover; selected tabs and supporting tint |
+| Fitting Room Slate Blue | `--fitting-room-accent: #34516f`, `--fitting-room-hover: #273f58`, `--fitting-room-tint: #e6eef8` | Slate text and border on a light tint for navigation and private editor context. White text on solid slate for Try it on. |
 | Success green / soft | `--success: #067647`; `--success-soft: #ecfdf3` | Confirmed completion or positive assessment |
 | Warning amber / soft | `--warning: #a15c00`; `--warning-soft: #fffaeb` | Attention, blocked prerequisites, stale advice |
 | Danger red / soft | `--danger: #b42318`; `--danger-soft: #fef3f2` | Destructive actions and errors |

@@ -383,6 +383,12 @@ controls for Doll-dressing with FRONT or Rotate. Compare supports two fits or on
 against live Original and leaves empty sides visible. Production groups retain the
 **Downtime Fill** action; fit panels and private boards do not show it. See [ADR 0089](../DECISIONS/0089-fitting-room-test-fits.md).
 
+Costume Dressing links to the Fitting Room from the container and its board settings.
+Recent Renders opens the fit's exact view board. The Template Editor identifies the
+named private template and **Return to Fitting Room** focuses that fit's card.
+Eligible interrupted fits offer **Resume** with the original run template. **Try it on**
+starts a new attempt with the latest saved fit template.
+
 Character Asset Container overviews show Container Settings and Template
 Improvement as separate disclosures. The latter offers current-prompt analysis
 or a finished-candidate picker, optional direction/model, editable governing

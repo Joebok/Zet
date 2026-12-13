@@ -18,6 +18,10 @@ attempt fencing still apply. Compile the private text through the canonical sour
 identity, retaining the captured prompt and reference snapshots on each candidate.
 
 Persist run intent and its launch-time template and view recipe before dispatch.
+Bind the snapshot to the same canonical editable source as the improvement preview
+and record the effective text hash in new requests. Manual Resume uses the same
+attempt when its snapshot and saved requests can be verified. It retains completed
+views and fills vacant Draft slots in unfinished views.
 Selective clearing is scoped to requested private boards. Full runs use the selected
 FRONT as the reference for subsequent views; partial runs require and retain an
 existing selected FRONT. Startup queue recovery also resumes active fit sequences.

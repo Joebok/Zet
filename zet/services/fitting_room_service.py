@@ -135,6 +135,7 @@ class FittingRoomService:
         production_scope = production._scope(character, phase, "costume-dressing", costume, outerwear=outerwear)
         original = production.detail(character, phase, "costume-dressing", costume, outerwear=outerwear) if production._path(production_scope).is_file() else None
         return {**record, "template_path": str(template), "template_revision": hashlib.sha256(template.read_bytes()).hexdigest(),
+                "resume_unavailable": self._resume_unavailable(directory, record, container) if record["status"] == "INTERRUPTED" else "",
                 "original_recipe": {"aspect_ratio": (original or {}).get("render_settings", {}).get("aspect_ratio", "2:3"),
                     "dressing_settings": (original or {}).get("sources", {}).get("dressing_settings", {})},
                 "container": container}
@@ -218,10 +219,73 @@ class FittingRoomService:
         scope = self._scope(character, phase, costume, outerwear)
         directory, record = self._read(scope, fit_id)
         attempt = record.get("attempt") or {}
-        snapshot = directory / "attempts" / str(attempt.get("id") or "") / "template.md"
-        path = snapshot if attempt.get("status") == "RUNNING" and snapshot.is_file() else directory / "template.md"
-        return {"source_path": str(path), "source_label": f"{record['name']} run template",
-                "master_revision": hashlib.sha256(path.read_bytes()).hexdigest(), "text": path.read_text(encoding="utf-8")}
+        raw = (self._attempt_template(directory, attempt) if attempt.get("status") == "RUNNING"
+               else (directory / "template.md").read_bytes())
+        return {"source_path": str(self._template(scope)), "text": raw.decode("utf-8"),
+                "sha256": hashlib.sha256(raw).hexdigest()}
+
+    def _resume_unavailable(self, directory, record, container):
+        attempt = record.get("attempt") or {}
+        if not attempt.get("private_source_bound"):
+            return "This attempt predates private template verification. Use Try it on to start again."
+        try:
+            self._attempt_template(directory, attempt)
+            canonical = str(self._template(record["scope"]))
+        except FittingRoomError as exc:
+            return str(exc)
+        front_id = attempt.get("front_candidate_id")
+        if front_id and container["boards"]["FRONT"].get("selected_id") != front_id:
+            return "The selected FRONT changed. Use Try it on to start again."
+        if not attempt.get("reset_done"):
+            return ""
+        for view in attempt["views"]:
+            board = container["boards"][view]
+            for candidate_id in filter(None, board["slots"]):
+                candidate = board["candidates"][candidate_id]
+                sources = (candidate.get("render_request") or {}).get("provenance", {}).get("template_sources", [])
+                if not any(source["source_path"] == canonical and source["sha256"] == attempt["template_revision"]
+                           for source in sources):
+                    return "A candidate used a different template. Use Try it on to start again."
+        return ""
+
+    def resume_attempt(self, character, phase, costume, fit_id, *, outerwear="", expected_attempt_id=""):
+        scope = self._scope(character, phase, costume, outerwear)
+        with file_lock(self._room(scope) / "room.lock"):
+            directory, record = self._read(scope, fit_id)
+            attempt = record.get("attempt") or {}
+            if record["status"] != "INTERRUPTED" or attempt.get("id") != expected_attempt_id:
+                raise FittingRoomError("This attempt changed. Reload the test fit.")
+            with self._active_lock:
+                if (fit_id, expected_attempt_id) in self._active_runs:
+                    raise FittingRoomError("The interrupted attempt is still settling. Try Resume again shortly.")
+            board_service = self.board_service(character, phase, costume, fit_id, outerwear=outerwear)
+            container = board_service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
+            if reason := self._resume_unavailable(directory, record, container):
+                raise FittingRoomError(reason)
+            if "FRONT" not in attempt["views"]:
+                front = container["boards"]["FRONT"]
+                selected = front["candidates"].get(front.get("selected_id") or "", {})
+                if not selected.get("image_path") or not Path(selected["image_path"]).is_file():
+                    raise FittingRoomError("The selected FRONT is unavailable. Use Try it on for all views.")
+            attempt.update(status="RUNNING", stop_requested=False)
+            record.update(status="RUNNING", stage="Resuming", error="")
+            write_json_atomic(directory / "fit.json", record)
+        self._runs.submit(self._run_attempt, scope, fit_id, expected_attempt_id)
+        return self.detail(character, phase, costume, fit_id, outerwear=outerwear)
+
+    @staticmethod
+    def _attempt_template(directory, attempt):
+        run_id = attempt.get("id", "")
+        if not isinstance(run_id, str) or len(run_id) != 32 or any(c not in "0123456789abcdef" for c in run_id):
+            raise FittingRoomError("The saved run identity is invalid. Start a new Try it on.")
+        try:
+            raw = (directory / "attempts" / run_id / "template.md").read_bytes()
+            raw.decode("utf-8")
+        except (OSError, UnicodeError) as exc:
+            raise FittingRoomError("The saved run template is unavailable. Start a new Try it on.") from exc
+        if hashlib.sha256(raw).hexdigest() != attempt.get("template_revision"):
+            raise FittingRoomError("The saved run template has changed. Start a new Try it on.")
+        return raw
 
     def start_run(self, character: str, phase: str, costume: str, fit_id: str, views: list[str], *,
                   outerwear: str = "", modes: dict | None = None, aspect_ratio: str = "",
@@ -271,22 +335,28 @@ class FittingRoomService:
                 # defaults become the corresponding FRONT-referenced recipe.
                 effective_modes[view] = {"mode": "rotate" if mode == "rotate" else "doll-dressing-ref",
                     "costume_reference_view": "FRONT"}
+            front_id = None
             if "FRONT" not in views:
                 front = container["boards"]["FRONT"]
-                selected = front["candidates"].get(front.get("selected_id") or "")
+                front_id = front.get("selected_id")
+                selected = front["candidates"].get(front_id or "")
                 if not selected or not selected.get("image_path") or not Path(selected["image_path"]).is_file():
                     raise FittingRoomError("A partial run needs a selected FRONT image. Select FRONT to start a full run.")
             run_id = uuid4().hex
-            record.update(status="RUNNING", stage="Preparing", attempt={
+            raw = (directory / "template.md").read_bytes()
+            raw.decode("utf-8")
+            record.update(status="RUNNING", stage="Preparing", error="", attempt={
                 "id": run_id, "views": [view for view in DISPLAY_VIEW_ORDER if view in views],
                 "modes": effective_modes,
                 "status": "RUNNING", "stop_requested": False, "reset_done": False, "completed_views": [],
                 "aspect_ratio": aspect_ratio,
-                "template_revision": hashlib.sha256((directory / "template.md").read_bytes()).hexdigest(),
+                "template_revision": hashlib.sha256(raw).hexdigest(),
+                "private_source_bound": True,
+                "front_candidate_id": front_id,
             }, updated_at=datetime.now().astimezone().isoformat())
             snapshot = directory / "attempts" / run_id / "template.md"
             snapshot.parent.mkdir(parents=True, exist_ok=False)
-            shutil.copy2(directory / "template.md", snapshot)
+            snapshot.write_bytes(raw)
             write_json_atomic(directory / "fit.json", record)
         self._runs.submit(self._run_attempt, scope, fit_id, run_id)
         return self.detail(character, phase, costume, fit_id, outerwear=outerwear)
@@ -309,6 +379,13 @@ class FittingRoomService:
             return
         try:
             attempt = record["attempt"]
+            if attempt["id"] != run_id:
+                return
+            self._attempt_template(directory, attempt)
+            if attempt.get("stop_requested"):
+                return
+            if not attempt.get("private_source_bound"):
+                raise FittingRoomError("This attempt predates private template verification. Use Try it on to start again.")
             if not attempt.get("reset_done"):
                 value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
                 for view in requested:
@@ -336,14 +413,19 @@ class FittingRoomService:
             for view in views:
                 current = self._read(scope, fit_id)[1]
                 if current.get("attempt", {}).get("id") != run_id or current["attempt"].get("stop_requested"):
-                    self._cancel_attempt(service, scope, fit_id)
                     return
                 try:
                     if view in current["attempt"].get("completed_views", []):
                         continue
                     self._stage(scope, fit_id, service, view, run_id, current["attempt"].get("modes", {}).get(view, {}),
                                 current["attempt"].get("aspect_ratio", "2:3"))
-                    self._mark_view_complete(scope, fit_id, run_id, view)
+                    if self._read(scope, fit_id)[1]["attempt"].get("stop_requested"):
+                        return
+                    selected_front = None
+                    if view == "FRONT":
+                        selected_front = service.detail(character, phase, "costume-dressing", costume,
+                            outerwear=outerwear)["boards"]["FRONT"]["selected_id"]
+                    self._mark_view_complete(scope, fit_id, run_id, view, selected_front)
                 except Exception as exc:
                     errors[view] = str(exc)
                     self._record_view_error(scope, fit_id, run_id, view, str(exc))
@@ -354,24 +436,35 @@ class FittingRoomService:
         except Exception as exc:
             self._finish_attempt(scope, fit_id, run_id, "FAILED", str(exc))
         finally:
-            with self._active_lock:
-                self._active_runs.discard(identity)
+            try:
+                _, current = self._read(scope, fit_id)
+                if current["attempt"]["id"] == run_id and current["attempt"].get("stop_requested"):
+                    if current["attempt"].get("reset_done"):
+                        self._cancel_attempt(service, scope, fit_id, views=current["attempt"]["views"])
+                    self._finish_attempt(scope, fit_id, run_id, "INTERRUPTED", "")
+            finally:
+                with self._active_lock:
+                    self._active_runs.discard(identity)
+
+    def _save_attempt_change(self, scope, fit_id, run_id, change):
+        with file_lock(self._room(scope) / "room.lock"):
+            directory, record = self._read(scope, fit_id)
+            attempt = record.get("attempt") or {}
+            if attempt.get("id") == run_id:
+                change(record, attempt)
+                write_json_atomic(directory / "fit.json", record)
 
     def _mark_reset_done(self, scope, fit_id, run_id):
-        _, record = self._read(scope, fit_id)
-        if record.get("attempt", {}).get("id") != run_id:
-            return
-        record["attempt"]["reset_done"] = True
-        write_json_atomic(self._room(scope) / "fits" / fit_id / "fit.json", record)
+        self._save_attempt_change(scope, fit_id, run_id, lambda record, attempt: attempt.update(reset_done=True))
 
-    def _mark_view_complete(self, scope, fit_id, run_id, view):
-        _, record = self._read(scope, fit_id)
-        if record.get("attempt", {}).get("id") != run_id:
-            return
-        completed = record["attempt"].setdefault("completed_views", [])
-        if view not in completed:
-            completed.append(view)
-        write_json_atomic(self._room(scope) / "fits" / fit_id / "fit.json", record)
+    def _mark_view_complete(self, scope, fit_id, run_id, view, selected_front=None):
+        def mark(record, attempt):
+            completed = attempt.setdefault("completed_views", [])
+            if not attempt.get("stop_requested") and view not in completed:
+                completed.append(view)
+                if selected_front:
+                    attempt["front_candidate_id"] = selected_front
+        self._save_attempt_change(scope, fit_id, run_id, mark)
 
     def _stage(self, scope, fit_id, service, view, run_id, settings, aspect_ratio):
         character, phase, costume, outerwear = (scope[key] for key in ("character", "phase", "costume", "outerwear"))
@@ -380,31 +473,43 @@ class FittingRoomService:
         self._update_stage(scope, fit_id, run_id, f"Rendering {view}")
         value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
         board = value["boards"][view]
+        review = board.get("luna_review", {})
+        entries = review.get("entries") or []
+        if review.get("status") == "COMPLETE" and entries and board.get("selected_id") == entries[0]["candidate_id"]:
+            return
         candidates = [board["candidates"][cid] for cid in board["slots"] if cid]
-        if not candidates:
-            directory, _ = self._read(scope, fit_id)
-            service._fitting_template_override = str(directory / "attempts" / run_id / "template.md")
+        from zet.services.character_asset_container_service import CharacterAssetContainerError
+        for candidate in candidates:
+            if candidate["status"] == "PREPARED":
+                if self._read(scope, fit_id)[1]["attempt"].get("stop_requested"):
+                    return
+                current = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
+                service.dispatch_candidate(character, phase, "costume-dressing", costume, view, candidate["candidate_id"],
+                    expected_revision=current["revision"], outerwear=outerwear)
+        for retry in range(5):
+            value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
+            count = 4 - sum(bool(cid) for cid in value["boards"][view]["slots"])
+            if count <= 0:
+                break
+            if self._read(scope, fit_id)[1]["attempt"].get("stop_requested"):
+                return
             try:
-                from zet.services.character_asset_container_service import CharacterAssetContainerError
-                for retry in range(5):
-                    value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
-                    try:
-                        service.generate(character, phase, "costume-dressing", costume, view,
-                            count=4, render_mode="draft", expected_revision=value["revision"],
-                            costume_settings=settings, aspect_ratio=aspect_ratio, outerwear=outerwear)
-                        break
-                    except CharacterAssetContainerError as exc:
-                        if "container changed. refresh before preparing renders." not in str(exc).lower() or retry == 4:
-                            raise
-                        time.sleep(.1)
-            finally:
-                service._fitting_template_override = None
+                service.generate(character, phase, "costume-dressing", costume, view,
+                    count=count, render_mode="draft", expected_revision=value["revision"],
+                    costume_settings=settings, aspect_ratio=aspect_ratio, outerwear=outerwear)
+                break
+            except CharacterAssetContainerError as exc:
+                if "container changed. refresh before preparing renders." not in str(exc).lower() or retry == 4:
+                    raise
+                time.sleep(.1)
         while True:
             record = self._read(scope, fit_id)[1]
             if record.get("attempt", {}).get("id") != run_id or record["attempt"].get("stop_requested"):
                 return
             value = service.refresh_view(character, phase, "costume-dressing", costume, view, outerwear=outerwear)
             slots = value.get("slots", [])
+            if not slots:
+                raise FittingRoomError(f"No {view} Drafts remain in this view.")
             if slots and all(candidate.get("status") in {"COMPLETE", "FAILED", "CANCELLED"} for candidate in slots):
                 if not any(candidate.get("status") == "COMPLETE" and candidate.get("image") for candidate in slots):
                     raise FittingRoomError(f"No {view} Drafts completed.")
@@ -414,7 +519,8 @@ class FittingRoomService:
         value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
         review = value["boards"][view].get("luna_review", {})
         if review.get("status") != "COMPLETE":
-            review = service.luna_review(character, phase, "costume-dressing", costume, view, outerwear=outerwear)
+            review = service.luna_review(character, phase, "costume-dressing", costume, view,
+                prompt_options={"costume_settings": settings}, outerwear=outerwear)
         while review.get("status") == "RUNNING":
             time.sleep(.5)
             value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
@@ -424,54 +530,51 @@ class FittingRoomService:
                 return
         if review.get("status") != "COMPLETE" or not review.get("entries"):
             raise FittingRoomError(review.get("error") or f"Luna Review did not rank {view}.")
+        record = self._read(scope, fit_id)[1]
+        if record["attempt"]["id"] != run_id or record["attempt"].get("stop_requested"):
+            return
         value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
         winner = review["entries"][0]["candidate_id"]
         service.board_action(character, phase, "costume-dressing", costume, view, winner, "select",
             expected_revision=value["revision"], outerwear=outerwear)
 
     def _update_stage(self, scope, fit_id, run_id, stage):
-        directory, record = self._read(scope, fit_id)
-        if record.get("attempt", {}).get("id") != run_id or record["attempt"].get("stop_requested"):
-            return
-        record["stage"] = stage
-        record["updated_at"] = datetime.now().astimezone().isoformat()
-        write_json_atomic(directory / "fit.json", record)
+        def update(record, attempt):
+            if not attempt.get("stop_requested"):
+                record.update(stage=stage, updated_at=datetime.now().astimezone().isoformat())
+        self._save_attempt_change(scope, fit_id, run_id, update)
 
     def _record_view_error(self, scope, fit_id, run_id, view, error):
-        directory, record = self._read(scope, fit_id)
-        if record.get("attempt", {}).get("id") != run_id:
-            return
-        record.setdefault("attempt", {}).setdefault("errors", {})[view] = error
-        write_json_atomic(directory / "fit.json", record)
+        def update(record, attempt):
+            attempt.setdefault("errors", {})[view] = error
+        self._save_attempt_change(scope, fit_id, run_id, update)
 
     def _finish_attempt(self, scope, fit_id, run_id, status, error):
-        directory, record = self._read(scope, fit_id)
-        if record.get("attempt", {}).get("id") != run_id:
-            return
-        if record["attempt"].get("stop_requested"):
-            status = "INTERRUPTED"
-        record.update(status=status, stage="", error=error,
-                      updated_at=datetime.now().astimezone().isoformat())
-        record["attempt"]["status"] = status
-        write_json_atomic(directory / "fit.json", record)
+        def finish(record, attempt):
+            if attempt.get("stop_requested") and status != "INTERRUPTED":
+                return
+            record.update(status=status, stage="", error=error,
+                          updated_at=datetime.now().astimezone().isoformat())
+            attempt["status"] = status
+        self._save_attempt_change(scope, fit_id, run_id, finish)
 
     def stop(self, character, phase, costume, fit_id, *, outerwear=""):
         scope = self._scope(character, phase, costume, outerwear)
-        directory, record = self._read(scope, fit_id)
-        if record.get("status") != "RUNNING":
-            return self.detail(character, phase, costume, fit_id, outerwear=outerwear)
-        record["attempt"]["stop_requested"] = True
-        record["status"] = "INTERRUPTED"
-        record["attempt"]["status"] = "INTERRUPTED"
-        write_json_atomic(directory / "fit.json", record)
-        self._runs.submit(self._cancel_attempt, self.board_service(character, phase, costume, fit_id, outerwear=outerwear), scope, fit_id)
+        with file_lock(self._room(scope) / "room.lock"):
+            directory, record = self._read(scope, fit_id)
+            if record.get("status") == "RUNNING":
+                record["attempt"]["stop_requested"] = True
+                record["stage"] = "Stopping"
+                write_json_atomic(directory / "fit.json", record)
         return self.detail(character, phase, costume, fit_id, outerwear=outerwear)
 
     @staticmethod
-    def _cancel_attempt(service, scope, fit_id):
+    def _cancel_attempt(service, scope, fit_id, *, views=None):
         character, phase, costume, outerwear = (scope[key] for key in ("character", "phase", "costume", "outerwear"))
         value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
         for view, board in value["boards"].items():
+            if views is not None and view not in views:
+                continue
             for candidate_id in list(board["slots"]):
                 candidate = board["candidates"].get(candidate_id or "")
                 if candidate and candidate.get("status") in {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}:

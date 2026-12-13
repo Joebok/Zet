@@ -829,6 +829,8 @@ for Character, Minor Character, Narrative, and Image Generation.
 `recent_render_service.py` persists and groups the per-universe snapshot in
 workflow state. `/api/recent-renders/events` pushes snapshots to the dashboard
 shell. Board adapters retain their own image admission and placement rules.
+Character harvests carry the private fit ID for Fitting Room views. The store also
+resolves retained legacy fit rows when the thumbnail owner and saved board ID agree.
 
 ## Species catalog
 

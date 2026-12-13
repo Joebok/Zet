@@ -576,18 +576,17 @@ class CharacterAssetContainerService:
                 from zet.services.fitting_room_service import FittingRoomService
                 from zet.services.template_source_service import template_sources
                 fitting = FittingRoomService(self.app, project_root)
-                override = getattr(self, "_fitting_template_override", None)
-                if override:
-                    staged = {"text": Path(override).read_text(encoding="utf-8")}
-                else:
-                    staged = fitting.source_for_run(character, phase, costume, scope["fitting_room_id"], outerwear=outerwear)
-                source = self.governing_template(character, phase, pipeline, costume, outerwear=outerwear)
-                overlay = [{"source_path": str(source), "text": staged["text"]}]
-                with template_sources(overlay):
-                    return CharacterContainerPromptService(self.app, project_root).compile(
+                source = fitting.source_for_run(character, phase, costume, scope["fitting_room_id"], outerwear=outerwear)
+                with template_sources([source]):
+                    result = CharacterContainerPromptService(self.app, project_root).compile(
                         scope, view, target, references, apply_phase_change=apply_phase_change,
                         assembly_style_mode=assembly_style_mode, render_mode=render_mode,
                         costume_settings=costume_settings)
+                for template in result["template_sources"]:
+                    if Path(template["source_path"]).resolve() == Path(source["source_path"]):
+                        template["sha256"] = source["sha256"]
+                        return result
+                raise CharacterAssetContainerError("The private template did not match a Dressing prompt source.")
             return CharacterContainerPromptService(self.app, project_root).compile(
                 scope, view, target, references, apply_phase_change=apply_phase_change,
                 assembly_style_mode=assembly_style_mode, render_mode=render_mode,
@@ -918,6 +917,9 @@ class CharacterAssetContainerService:
                 route["costume"] = costume
             if outerwear:
                 route["outerwear"] = outerwear
+            if fit_id := value["scope"].get("fitting_room_id"):
+                route.update(page="fitting-room-board", fit_id=fit_id)
+                route.pop("pipeline")
             label = " / ".join(part for part in (
                 character, phase, pipeline.replace("-", " ").title(), costume, outerwear, view.replace("_", " ")
             ) if part)

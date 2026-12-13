@@ -9316,9 +9316,21 @@ function renderSourceEditor(detail) {
   }));
   sourceEditorSave.textContent = detail.template_kind ? "Save template" : "Save Source";
   sourceEditorSave.disabled = false;
-  sourceEditorCostumeDressing.hidden = detail.template_kind !== "costume";
+  const fit = detail.source?.fitting_room;
+  const fitReturn = document.querySelector("#source-editor-fitting-room");
+  const fitHref = fit?.href && new URL(fit.href, location.origin);
+  const inFit = Boolean(fitHref && fitHref.origin === location.origin
+    && fitHref.pathname === "/" && fitHref.searchParams.get("page") === "fitting-room"
+    && fitHref.searchParams.get("fit_id"));
+  fitReturn.hidden = !inFit;
+  fitReturn.onclick = inFit ? async () => {
+    if (await guardCurrentEditor()) location.assign(fitHref.href);
+  } : null;
+  sourceEditorStatus.classList.toggle("fitting-room-context-label", inFit);
+  if (inFit) sourceEditorStatus.textContent = `Fitting Room · ${fit.name} · Private ${fit.outerwear ? "outerwear" : "costume"} template`;
+  sourceEditorCostumeDressing.hidden = inFit || detail.template_kind !== "costume";
   sourceEditorCostumeDressing.onclick = null;
-  if (detail.template_kind === "costume") {
+  if (!inFit && detail.template_kind === "costume") {
     const parts = detail.path.split(/[\\/]/);
     const scope = new URLSearchParams({character: parts.at(-3), phase: parts.at(-2)});
     const costume = parts.at(-1).replace(/^Costume_/i, "").replace(/\.md$/i, "");
@@ -11911,10 +11923,16 @@ function subscribeRecentRenders() {
         const src = fileUrl(board.thumbnail_path, board.latest_rendered_at || "");
         review.addEventListener("click", () => openFullscreenImage(src, `${board.label} latest harvested image`, {images:reviewImages}));
       }
-      const open = document.createElement("a");
-      open.className = "button-link primary-action";
-      open.href = `/?${new URLSearchParams({...board.route, universe_id: universeId})}`;
-      open.textContent = "Open board";
+      const open = document.createElement(board.route ? "a" : "span");
+      if (board.route) {
+        open.className = board.route.page === "fitting-room-board"
+          ? "button-link fitting-room-navigation" : "button-link primary-action";
+        open.href = `/?${new URLSearchParams({...board.route, universe_id: universeId})}`;
+        open.textContent = "Open board";
+      } else {
+        open.className = "muted";
+        open.textContent = "Board unavailable";
+      }
       actions.append(review, open);
       details.append(title, count, actions);
       row.append(imageHost, details);

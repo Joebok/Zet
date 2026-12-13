@@ -11,7 +11,7 @@
 
   function route(context, fitId = "", view = "") {
     const params = query(context);
-    params.set("page", fitId ? "fitting-room-board" : "fitting-room");
+    params.set("page", view ? "fitting-room-board" : "fitting-room");
     if (fitId) params.set("fit_id", fitId);
     if (view) params.set("view", view);
     return `/?${params}`;
@@ -82,12 +82,14 @@
   function renderFit(context, fit) {
     const panel = document.createElement("section");
     panel.className = "fitting-room-fit character-hub-group";
+    panel.dataset.fitId = fit.fit_id;
     const header = document.createElement("header");
     header.className = "character-hub-group-title";
     const title = document.createElement("div");
     title.className = "character-hub-group-heading";
     const heading = document.createElement("h2");
     heading.textContent = fit.name;
+    heading.tabIndex = -1;
     const status = document.createElement("span");
     status.className = "fitting-room-fit-status";
     const stateLabel = fit.status === "NOT_STARTED" ? "Not started" : fit.status;
@@ -114,18 +116,36 @@
     edit.textContent = context.outerwear ? "Edit outerwear template" : "Edit costume template";
     edit.addEventListener("click", () => window.ZetSourceEditor?.open({
       source_path: fit.template_path, source_label: `${fit.name} template`, editable: true,
-    }, () => void activate(state.context)));
+      fitting_room: { name: fit.name, outerwear: Boolean(context.outerwear), href: route(context, fit.fit_id) },
+    }, (message) => { $("fitting-room-status").textContent = message; }));
     const actions = document.createElement("div");
     actions.className = "fitting-room-fit-actions";
     const tryOn = document.createElement("button");
     tryOn.type = "button";
     tryOn.textContent = "Try it on";
+    tryOn.className = "fitting-room-primary";
     tryOn.disabled = fit.status === "RUNNING";
     tryOn.addEventListener("click", () => openRunDialog(context, fit));
+    const resume = document.createElement("button");
+    resume.type = "button";
+    resume.textContent = "Resume";
+    resume.hidden = fit.status !== "INTERRUPTED" || Boolean(fit.resume_unavailable);
+    resume.addEventListener("click", async () => {
+      resume.disabled = true;
+      try {
+        await context.fetchJson(`/api/fitting-rooms/fits/${fit.fit_id}/resume?${query(context)}`, {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({...context, expected_attempt_id: fit.attempt.id}),
+        });
+        await activate(context);
+      } catch (error) { $("fitting-room-status").textContent = error.message; }
+      finally { resume.disabled = false; }
+    });
     const stop = document.createElement("button");
     stop.type = "button";
     stop.textContent = "Stop";
     stop.hidden = fit.status !== "RUNNING";
+    stop.disabled = Boolean(fit.attempt?.stop_requested);
     stop.addEventListener("click", async () => {
       try {
         await context.fetchJson(`/api/fitting-rooms/fits/${fit.fit_id}/stop?${query(context)}`, {
@@ -188,9 +208,15 @@
       if (!window.confirm(`Delete ${fit.name} and its test images?`)) return;
       await mutateFit(context, fit, "DELETE", {});
     });
-    actions.append(tryOn, stop, template, improve, promote, rename, remove);
+    actions.append(tryOn, resume, stop, template, improve, promote, rename, remove);
     header.append(title, actions);
     panel.append(header);
+    if (fit.status === "INTERRUPTED") {
+      const explanation = document.createElement("p");
+      explanation.className = "muted";
+      explanation.textContent = fit.resume_unavailable || "Resume keeps your completed views and uses the template saved when this run started.";
+      panel.append(explanation);
+    }
     if (fit.error) {
       const error = document.createElement("p");
       error.className = "action-message error";
@@ -321,8 +347,7 @@
     state.context = context;
     const generation = ++state.generation;
     $("fitting-room-context").textContent = `${context.character} · ${context.phase} · ${context.costume}${context.outerwear ? ` + ${context.outerwear}` : ""}`;
-    $("fitting-room-return").textContent = context.fitId ? "Return to Fitting Room" : "Character Overview";
-    $("fitting-room-return").href = context.fitId ? route(context) : `/?page=onboarding&character=${encodeURIComponent(context.character)}&phase=${encodeURIComponent(context.phase)}&universe_id=${encodeURIComponent(context.universeId)}`;
+    $("fitting-room-return").href = route(context, context.fitId);
     try {
       if (context.fitId && context.view) {
         $("fitting-room-return").hidden = false;
@@ -374,12 +399,19 @@
       const parent = $("fitting-room-parent");
       parent.replaceChildren(new Option("Original", ""), ...data.fits.map(fit => new Option(fit.name, fit.fit_id)));
       const host = $("fitting-room-fits");
-      host.replaceChildren(...await Promise.all(data.fits.map(async fit => {
+      const panels = await Promise.all(data.fits.map(async fit => {
         const detail = await context.fetchJson(`/api/fitting-rooms/fits/${fit.fit_id}?${query(context)}`);
         state.details.set(fit.fit_id, detail);
         return renderFit(context, {...detail, template_path: data.scope.outerwear ? detail.template_path : detail.template_path});
-      })));
-      $("fitting-room-status").textContent = "";
+      }));
+      if (generation !== state.generation) return;
+      host.replaceChildren(...panels);
+      const target = panels.find(panel => panel.dataset.fitId === context.fitId);
+      $("fitting-room-status").textContent = context.fitId && !target ? "This test fit is unavailable." : "";
+      if (target && !context.focusedFit) {
+        target.querySelector("h2").focus();
+        context.focusedFit = true;
+      }
       if (data.fits.some(fit => fit.status === "RUNNING") && !document.hidden) {
         clearTimeout(state.timer);
         state.timer = setTimeout(() => void activate(context), 2500);
@@ -453,5 +485,5 @@
     }
   });
 
-  window.ZetFittingRoom = {activate, deactivate() { state.generation += 1; clearTimeout(state.timer); clearTimeout(state.improveTimer); }};
+  window.ZetFittingRoom = {activate, route, deactivate() { state.generation += 1; clearTimeout(state.timer); clearTimeout(state.improveTimer); }};
 })();
