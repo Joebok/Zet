@@ -116,7 +116,7 @@
       source_path: fit.template_path, source_label: `${fit.name} template`, editable: true,
     }, () => void activate(state.context)));
     const actions = document.createElement("div");
-    actions.className = "button-row compact";
+    actions.className = "fitting-room-fit-actions";
     const tryOn = document.createElement("button");
     tryOn.type = "button";
     tryOn.textContent = "Try it on";
@@ -244,6 +244,7 @@
     host.replaceChildren();
     for (const view of views) {
       const label = document.createElement("label");
+      label.className = "fitting-room-run-tile";
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.value = view;
@@ -253,7 +254,10 @@
         if (front.checked) host.querySelectorAll("input").forEach(item => { item.checked = true; });
         else checkbox.checked = checkbox.checked;
       });
-      label.append(checkbox, document.createTextNode(view.replaceAll("_", " ")));
+      const title = document.createElement("span");
+      title.className = "fitting-room-run-tile-title";
+      title.append(checkbox, document.createTextNode(view.replaceAll("_", " ")));
+      label.append(title);
       if (view !== "FRONT") {
         const saved = fit.original_recipe?.dressing_settings?.[view] || {};
         const mode = document.createElement("select");
@@ -263,7 +267,10 @@
         }
         mode.value = saved.mode === "rotate" ? "rotate" : "doll-dressing-ref";
         mode.dataset.view = view;
-        label.append(mode);
+        const modeRow = document.createElement("span");
+        modeRow.className = "fitting-room-run-tile-mode";
+        modeRow.append(mode);
+        label.append(modeRow);
       }
       const board = fit.container.boards[view];
       const selected = board.candidates[board.selected_id];
@@ -271,7 +278,10 @@
         const image = document.createElement("img");
         image.src = `/api/fitting-rooms/fits/${encodeURIComponent(fit.fit_id)}/candidates/${encodeURIComponent(board.selected_id)}/thumbnail?view=${encodeURIComponent(view)}&${query(context)}`;
         image.alt = `Selected ${view} image to be replaced`;
-        label.append(image);
+        const preview = document.createElement("span");
+        preview.className = "fitting-room-run-tile-preview";
+        preview.append(image);
+        label.append(preview);
       }
       host.append(label);
     }
@@ -315,6 +325,9 @@
     $("fitting-room-return").href = context.fitId ? route(context) : `/?page=onboarding&character=${encodeURIComponent(context.character)}&phase=${encodeURIComponent(context.phase)}&universe_id=${encodeURIComponent(context.universeId)}`;
     try {
       if (context.fitId && context.view) {
+        $("fitting-room-return").hidden = false;
+        $("fitting-room-create-controls").hidden = true;
+        $("fitting-room-workspace-controls").hidden = true;
         const detail = await context.fetchJson(`/api/fitting-rooms/fits/${encodeURIComponent(context.fitId)}?${query(context)}`);
         if (generation !== state.generation) return;
         $("fitting-room-title").textContent = `${detail.name} · ${context.view.replaceAll("_", " ")}`;
@@ -350,6 +363,9 @@
         host.replaceChildren(grid);
         return;
       }
+      $("fitting-room-return").hidden = true;
+      $("fitting-room-create-controls").hidden = false;
+      $("fitting-room-workspace-controls").hidden = false;
       $("fitting-room-title").textContent = "Fitting Room";
       $("fitting-room-create").hidden = false;
       $("fitting-room-new-name").hidden = false;

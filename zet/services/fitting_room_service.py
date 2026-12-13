@@ -395,10 +395,9 @@ class FittingRoomService:
             if record.get("attempt", {}).get("id") != run_id or record["attempt"].get("stop_requested"):
                 return
             value = service.refresh_view(character, phase, "costume-dressing", costume, view, outerwear=outerwear)
-            board = value["boards"][view]
-            candidates = [board["candidates"][cid] for cid in board["slots"] if cid]
-            if candidates and all(candidate.get("status") in {"COMPLETE", "FAILED", "CANCELLED"} for candidate in candidates):
-                if not any(candidate.get("status") == "COMPLETE" for candidate in candidates):
+            slots = value.get("slots", [])
+            if slots and all(candidate.get("status") in {"COMPLETE", "FAILED", "CANCELLED"} for candidate in slots):
+                if not any(candidate.get("status") == "COMPLETE" and candidate.get("image") for candidate in slots):
                     raise FittingRoomError(f"No {view} Drafts completed.")
                 break
             time.sleep(1)
