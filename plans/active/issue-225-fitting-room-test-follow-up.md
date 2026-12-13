@@ -1,6 +1,6 @@
 # Fitting Room Test follow-up
 
-Status: active, awaiting review. Related [Zet issue #225](https://github.com/Joebok/Zet/issues/225) and [draft PR #226](https://github.com/Joebok/Zet/pull/226).
+Status: active, awaiting implementation approval. Related [Zet issue #225](https://github.com/Joebok/Zet/issues/225) and [draft PR #226](https://github.com/Joebok/Zet/pull/226).
 
 Make controls easy to find on the Fitting Room and its fit boards. Restore the Try it on sequence so completed Drafts reach Luna review and the selected FRONT drives the remaining views.
 
@@ -9,6 +9,7 @@ Make controls easy to find on the Fitting Room and its fit boards. Restore the T
 - Left-align and wrap the workspace controls, the actions within each named fit, and the controls on private candidate board pages. Remove the duplicate Character Overview link from the workspace. Keep the contextual Return to Fitting Room link on private boards, and show create and compare controls only where they apply.
 - Arrange Try it on as two columns by four rows in the desktop dialog, with one column when the available width is too narrow. Give each tile a checkbox and view name on the first line, its mode selector below, and its existing image preview where present. Keep the aspect ratio and action row visible. Provide vertical scrolling if needed, with no horizontal scrolling or overlapping controls.
 - Keep the existing Draft generation and Luna review services. Repair their handoff within the Fitting Room runner. Preserve the original recipe defaults, selectable view modes, FRONT rule, and selected image previews.
+- Use a fresh named fit for Test verification. Preserve First and its four FRONT Drafts for inspection.
 
 ## Current behavior
 
@@ -43,11 +44,7 @@ Use Fitting Room-specific layout classes around the existing shared controls. Ke
 
 ### WP3 - Verify a complete run and close the Test follow-up
 
-- Dependencies: WP1, WP2, and the decision below on First's existing Drafts.
+- Dependencies: WP1 and WP2.
 - Files and interfaces: disposable fixture and Test run, [Testing](../../Docs/Testing.md), [Dashboard UI](../../Docs/COMPONENTS/DASHBOARD_UI.md), [Local Characters](../../Docs/COMPONENTS/LOCAL_CHARACTERS.md), and the plan archive. Update the code map only if an entry point or owner changes.
-- Run `npm.cmd run test:e2e` and the disposable regression. Use a fresh named Test fit for a full run if starting clean. Verify Rendering FRONT, Reviewing FRONT, a selected winner, the next dependent view, and the terminal result across all eight views. Also check that a subset can rerun while retaining FRONT. Record the exact candidate revision, layout checks, and observed queue and review outcomes. Use Zet's deployment wrapper once a revised Test deployment is authorized.
-- If First must continue from its completed Drafts, add a separately reviewed recovery step before live acceptance. Confirm that the failed attempt's snapshot, scope, and original candidate ownership still match, reuse the existing FRONT candidates at the review boundary, and verify no duplicate FRONT dispatch. Keep automatic retries of unrelated failed runs out of this follow-up.
-
-## Open question
-
-Should implementation continue the failed First attempt from its four existing FRONT Drafts, or use a new named fit to prove the corrected flow and leave First available for inspection? Starting a new fit keeps this fix focused. Continuing First adds recovery work with checks to avoid ranking or dispatching against the wrong attempt.
+- Run `npm.cmd run test:e2e` and the disposable regression. After deploying the candidate to Test with authorization, create a fresh named fit in Qwen / Adult / Spacesuit in ZetTester. Verify Rendering FRONT, Reviewing FRONT, a selected winner, the next dependent view, and the terminal result across all eight views. Then use the new fit to check that a subset can rerun while retaining FRONT and the other unrequested views.
+- Preserve First's failed attempt and four completed FRONT Drafts. Record the exact candidate revision, layout checks, and observed queue and review outcomes in the completed plan.
