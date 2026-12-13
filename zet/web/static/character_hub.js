@@ -16,13 +16,16 @@
   const labels = {"body-reference":"Body-Reference", "head-image-edit":"Head-Image (Edit)", "character-assembly":"Character Assembly", "costume-dressing":"Costume-Dressing"};
   function prefKey() { const c=state.context; return `zet:character-hub:${c.universeId}:${c.character}:${c.phase}`; }
   function saveDisclosure(event) { if (!state.context) return; try { const p=JSON.parse(localStorage.getItem(prefKey())||"{}"); p[event.target.id]=event.target.open; localStorage.setItem(prefKey(),JSON.stringify(p)); } catch {} }
-  function route(group, item) { const p=new URLSearchParams({page:"character-asset-container",character:state.context.character,phase:state.context.phase,universe_id:state.context.universeId,pipeline:group.pipeline,view:item.view}); if(group.costume)p.set("costume",group.costume); if(group.outerwear)p.set("outerwear",group.outerwear); return `/?${p}`; }
+  function route(group, view) { const p=new URLSearchParams({page:"character-asset-container",character:state.context.character,phase:state.context.phase,universe_id:state.context.universeId,pipeline:group.pipeline}); if(group.costume)p.set("costume",group.costume); if(group.outerwear)p.set("outerwear",group.outerwear); if(view)p.set("view",view); return `/?${p}`; }
   function imageRoute(group,item) { const p=new URLSearchParams({character:state.context.character,phase:state.context.phase,universe_id:state.context.universeId,view:item.view}); if(group.costume)p.set("costume",group.costume); if(group.outerwear)p.set("outerwear",group.outerwear); return `/api/local/character-overview/image/${encodeURIComponent(group.pipeline)}?${p}`; }
   function renderGroup(group) {
     const images = group.views.filter(item => item.thumbnail_url).map(item => ({src: imageRoute(group, item), alt: `Locked ${item.view}`}));
     const section=document.createElement("section"); section.className="character-hub-group";
     const title=document.createElement("div"); title.className="character-hub-group-title";
-    const h=document.createElement("h3"); h.textContent=group.label; title.append(h);
+    const heading=document.createElement("div"); heading.className="character-hub-group-heading";
+    const h=document.createElement("h3"); const groupLink=document.createElement("a"); groupLink.href=route(group); groupLink.textContent=group.label; h.append(groupLink); heading.append(h);
+    if(group.pipeline==="costume-dressing"&&group.template_path) { const edit=document.createElement("button"); edit.textContent=group.template_label||"Edit costume template"; edit.setAttribute("aria-label",`${edit.textContent}: ${group.label}`); edit.onclick=()=>window.ZetSourceEditor?.open({source_path:group.template_path,source_label:group.template_label||group.label,editable:true},()=>{}); heading.append(edit); }
+    title.append(heading);
     if(group.views.some(item=>!item.locked)) {
       const action=document.createElement("div"); action.className="character-hub-downtime-action";
       const button=document.createElement("button"); button.type="button"; button.className="character-hub-downtime-button"; button.textContent="Downtime Fill";
@@ -51,9 +54,8 @@
       });
       action.append(button,feedback);title.append(action);
     }
-    if(group.pipeline==="costume-dressing"&&group.template_path) { const edit=document.createElement("button"); edit.textContent=group.template_label||"Edit costume template"; edit.setAttribute("aria-label",`${edit.textContent}: ${group.label}`); edit.onclick=()=>window.ZetSourceEditor?.open({source_path:group.template_path,source_label:group.template_label||group.label,editable:true},()=>{}); title.append(edit); }
     section.append(title); const grid=document.createElement("div"); grid.className="character-hub-grid";
-    for(const item of group.views) { const card=document.createElement("div"); card.className="character-hub-card"; const name=document.createElement("a"); name.href=route(group,item); name.textContent=item.view; name.setAttribute("aria-label",`Open ${group.label} ${item.view} workspace`); card.append(name); if(item.thumbnail_url){const button=document.createElement("button");button.type="button";button.className="character-hub-image-button";const img=document.createElement("img");img.src=item.thumbnail_url;img.alt=`Open locked ${item.view} full screen`;img.loading="lazy";button.append(img);button.onclick=()=>state.context.openImage?.(imageRoute(group,item),`Locked ${item.view}`,{images});card.append(button);}else{const empty=document.createElement("span");empty.textContent="No locked image";card.append(empty);} grid.append(card); }
+    for(const item of group.views) { const card=document.createElement("div"); card.className="character-hub-card"; const name=document.createElement("a"); name.href=route(group,item.view); name.textContent=item.view; name.setAttribute("aria-label",`Open ${group.label} ${item.view} workspace`); card.append(name); if(item.thumbnail_url){const button=document.createElement("button");button.type="button";button.className="character-hub-image-button";const img=document.createElement("img");img.src=item.thumbnail_url;img.alt=`Open locked ${item.view} full screen`;img.loading="lazy";button.append(img);button.onclick=()=>state.context.openImage?.(imageRoute(group,item),`Locked ${item.view}`,{images});card.append(button);}else{const empty=document.createElement("span");empty.textContent="No locked image";card.append(empty);} grid.append(card); }
     section.append(grid); return section;
   }
   async function activate(options) {

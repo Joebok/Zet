@@ -15,7 +15,7 @@ export function mountDowntimeToggle(host) {
   group.className = "zcb-downtime";
   const control = document.createElement("button");
   control.type = "button";
-  control.textContent = "Downtime Fill";
+  control.textContent = "Downtime Fill OFF";
   control.className = "zcb-downtime-button";
   control.setAttribute("aria-pressed", "false");
   const status = document.createElement("span");
@@ -26,7 +26,7 @@ export function mountDowntimeToggle(host) {
   let sequence = 0;
   function show() {
     control.setAttribute("aria-pressed", String(enabled));
-    control.textContent = enabled ? "Downtime Fill ON" : "Downtime Fill";
+    control.textContent = enabled ? "Downtime Fill ON" : "Downtime Fill OFF";
   }
   async function refresh() {
     if (!scope || pending) return;

@@ -394,7 +394,7 @@
         </div>
       </details>
       <details id="character-base-images" class="overview-details character-overview-section">
-        <summary><span>Base Images</span><button id="onboarding-edit-template" type="button" hidden>Edit character template</button></summary><div id="character-base-groups"></div>
+        <summary class="character-base-images-summary"><span>Base Images</span><button id="onboarding-edit-template" type="button" hidden>Edit character template</button></summary><div id="character-base-groups"></div>
       </details>
       <details id="character-costumes-details" class="overview-details character-overview-section" open>
         <summary>Costumes</summary><div id="character-costume-groups"></div>
@@ -512,9 +512,9 @@
       <details id="character-container-authoring" class="control-panel" hidden>
         <summary>Container settings</summary>
         <button id="character-container-edit-template" type="button">Edit governing Character.md</button>
-        <a id="character-container-base-board" hidden>Open base costume board</a>
-        <button id="character-container-edit-outerwear-template" type="button" hidden>Edit Outerwear template</button>
         <button id="character-container-edit-costume-template" type="button" hidden>Edit governing Costume template</button>
+        <button id="character-container-edit-outerwear-template" type="button" hidden>Edit Outerwear template</button>
+        <a id="character-container-base-board" hidden>Open base costume board</a>
         <div id="character-container-phase-source" class="head-source-settings" hidden>
           <p class="muted">FRONT reference for new requests at both qualities. A locked source follows the current locked FRONT in the chosen phase.</p>
           <label>Upload FRONT<input id="character-container-phase-source-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
@@ -555,7 +555,7 @@
       <section id="character-container-outputs" class="narrative-slots" aria-label="Asset views" hidden></section>
       <section id="character-container-workspace" hidden>
         <a id="character-container-back" href="/">Back to Asset Container</a>
-        <section class="control-panel">
+        <section>
           <div id="character-container-view-source" class="character-board-settings" role="group" aria-label="View recipe" hidden>
             <label>Reference view for this board<select id="character-container-source-view"></select></label>
             <button id="character-container-save-view-source" type="button">Save view recipe</button>

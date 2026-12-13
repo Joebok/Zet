@@ -1,7 +1,7 @@
 # Candidate Board UI specification
 
-All four active board families expose **Downtime Fill** in shared Render
-Controls. It can be enabled before prerequisites are ready, provided the board
+All four active board families expose **Downtime Fill OFF** or **Downtime Fill
+ON** in shared Render Controls. It can be enabled before prerequisites are ready, provided the board
 has no locked candidate. A locked candidate in a current slot keeps enrollment
 off; if a lock appears after enrollment, the next admission check silently turns
 that board off before staging. The toggle turns off after the empty slots receive

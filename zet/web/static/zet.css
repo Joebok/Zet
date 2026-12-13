@@ -6450,6 +6450,12 @@ button:enabled:active, .button-link:active { filter: brightness(.92); }
 .character-overview-title-row #onboarding-status { margin-left: auto; }
 .character-hub-group { margin: 18px 0; }
 .character-hub-group-title { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.character-hub-group-heading { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
+.character-hub-group-heading h3 { margin:0; }
+.character-hub-group-heading h3 a { color:inherit; text-decoration:none; }
+.character-hub-group-heading h3 a:hover { text-decoration:underline; }
+.character-base-images-summary #onboarding-edit-template { margin-left:12px; }
+.character-hub-downtime-action { margin-left:auto; }
 .downtime-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .character-hub-downtime-action { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
 .character-hub-downtime-action [role="status"] { color:var(--text-muted); font-size:.875rem; }

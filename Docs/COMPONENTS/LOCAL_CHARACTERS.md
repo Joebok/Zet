@@ -70,9 +70,13 @@ existing containers remain readable when display ordering changes. Reads return
 the current display order, and the next write stores it.
 New Costume Dressing view settings default to Doll-dressing (w/ Ref) and use
 FRONT as the reference view; the selector follows the same display order.
-The card title links to its owning Asset Container; a locked image opens the shared
-fullscreen viewer through a universe-confined original-image endpoint. The Base
-Images summary keeps the Character.md editor action available while collapsed.
+Each base pipeline and costume group heading links to its owning Asset Container;
+view cards open their individual boards. Costume and Outerwear template actions
+sit beside their group headings, and bulk Downtime Fill stays at the right edge
+of each group header. The Base Images disclosure keeps its separate Character.md
+editor action spaced from the caption. A locked image opens the shared fullscreen
+viewer through a universe-confined original-image endpoint. The Base Images
+summary keeps the Character.md editor action available while collapsed.
 Each group with an unlocked view offers **Downtime Fill**. It enables the
 existing per-view enrollment for all currently unlocked views, including views
 with missing render prerequisites; ordinary downtime admission evaluates those
