@@ -202,7 +202,8 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
     $("prompt-preview-button").disabled = false;
     $("costume-wrap").hidden = state.pipeline !== "costume-dressing" || Boolean(state.view);
     $("outputs").hidden = Boolean(state.view);
-    productionWorkspace.setScope(`${state.pipeline}:${state.costume || "default"}:${state.outerwear}`, !state.view);
+    productionWorkspace.setScope(`${state.pipeline}:${state.costume || "default"}:${state.outerwear}`,
+      !state.view || state.pipeline === "costume-dressing");
     $("refresh").hidden = false;
     $("back").href = route("");
     renderAuthoring();

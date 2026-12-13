@@ -124,8 +124,9 @@ stop background collection or add authentication. See
 
 `production_workspace.js` supplies a context row, per-scope Preparation
 disclosure, operation summary, and results area. The Character Asset Container
-is the first integration. A selected Candidate Board opens with preparation
-collapsed by default; the overview opens with preparation available. Explicit
+is the first integration. A selected base Candidate Board opens with preparation
+collapsed by default; costume and Outerwear boards open with preparation expanded.
+The overview opens with preparation available. Explicit
 disclosure choices persist in session storage by pipeline and costume, and
 viewport changes do not rebuild the board. The operation summary remains
 outside the disclosure so messages stay visible when preparation is closed.
