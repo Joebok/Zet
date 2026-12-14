@@ -1297,7 +1297,10 @@ without verified private template provenance requires a new Try it on.
 
 Template Editor and Template Improvement are restricted to the fit's private editable
 source. Template Improvement can analyze the template before any renders or use a
-finished candidate as evidence. Promotion targets the costume master for base fits and the
+finished candidate as evidence. Fit view cards offer Improve for each completed image,
+opening that image as the initial evidence while the dialog lets the operator choose
+any other eligible slot or template-only analysis. The overview entry point defaults to
+template-only analysis. Promotion targets the costume master for base fits and the
 shared Outerwear master for layered fits. Optional original-board clearing previews
 and rechecks selected/locked effects and uses the normal Inventory unbind path. The
 Character Overview launches the visually separate named-fit panels; their view links
