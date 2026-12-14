@@ -2,6 +2,32 @@
   const $ = (id) => document.getElementById(id);
   const state = {context: null, scopeKey: "", generation: 0, improveGeneration: 0, details: new Map(), detail: null, original: null, timer: null, improveTimer: null, selected: new Set(), compareIndex: 0, compareSides: []};
   const views = ["FRONT", "FRONT_LEFT_3_4", "FRONT_RIGHT_3_4", "LEFT_PROFILE", "RIGHT_PROFILE", "BACK_LEFT_3_4", "BACK_RIGHT_3_4", "BACK"];
+  const dressingModes = [["doll-dressing-ref", "Doll-dressing with reference"],
+    ["doll-dressing-no-ref", "Doll-dressing without reference"], ["rotate", "Rotate"]];
+
+  function requiredViews(roots, recipe) {
+    const required = new Set();
+    const visit = (view, path = new Set()) => {
+      if (path.has(view)) throw new Error("The Dressing reference settings contain a cycle.");
+      if (required.has(view)) return;
+      required.add(view);
+      if (view === "FRONT") return;
+      const setting = recipe[view] || {};
+      const reference = setting.mode === "doll-dressing-no-ref" ? "" : setting.costume_reference_view || "FRONT";
+      if (reference) visit(reference, new Set([...path, view]));
+    };
+    roots.forEach(view => visit(view));
+    return views.filter(view => required.has(view));
+  }
+
+  function dependsOn(view, target, recipe, visited = new Set()) {
+    if (view === target) return true;
+    if (visited.has(view) || view === "FRONT") return false;
+    visited.add(view);
+    const setting = recipe[view] || {};
+    const reference = setting.mode === "doll-dressing-no-ref" ? "" : setting.costume_reference_view || "FRONT";
+    return Boolean(reference && dependsOn(reference, target, recipe, visited));
+  }
 
   function query(context) {
     const params = new URLSearchParams({character: context.character, phase: context.phase,
@@ -224,6 +250,9 @@
         const dialog = $("fitting-room-promote-dialog"), host = $("fitting-room-promote-effects");
         $("fitting-room-promote-target").textContent = "Copy to " + preview.target +
           (preview.shared_outerwear ? " · Shared outerwear master; other combinations use this template." : "");
+        const recipeSummary = Object.entries(preview.dressing_settings).map(([view, setting]) =>
+          `${view.replaceAll("_", " ")}: ${setting.mode.replaceAll("-", " ")}${setting.costume_reference_view ? ` from ${setting.costume_reference_view.replaceAll("_", " ")}` : ""}`).join(" · ");
+        $("fitting-room-promote-target").textContent += ` Dressing settings will also be copied. ${recipeSummary}`;
         host.replaceChildren();
         for (const effect of preview.effects) {
           const card=document.createElement("label"), check=document.createElement("input"), image=document.createElement("img"), description=document.createElement("span");
@@ -335,28 +364,32 @@
       checkbox.type = "checkbox";
       checkbox.value = view;
       checkbox.checked = true;
-      checkbox.addEventListener("change", () => {
-        const front = [...host.querySelectorAll("input")].find(item => item.value === "FRONT");
-        if (front.checked) host.querySelectorAll("input").forEach(item => { item.checked = true; });
-        else checkbox.checked = checkbox.checked;
-      });
       const title = document.createElement("span");
       title.className = "fitting-room-run-tile-title";
       title.append(checkbox, document.createTextNode(view.replaceAll("_", " ")));
       label.append(title);
       if (view !== "FRONT") {
-        const saved = fit.original_recipe?.dressing_settings?.[view] || {};
+        const saved = fit.dressing_settings?.[view] || {};
         const mode = document.createElement("select");
         mode.setAttribute("aria-label", `${view} Dressing mode for this run`);
-        for (const [value, name] of [["doll-dressing-ref", "Doll-dressing with FRONT"], ["rotate", "Rotate from FRONT"]]) {
+        for (const [value, name] of dressingModes) {
           mode.add(new Option(name, value));
         }
-        mode.value = saved.mode === "rotate" ? "rotate" : "doll-dressing-ref";
+        mode.value = saved.mode || "doll-dressing-ref";
         mode.dataset.view = view;
+        const reference = document.createElement("select");
+        reference.setAttribute("aria-label", `${view} Dressing reference view for this run`);
+        for (const referenceView of views.filter(item => item !== view)) reference.add(new Option(referenceView.replaceAll("_", " "), referenceView));
+        reference.value = saved.costume_reference_view || "FRONT";
+        reference.disabled = mode.value === "doll-dressing-no-ref";
+        reference.dataset.view = view;
+        mode.addEventListener("change", () => { reference.disabled = mode.value === "doll-dressing-no-ref"; refreshRunViews(); });
+        reference.addEventListener("change", refreshRunViews);
         const modeRow = document.createElement("span");
         modeRow.className = "fitting-room-run-tile-mode";
-        modeRow.append(mode);
+        modeRow.append(mode, reference);
         label.append(modeRow);
+        checkbox.addEventListener("change", refreshRunViews);
       }
       const board = fit.container.boards[view];
       const selected = board.candidates[board.selected_id];
@@ -371,17 +404,56 @@
       }
       host.append(label);
     }
+    function refreshRunViews(event) {
+      const recipe = {...fit.dressing_settings};
+      for (const mode of host.querySelectorAll("select[data-view]")) {
+        const reference = host.querySelector(`select[data-view="${mode.dataset.view}"]:last-child`);
+        recipe[mode.dataset.view] = {mode: mode.value,
+          costume_reference_view: mode.value === "doll-dressing-no-ref" ? "" : reference.value};
+      }
+      try {
+        const inputs = [...host.querySelectorAll("input[type=checkbox]")];
+        if (event?.target?.type === "checkbox" && !event.target.checked) {
+          for (const input of inputs) {
+            if (input.checked && dependsOn(input.value, event.target.value, recipe)) input.checked = false;
+          }
+        }
+        const roots = inputs.filter(item => item.checked).map(item => item.value);
+        const planned = requiredViews(roots, recipe);
+        const checked = new Set(roots);
+        for (const view of planned) checked.add(view);
+        for (const input of inputs) input.checked = checked.has(input.value);
+        $("fitting-room-run-confirm").disabled = planned.length === 0;
+        $("fitting-room-status").textContent = planned.length ? `This run includes ${planned.map(view => view.replaceAll("_", " ")).join(", ")}.` : "Select one or more views.";
+      } catch (error) {
+        $("fitting-room-run-confirm").disabled = true;
+        $("fitting-room-status").textContent = error.message;
+      }
+    }
+    for (const input of host.querySelectorAll("input[type=checkbox]")) input.addEventListener("change", refreshRunViews);
+    refreshRunViews();
     $("fitting-room-run-form").onsubmit = async event => {
       if (event.submitter?.value !== "confirm") return;
       event.preventDefault();
       const selected = [...host.querySelectorAll("input:checked")].map(item => item.value);
-      const modes = Object.fromEntries([...host.querySelectorAll("select")].map(item => [item.dataset.view, {
-        mode: item.value, costume_reference_view: "FRONT",
-      }]));
+      const approvedEffects = selected.flatMap(view => {
+        const board = fit.container.boards[view];
+        if (Object.values(board.candidates).some(candidate => candidate.locked)) {
+          $("fitting-room-status").textContent = `Unlock ${view.replaceAll("_", " ")} before replacing its images.`;
+          return [null];
+        }
+        return board.selected_id ? [`select:${board.selected_id}`] : [];
+      });
+      if (approvedEffects.includes(null)) return;
+      if (approvedEffects.length && !window.confirm(`This run will replace ${approvedEffects.length} selected image${approvedEffects.length === 1 ? "" : "s"}. Continue?`)) return;
+      const modes = Object.fromEntries([...host.querySelectorAll("select[data-view]")].filter(item => item.matches(":first-child"))
+        .map(item => [item.dataset.view, {mode: item.value,
+          costume_reference_view: host.querySelector(`select[data-view="${item.dataset.view}"]:last-child`).value}]));
       try {
         await context.fetchJson(`/api/fitting-rooms/fits/${fit.fit_id}/try-on?universe_id=${encodeURIComponent(context.universeId)}`, {
           method: "POST", headers: {"Content-Type": "application/json"},
           body: JSON.stringify({...context, views: selected, modes, aspect_ratio: aspect.value,
+            approved_effects: approvedEffects,
             expected_revision: fit.container.revision}),
         });
         $("fitting-room-run-dialog").close();
@@ -498,7 +570,43 @@
           promptSection.append(missing);
         }
         const host = $("fitting-room-fits");
-        host.replaceChildren(grid, promptSection);
+        const settingsPanel = document.createElement("section");
+        settingsPanel.className = "fitting-room-render-prompt";
+        const settingsTitle = document.createElement("h2");
+        settingsTitle.textContent = "Dressing settings";
+        const savedSettings = detail.dressing_settings?.[context.view] || {mode: "doll-dressing-ref", costume_reference_view: "FRONT"};
+        const mode = document.createElement("select");
+        mode.setAttribute("aria-label", "Dressing mode");
+        for (const [value, label] of dressingModes) mode.add(new Option(label, value));
+        mode.value = savedSettings.mode;
+        const reference = document.createElement("select");
+        reference.setAttribute("aria-label", "Dressing reference view");
+        for (const view of views.filter(item => item !== context.view)) reference.add(new Option(view.replaceAll("_", " "), view));
+        reference.value = savedSettings.costume_reference_view || "FRONT";
+        reference.disabled = mode.value === "doll-dressing-no-ref";
+        mode.addEventListener("change", () => { reference.disabled = mode.value === "doll-dressing-no-ref"; });
+        const saveSettings = document.createElement("button");
+        saveSettings.type = "button";
+        saveSettings.textContent = "Save settings and clear this view";
+        saveSettings.addEventListener("click", async () => {
+          const selectedId = board.selected_id;
+          const selected = selectedId ? board.candidates[selectedId] : null;
+          if (Object.values(board.candidates).some(candidate => candidate.locked)) {
+            $("fitting-room-status").textContent = `Unlock ${context.view.replaceAll("_", " ")} before changing its settings.`;
+            return;
+          }
+          if (selected && !window.confirm(`Changing this view's settings clears its selected image in slot ${selected.slot}. Continue?`)) return;
+          try {
+            await context.fetchJson(`/api/fitting-rooms/fits/${encodeURIComponent(context.fitId)}/views/${encodeURIComponent(context.view)}/settings?universe_id=${encodeURIComponent(context.universeId)}`, {
+              method: "PUT", headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({...context, settings: {mode: mode.value, costume_reference_view: mode.value === "doll-dressing-no-ref" ? "" : reference.value},
+                approved_effects: selectedId ? [`select:${selectedId}`] : [], expected_revision: detail.container.revision}),
+            });
+            await activate(context);
+          } catch (error) { $("fitting-room-status").textContent = error.message; }
+        });
+        settingsPanel.append(settingsTitle, mode, reference, saveSettings);
+        host.replaceChildren(settingsPanel, grid, promptSection);
         return;
       }
       $("fitting-room-return").hidden = true;

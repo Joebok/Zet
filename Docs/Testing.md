@@ -1,5 +1,14 @@
 # Local testing
 
+## Fitting Room recipe and view dependencies (issues #232 and #233)
+
+The approved fast E2E baseline passed all 20 scenarios on the implementation branch.
+Disposable recipe checks passed FRONT plus BACK ordering, no-reference selection, and
+cycle rejection. Python compilation, Fitting Room JavaScript syntax, and
+`git diff --check` passed. The maintained suite does not cover Fitting Room settings,
+run reset, Resume reconciliation, or promotion behavior. Those feature-specific checks
+remain outstanding. No live renders or Test deployment were run.
+
 ## Fit view prompt and Dressing references (issue #228, 2026-12-13)
 
 The approved character-to-costume scenario passed (1 test), and the full approved

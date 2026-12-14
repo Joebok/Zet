@@ -134,10 +134,16 @@ class FittingRoomService:
         production = CharacterAssetContainerService(self.app)
         production_scope = production._scope(character, phase, "costume-dressing", costume, outerwear=outerwear)
         original = production.detail(character, phase, "costume-dressing", costume, outerwear=outerwear) if production._path(production_scope).is_file() else None
+        from zet.services.fitting_room_recipe_service import effective_recipe
+        recipe = container.get("sources", {}).get("dressing_settings")
+        if not recipe:
+            recipe = (record.get("attempt") or {}).get("modes") or (original or {}).get("sources", {}).get("dressing_settings", {})
+        recipe = effective_recipe(recipe)
         return {**record, "template_path": str(template), "template_revision": hashlib.sha256(template.read_bytes()).hexdigest(),
                 "resume_unavailable": self._resume_unavailable(directory, record, container) if record["status"] == "INTERRUPTED" else "",
                 "original_recipe": {"aspect_ratio": (original or {}).get("render_settings", {}).get("aspect_ratio", "2:3"),
                     "dressing_settings": (original or {}).get("sources", {}).get("dressing_settings", {})},
+                "dressing_settings": recipe,
                 "container": container}
 
     def board_service(self, character: str, phase: str, costume: str, fit_id: str, *, outerwear: str = ""):
@@ -149,6 +155,66 @@ class FittingRoomService:
         private_scope = {**scope, "pipeline": "costume-dressing", "views": list(DISPLAY_VIEW_ORDER),
                          "fitting_room_id": fit_id}
         return FittingRoomBoardService(self.app, private_scope, directory / "container.json")
+
+    def save_view_settings(self, character, phase, costume, fit_id, view, settings, *,
+                           outerwear="", expected_revision=-1, approved_effects=None):
+        from zet.services.fitting_room_recipe_service import effective_recipe
+        from zet.services.workflow_storage import file_lock
+        from zet.services.view_conditioning_service import DISPLAY_VIEW_ORDER
+        if view not in DISPLAY_VIEW_ORDER or view == "FRONT" or not isinstance(settings, dict):
+            raise FittingRoomError("Choose a supported non-FRONT Dressing view.")
+        scope = self._scope(character, phase, costume, outerwear)
+        directory, record = self._read(scope, fit_id)
+        if record.get("status") == "RUNNING":
+            raise FittingRoomError("Wait for the Try it on run to finish before changing settings.")
+        attempt = record.get("attempt") or {}
+        if record.get("status") == "INTERRUPTED" and not attempt.get("reset_done"):
+            raise FittingRoomError("Resume or restart the interrupted run before changing Dressing settings.")
+        board_service = self.board_service(character, phase, costume, fit_id, outerwear=outerwear)
+        path = directory / "container.json"
+        with file_lock(path.with_suffix(".lock")):
+            container = board_service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
+            if container["revision"] != expected_revision:
+                raise FittingRoomError("The fit changed. Refresh before saving Dressing settings.")
+            current = effective_recipe(container.get("sources", {}).get("dressing_settings", {}))
+            current[view] = settings
+            recipe = effective_recipe(current)
+            updated_plan = None
+            if record.get("status") == "INTERRUPTED" and attempt.get("status") == "INTERRUPTED":
+                from zet.services.fitting_room_recipe_service import plan_views
+                updated_plan = plan_views(attempt.get("views", []), recipe)
+            if recipe == effective_recipe(container.get("sources", {}).get("dressing_settings", {})):
+                return container
+            board = container["boards"][view]
+            selected = board.get("selected_id")
+            approved_effects = approved_effects or []
+            effects = [f"select:{selected}"] if selected else []
+            if any(item.get("locked") for item in board["candidates"].values()):
+                raise FittingRoomError(f"Unlock {view} before changing its Dressing settings.")
+            if set(approved_effects) != set(effects):
+                raise FittingRoomError("Approve the selected image that will be cleared before changing settings.")
+            for candidate_id in list(board["slots"]):
+                if candidate_id:
+                    candidate = board["candidates"][candidate_id]
+                    if candidate.get("status") in {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}:
+                        owner = board_service._render_owner(container, candidate_id, view, candidate.get("attempt_id", ""))
+                        owner["slot"] = candidate["slot"]
+                        board_service.image_production.supersede_candidate(candidate, owner)
+                    board_service._remove_candidate(container, board, candidate_id)
+            board["selected_id"] = None
+            board["luna_review"] = {}
+            board["revision"] += 1
+            container.setdefault("sources", {})["dressing_settings"] = recipe
+            container["revision"] += 1
+            saved = board_service.save(character, phase, "costume-dressing", costume, container,
+                                       expected_revision=expected_revision, outerwear=outerwear)
+            if record.get("status") == "INTERRUPTED" and attempt.get("status") == "INTERRUPTED":
+                attempt["modes"] = recipe
+                attempt["views"] = updated_plan
+                attempt["completed_views"] = [completed for completed in attempt.get("completed_views", [])
+                                              if completed != view]
+                write_json_atomic(directory / "fit.json", record)
+            return saved
 
     @staticmethod
     def _name(value: str) -> str:
@@ -164,9 +230,11 @@ class FittingRoomService:
             raise FittingRoomError("Choose Original or a saved test fit as the template source.")
         template = self._template(scope)
         source_text = template.read_text(encoding="utf-8")
+        parent_recipe = {}
         if parent_id:
             parent_dir, parent = self._read(scope, parent_id)
             source_text = (parent_dir / "template.md").read_text(encoding="utf-8")
+            parent_recipe = self.detail(character, phase, costume, parent_id, outerwear=outerwear)["dressing_settings"]
         fit_id = uuid4().hex
         room = self._room(scope)
         directory = room / "fits" / fit_id
@@ -181,7 +249,15 @@ class FittingRoomService:
         board_scope = {**scope, "pipeline": "costume-dressing", "views": list(DISPLAY_VIEW_ORDER),
                        "fitting_room_id": fit_id}
         from zet.services.character_asset_container_service import CharacterAssetContainerService
-        write_json_atomic(directory / "container.json", CharacterAssetContainerService(self.app)._empty(board_scope))
+        board = CharacterAssetContainerService(self.app)._empty(board_scope)
+        if not parent_recipe:
+            production = CharacterAssetContainerService(self.app)
+            production_scope = production._scope(character, phase, "costume-dressing", costume, outerwear=outerwear)
+            original = production.detail(character, phase, "costume-dressing", costume, outerwear=outerwear) if production._path(production_scope).is_file() else {}
+            parent_recipe = original.get("sources", {}).get("dressing_settings", {})
+        from zet.services.fitting_room_recipe_service import effective_recipe
+        board["sources"]["dressing_settings"] = effective_recipe(parent_recipe)
+        write_json_atomic(directory / "container.json", board)
         write_json_atomic(directory / "fit.json", record)
         return self.detail(character, phase, costume, fit_id, outerwear=outerwear)
 
@@ -289,13 +365,12 @@ class FittingRoomService:
 
     def start_run(self, character: str, phase: str, costume: str, fit_id: str, views: list[str], *,
                   outerwear: str = "", modes: dict | None = None, aspect_ratio: str = "",
-                  expected_revision: int = -1) -> dict:
+                  expected_revision: int = -1, approved_effects: list[str] | None = None) -> dict:
+        from zet.services.fitting_room_recipe_service import effective_recipe, plan_views
         from zet.services.view_conditioning_service import DISPLAY_VIEW_ORDER
-        if (not isinstance(views, list) or not views or any(not isinstance(view, str) for view in views)
-                or len(set(views)) != len(views) or set(views) - set(DISPLAY_VIEW_ORDER)):
+        if (not isinstance(views, list) or any(not isinstance(view, str) for view in views)
+                or len(set(views)) != len(views)):
             raise FittingRoomError("Select one or more valid views to regenerate.")
-        if "FRONT" in views and set(views) != set(DISPLAY_VIEW_ORDER):
-            raise FittingRoomError("Regenerating FRONT requires selecting all views.")
         modes = modes or {}
         allowed_modes = {"doll-dressing-ref", "doll-dressing-no-ref", "rotate"}
         if not isinstance(modes, dict) or any(view not in DISPLAY_VIEW_ORDER or not isinstance(settings, dict)
@@ -324,35 +399,48 @@ class FittingRoomService:
                 resolve_image_sizing(self.app.config, "draft", aspect_ratio)
             except ValueError as exc:
                 raise FittingRoomError(str(exc)) from exc
-            original_modes = (original or {}).get("sources", {}).get("dressing_settings", {})
-            effective_modes = {}
-            for view in DISPLAY_VIEW_ORDER:
-                if view == "FRONT" or view not in views:
+            saved_modes = container.get("sources", {}).get("dressing_settings", {})
+            effective_modes = effective_recipe({**saved_modes, **modes})
+            try:
+                planned_views = plan_views(views, effective_modes)
+            except ValueError as exc:
+                raise FittingRoomError(str(exc)) from exc
+            for view in planned_views:
+                board = container["boards"][view]
+                if any(board["candidates"].get(candidate_id or "", {}).get("locked") for candidate_id in board["slots"]):
+                    raise FittingRoomError(f"Unlock {view} before replacing its images.")
+                if view == "FRONT" or effective_modes[view]["mode"] == "doll-dressing-no-ref":
                     continue
-                settings = modes.get(view, original_modes.get(view, {}))
-                mode = settings.get("mode", "doll-dressing-ref") if isinstance(settings, dict) else "doll-dressing-ref"
-                # Test fits always dress from the selected FRONT. Original no-reference
-                # defaults become the corresponding FRONT-referenced recipe.
-                effective_modes[view] = {"mode": "rotate" if mode == "rotate" else "doll-dressing-ref",
-                    "costume_reference_view": "FRONT"}
-            front_id = None
-            if "FRONT" not in views:
-                front = container["boards"]["FRONT"]
-                front_id = front.get("selected_id")
-                selected = front["candidates"].get(front_id or "")
-                if not selected or not selected.get("image_path") or not Path(selected["image_path"]).is_file():
-                    raise FittingRoomError("A partial run needs a selected FRONT image. Select FRONT to start a full run.")
+                reference = effective_modes[view]["costume_reference_view"]
+                board = container["boards"][reference]
+                candidate = board["candidates"].get(board.get("selected_id") or "")
+                # A prerequisite rendered earlier in this same run will supply its winner.
+                if reference in planned_views[:planned_views.index(view)]:
+                    continue
+                if not candidate or not candidate.get("image_path") or not Path(candidate["image_path"]).is_file():
+                    raise FittingRoomError(f"Select an available {reference} image before running {view}.")
+            effects = [f"select:{container['boards'][view]['selected_id']}" for view in planned_views
+                       if container["boards"][view].get("selected_id")]
+            if set(approved_effects or []) != set(effects):
+                raise FittingRoomError("Approve each selected image that will be replaced.")
+            if saved_modes != effective_modes:
+                container.setdefault("sources", {})["dressing_settings"] = effective_modes
+                container["revision"] += 1
+                container = board_service.save(character, phase, "costume-dressing", costume, container,
+                    expected_revision=container["revision"] - 1, outerwear=outerwear)
+            front_id = container["boards"]["FRONT"].get("selected_id") if "FRONT" not in planned_views else None
             run_id = uuid4().hex
             raw = (directory / "template.md").read_bytes()
             raw.decode("utf-8")
             record.update(status="RUNNING", stage="Preparing", error="", attempt={
-                "id": run_id, "views": [view for view in DISPLAY_VIEW_ORDER if view in views],
+                "id": run_id, "views": planned_views,
                 "modes": effective_modes,
                 "status": "RUNNING", "stop_requested": False, "reset_done": False, "completed_views": [],
                 "aspect_ratio": aspect_ratio,
                 "template_revision": hashlib.sha256(raw).hexdigest(),
                 "private_source_bound": True,
                 "front_candidate_id": front_id,
+                "approved_effects": effects,
             }, updated_at=datetime.now().astimezone().isoformat())
             snapshot = directory / "attempts" / run_id / "template.md"
             snapshot.parent.mkdir(parents=True, exist_ok=False)
@@ -388,6 +476,13 @@ class FittingRoomService:
                 raise FittingRoomError("This attempt predates private template verification. Use Try it on to start again.")
             if not attempt.get("reset_done"):
                 value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
+                effects = [f"select:{value['boards'][view]['selected_id']}" for view in requested
+                           if value["boards"][view].get("selected_id")]
+                if any(value["boards"][view]["candidates"].get(candidate_id or "", {}).get("locked")
+                       for view in requested for candidate_id in value["boards"][view]["slots"]):
+                    raise FittingRoomError("Unlock every affected view before starting this run.")
+                if set(effects) != set(attempt.get("approved_effects", effects)):
+                    raise FittingRoomError("A selected image changed after confirmation. Review the run again.")
                 for view in requested:
                     board = value["boards"][view]
                     for candidate_id in list(board["slots"]):
@@ -408,7 +503,7 @@ class FittingRoomService:
                              expected_revision=value["revision"] - 1, outerwear=outerwear)
                 self._mark_reset_done(scope, fit_id, run_id)
 
-            views = list(DISPLAY_VIEW_ORDER) if "FRONT" in requested else requested
+            views = requested
             errors = {}
             for view in views:
                 current = self._read(scope, fit_id)[1]
@@ -417,6 +512,9 @@ class FittingRoomService:
                 try:
                     if view in current["attempt"].get("completed_views", []):
                         continue
+                    reference = current["attempt"].get("modes", {}).get(view, {}).get("costume_reference_view", "")
+                    if reference in errors:
+                        raise FittingRoomError(f"{reference} did not finish, so {view} cannot use it as a reference.")
                     self._stage(scope, fit_id, service, view, run_id, current["attempt"].get("modes", {}).get(view, {}),
                                 current["attempt"].get("aspect_ratio", "2:3"))
                     if self._read(scope, fit_id)[1]["attempt"].get("stop_requested"):
@@ -468,8 +566,6 @@ class FittingRoomService:
 
     def _stage(self, scope, fit_id, service, view, run_id, settings, aspect_ratio):
         character, phase, costume, outerwear = (scope[key] for key in ("character", "phase", "costume", "outerwear"))
-        if view != "FRONT" and settings.get("mode") == "doll-dressing-no-ref":
-            settings = {**settings, "mode": "doll-dressing-ref", "costume_reference_view": "FRONT"}
         self._update_stage(scope, fit_id, run_id, f"Rendering {view}")
         value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
         board = value["boards"][view]
@@ -661,13 +757,15 @@ class FittingRoomService:
                         "candidate_id": candidate_id, "selected": board.get("selected_id") == candidate_id,
                         "locked": bool(candidate.get("locked")), "label": f"{view.replace('_', ' ')} · {candidate_id}"})
         private_revision = hashlib.sha256((directory / "template.md").read_bytes()).hexdigest()
+        recipe = self.detail(character, phase, costume, fit_id, outerwear=outerwear)["dressing_settings"]
         token_data = {"scope": scope, "fit_id": fit_id, "private_revision": private_revision,
             "master_revision": hashlib.sha256(target.read_bytes()).hexdigest(),
-            "container_revision": container["revision"], "effects": effects}
+            "container_revision": container["revision"], "effects": effects, "dressing_settings": recipe}
         token = hashlib.sha256(json.dumps(token_data, sort_keys=True).encode()).hexdigest()
         return {"fit_name": record["name"], "target": str(target), "shared_outerwear": bool(outerwear),
             "template_revision": private_revision, "master_revision": token_data["master_revision"],
-            "container_revision": container["revision"], "effects": effects, "confirmation_token": token}
+            "container_revision": container["revision"], "effects": effects, "dressing_settings": recipe,
+            "confirmation_token": token}
 
     def promote(self, character: str, phase: str, costume: str, fit_id: str, data: dict, *, outerwear: str = "") -> dict:
         from zet.services.atomic_file_service import write_bytes_atomic
@@ -713,6 +811,22 @@ class FittingRoomService:
         record["promotion"]["status"] = "TEMPLATE_SAVED"
         record["promotion"]["template_saved_at"] = datetime.now().astimezone().isoformat()
         write_json_atomic(directory / "fit.json", record)
+        try:
+            production = CharacterAssetContainerService(self.app)
+            production_scope = production._scope(character, phase, "costume-dressing", costume, outerwear=outerwear)
+            current = production.detail(character, phase, "costume-dressing", costume, outerwear=outerwear) if production._path(production_scope).is_file() else production._empty({**production_scope, "pipeline": "costume-dressing"})
+            if current["revision"] != preview["container_revision"]:
+                raise FittingRoomError("The original workspace changed after promotion preview.")
+            current.setdefault("sources", {})["dressing_settings"] = preview["dressing_settings"]
+            saved_container = production.save(character, phase, "costume-dressing", costume, current,
+                expected_revision=current["revision"], outerwear=outerwear)
+        except Exception as exc:
+            record["promotion"].update(status="RECIPE_INCOMPLETE", error=str(exc))
+            write_json_atomic(directory / "fit.json", record)
+            raise FittingRoomError(f"The template was promoted, but Dressing settings were not saved: {exc}") from exc
+        record["promotion"].update(status="RECIPE_SAVED", recipe_saved_at=datetime.now().astimezone().isoformat())
+        write_json_atomic(directory / "fit.json", record)
+        preview["container_revision"] = saved_container["revision"]
         cleared = []
         if clear:
             try:

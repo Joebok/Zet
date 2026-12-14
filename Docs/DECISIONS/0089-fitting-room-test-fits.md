@@ -22,12 +22,14 @@ Bind the snapshot to the same canonical editable source as the improvement previ
 and record the effective text hash in new requests. Manual Resume uses the same
 attempt when its snapshot and saved requests can be verified. It retains completed
 views and fills vacant Draft slots in unfinished views.
-Selective clearing is scoped to requested private boards. Full runs use the selected
-FRONT as the reference for subsequent views; partial runs require and retain an
-existing selected FRONT. Startup queue recovery also resumes active fit sequences.
+Selective clearing is scoped to confirmed private boards. Each fit stores effective
+per-view Dressing modes and reference views in its private container. Runs order
+selected views after their reference prerequisites, and no-reference mode adds no
+dressed reference. Candidate requests capture the effective settings and ordered
+inputs. Startup queue recovery also resumes active fit sequences.
 
 Template Editor and Template Improvement may modify only the private costume or
-outerwear copy. Promotion copies that source to its canonical master under the
+outerwear copy. Promotion copies that source and the fit's per-view recipe to its canonical master under the
 existing publication fence. An optional clear is scoped to the originating production
 combination, rechecks selected/locked effects, and delegates Inventory unbinding to the
 existing Character Asset Container publication path. Promotion leaves the fit intact.
