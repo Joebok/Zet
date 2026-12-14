@@ -13,7 +13,7 @@ if __package__ in {None, ""} and str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from Scripts.Compile_Character_Template import TemplateCompileError
-from Scripts.Auxiliary_Resource_Tags import auxiliary_references_for_texts
+from Scripts.Auxiliary_Resource_Tags import LIB_REFERENCE_TAG_RE, auxiliary_references_for_texts
 from Scripts.Job_File_Utils import (
     bundle_output_paths,
     finalize_chatgpt_prompt,
@@ -155,13 +155,27 @@ def costume_metadata_sources(costume_path: Path) -> dict[str, dict]:
     }
 
 
-_LABELED_BULLET_RE = re.compile(r"^(\s*[-*]\s+)([^:]+):\s*(.*)$")
 _EMPTY_SECTION_VALUES = {"", "none", "n/a", "not applicable"}
-_LEADING_VIEW_TAG_RE = re.compile(r"^(\s*[-*+]\s+)\[[^]]+\]\s*")
 
 
 def _labeled_match(line: str):
-    return _LABELED_BULLET_RE.match(_LEADING_VIEW_TAG_RE.sub(r"\1", line, count=1))
+    prefix_match = re.match(r"^(\s*[-*+]\s+)(\[[^]]+\]\s*)?", line)
+    if not prefix_match:
+        return None
+    prefix, tag_prefix = prefix_match.groups()
+    content = line[prefix_match.end():]
+    protected = [match.span() for match in LIB_REFERENCE_TAG_RE.finditer(content)]
+    protected_index = 0
+    for index, character in enumerate(content):
+        while protected_index < len(protected) and index >= protected[protected_index][1]:
+            protected_index += 1
+        if character != ":" or (protected_index < len(protected)
+                and protected[protected_index][0] <= index < protected[protected_index][1]):
+            continue
+        label = content[:index].strip()
+        if label:
+            return prefix, tag_prefix or "", label, content[index + 1:].strip()
+    return None
 
 
 def _semantic_value(value: str) -> str:
@@ -180,13 +194,11 @@ def _clean_section_line(line: str) -> str | None:
         if _semantic_value(stripped) in _EMPTY_SECTION_VALUES:
             return None
         return re.sub(r"\.{2,}$", ".", line.replace("`", "").rstrip())
-    prefix, label, raw_value = match.groups()
+    prefix, tag_prefix, label, raw_value = match
     if _semantic_value(raw_value) in _EMPTY_SECTION_VALUES:
         return None
     value = raw_value.strip().replace("`", "")
     value = re.sub(r"\.{2,}$", ".", value)
-    tag_match = re.match(r"^\s*[-*+]\s+(\[[^]]+\]\s*)", line)
-    tag_prefix = tag_match.group(1) if tag_match else ""
     return f"{prefix}{tag_prefix}{label.strip()}: {value}"
 
 
@@ -200,7 +212,7 @@ def _labeled_values(text: str) -> dict[str, str]:
     for line in str(text or "").splitlines():
         match = _labeled_match(line)
         if match:
-            values[match.group(2).strip().casefold()] = match.group(3).strip()
+            values[match[2].strip().casefold()] = match[3].strip()
     return values
 
 
@@ -209,7 +221,8 @@ def _filter_section_lines(text: str, keep) -> str:
 
 
 def _is_generic_no_equipment_view_line(line: str) -> bool:
-    value = _semantic_value(_labeled_match(line).group(3)) if _labeled_match(line) else _semantic_value(line)
+    match = _labeled_match(line)
+    value = _semantic_value(match[3]) if match else _semantic_value(line)
     return "no equipment" in value and ("jewelry only" in value or "no jewelry" in value)
 
 
@@ -239,7 +252,7 @@ def normalize_costume_dressing_sections(
         costume_facts,
         lambda line: not (
             (match := _labeled_match(line))
-            and match.group(2).strip().casefold() == "costume name"
+            and match[2].strip().casefold() == "costume name"
         ),
     )
     normalized["COSTUME_DESCRIPTION_FACTS"] = costume_facts
@@ -288,7 +301,7 @@ def normalize_costume_dressing_sections(
                 "use anatomical left and right" in lower
                 or "anatomical right appears" in lower
                 or "anatomical left appears" in lower
-                or (match and (match.group(2).strip().casefold().startswith("right side") or match.group(2).strip().casefold().startswith("left side")))
+                or (match and (match[2].strip().casefold().startswith("right side") or match[2].strip().casefold().startswith("left side")))
             ):
                 return False
             if body_view_token != "FRONT" and "front-view reminder" in lower:
@@ -320,7 +333,7 @@ def normalize_costume_dressing_sections(
             if _is_generic_no_equipment_view_line(line):
                 return False
             match = _labeled_match(line)
-            return not (match and _semantic_value(match.group(3)) in general_values)
+            return not (match and _semantic_value(match[3]) in general_values)
 
         compacted = _filter_section_lines(text, keep_view_line)
         if compacted:

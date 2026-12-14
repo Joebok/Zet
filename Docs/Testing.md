@@ -1,5 +1,15 @@
 # Local testing
 
+## Fit view prompt and Dressing references (issue #228, 2026-12-13)
+
+The approved character-to-costume scenario passed (1 test), and the full approved
+fast E2E suite passed all 20 scenarios. Disposable normalization checks confirmed
+valid `LIB:REF` tags survive labeled and plain Dressing bullets, including the
+reported Paladin line and prose colons. Python compilation, Fit controller
+JavaScript syntax, and `git diff --check` passed. No maintained tests or live
+renders were added. Full image-backed Dressing compilation, Fit run restart and
+browser display checks remain unverified. See the [completed plan](../plans/completed/issue-228-fit-view-prompts.md).
+
 ## Fitting Room (issue #225, 2026-12-13)
 
 The approved isolated `npm.cmd run test:e2e` baseline passed all 20 scenarios after

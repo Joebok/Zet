@@ -6476,6 +6476,9 @@ button:enabled:active, .button-link:active { filter: brightness(.92); }
 .character-hub-card strong { min-width:0; overflow:hidden; font-size:.72rem; line-height:1.15; text-overflow:ellipsis; white-space:nowrap; }
 .character-hub-card img,.character-hub-card span { width:100%; aspect-ratio:3/4; object-fit:contain; background:var(--surface-subtle); display:grid; place-items:center; text-align:center; color:var(--text-muted); }
 .fitting-room-fit { margin-block:16px; padding:16px; border:1px solid var(--border-strong,var(--border)); border-inline-start:5px solid var(--fitting-room-accent); border-radius:10px; background:var(--surface-subtle); }
+.fitting-room-render-prompt { margin-block:16px; padding:14px; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
+.fitting-room-render-prompt h2 { margin-block-start:0; }
+.fitting-room-render-prompt pre { margin:0 0 16px; padding:12px; max-height:36rem; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--text); background:var(--surface-subtle); }
 
 button.fitting-room-navigation,
 a.button-link.fitting-room-navigation,

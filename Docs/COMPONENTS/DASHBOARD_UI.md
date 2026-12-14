@@ -391,6 +391,8 @@ with a lighter background and muted text for Before. The Template Editor identif
 named private template and **Return to Fitting Room** focuses that fit's card.
 Eligible interrupted fits offer **Resume** with the original run template. **Try it on**
 starts a new attempt with the latest saved fit template.
+Fit view boards show one **Render prompt** block beneath the image cards, grouping
+matching frozen prompts and attributing different prompts or missing records by slot.
 
 Character Asset Container overviews show Container Settings and Template
 Improvement as separate disclosures. The latter offers current-prompt analysis

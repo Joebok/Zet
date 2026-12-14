@@ -147,6 +147,10 @@ Inputs are character/costume Markdown, job metadata/views/references, [Prompt_Ta
 
 Outputs include `Compiled_Sections.md`, final/analysis prompt variants where supported, `Prompt_Source_Map.json`, diagnostics, dependency manifests, and ordered image bindings. Source maps are the first tool for tracing unwanted text; edit canonical sources/templates rather than patching generated output as a lasting fix.
 
+Costume-Dressing section normalization recognizes a label separator only outside
+valid `LIB:REF` tags. Inline library references therefore remain intact in prose
+bullets as well as labeled bullets and resolve through the shared reference lookup.
+
 The final ChatGPT image-input wrapper names attachments by order and semantic role. It does not copy user/file labels or internal target IDs into prompt prose; exact paths, source identity, and ordered bindings remain in the private request manifest. Image Generation rewrites and final preparation retain authored descriptive labels, while filename-shaped labels are replaced by a generic numbered reference or the supplied semantic role. Frozen rewrite records retain original labels for provenance.
 
 New LLM requests use task-specific semantic context projections and request-local response labels where correlation is required. Zet retains source identities and reversible mappings; frozen prompts and retries are not rewritten. See [ADR 0073](../DECISIONS/0073-llm-prompt-context-projections.md).

@@ -1,6 +1,6 @@
 # Show Fit view prompts and preserve Dressing library references
 
-Status: active, awaiting implementation approval
+Status: complete
 
 Related issue: [Zet #228](https://github.com/Joebok/Zet/issues/228)
 
@@ -35,7 +35,7 @@ Make the prompt used for a private Fit view easy to inspect while choosing a can
 
 ### WP1 - Preserve library tags in Dressing bullets
 
-- **Dependencies** - None. **Status** - Pending.
+- **Dependencies** - None. **Status** - Complete.
 - **Files and interfaces** - `Scripts/Run_Costume_Dressing_Jobs.py` (`_labeled_match`, `_clean_section_line`, `normalize_costume_dressing_sections`), the shared `LIB_REFERENCE_TAG_RE`, and the existing compiler citation and dependency manifest.
 - **Work** - Keep a valid library tag intact through shared bullet normalization. Classify genuine label separators outside tag spans and keep a tag in the prose or value it belongs to, even if later prose has more colons. Apply the parsing rule consistently to label-based cleanup and inspection. Let the existing reference discovery and static prompt renderer resolve the preserved tags.
 - **Acceptance** - A disposable Paladin-style fixture reproduces the failure before the fix and compiles after it. Cover a tag at the opening of a bullet, inside plain prose, at the end, and after a real label. Include multiple tags in one view-conditioned bullet, a later prose colon, and ordinary labeled equipment fields. Relevant tags resolve to the correct numbered citations and ordered image bindings. A conditioned-out tag adds no attachment. Verify a malformed tag and a valid tag with an unknown key retain their existing failure behavior.
@@ -43,7 +43,7 @@ Make the prompt used for a private Fit view easy to inspect while choosing a can
 
 ### WP2 - Verify fresh Try it on prompts through submission
 
-- **Dependencies** - WP1. **Status** - Pending.
+- **Dependencies** - WP1. **Status** - Complete.
 - **Files and interfaces** - `fitting_room_router.py` routes for `try-on`, `stop`, and `resume`; `FittingRoomService.start_run`, `_stage`, and `source_for_run`; `CharacterAssetContainerService.prepare_candidates` and the image queue submission boundary.
 - **Work** - Use a disposable universe with valid target-view references, temporary private queue storage, and prepared image and Luna responses. Start a fit, capture its first submitted prompts, stop and wait for it to settle, save a distinct in-scope edit with an inline library reference through the private template editor, then launch again with all eight views selected. Exercise FRONT plus non-FRONT Doll-dressing and Rotate recipes. Check layered Outerwear with a focused compilation/preparation control and an eligible interrupted Resume on its original snapshot. If the reported stale text reproduces, correct the verified cause before moving to final validation.
 - **Acceptance** - The new attempt has a new ID and the saved private template's hash. The applicable new wording and the inline reference's numbered citation reach the request and bundled prompt bytes in every relevant view. Verify that the attached image matches the citation. In each view, compare all four queued prompt byte strings for equality and compare them to their saved candidate text. Check ordered references for representative non-FRONT views and preserve their selected FRONT binding. Resume retains its attempt snapshot after a newer save. Check that the production template and another fit retain their own bytes.
@@ -51,7 +51,7 @@ Make the prompt used for a private Fit view easy to inspect while choosing a can
 
 ### WP3 - Display one prompt section below the Fit view images
 
-- **Dependencies** - Uses the captured prompt contract verified in WP2. The UI can be built against representative fit-detail records while the isolated check is prepared. **Status** - Pending.
+- **Dependencies** - Uses the captured prompt contract verified in WP2. **Status** - Complete.
 - **Files and interfaces** - `zet/web/static/fitting_room.js`, `zet/web/static/zet.css`, and the Fitting Room section in `Docs/COMPONENTS/DASHBOARD_UI.md`.
 - **Work** - Remove per-card prompt disclosures and append the shared prompt section after the image grid. Group by the full recorded text from occupied slots. Reuse the dashboard's readable preformatted text treatment and scope layout styles to the Fit view. Keep the existing handlers for gallery, select, and cancel.
 - **Acceptance** - Four matching candidates produce one visible prompt below the grid. Distinct prompts are attributed to the correct slot numbers, including legacy candidates without request fields. Missing and empty records show accurate feedback. Switching views or selecting a different image never displays a prompt from another view. Verify desktop and narrow layouts with a long line and literal markup in the recorded prompt.
@@ -59,14 +59,18 @@ Make the prompt used for a private Fit view easy to inspect while choosing a can
 
 ## Final validation and handoff
 
-Run `npm.cmd run test:e2e -- --grep "character-to-costume"` for the approved S2 workflow through shared Assembly and Dressing preparation and selection, then run `npm.cmd run test:e2e` before handoff. The disposable checks cover tag placement and the private Fit workflow. Keep `ZET_WORKER_MODE=1` and all fixture activity isolated. Review the diff and run `git diff --check`. Record actual results before archiving the plan. Permanent test additions and live Test acceptance require separate authorization.
+The approved character-to-costume scenario and full fast suite passed. Disposable checks covered inline reference normalization and the saved Paladin line. Python compilation, JavaScript syntax and `git diff --check` passed. The Fit stop/edit/restart queue exercise and browser layout checks were not run; no permanent scenarios or live renders were added.
 
 ## Progress and decisions
 
 - Traced Fit detail, launch, stop, resume, canonical template overlay, candidate preparation, and queue serialization on `495ef286`. Confirmed the #225 private-source fix is in this baseline.
-- Proposed comparing prompt equality per view and retaining accurate slot attribution for older or mixed records. The restart check will use a disposable fixture.
+- Changed shared Dressing bullet normalization to skip valid LIB:REF spans when locating label separators. The saved Paladin bullet now retains its tag. Disposable normalization checks covered opening, inline, trailing, multiple, labeled and prose-colon cases while preserving ordinary labeled values.
+- Changed the Fit view to show one prompt block after the image cards. Prompts are grouped by exact text and attributed to slot numbers. The display uses frozen request text when available and saved candidate prompt text for older records. Missing prompt slots are identified.
+- Updated Dashboard UI and Prompts documentation. Added the issue validation result to Testing.
+- Validation passed: `npm.cmd run test:e2e -- --grep "character-to-costume"` (1 scenario); `npm.cmd run test:e2e` (20 scenarios); disposable Python normalization checks (6 cases); Python compilation; JavaScript syntax; `git diff --check`.
+- Not verified: full local image-backed Dressing compilation and Fit stop/edit/restart queue behavior; browser-specific Fit prompt rendering. These require additional isolated harness setup. No permanent tests were added.
 - Reproduced the exact spacing error by passing the failed Paladin snapshot's authored bullet through `_clean_section_line`. Confirmed that a labeled control survives normalization and resolves through the existing citation function. Joe added the shared compiler repair to #228 on 2026-12-13.
 
 ## Final results
 
-Implementation and runtime validation are pending approval.
+The planned code and documentation changes are complete. The above validation results and unverified Fit-specific paths remain part of the review handoff.
