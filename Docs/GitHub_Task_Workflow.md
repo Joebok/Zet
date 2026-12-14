@@ -101,6 +101,15 @@ result. Runs with no eligible work can be archived after recording their result;
 busy, quota-limited, active, and attention-needed runs stay visible. Unchanged
 results do not produce attention notifications.
 
+#### Closed issue claim recovery
+
+For a closed issue whose validated merged delivery remains recorded as
+`in-progress`, run `issue_worker reconcile --issue <number> --confirm-stopped`
+after confirming its old worker has stopped. The coordinator checks the matching
+active/history records, closed issue, successful validation revision, and merged
+PR branch, base, and SHA before completing local records. It does not change
+GitHub or remove the retained worktree.
+
 [CodexUsageService](../zet/services/codex_usage_service.py) reads account/rateLimits/read
 over stdio without a model turn. Applicable returned Codex windows show remaining
 percent/reset times. Unknown/stale quota pauses claims. The default reserve is 10%.
