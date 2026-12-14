@@ -245,9 +245,16 @@
     improve.addEventListener("click",()=>improveFit(context,fit));
     const promote = document.createElement("button"); promote.type = "button"; promote.textContent = "Promote template";
     promote.addEventListener("click", async () => {
+      promote.disabled = true;
+      promote.textContent = "Preparing promotion…";
+      $("fitting-room-status").textContent = "Loading promotion details…";
       try {
         const preview = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "/promotion-preview?" + query(context));
         const dialog = $("fitting-room-promote-dialog"), host = $("fitting-room-promote-effects");
+        const progress = $("fitting-room-promote-progress"), progressStatus = $("fitting-room-promote-status");
+        dialog.oncancel = event => { if (!progress.hidden) event.preventDefault(); };
+        progress.hidden = true;
+        progressStatus.textContent = "Review the promotion details, then confirm to begin.";
         $("fitting-room-promote-target").textContent = "Copy to " + preview.target +
           (preview.shared_outerwear ? " · Shared outerwear master; other combinations use this template." : "");
         const recipeSummary = Object.entries(preview.dressing_settings).map(([view, setting]) =>
@@ -269,17 +276,36 @@
         form.onsubmit=async event=>{
           if(event.submitter?.value!=="confirm") return;
           event.preventDefault();
+          const submit = event.submitter;
           const doClear=clear.checked, approved=[...host.querySelectorAll("input:checked")].map(item=>item.value);
           if(doClear&&approved.length!==preview.effects.length){$("fitting-room-status").textContent="Approve each image effect or cancel.";return;}
+          submit.disabled = true;
+          submit.textContent = "Promoting…";
+          form.querySelector('button[value="cancel"]').disabled = true;
+          clear.disabled = true;
+          $("fitting-room-promote-preserve").disabled = true;
+          host.querySelectorAll("input").forEach(item => { item.disabled = true; });
+          progress.hidden = false;
+          progressStatus.textContent = "Promotion is in progress. The template, Dressing settings, and requested workspace updates are being applied.";
           try {
             await context.fetchJson("/api/fitting-rooms/fits/"+fit.fit_id+"/promote?universe_id="+encodeURIComponent(context.universeId),{
               method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...context,confirmation_token:preview.confirmation_token,
                 approved_effects:approved,clear_original:doClear,preserve_locked:$("fitting-room-promote-preserve").checked})});
             dialog.close(); $("fitting-room-status").textContent="Template promoted."; await activate(context);
-          } catch(error) { $("fitting-room-status").textContent=error.message; }
+          } catch(error) {
+            progress.hidden = true;
+            progressStatus.textContent = error.message;
+            submit.disabled = false;
+            submit.textContent = "Retry promotion";
+            form.querySelector('button[value="cancel"]').disabled = false;
+            clear.disabled = false;
+            $("fitting-room-promote-preserve").disabled = false;
+            host.querySelectorAll("input").forEach(item => { item.disabled = !clear.checked; });
+          }
         };
         dialog.showModal();
       } catch (error) { $("fitting-room-status").textContent = error.message; }
+      finally { promote.disabled = false; promote.textContent = "Promote template"; }
     });
     const rename = document.createElement("button");
     rename.type = "button";

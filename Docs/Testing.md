@@ -3,8 +3,9 @@
 ## Fitting Room recipe and view dependencies (issues #232 and #233)
 
 The approved fast E2E baseline passed all 20 scenarios on the implementation branch.
-Disposable Python and Playwright checks passed FRONT plus BACK ordering, no-reference selection, and
-cycle rejection. Python compilation, Fitting Room JavaScript syntax, and
+Disposable Python and Playwright checks passed FRONT plus BACK ordering, no-reference
+selection, settings persistence, promotion preview, cycle rejection, and immediate
+promotion progress feedback while the request is pending. Python compilation, Fitting Room JavaScript syntax, and
 `git diff --check` passed. The maintained suite does not cover Fitting Room settings,
 run reset, Resume reconciliation, or promotion commit and recovery. Those feature-specific checks
 remain outstanding. No live renders or Test deployment were run.

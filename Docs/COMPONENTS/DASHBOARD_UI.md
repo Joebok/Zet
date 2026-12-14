@@ -382,6 +382,9 @@ includes each selected view's required reference chain, and shows selected image
 will be replaced. Per-view modes and reference views use the same three choices as
 Costume Dressing. No-reference views add no dressed prerequisite. Fit board pages can
 also save view settings after approving any selected image that will be cleared.
+Promotion acknowledges the action while details load, then shows a progress indicator
+and disables duplicate submission while template, settings, and requested board updates
+finish.
 Compare supports two fits or one fit
 against live Original and leaves empty sides visible. Production groups retain the
 **Downtime Fill** action; fit panels and private boards do not show it. See [ADR 0089](../DECISIONS/0089-fitting-room-test-fits.md).

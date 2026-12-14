@@ -6529,6 +6529,7 @@ button.fitting-room-primary:not(:disabled):hover {
 .fitting-room-compare-images figure { margin:0; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
 .fitting-room-compare-images img { width:100%; height:min(65vh,720px); object-fit:contain; background:var(--surface-subtle); cursor:zoom-in; }
 .fitting-room-promote-effects { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; max-height:55vh; overflow:auto; }
+#fitting-room-promote-progress { width:100%; }
 .fitting-room-promote-effect { display:grid; grid-template-columns:auto 1fr; gap:6px; align-items:center; padding:8px; border:1px solid var(--border); border-radius:8px; }
 .fitting-room-promote-effect img { grid-column:1/-1; width:100%; height:160px; object-fit:contain; background:var(--surface-subtle); }
 .turnaround-missing-links { display:flex; flex-wrap:wrap; gap:4px 9px; min-width:120px; }
