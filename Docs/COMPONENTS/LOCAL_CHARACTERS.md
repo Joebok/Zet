@@ -1275,6 +1275,35 @@ reload, decisions, and acceptance, so revision and candidate checks use the
 displayed base-plus-outerwear container. Accepted edits still target the selected
 governing masters; accepting an Outerwear edit updates its shared master.
 
+## Fitting Room test fits (issue #225)
+
+`FittingRoomService` stores named private fits and their run state under the selected
+universe library. `FittingRoomBoardService` adapts the existing Candidate Board and
+`CharacterAssetContainerService` compiler to a fit-owned path, preserving queue
+ownership, preparation, collection, review, selection, and captured-input behavior.
+Each Try it on run snapshots the latest saved private template and effective view recipe.
+The snapshot overlays the canonical costume or outerwear path and its hash is recorded
+in new candidate requests. Full runs
+review and select FRONT before other views; partial runs retain the selected FRONT and
+only replace chosen non-FRONT boards. The runner waits on the shared per-view progress
+response, then reads full board detail at the existing Luna review and selection
+boundaries. A bounded fresh-revision retry handles concurrent board updates during
+candidate preparation. AI job collection and workflow recovery route fit-owned work
+back to the private board.
+
+Resume continues an eligible interrupted attempt using its original snapshot and recipe.
+It keeps completed views and Drafts and fills open slots in unfinished views. An attempt
+without verified private template provenance requires a new Try it on.
+
+Template Editor and Template Improvement are restricted to the fit's private editable
+source. Template Improvement can analyze the template before any renders or use a
+finished candidate as evidence. Promotion targets the costume master for base fits and the
+shared Outerwear master for layered fits. Optional original-board clearing previews
+and rechecks selected/locked effects and uses the normal Inventory unbind path. The
+Character Overview launches the visually separate named-fit panels; their view links
+open private candidates, and their thumbnails use the shared fullscreen viewer.
+Downtime Fill remains on production groups. See [ADR 0089](../DECISIONS/0089-fitting-room-test-fits.md).
+
 All three non-FRONT modes remain supported. Rotate uses the combined dressed
 reference first and the base-only target-view image second. Frozen requests retain
 combination identity, effective settings and template hashes. Current template or

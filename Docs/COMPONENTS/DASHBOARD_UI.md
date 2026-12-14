@@ -365,6 +365,33 @@ danger action. Backend services still own every protection and state transition.
 
 ## Character and costume template editor (2026-10-26)
 
+## Fitting Room
+
+Character Overview's **Fitting Room** action opens an overview-style workspace for a
+costume or costume-plus-outerwear combination. Each named fit has a distinct bounded
+panel with status, actions, and eight selected-image cards. Workspace controls,
+per-fit actions, private-board return controls, and candidate actions align left. The
+workspace omits its duplicate Character Overview link because the shell provides it.
+Try it on uses four rows of two view tiles on desktop and one column on narrow screens,
+with vertical scrolling instead of overlapping controls. View titles open the fit's
+private Candidate Board. Thumbnails open full-size images in the shared fullscreen
+viewer, where the arrows cycle through the available selected views. Each panel
+offers the appropriate private template editor, **Improve Template** with optional finished-image evidence,
+**Try it on**, and promotion controls. The run dialog selects views (all by default),
+requires all eight when FRONT is selected, and shows selected images that will be
+replaced. The original per-view recipe and aspect ratio are defaults, with per-run
+controls for Doll-dressing with FRONT or Rotate. Compare supports two fits or one fit
+against live Original and leaves empty sides visible. Production groups retain the
+**Downtime Fill** action; fit panels and private boards do not show it. See [ADR 0089](../DECISIONS/0089-fitting-room-test-fits.md).
+
+Costume Dressing links to the Fitting Room from the container and its board settings.
+Recent Renders names the fit alongside the board title and opens its exact view board.
+Template Improvement uses the same light previews in the room and in Costume Dressing,
+with a lighter background and muted text for Before. The Template Editor identifies the
+named private template and **Return to Fitting Room** focuses that fit's card.
+Eligible interrupted fits offer **Resume** with the original run template. **Try it on**
+starts a new attempt with the latest saved fit template.
+
 Character Asset Container overviews show Container Settings and Template
 Improvement as separate disclosures. The latter offers current-prompt analysis
 or a finished-candidate picker, optional direction/model, editable governing

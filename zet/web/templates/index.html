@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon_io/favicon-16x16.png">
   <link rel="manifest" href="/img/favicon_io/site.webmanifest">
   <link rel="shortcut icon" href="/img/favicon_io/favicon.ico">
-  <link rel="stylesheet" href="/static/zet.css?v=20261209-identity-1">
+  <link rel="stylesheet" href="/static/zet.css?v=20261213-template-review-style">
   <link rel="stylesheet" href="/static/task_capture.css?v=20261020-template-publication">
   <link rel="stylesheet" href="/static/narrative.css?v=issue177-authoring">
   <link rel="stylesheet" href="/static/image_editor.css?v=20261211-editor-1">
@@ -400,6 +400,47 @@
         <summary>Costumes</summary><div id="character-costume-groups"></div>
       </details>
     </section>
+    <section id="fitting-room-page" class="page">
+      <div class="page-title-row fitting-room-title-row"><h1 id="fitting-room-title">Fitting Room</h1><a id="fitting-room-return" class="button-link fitting-room-navigation" href="/?page=fitting-room" hidden>Return to Fitting Room</a></div>
+      <p id="fitting-room-context" class="status-text"></p>
+      <div id="fitting-room-create-controls" class="fitting-room-control-row"><label>New test fit <input id="fitting-room-new-name" maxlength="100"></label><label>Start from <select id="fitting-room-parent"><option value="">Original</option></select></label><button id="fitting-room-create" type="button">Create</button></div>
+      <p id="fitting-room-status" role="status" aria-live="polite"></p>
+      <div id="fitting-room-workspace-controls" class="fitting-room-control-row"><button id="fitting-room-compare" type="button">Compare selected</button></div>
+      <div id="fitting-room-fits"></div>
+      <section id="fitting-room-comparison" class="fitting-room-comparison" hidden>
+        <div class="button-row compact"><button id="fitting-room-compare-prev" type="button">Previous view</button><span id="fitting-room-compare-view"></span><button id="fitting-room-compare-next" type="button">Next view</button><button id="fitting-room-compare-close" type="button">Close comparison</button></div>
+        <div id="fitting-room-compare-images" class="fitting-room-compare-images"></div>
+      </section>
+      <dialog id="fitting-room-run-dialog" aria-labelledby="fitting-room-run-title">
+        <form method="dialog" id="fitting-room-run-form">
+          <h2 id="fitting-room-run-title">Try it on</h2>
+          <p>Choose the views to clear and regenerate. FRONT requires all views.</p>
+          <label>Aspect ratio<select id="fitting-room-run-aspect"><option>2:3</option><option>1:1</option><option>3:2</option><option>9:16</option><option>16:9</option></select></label>
+          <div id="fitting-room-run-views" class="fitting-room-run-views"></div>
+          <div class="button-row compact"><button value="cancel">Cancel</button><button id="fitting-room-run-confirm" value="confirm" class="fitting-room-primary">Run Try it on</button></div>
+        </form>
+      </dialog>
+      <dialog id="fitting-room-improve-dialog" aria-labelledby="fitting-room-improve-title">
+        <form method="dialog" id="fitting-room-improve-form">
+          <h2 id="fitting-room-improve-title">Improve this fit's template</h2>
+          <label>Image evidence (optional)<select id="fitting-room-improve-candidate"></select></label>
+          <label>Improvement direction<textarea id="fitting-room-improve-direction" rows="3" maxlength="20000"></textarea></label>
+          <button id="fitting-room-improve-analyze" type="button">Analyze template</button>
+          <div id="fitting-room-improve-proposal" class="template-improvement-preview"></div>
+          <div class="button-row compact"><button value="cancel">Close</button></div>
+        </form>
+      </dialog>
+      <dialog id="fitting-room-promote-dialog" aria-labelledby="fitting-room-promote-title">
+        <form method="dialog" id="fitting-room-promote-form">
+          <h2 id="fitting-room-promote-title">Review promotion</h2>
+          <p id="fitting-room-promote-target"></p>
+          <label><input id="fitting-room-promote-clear" type="checkbox" checked> Clear original workspace</label>
+          <label><input id="fitting-room-promote-preserve" type="checkbox" checked> Preserve locked images</label>
+          <div id="fitting-room-promote-effects" class="fitting-room-promote-effects"></div>
+          <div class="button-row compact"><button value="cancel">Cancel</button><button value="confirm" class="primary-action">Promote</button></div>
+        </form>
+      </dialog>
+    </section>
     <section id="local-pipeline-page" class="page">
       <div class="page-title-row"><h1 id="local-pipeline-title">Local Assets</h1></div>
       <nav id="local-pipeline-view-navigation" class="button-row compact" aria-label="Batch view navigation" hidden>
@@ -503,7 +544,7 @@
       </div>
     </section>
     <section id="character-asset-container-page" class="page">
-      <div class="page-title-row"><h1 id="character-container-title">Character Asset Container</h1></div>
+      <div class="page-title-row"><h1 id="character-container-title">Character Asset Container</h1><a id="character-container-fitting-room" class="button-link fitting-room-navigation" hidden>Fitting Room</a></div>
       <div class="character-board-context">
         <span id="character-container-context" class="muted"></span>
         <label id="character-container-view-wrap" hidden>View<select id="character-container-view"></select></label>
@@ -514,6 +555,7 @@
         <button id="character-container-edit-template" type="button">Edit governing Character.md</button>
         <button id="character-container-edit-costume-template" type="button" hidden>Edit governing Costume template</button>
         <button id="character-container-edit-outerwear-template" type="button" hidden>Edit Outerwear template</button>
+        <a id="character-container-settings-fitting-room" class="button-link fitting-room-navigation" hidden>Fitting Room</a>
         <a id="character-container-base-board" hidden>Open base costume board</a>
         <div id="character-container-phase-source" class="head-source-settings" hidden>
           <p class="muted">FRONT reference for new requests at both qualities. A locked source follows the current locked FRONT in the chosen phase.</p>
@@ -2258,6 +2300,7 @@
             <button id="source-editor-save" class="primary-action" disabled>Save Source</button>
             <span id="source-editor-save-state" class="save-state" aria-live="polite"></span>
             <button id="source-editor-costume-dressing" type="button" class="navigation-action" hidden>Costume Dressing</button>
+            <button id="source-editor-fitting-room" type="button" class="fitting-room-navigation" hidden>Return to Fitting Room</button>
             <div id="template-editor-controls" hidden>
               <label>Display <select id="template-editor-display" aria-label="Display"><option value="full">Full file</option><option value="diff">Diff</option></select></label>
               <label>View <select id="template-editor-view" aria-label="View"><option value="">Off</option></select></label>
@@ -2417,15 +2460,16 @@ Add prompt language here.
   <script src="/static/universe_visibility.js?v=20261202-nsfw"></script>
   <script src="/static/ai_queue.js?v=20261202-nsfw"></script>
   <script src="/static/template_editor.js?v=20261026"></script>
-  <script src="/static/character_hub.js?v=20261207-fill-downtime"></script>
+  <script src="/static/character_hub.js?v=20261213-fitting-room-slate"></script>
+  <script src="/static/fitting_room.js?v=20261213-template-review-style"></script>
   <script src="/static/species_settings.js?v=1"></script>
   <script src="/static/character_wizard.js?v=20261203-inventory-universe"></script>
   <script src="/static/image_crop_editor.js?v=20261209-identity-1"></script>
   <script src="/static/image_editor.js?v=20261211-editor-1"></script>
-  <script src="/static/zet.js?v=20261209-identity-1"></script>
+  <script src="/static/zet.js?v=20261213-recent-fit-title"></script>
   <script type="module" src="/static/minor_characters.js?v=20261208-png-thumbnails"></script>
   <script src="/static/local_template_improvement.js?v=20261115-unique-review-controls"></script>
-  <script type="module" src="/static/character_asset_container.js?v=20261203-downtime"></script>
+  <script type="module" src="/static/character_asset_container.js?v=20261213-template-review-style"></script>
 
 </body>
 </html>

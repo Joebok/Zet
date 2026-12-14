@@ -106,6 +106,20 @@ class AIJobCoordinator:
                 and not jobs.lifecycle.read_receipt(record["ask_id"]) and not jobs.ready_answer(record["ask_id"])):
             return False
         jobs.repository.update(record["ask_id"], board_application_state="PENDING")
+        owner = ask.get("image_production") or {}
+        fitting_room_id = owner.get("fitting_room_id")
+        if fitting_room_id:
+            from zet.services.fitting_room_service import FittingRoomService
+            fitting = FittingRoomService(app, Path(__file__).resolve().parents[2])
+            try:
+                service = fitting.board_service(owner["character"], owner["phase"], owner["costume"],
+                    fitting_room_id, outerwear=owner.get("outerwear", ""))
+            except ValueError:
+                return True
+            if not service.collect_background_job(record["ask_id"], ask):
+                return False
+            jobs.repository.update(record["ask_id"], board_application_state="SETTLED")
+            return True
         service = getattr(app, "_character_asset_container_service", None)
         if service is None:
             service = app._character_asset_container_service = CharacterAssetContainerService(app)
@@ -297,6 +311,11 @@ class AIJobCoordinator:
                     continue
                 except Exception:
                     logging.getLogger(__name__).exception("Unable to recover local batches for %s; continuing AI collection", universe)
+                try:
+                    from zet.services.fitting_room_service import FittingRoomService
+                    FittingRoomService(app, Path(__file__).resolve().parents[2]).resume()
+                except Exception:
+                    logging.getLogger(__name__).exception("Unable to resume Fitting Room runs for %s", universe)
                 if universe not in self._discovered:
                     self._adopt_narrative(app)
                     self._discovered.add(universe)

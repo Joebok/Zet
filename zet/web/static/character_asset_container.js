@@ -476,6 +476,17 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
     if (state.view) baseParams.set("view", state.view);
     $("base-board").href = `/?${baseParams}`;
     $("edit-costume-template").hidden = state.pipeline !== "costume-dressing";
+    const scope = detail.scope;
+    const fittingRoom = scope.pipeline === "costume-dressing" && scope.costume
+      ? window.ZetFittingRoom?.route({character: scope.character, phase: scope.phase,
+          costume: scope.costume, outerwear: scope.outerwear || "", universeId: scope.universe_id})
+      : "";
+    for (const id of ["fitting-room", "settings-fitting-room"]) {
+      const link = $(id);
+      link.hidden = !fittingRoom || (id === "fitting-room" && Boolean(state.view));
+      if (fittingRoom) link.href = fittingRoom;
+      else link.removeAttribute("href");
+    }
     renderTemplateChoices();
     $("phase-source").hidden = state.pipeline !== "head-image-edit";
     $("view-source").hidden = true;
@@ -644,7 +655,8 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
           const effect = finding.effect === "review_criteria" ? "Review criteria only" : "Changes render prompt";
           const alternative = finding.alternative_label ? `${finding.alternative_label} · ` : "";
           label.append(check, document.createTextNode(`${alternative}${effect} · ${finding.source_id}${finding.section ? ` · ${finding.section}` : ""} · ${finding.views.join(", ")} · ${finding.rationale}`));
-          const before = document.createElement("pre"); before.textContent = `Before\n${finding.before}`;
+          const before = document.createElement("pre"); before.className = "template-finding-before";
+          before.textContent = `Before\n${finding.before}`;
           const after = document.createElement("pre"); after.textContent = `After\n${finding.after}`;
           list.append(label, before, after);
         }

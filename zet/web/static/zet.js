@@ -1752,10 +1752,11 @@ function updateFullscreenNavigation() {
   fullscreenImagePrevious.setAttribute("aria-label", fullscreenViewNavigation ? "Previous view" : "Previous scene");
   fullscreenImageNext.setAttribute("aria-label", fullscreenViewNavigation ? "Next view" : "Next scene");
   const enabled = Number.isInteger(index) && scenes.length > 0;
+  const wraps = Boolean(fullscreenViewNavigation?.wrap) && scenes.length > 1;
   fullscreenImagePrevious.hidden = !enabled;
   fullscreenImageNext.hidden = !enabled;
-  fullscreenImagePrevious.disabled = !enabled || index === 0;
-  fullscreenImageNext.disabled = !enabled || index === scenes.length - 1;
+  fullscreenImagePrevious.disabled = !enabled || (!wraps && index === 0);
+  fullscreenImageNext.disabled = !enabled || (!wraps && index === scenes.length - 1);
   if ([fullscreenImagePrevious, fullscreenImageNext].includes(focusedControl) && focusedControl.disabled) {
     fullscreenImageClose.focus();
   }
@@ -1781,8 +1782,10 @@ function showFullscreenSceneDocument(document, scene) {
 
 async function navigateFullscreenScene(offset) {
   if (fullscreenViewNavigation) {
-    const nextIndex = fullscreenViewNavigation.index + offset;
-    const image = fullscreenViewNavigation.images[nextIndex];
+    const {index, images, wrap} = fullscreenViewNavigation;
+    const nextIndex = wrap ? (index + offset + images.length) % images.length : index + offset;
+    const image = images[nextIndex];
+    if (nextIndex === index) return;
     if (!image) return;
     fullscreenViewNavigation.index = nextIndex;
     fullscreenImageZoom.reset();
@@ -1858,7 +1861,7 @@ function openFullscreenImage(src, alt = "", options = {}) {
   }
   const imageIndex = options.images?.findIndex((image) => image.src === src) ?? -1;
   if (imageIndex >= 0) {
-    fullscreenViewNavigation = {index: imageIndex, images: options.images};
+    fullscreenViewNavigation = {index: imageIndex, images: options.images, wrap: options.wrapViews === true};
     updateFullscreenNavigation();
   }
   resetFullscreenCrop();
@@ -2890,6 +2893,11 @@ function browserRouteUrl() {
     if (state.universeId) current.set('universe_id',state.universeId);
     return '/?'+current;
   }
+  if (page === "fitting-room" || page === "fitting-room-board") {
+    const current = new URLSearchParams(location.search);
+    current.set("page", page);
+    return `/?${current}`;
+  }
   if (page) params.set("page", page);
   if (UNIVERSE_SCOPED_PAGES.has(page) && state.universeId) params.set("universe_id", state.universeId);
   if (page === "image-generation") {
@@ -3780,6 +3788,7 @@ async function activatePage(page, options = {}) {
   document.querySelector("#help-page").classList.toggle("active", page === "help");
   document.querySelector("#local-pipeline-page").classList.toggle("active", LOCAL_ASSET_PAGES.has(page));
   document.querySelector("#character-asset-container-page").classList.toggle("active", page === "character-asset-container");
+  document.querySelector("#fitting-room-page").classList.toggle("active", page === "fitting-room" || page === "fitting-room-board");
   document.querySelector("#local-stub-page").classList.toggle("active", LOCAL_PAGES.has(page) && !LOCAL_ASSET_PAGES.has(page) && page !== "character-asset-container");
   localAssetsButton.classList.toggle("active", LOCAL_ASSET_PAGES.has(page) || page === "character-asset-container" || page === "onboarding");
   if (LOCAL_ASSET_PAGES.has(page)) {
@@ -3811,6 +3820,14 @@ async function activatePage(page, options = {}) {
     const entry = options.containerPipeline ? {view: "", costume: ""} : {};
     window.ZetCharacterAssetContainer?.activate(pipeline, {...entry, sync: false});
   } else window.ZetCharacterAssetContainer?.deactivate();
+  if (page === "fitting-room" || page === "fitting-room-board") {
+    const params = new URLSearchParams(location.search);
+    window.ZetFittingRoom?.activate({fetchJson, character: params.get("character") || state.character,
+      phase: params.get("phase") || state.phase, universeId: params.get("universe_id") || state.universeId,
+      costume: params.get("costume") || "", outerwear: params.get("outerwear") || "",
+      fitId: params.get("fit_id") || "", view: params.get("view") || "",
+      openImage: window.ZetOpenFullscreenImage});
+  } else window.ZetFittingRoom?.deactivate();
 if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, character: state.character, phase: state.phase, universeId: state.universeId, openImage: window.ZetOpenFullscreenImage, refresh: refreshCurrentContext, onRenamed: refreshRenamedCharacter});
   renderResponsiveSectionMenu(page);
   if (options.updateHistory !== false && !options.fromHistory) syncBrowserRoute();
@@ -9302,9 +9319,21 @@ function renderSourceEditor(detail) {
   }));
   sourceEditorSave.textContent = detail.template_kind ? "Save template" : "Save Source";
   sourceEditorSave.disabled = false;
-  sourceEditorCostumeDressing.hidden = detail.template_kind !== "costume";
+  const fit = detail.source?.fitting_room;
+  const fitReturn = document.querySelector("#source-editor-fitting-room");
+  const fitHref = fit?.href && new URL(fit.href, location.origin);
+  const inFit = Boolean(fitHref && fitHref.origin === location.origin
+    && fitHref.pathname === "/" && fitHref.searchParams.get("page") === "fitting-room"
+    && fitHref.searchParams.get("fit_id"));
+  fitReturn.hidden = !inFit;
+  fitReturn.onclick = inFit ? async () => {
+    if (await guardCurrentEditor()) location.assign(fitHref.href);
+  } : null;
+  sourceEditorStatus.classList.toggle("fitting-room-context-label", inFit);
+  if (inFit) sourceEditorStatus.textContent = `Fitting Room · ${fit.name} · Private ${fit.outerwear ? "outerwear" : "costume"} template`;
+  sourceEditorCostumeDressing.hidden = inFit || detail.template_kind !== "costume";
   sourceEditorCostumeDressing.onclick = null;
-  if (detail.template_kind === "costume") {
+  if (!inFit && detail.template_kind === "costume") {
     const parts = detail.path.split(/[\\/]/);
     const scope = new URLSearchParams({character: parts.at(-3), phase: parts.at(-2)});
     const costume = parts.at(-1).replace(/^Costume_/i, "").replace(/\.md$/i, "");
@@ -11861,11 +11890,13 @@ function subscribeRecentRenders() {
   stream.onmessage = event => {
     if (stream !== recentRendersStream || universeId !== state.universeId) return;
     const {boards} = JSON.parse(event.data);
+    const fitSuffix = board => board.fit_name ? ` (${board.fit_name} fitting room)` : "";
     const reviewImages = boards.filter(board => board.thumbnail_path).map(board => ({
       src: fileUrl(board.thumbnail_path, board.latest_rendered_at || ""),
-      alt: `${board.label} latest harvested image`,
+      alt: `${board.label}${fitSuffix(board)} latest harvested image`,
     }));
     recentRendersList.replaceChildren(...boards.map(board => {
+      const label = board.label + fitSuffix(board);
       const row = document.createElement("li");
       row.className = "activity-thumbnail-row";
       const imageHost = document.createElement("div");
@@ -11873,7 +11904,7 @@ function subscribeRecentRenders() {
       if (board.thumbnail_path) {
         const image = document.createElement("img");
         image.src = fileUrl(board.thumbnail_path, board.latest_rendered_at || "");
-        image.alt = `${board.label} latest harvested image`;
+        image.alt = `${label} latest harvested image`;
         image.loading = "lazy";
         imageHost.append(image);
       } else {
@@ -11890,19 +11921,27 @@ function subscribeRecentRenders() {
       const review = document.createElement("button");
       review.type = "button";
       review.textContent = "Review latest";
-      review.setAttribute("aria-label", `Review latest image: ${board.label}`);
+      review.setAttribute("aria-label", `Review latest image: ${label}`);
       review.disabled = !board.thumbnail_path;
       review.title = board.thumbnail_path ? "Inspect the latest harvested image full screen." : "No saved thumbnail is available for this board.";
       if (board.thumbnail_path) {
         const src = fileUrl(board.thumbnail_path, board.latest_rendered_at || "");
-        review.addEventListener("click", () => openFullscreenImage(src, `${board.label} latest harvested image`, {images:reviewImages}));
+        review.addEventListener("click", () => openFullscreenImage(src, `${label} latest harvested image`, {images:reviewImages}));
       }
-      const open = document.createElement("a");
-      open.className = "button-link primary-action";
-      open.href = `/?${new URLSearchParams({...board.route, universe_id: universeId})}`;
-      open.textContent = "Open board";
+      const open = document.createElement(board.route ? "a" : "span");
+      if (board.route) {
+        open.className = board.route.page === "fitting-room-board"
+          ? "button-link fitting-room-navigation" : "button-link primary-action";
+        open.href = `/?${new URLSearchParams({...board.route, universe_id: universeId})}`;
+        open.textContent = "Open board";
+      } else {
+        open.className = "muted";
+        open.textContent = "Board unavailable";
+      }
       actions.append(review, open);
-      details.append(title, count, actions);
+      const heading = document.createElement("div");
+      heading.append(title, fitSuffix(board));
+      details.append(heading, count, actions);
       row.append(imageHost, details);
       return row;
     }));

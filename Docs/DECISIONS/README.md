@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0089 - Fitting Room test fits](0089-fitting-room-test-fits.md) records private
+universe-bound fit boards, shared Dressing pipeline reuse, and guarded promotion.
+
 [0088 - Narrative authoring state and study review](0088-narrative-authoring-state.md)
 records versioned drafts, scoped turns, retained scenes and reviewed study values.
 

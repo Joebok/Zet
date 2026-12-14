@@ -572,6 +572,21 @@ class CharacterAssetContainerService:
         from zet.services.character_container_prompt_service import CharacterContainerPromptService
         project_root = Path(__file__).resolve().parents[2]
         try:
+            if scope.get("fitting_room_id"):
+                from zet.services.fitting_room_service import FittingRoomService
+                from zet.services.template_source_service import template_sources
+                fitting = FittingRoomService(self.app, project_root)
+                source = fitting.source_for_run(character, phase, costume, scope["fitting_room_id"], outerwear=outerwear)
+                with template_sources([source]):
+                    result = CharacterContainerPromptService(self.app, project_root).compile(
+                        scope, view, target, references, apply_phase_change=apply_phase_change,
+                        assembly_style_mode=assembly_style_mode, render_mode=render_mode,
+                        costume_settings=costume_settings)
+                for template in result["template_sources"]:
+                    if Path(template["source_path"]).resolve() == Path(source["source_path"]):
+                        template["sha256"] = source["sha256"]
+                        return result
+                raise CharacterAssetContainerError("The private template did not match a Dressing prompt source.")
             return CharacterContainerPromptService(self.app, project_root).compile(
                 scope, view, target, references, apply_phase_change=apply_phase_change,
                 assembly_style_mode=assembly_style_mode, render_mode=render_mode,
@@ -902,6 +917,9 @@ class CharacterAssetContainerService:
                 route["costume"] = costume
             if outerwear:
                 route["outerwear"] = outerwear
+            if fit_id := value["scope"].get("fitting_room_id"):
+                route.update(page="fitting-room-board", fit_id=fit_id)
+                route.pop("pipeline")
             label = " / ".join(part for part in (
                 character, phase, pipeline.replace("-", " ").title(), costume, outerwear, view.replace("_", " ")
             ) if part)
@@ -950,7 +968,8 @@ class CharacterAssetContainerService:
         return {"consumer": "zet-character-containers", "universe_id": scope["universe_id"],
                 "target_id": f"{value['container_id']}:{view}", "candidate_id": candidate_id,
                 "attempt_id": attempt_id, "character": scope["character"], "phase": scope["phase"],
-                "pipeline": scope["pipeline"], "costume": scope["costume"], **({"outerwear": scope["outerwear"]} if scope.get("outerwear") else {}), "view": view}
+                "pipeline": scope["pipeline"], "costume": scope["costume"], **({"outerwear": scope["outerwear"]} if scope.get("outerwear") else {}),
+                **({"fitting_room_id": scope["fitting_room_id"]} if scope.get("fitting_room_id") else {}), "view": view}
 
     @staticmethod
     def _preset(pipeline: str, has_references: bool, view: str, assembly_style_mode: str) -> str:

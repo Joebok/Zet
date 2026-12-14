@@ -225,6 +225,14 @@ class AIWorkflowService:
                 record["updated_at"] = datetime.now(timezone.utc).isoformat()
                 self._save(path, record)
                 service_obj = self._service(record["service"])
+                if record["service"] == "container_template_revision" and (record.get("args") or [{}])[0].get("fitting_room_id"):
+                    from pathlib import Path
+                    from zet.services.fitting_room_service import FittingRoomService, FittingRoomTemplateService
+                    scope = record["args"][0]
+                    fitting = FittingRoomService(self.app, Path(__file__).resolve().parents[2])
+                    service_obj = FittingRoomTemplateService(self.app, Path(__file__).resolve().parents[2], fitting,
+                        scope["character"], scope["phase"], scope["costume"], scope["fitting_room_id"],
+                        outerwear=scope.get("outerwear", ""))
                 admission = None
                 if record["service"] in {"narrative_study", "narrative_story_wizard", "narrative_revision"}:
                     admission = lambda: service_obj.admission(*record["args"])

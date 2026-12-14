@@ -799,6 +799,19 @@ retain type and a temporary test-base choice, while accepted templates contain n
 base pairing. See [ADR 0077](DECISIONS/0077-layered-outerwear.md).
 `COSTUME_OUTERWEAR_FITMENT` is an optional marked section. Old Costume and Outerwear
 masters remain readable; authored content is valid only on Outerwear masters.
+
+## Fitting Room test fits (issue #225)
+
+Named test fits live under `_state/FittingRooms/<universe>/<character>/<phase>/<costume>/<outerwear-or-_>/fits/<fit_id>/`.
+Each `fit.json` owns the name, lifecycle status, run attempt and verified costume scope;
+`template.md` is a private copy, and `container.json` uses the existing Character Asset
+Container schema with `fitting_room_id` in its private scope. Attempts retain the
+launch-time template snapshot and run recipe. The shared Dressing compiler overlays
+that text at the canonical costume or outerwear source identity, while completed
+candidates keep their original prompts and captured inputs. Listing a Fitting Room
+does not create or change the production board. Promotion writes the selected private
+template to its governing master; optional clear is limited to the source combination
+and uses existing Inventory unlock semantics. See [ADR 0089](DECISIONS/0089-fitting-room-test-fits.md).
 ## Narrative study assistance
 
 Universe `NarrativeStudies/<id>/study.json` remains version 1. Optional versioned `assistance` state records the current session and review lifecycle; records without it remain valid manual studies. Immutable provider request/result artifacts and replaced session archives are stored beneath the study's assistance directory. Established prose remains governed by the existing study field and total limits. Apply atomically updates selected established values, the study revision when content changes, proposal dispositions and the operation receipt. Session revision is independent from study revision. See [Narrative](COMPONENTS/NARRATIVE.md#study-assistance-issue-181).

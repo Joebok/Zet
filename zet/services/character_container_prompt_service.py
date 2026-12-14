@@ -108,11 +108,11 @@ class CharacterContainerPromptService:
         if compiled_sections_path.is_file():
             compiled_sections = compiled_sections_path.read_text(encoding="utf-8")
             review_requirements = self._review_requirements(compiled_sections)
-        import hashlib
+        from zet.services.template_source_service import template_source_hash
         template_paths = [character_template]
         if pipeline == "costume-dressing":
             template_paths.append(Path(job["Outerwear Path"] if job.get("Outerwear Path") else job["Costume Path"]))
-        template_sources = [{"source_path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()} for path in template_paths]
+        template_sources = [{"source_path": str(path), "sha256": template_source_hash(path)} for path in template_paths]
         return {"view": view, "prompt": prompt, "template_sources": template_sources,
                 "review_requirements": review_requirements,
                 "reference_inputs": compiled_references,

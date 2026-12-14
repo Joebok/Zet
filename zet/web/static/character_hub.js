@@ -24,6 +24,13 @@
     const title=document.createElement("div"); title.className="character-hub-group-title";
     const heading=document.createElement("div"); heading.className="character-hub-group-heading";
     const h=document.createElement("h3"); const groupLink=document.createElement("a"); groupLink.href=route(group); groupLink.textContent=group.label; h.append(groupLink); heading.append(h);
+    if (group.pipeline === "costume-dressing") {
+      const fitting = document.createElement("a");
+      fitting.className = "button-link fitting-room-navigation";
+      fitting.textContent = "Fitting Room";
+      fitting.href = window.ZetFittingRoom.route({...state.context, costume: group.costume, outerwear: group.outerwear || ""});
+      heading.append(fitting);
+    }
     if(group.pipeline==="costume-dressing"&&group.template_path) { const edit=document.createElement("button"); edit.textContent=group.template_label||"Edit costume template"; edit.setAttribute("aria-label",`${edit.textContent}: ${group.label}`); edit.onclick=()=>window.ZetSourceEditor?.open({source_path:group.template_path,source_label:group.template_label||group.label,editable:true},()=>{}); heading.append(edit); }
     title.append(heading);
     if(group.views.some(item=>!item.locked)) {
