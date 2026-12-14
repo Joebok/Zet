@@ -33,53 +33,69 @@ class RecentRenderStore:
         for row in state["images"]:
             board = boards.get(row["board"])
             if board is None:
+                route, fit_name = self._board_destination(row)
                 board = boards[row["board"]] = {
-                    "label": row["label"], "route": self._board_route(row), "count": 0,
+                    "label": row["label"], "route": route, "count": 0,
                 }
+                if fit_name:
+                    board["fit_name"] = fit_name
                 board["latest_rendered_at"] = row.get("harvested_at", "")
                 if row.get("thumbnail_path"):
                     board["thumbnail_path"] = row["thumbnail_path"]
             board["count"] += 1
         return {"universe_id": self.universe, "revision": state["revision"], "boards": list(boards.values())}
 
-    def _board_route(self, row):
+    def _board_destination(self, row):
         route = row["route"]
         private = route.get("page") == "fitting-room-board"
         if not private and (route.get("page") != "character-asset-container"
                             or route.get("pipeline") != "costume-dressing" or not row.get("thumbnail_path")):
-            return route
+            return route, ""
         scope = {"universe_id": self.universe, **{key: route.get(key, "") for key in
                  ("character", "phase", "costume", "outerwear")}}
         room = self.fitting_root.joinpath(*(quote(scope[key] or "_", safe="-_.") for key in
                   ("universe_id", "character", "phase", "costume", "outerwear")), "fits").resolve()
         if not room.is_relative_to(self.fitting_root):
-            return None
+            return None, ""
         fit_id = route.get("fit_id") if private else None
         if not private:
             image = Path(row["thumbnail_path"]).resolve()
             if not image.is_relative_to(self.fitting_root):
-                return route
+                return route, ""
             if not image.is_relative_to(room):
-                return None
+                return None, ""
             parts = image.relative_to(room).parts
             if len(parts) != 3 or parts[1] != "images":
-                return None
+                return None, ""
             fit_id = parts[0]
         if not isinstance(fit_id, str) or not re.fullmatch(r"[0-9a-f]{32}", fit_id):
-            return None
+            return None, ""
         try:
             path = (room / fit_id / "container.json").resolve()
             if not path.is_relative_to(room / fit_id):
-                return None
+                return None, ""
             board = json.loads(path.read_text(encoding="utf-8"))
             view = route.get("view")
             if (any(board["scope"].get(key) != value for key, value in scope.items())
                     or board["scope"].get("fitting_room_id") != fit_id
                     or view not in board["boards"] or row["board"] != f"character:{board['container_id']}:{view}"):
-                return None
+                return None, ""
         except (OSError, ValueError, KeyError, TypeError):
-            return None
-        return {**scope, "page": "fitting-room-board", "fit_id": fit_id, "view": view}
+            return None, ""
+        route = {**scope, "page": "fitting-room-board", "fit_id": fit_id, "view": view}
+        fit_name = ""
+        try:
+            fit_path = path.with_name("fit.json").resolve()
+            if fit_path.parent == path.parent:
+                fit = json.loads(fit_path.read_text(encoding="utf-8"))
+                fit_scope = fit.get("scope") if isinstance(fit, dict) else None
+                if (isinstance(fit_scope, dict) and fit.get("fit_id") == fit_id
+                        and all(fit_scope.get(key) == value for key, value in scope.items())
+                        and isinstance(fit.get("name"), str)):
+                    fit_name = fit["name"].strip()
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        return route, fit_name
 
     def snapshot(self):
         with file_lock(self.path.with_suffix(".lock"), shared=True):

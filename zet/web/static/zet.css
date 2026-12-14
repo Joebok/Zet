@@ -6081,7 +6081,11 @@ dd {
 .template-workflow-status p:last-child { margin-bottom: 0; }
 .template-proposal-window { box-sizing: border-box; max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
 .template-proposal-window textarea { box-sizing: border-box; width: 100%; min-height: 55vh; font-family: monospace; margin-bottom: 1rem; }
-.template-improvement pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); background: var(--surface-subtle); max-height: 36rem; overflow: auto; }
+:is(.template-improvement, .template-improvement-preview) pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); background: var(--surface-subtle); max-height: 36rem; overflow: auto; }
+:is(.template-improvement, .template-improvement-preview) pre.template-finding-before {
+  color: #505b69;
+  background: #f5f7f9;
+}
 .template-improvement .template-diff { border-left: 3px solid var(--primary); padding: .7rem; }
 .template-diff-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-family: monospace; font-size: .85rem; }
 .template-diff-table caption { text-align: left; color: var(--text-muted); padding: .4rem 0; }

@@ -11890,11 +11890,13 @@ function subscribeRecentRenders() {
   stream.onmessage = event => {
     if (stream !== recentRendersStream || universeId !== state.universeId) return;
     const {boards} = JSON.parse(event.data);
+    const fitSuffix = board => board.fit_name ? ` (${board.fit_name} fitting room)` : "";
     const reviewImages = boards.filter(board => board.thumbnail_path).map(board => ({
       src: fileUrl(board.thumbnail_path, board.latest_rendered_at || ""),
-      alt: `${board.label} latest harvested image`,
+      alt: `${board.label}${fitSuffix(board)} latest harvested image`,
     }));
     recentRendersList.replaceChildren(...boards.map(board => {
+      const label = board.label + fitSuffix(board);
       const row = document.createElement("li");
       row.className = "activity-thumbnail-row";
       const imageHost = document.createElement("div");
@@ -11902,7 +11904,7 @@ function subscribeRecentRenders() {
       if (board.thumbnail_path) {
         const image = document.createElement("img");
         image.src = fileUrl(board.thumbnail_path, board.latest_rendered_at || "");
-        image.alt = `${board.label} latest harvested image`;
+        image.alt = `${label} latest harvested image`;
         image.loading = "lazy";
         imageHost.append(image);
       } else {
@@ -11919,12 +11921,12 @@ function subscribeRecentRenders() {
       const review = document.createElement("button");
       review.type = "button";
       review.textContent = "Review latest";
-      review.setAttribute("aria-label", `Review latest image: ${board.label}`);
+      review.setAttribute("aria-label", `Review latest image: ${label}`);
       review.disabled = !board.thumbnail_path;
       review.title = board.thumbnail_path ? "Inspect the latest harvested image full screen." : "No saved thumbnail is available for this board.";
       if (board.thumbnail_path) {
         const src = fileUrl(board.thumbnail_path, board.latest_rendered_at || "");
-        review.addEventListener("click", () => openFullscreenImage(src, `${board.label} latest harvested image`, {images:reviewImages}));
+        review.addEventListener("click", () => openFullscreenImage(src, `${label} latest harvested image`, {images:reviewImages}));
       }
       const open = document.createElement(board.route ? "a" : "span");
       if (board.route) {
@@ -11937,7 +11939,9 @@ function subscribeRecentRenders() {
         open.textContent = "Board unavailable";
       }
       actions.append(review, open);
-      details.append(title, count, actions);
+      const heading = document.createElement("div");
+      heading.append(title, fitSuffix(board));
+      details.append(heading, count, actions);
       row.append(imageHost, details);
       return row;
     }));

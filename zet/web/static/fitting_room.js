@@ -75,7 +75,12 @@
         const label=document.createElement("label"), check=document.createElement("input"); check.type="checkbox"; check.value=finding.id;
         check.checked=(proposal.selected_ids||[]).includes(finding.id); check.disabled=proposal.status!=="REVIEW_READY";
         label.append(check,document.createTextNode(finding.source_id+" · "+finding.views.join(", ")+" · "+finding.rationale)); host.append(label);
-        const before=document.createElement("pre"), after=document.createElement("pre"); before.textContent="Before\n"+finding.before; after.textContent="After\n"+finding.after; host.append(before,after);
+        const before = document.createElement("pre");
+        before.className = "template-finding-before";
+        before.textContent = "Before\n" + finding.before;
+        const after = document.createElement("pre");
+        after.textContent = "After\n" + finding.after;
+        host.append(before, after);
       }
       if (proposal.status === "REVIEW_READY") {
         const preview=document.createElement("button"); preview.type="button"; preview.textContent="Preview selected corrections";
