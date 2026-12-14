@@ -1281,19 +1281,22 @@ governing masters; accepting an Outerwear edit updates its shared master.
 universe library. `FittingRoomBoardService` adapts the existing Candidate Board and
 `CharacterAssetContainerService` compiler to a fit-owned path, preserving queue
 ownership, preparation, collection, review, selection, and captured-input behavior.
-Each Try it on run snapshots the latest saved private template and effective view recipe.
-The snapshot overlays the canonical costume or outerwear path and its hash is recorded
-in new candidate requests. Full runs
-review and select FRONT before other views; partial runs retain the selected FRONT and
-only replace chosen non-FRONT boards. The runner waits on the shared per-view progress
-response, then reads full board detail at the existing Luna review and selection
-boundaries. A bounded fresh-revision retry handles concurrent board updates during
-candidate preparation. AI job collection and workflow recovery route fit-owned work
-back to the private board.
+Each fit copies the Original or parent fit's effective per-view Dressing settings into
+its private container. Fit view boards can save a mode and reference view. Changing a
+view's settings clears that fit-owned view after selected-image approval and is blocked
+while a candidate there is locked. Each Try it on run snapshots the latest saved private
+template and effective view recipe. The shared dependency planner orders chosen views
+prerequisite-first, so a view can use any other saved fit view or no dressed reference.
+Each prerequisite completes review and selection before dependent views run. The
+attempt snapshot overlays the canonical costume or outerwear path and its hash is
+recorded in candidate requests. Only planned views are reset and rendered. AI job
+collection and recovery route fit-owned work back to the private board.
 
 Resume continues an eligible interrupted attempt using its original snapshot and recipe.
 It keeps completed views and Drafts and fills open slots in unfinished views. An attempt
-without verified private template provenance requires a new Try it on.
+without verified private template provenance requires a new Try it on. Promotion copies
+the fit's per-view Dressing recipe to the owning Original combination along with the
+private template. Existing candidates retain their submitted prompts and captured inputs.
 
 Template Editor and Template Improvement are restricted to the fit's private editable
 source. Template Improvement can analyze the template before any renders or use a

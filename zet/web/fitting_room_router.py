@@ -77,7 +77,8 @@ def create_fitting_room_router(resolve_app):
                 payload.get("costume", ""), fit_id, payload.get("views", []),
                 outerwear=payload.get("outerwear", ""), modes=payload.get("modes", {}),
                 aspect_ratio=payload.get("aspect_ratio", ""),
-                expected_revision=payload.get("expected_revision", -1))
+                expected_revision=payload.get("expected_revision", -1),
+                approved_effects=payload.get("approved_effects", []))
         except (FittingRoomError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -87,6 +88,16 @@ def create_fitting_room_router(resolve_app):
             return service(universe_id).resume_attempt(payload.get("character", ""), payload.get("phase", ""),
                 payload.get("costume", ""), fit_id, outerwear=payload.get("outerwear", ""),
                 expected_attempt_id=payload.get("expected_attempt_id", ""))
+        except (FittingRoomError, ValueError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @router.put("/api/fitting-rooms/fits/{fit_id}/views/{view}/settings")
+    def save_view_settings(fit_id: str, view: str, payload: dict = Body(...), universe_id: str = Query("")):
+        try:
+            return service(universe_id).save_view_settings(payload.get("character", ""), payload.get("phase", ""),
+                payload.get("costume", ""), fit_id, view, payload.get("settings", {}),
+                outerwear=payload.get("outerwear", ""), expected_revision=payload.get("expected_revision", -1),
+                approved_effects=payload.get("approved_effects", []))
         except (FittingRoomError, ValueError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 

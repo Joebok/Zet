@@ -805,8 +805,10 @@ masters remain readable; authored content is valid only on Outerwear masters.
 Named test fits live under `_state/FittingRooms/<universe>/<character>/<phase>/<costume>/<outerwear-or-_>/fits/<fit_id>/`.
 Each `fit.json` owns the name, lifecycle status, run attempt and verified costume scope;
 `template.md` is a private copy, and `container.json` uses the existing Character Asset
-Container schema with `fitting_room_id` in its private scope. Attempts retain the
-launch-time template snapshot and run recipe. The shared Dressing compiler overlays
+Container schema with `fitting_room_id` in its private scope. Its
+`sources.dressing_settings` stores effective per-view modes and reference views.
+Attempts retain the launch-time template snapshot, effective recipe and planned view
+sequence. The shared Dressing compiler overlays
 that text at the canonical costume or outerwear source identity, while completed
 candidates keep their original prompts and captured inputs. Listing a Fitting Room
 does not create or change the production board. Promotion writes the selected private
