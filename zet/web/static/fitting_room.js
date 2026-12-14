@@ -406,7 +406,7 @@
     }
     function refreshRunViews(event) {
       const recipe = {...fit.dressing_settings};
-      for (const mode of host.querySelectorAll("select[data-view]")) {
+      for (const mode of host.querySelectorAll("select[data-view]:first-child")) {
         const reference = host.querySelector(`select[data-view="${mode.dataset.view}"]:last-child`);
         recipe[mode.dataset.view] = {mode: mode.value,
           costume_reference_view: mode.value === "doll-dressing-no-ref" ? "" : reference.value};
