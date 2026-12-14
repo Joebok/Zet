@@ -443,11 +443,46 @@
           if(["SUBMITTING","QUEUED","RUNNING","DISPATCHING"].includes(candidate.status)){action.textContent="Cancel render";action.disabled=false;}
           else {action.textContent=board.selected_id===id?"Selected":"Select";action.disabled=board.selected_id===id||candidate.status!=="COMPLETE";}
           action.addEventListener("click",async()=>{try{await context.fetchJson(`/api/fitting-rooms/fits/${encodeURIComponent(context.fitId)}/views/${encodeURIComponent(context.view)}/candidates/${encodeURIComponent(id)}/action?universe_id=${encodeURIComponent(context.universeId)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...context,action:["SUBMITTING","QUEUED","RUNNING","DISPATCHING"].includes(candidate.status)?"cancel":"select",expected_revision:detail.container.revision,expected_candidate_id:id,expected_attempt_id:candidate.attempt_id||""})});await activate(context);}catch(error){$("fitting-room-status").textContent=error.message;}}); card.append(action);
-          const prompt=document.createElement("details"), summary=document.createElement("summary"), pre=document.createElement("pre"); summary.textContent="Submitted prompt"; pre.textContent=candidate.prompt||"No prompt available."; prompt.append(summary,pre); card.append(prompt);
           grid.append(card);
         }
+        const promptSection = document.createElement("section");
+        promptSection.className = "fitting-room-render-prompt";
+        const promptHeading = document.createElement("h2");
+        promptHeading.textContent = "Render prompt";
+        promptSection.append(promptHeading);
+        const prompts = new Map();
+        const missingSlots = [];
+        for (const [, candidate] of cards.sort((left, right) => left[1].slot - right[1].slot)) {
+          const promptText = candidate.render_request?.prompt ?? candidate.prompt;
+          if (typeof promptText !== "string" || !promptText) {
+            missingSlots.push(candidate.slot);
+            continue;
+          }
+          const group = prompts.get(promptText) || [];
+          group.push(candidate.slot);
+          prompts.set(promptText, group);
+        }
+        if (!prompts.size && !missingSlots.length) {
+          const empty = document.createElement("p");
+          empty.className = "muted";
+          empty.textContent = "No submitted prompt is recorded for this view yet.";
+          promptSection.append(empty);
+        }
+        for (const [promptText, slots] of prompts) {
+          const attribution = document.createElement("p");
+          attribution.textContent = `Slots ${slots.join(", ")}`;
+          const pre = document.createElement("pre");
+          pre.textContent = promptText;
+          promptSection.append(attribution, pre);
+        }
+        if (missingSlots.length) {
+          const missing = document.createElement("p");
+          missing.className = "muted";
+          missing.textContent = `No prompt recorded for slots ${missingSlots.join(", ")}.`;
+          promptSection.append(missing);
+        }
         const host = $("fitting-room-fits");
-        host.replaceChildren(grid);
+        host.replaceChildren(grid, promptSection);
         return;
       }
       $("fitting-room-return").hidden = true;
