@@ -385,6 +385,11 @@ also save view settings after approving any selected image that will be cleared.
 Promotion acknowledges the action while details load, then shows a progress indicator
 and disables duplicate submission while template, settings, and requested board updates
 finish.
+The promotion dialog shows the destination and expandable, individually listed Dressing
+settings. Clear and preserve options refresh the protected-image previews. Check each
+affected image to approve removal. Missing approvals, loading failures and promotion
+results appear beside the dialog actions. A stale or unconfirmed submission requires
+review refresh before another attempt.
 Compare supports two fits or one fit
 against live Original and leaves empty sides visible. Production groups retain the
 **Downtime Fill** action; fit panels and private boards do not show it. See [ADR 0089](../DECISIONS/0089-fitting-room-test-fits.md).

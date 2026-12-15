@@ -1306,7 +1306,10 @@ any other eligible slot or template-only analysis. The overview entry point defa
 template-only analysis. Promotion targets the costume master for base fits and the
 shared Outerwear master for layered fits. Optional original-board clearing previews
 and rechecks selected/locked effects and uses the normal Inventory unbind path. The
-Character Overview launches the visually separate named-fit panels; their view links
+preview includes only protected images the chosen clear options will remove. It binds
+the options and affected slots to the confirmation token. Clearing rechecks the board
+under its existing lock and uses the normal Unlock transaction for removed locks.
+The Character Overview launches the visually separate named-fit panels; their view links
 open private candidates, and their thumbnails use the shared fullscreen viewer.
 Downtime Fill remains on production groups. See [ADR 0089](../DECISIONS/0089-fitting-room-test-fits.md).
 

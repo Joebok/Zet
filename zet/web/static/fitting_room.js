@@ -245,68 +245,201 @@
     improve.addEventListener("click",()=>improveFit(context,fit));
     const promote = document.createElement("button"); promote.type = "button"; promote.textContent = "Promote template";
     promote.addEventListener("click", async () => {
-      promote.disabled = true;
-      promote.textContent = "Preparing promotion…";
-      $("fitting-room-status").textContent = "Loading promotion details…";
-      try {
-        const preview = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "/promotion-preview?" + query(context));
-        const dialog = $("fitting-room-promote-dialog"), host = $("fitting-room-promote-effects");
-        const progress = $("fitting-room-promote-progress"), progressStatus = $("fitting-room-promote-status");
-        dialog.oncancel = event => { if (!progress.hidden) event.preventDefault(); };
-        progress.hidden = true;
-        progressStatus.textContent = "Review the promotion details, then confirm to begin.";
-        $("fitting-room-promote-target").textContent = "Copy to " + preview.target +
-          (preview.shared_outerwear ? " · Shared outerwear master; other combinations use this template." : "");
-        const recipeSummary = Object.entries(preview.dressing_settings).map(([view, setting]) =>
-          `${view.replaceAll("_", " ")}: ${setting.mode.replaceAll("-", " ")}${setting.costume_reference_view ? ` from ${setting.costume_reference_view.replaceAll("_", " ")}` : ""}`).join(" · ");
-        $("fitting-room-promote-target").textContent += ` Dressing settings will also be copied. ${recipeSummary}`;
+      const dialog = $("fitting-room-promote-dialog");
+      const form = $("fitting-room-promote-form");
+      const host = $("fitting-room-promote-effects");
+      const clear = $("fitting-room-promote-clear");
+      const preserve = $("fitting-room-promote-preserve");
+      const status = $("fitting-room-promote-status");
+      const progress = $("fitting-room-promote-progress");
+      const refresh = $("fitting-room-promote-refresh");
+      const submit = form.querySelector('button[value="confirm"]');
+      const cancel = form.querySelector('button[value="cancel"]');
+      let preview = null;
+      let generation = 0;
+      let busy = false;
+      let imageFailures = 0;
+      let submittedToken = "";
+      clear.checked = true;
+      preserve.checked = true;
+      progress.hidden = true;
+      dialog.oncancel = event => { if (busy) event.preventDefault(); };
+      dialog.onclose = () => {
+        generation++;
+        clear.onchange = preserve.onchange = refresh.onclick = form.onsubmit = null;
+        promote.focus();
+      };
+      const load = async () => {
+        if (submittedToken) return;
+        const current = ++generation;
+        preview = null;
+        imageFailures = 0;
         host.replaceChildren();
-        for (const effect of preview.effects) {
-          const card=document.createElement("label"), check=document.createElement("input"), image=document.createElement("img"), description=document.createElement("span");
-          card.className="fitting-room-promote-effect"; check.type="checkbox"; check.value=effect.id;
-          check.setAttribute("aria-label","Approve "+effect.label);
-          image.src="/api/fitting-rooms/original-image/"+encodeURIComponent(effect.view)+"?"+query(context);
-          image.alt=effect.label+(effect.locked?" locked":" selected");
-          description.textContent=effect.label+(effect.selected?" · selected":"")+(effect.locked?" · locked":"");
-          card.append(check,image,description); host.append(card);
-        }
-        const form=$("fitting-room-promote-form"), clear=$("fitting-room-promote-clear");
-        clear.checked=true; $("fitting-room-promote-preserve").checked=true;
-        clear.onchange=()=>host.querySelectorAll("input[type=checkbox]").forEach(item=>{if(!clear.checked)item.checked=false;item.disabled=!clear.checked;});
-        form.onsubmit=async event=>{
-          if(event.submitter?.value!=="confirm") return;
-          event.preventDefault();
-          const submit = event.submitter;
-          const doClear=clear.checked, approved=[...host.querySelectorAll("input:checked")].map(item=>item.value);
-          if(doClear&&approved.length!==preview.effects.length){$("fitting-room-status").textContent="Approve each image effect or cancel.";return;}
-          submit.disabled = true;
-          submit.textContent = "Promoting…";
-          form.querySelector('button[value="cancel"]').disabled = true;
-          clear.disabled = true;
-          $("fitting-room-promote-preserve").disabled = true;
-          host.querySelectorAll("input").forEach(item => { item.disabled = true; });
-          progress.hidden = false;
-          progressStatus.textContent = "Promotion is in progress. The template, Dressing settings, and requested workspace updates are being applied.";
-          try {
-            await context.fetchJson("/api/fitting-rooms/fits/"+fit.fit_id+"/promote?universe_id="+encodeURIComponent(context.universeId),{
-              method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...context,confirmation_token:preview.confirmation_token,
-                approved_effects:approved,clear_original:doClear,preserve_locked:$("fitting-room-promote-preserve").checked})});
-            dialog.close(); $("fitting-room-status").textContent="Template promoted."; await activate(context);
-          } catch(error) {
-            progress.hidden = true;
-            progressStatus.textContent = error.message;
-            submit.disabled = false;
-            submit.textContent = "Retry promotion";
-            form.querySelector('button[value="cancel"]').disabled = false;
-            clear.disabled = false;
-            $("fitting-room-promote-preserve").disabled = false;
-            host.querySelectorAll("input").forEach(item => { item.disabled = !clear.checked; });
+        preserve.disabled = !clear.checked;
+        submit.disabled = true;
+        refresh.hidden = true;
+        status.textContent = "Loading promotion review…";
+        $("fitting-room-promote-explanation").textContent = "";
+        const params = query(context);
+        params.set("clear_original", String(clear.checked));
+        params.set("preserve_locked", String(preserve.checked));
+        try {
+          const result = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "/promotion-preview?" + params);
+          if (current !== generation || !dialog.open) return;
+          preview = result;
+          $("fitting-room-promote-target").textContent = "Copy to " + result.target +
+            (result.shared_outerwear ? " · Shared outerwear master used by other combinations." : "") +
+            " Dressing settings and clearing apply to this Original combination.";
+          const settings = $("fitting-room-promote-settings");
+          settings.replaceChildren();
+          for (const view of views) {
+            const setting = result.dressing_settings[view];
+            if (!setting) continue;
+            const row = document.createElement("li");
+            const mode = dressingModes.find(([id]) => id === setting.mode)?.[1] || setting.mode;
+            row.textContent = view.replaceAll("_", " ") + " · " + mode +
+              (setting.costume_reference_view ? " from " + setting.costume_reference_view.replaceAll("_", " ") : "");
+            settings.append(row);
           }
-        };
-        dialog.showModal();
-      } catch (error) { $("fitting-room-status").textContent = error.message; }
-      finally { promote.disabled = false; promote.textContent = "Promote template"; }
+          const plan = result.clear_plan;
+          const explanation = $("fitting-room-promote-explanation");
+          const count = plan.removals.length;
+          const extra = count - result.effects.length;
+          explanation.textContent = !clear.checked
+            ? "Copy the template and Dressing settings. Original images stay."
+            : "Clear images from this Original combination. " +
+              (preserve.checked ? "Locked images stay. " : "Removed locks are unbound and their Inventory entries archived where bound. ") +
+              (result.effects.length ? "Check each image you approve removing. " : "No protected images require approval. ") +
+              (extra ? extra + " other occupied slots will be cleared. " : "") +
+              (plan.active_count ? plan.active_count + " active renders will be cancelled or superseded." : "");
+          for (const effect of result.effects) {
+            const card = document.createElement("label");
+            card.className = "fitting-room-promote-effect";
+            const check = document.createElement("input");
+            check.type = "checkbox";
+            check.value = effect.id;
+            const action = effect.locked ? "Remove locked image" : "Remove selected image";
+            check.setAttribute("aria-label", action + " " + effect.view.replaceAll("_", " ") + ", slot " + effect.slot);
+            const image = document.createElement("img");
+            image.alt = "";
+            check.disabled = true;
+            image.onload = () => { if (current === generation) check.disabled = false; };
+            image.onerror = () => {
+              if (current !== generation) return;
+              imageFailures++;
+              check.checked = false;
+              check.disabled = true;
+              status.textContent = "An image could not be loaded. Refresh the review to try again.";
+              refresh.hidden = false;
+              submit.disabled = true;
+            };
+            const params = query(context);
+            params.set("preview", "card");
+            image.src = "/api/character-containers/costume-dressing/views/" + encodeURIComponent(effect.view) +
+              "/candidates/" + encodeURIComponent(effect.candidate_id) + "/image?" + params;
+            card.append(check, image);
+            if (effect.locked) {
+              const icon = document.createElement("span");
+              icon.className = "fitting-room-promote-lock";
+              icon.innerHTML = window.ZetImageCardUI.iconMarkup("lock");
+              icon.setAttribute("aria-hidden", "true");
+              card.append(icon);
+            }
+            host.append(card);
+          }
+          status.textContent = "";
+          submit.disabled = false;
+        } catch (error) {
+          if (current !== generation) return;
+          status.textContent = error.message;
+          refresh.hidden = false;
+        }
+      };
+      clear.onchange = preserve.onchange = load;
+      refresh.onclick = async () => {
+        if (submittedToken) {
+          refresh.disabled = true;
+          try {
+            const detail = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "?" + query(context));
+            const outcome = detail.promotion;
+            if (outcome?.confirmation_token === submittedToken && outcome.status === "COMPLETE") {
+              dialog.close();
+              $("fitting-room-status").textContent = "Template promoted.";
+              await activate(context);
+              return;
+            }
+            if (outcome?.confirmation_token === submittedToken && ["APPLYING", "TEMPLATE_SAVED", "RECIPE_SAVED"].includes(outcome.status)) {
+              status.textContent = "Promotion is still in progress or interrupted. Refresh its status before continuing.";
+              return;
+            }
+            const partial = outcome?.confirmation_token === submittedToken && outcome.status?.includes("INCOMPLETE");
+            submittedToken = "";
+            clear.disabled = false;
+            preserve.disabled = !clear.checked;
+            await load();
+            if (partial) status.textContent = "Previous promotion partially completed (" + outcome.status + "). " + (outcome.error || "");
+            return;
+          } catch (error) {
+            status.textContent = "Promotion outcome could not be confirmed. " + error.message;
+            return;
+          } finally { refresh.disabled = false; }
+        }
+        await load();
+      };
+      form.onsubmit = async event => {
+        if (event.submitter?.value !== "confirm") return;
+        event.preventDefault();
+        if (busy || !preview || imageFailures) return;
+        const approved = [...host.querySelectorAll("input:checked")].map(item => item.value);
+        if (approved.length !== preview.effects.length) {
+          status.textContent = "Check every affected image before promoting.";
+          host.querySelector("input:not(:checked):not(:disabled)")?.focus();
+          return;
+        }
+        submittedToken = preview.confirmation_token;
+        busy = true;
+        submit.disabled = cancel.disabled = clear.disabled = preserve.disabled = refresh.disabled = true;
+        host.querySelectorAll("input").forEach(item => { item.disabled = true; });
+        progress.hidden = false;
+        status.textContent = "Promoting the template and settings…";
+        try {
+          await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "/promote?universe_id=" + encodeURIComponent(context.universeId), {
+            method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({...context,
+              confirmation_token: preview.confirmation_token, approved_effects: approved,
+              clear_original: clear.checked, preserve_locked: preserve.checked})
+          });
+          busy = false;
+          dialog.close();
+          $("fitting-room-status").textContent = "Template promoted.";
+          await activate(context);
+        } catch (error) {
+          status.textContent = error.message + " Refresh the review to check the saved promotion status before retrying.";
+          preview = null;
+          refresh.hidden = false;
+          submit.disabled = true;
+          try {
+            const detail = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "?" + query(context));
+            if (detail.promotion?.confirmation_token === submittedToken && detail.promotion?.status === "COMPLETE") {
+              dialog.close();
+              $("fitting-room-status").textContent = "Template promoted.";
+              await activate(context);
+            } else if (detail.promotion?.status?.includes("INCOMPLETE")) {
+              status.textContent = "Promotion partially completed (" + detail.promotion.status + "). " +
+                (detail.promotion.error || "") + " Refresh the review before continuing.";
+            }
+          } catch { status.textContent = "Promotion outcome could not be confirmed. Refresh the review before continuing."; }
+        } finally {
+          busy = false;
+          progress.hidden = true;
+          cancel.disabled = refresh.disabled = false;
+          clear.disabled = Boolean(submittedToken);
+          preserve.disabled = Boolean(submittedToken) || !clear.checked;
+        }
+      };
+      dialog.showModal();
+      await load();
     });
+
     const rename = document.createElement("button");
     rename.type = "button";
     rename.textContent = "Rename";

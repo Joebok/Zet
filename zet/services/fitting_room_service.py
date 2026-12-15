@@ -20,6 +20,10 @@ class FittingRoomError(ValueError):
     pass
 
 
+class FittingRoomPromotionConflict(FittingRoomError):
+    pass
+
+
 class FittingRoomBoardService(CharacterAssetContainerService):
     """Constrain Character Asset Container behavior to one fit-owned board."""
 
@@ -732,39 +736,60 @@ class FittingRoomService:
             except (OSError, ValueError, KeyError):
                 continue
 
-    def promotion_preview(self, character: str, phase: str, costume: str, fit_id: str, *, outerwear: str = "") -> dict:
+    @staticmethod
+    def _promotion_clear_plan(container, clear, preserve):
+        removals = []
+        effects = []
+        active = 0
+        if clear:
+            for view, board in container["boards"].items():
+                for slot, candidate_id in enumerate(board["slots"], 1):
+                    if not candidate_id:
+                        continue
+                    candidate = board["candidates"].get(candidate_id, {})
+                    locked = bool(candidate.get("locked"))
+                    if preserve and locked:
+                        continue
+                    selected = board.get("selected_id") == candidate_id
+                    item = {"id": f"{view}:{candidate_id}", "view": view, "candidate_id": candidate_id,
+                            "slot": slot, "selected": selected, "locked": locked}
+                    removals.append(item)
+                    if selected or locked:
+                        effects.append(item)
+                    if candidate.get("status") in {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}:
+                        active += 1
+        return {"removals": removals, "effects": effects, "active_count": active}
+
+    def promotion_preview(self, character: str, phase: str, costume: str, fit_id: str, *, outerwear: str = "",
+                          clear_original: bool = True, preserve_locked: bool = True) -> dict:
         scope = self._scope(character, phase, costume, outerwear)
         directory, record = self._read(scope, fit_id)
         production = CharacterAssetContainerService(self.app)
         target = self._template(scope)
         production_scope = production._scope(character, phase, "costume-dressing", costume, outerwear=outerwear)
         container = production.detail(character, phase, "costume-dressing", costume, outerwear=outerwear) if production._path(production_scope).is_file() else production._empty({**production_scope, "pipeline": "costume-dressing"})
-        effects = []
-        for view, board in container["boards"].items():
-            for candidate_id in board["slots"]:
-                if not candidate_id:
-                    continue
-                candidate = board["candidates"].get(candidate_id, {})
-                if board.get("selected_id") == candidate_id or candidate.get("locked"):
-                    try:
-                        production.candidate_image(character, phase, "costume-dressing", costume,
-                            view, candidate_id, outerwear=outerwear)
-                    except Exception as exc:
-                        raise FittingRoomError(
-                            f"The {view} image affected by promotion cannot be previewed. Refresh the original workspace."
-                        ) from exc
-                    effects.append({"id": f"{view}:{candidate_id}", "view": view,
-                        "candidate_id": candidate_id, "selected": board.get("selected_id") == candidate_id,
-                        "locked": bool(candidate.get("locked")), "label": f"{view.replace('_', ' ')} · {candidate_id}"})
+        preserve_locked = preserve_locked if clear_original else True
+        clear_plan = self._promotion_clear_plan(container, clear_original, preserve_locked)
+        effects = clear_plan["effects"]
+        for effect in effects:
+            try:
+                production.candidate_image(character, phase, "costume-dressing", costume,
+                    effect["view"], effect["candidate_id"], outerwear=outerwear)
+            except ValueError as exc:
+                raise FittingRoomError(
+                    f"The {effect['view']} image affected by promotion cannot be previewed. Refresh the original workspace."
+                ) from exc
         private_revision = hashlib.sha256((directory / "template.md").read_bytes()).hexdigest()
         recipe = self.detail(character, phase, costume, fit_id, outerwear=outerwear)["dressing_settings"]
         token_data = {"scope": scope, "fit_id": fit_id, "private_revision": private_revision,
             "master_revision": hashlib.sha256(target.read_bytes()).hexdigest(),
-            "container_revision": container["revision"], "effects": effects, "dressing_settings": recipe}
+            "container_revision": container["revision"], "clear_plan": clear_plan,
+            "clear_original": clear_original, "preserve_locked": preserve_locked, "dressing_settings": recipe}
         token = hashlib.sha256(json.dumps(token_data, sort_keys=True).encode()).hexdigest()
         return {"fit_name": record["name"], "target": str(target), "shared_outerwear": bool(outerwear),
             "template_revision": private_revision, "master_revision": token_data["master_revision"],
-            "container_revision": container["revision"], "effects": effects, "dressing_settings": recipe,
+            "container_revision": container["revision"], "effects": effects, "clear_plan": clear_plan,
+            "clear_original": clear_original, "preserve_locked": preserve_locked, "dressing_settings": recipe,
             "confirmation_token": token}
 
     def promote(self, character: str, phase: str, costume: str, fit_id: str, data: dict, *, outerwear: str = "") -> dict:
@@ -774,9 +799,12 @@ class FittingRoomService:
         from zet.services.workflow_storage import file_lock
         scope = self._scope(character, phase, costume, outerwear)
         directory, record = self._read(scope, fit_id)
-        preview = self.promotion_preview(character, phase, costume, fit_id, outerwear=outerwear)
+        if type(data.get("clear_original", True)) is not bool or type(data.get("preserve_locked", True)) is not bool:
+            raise FittingRoomError("Choose valid original-workspace promotion options.")
+        preview = self.promotion_preview(character, phase, costume, fit_id, outerwear=outerwear,
+            clear_original=data.get("clear_original", True), preserve_locked=data.get("preserve_locked", True))
         if data.get("confirmation_token") != preview["confirmation_token"]:
-            raise FittingRoomError("The workspace changed. Review promotion effects again.")
+            raise FittingRoomPromotionConflict("The workspace changed. Review promotion effects again.")
         approved = data.get("approved_effects", [])
         required = {item["id"] for item in preview["effects"]}
         if not isinstance(approved, list) or any(not isinstance(effect, str) for effect in approved):
@@ -813,8 +841,7 @@ class FittingRoomService:
         write_json_atomic(directory / "fit.json", record)
         try:
             production = CharacterAssetContainerService(self.app)
-            production_scope = production._scope(character, phase, "costume-dressing", costume, outerwear=outerwear)
-            current = production.detail(character, phase, "costume-dressing", costume, outerwear=outerwear) if production._path(production_scope).is_file() else production._empty({**production_scope, "pipeline": "costume-dressing"})
+            current = production.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
             if current["revision"] != preview["container_revision"]:
                 raise FittingRoomError("The original workspace changed after promotion preview.")
             current.setdefault("sources", {})["dressing_settings"] = preview["dressing_settings"]
@@ -842,6 +869,13 @@ class FittingRoomService:
             "preserved_locked": preserve}
 
     def _clear_promoted_workspace(self, character, phase, costume, preview, preserve, outerwear):
+        from zet.services.workflow_storage import file_lock
+        production = CharacterAssetContainerService(self.app)
+        scope = production._scope(character, phase, "costume-dressing", costume, outerwear=outerwear)
+        with file_lock(production._path(scope).with_suffix(".lock")):
+            return self._clear_promoted_workspace_locked(character, phase, costume, preview, preserve, outerwear)
+
+    def _clear_promoted_workspace_locked(self, character, phase, costume, preview, preserve, outerwear):
         production = CharacterAssetContainerService(self.app)
         production_scope = production._scope(character, phase, "costume-dressing", costume, outerwear=outerwear)
         if not production._path(production_scope).is_file():
@@ -849,6 +883,8 @@ class FittingRoomService:
         container = production.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
         if container["revision"] != preview["container_revision"]:
             raise FittingRoomError("The original workspace changed after promotion preview; review its clear effects again.")
+        if self._promotion_clear_plan(container, True, preserve) != preview["clear_plan"]:
+            raise FittingRoomError("The original workspace effects changed. Review promotion again.")
         if not preserve:
             for view, board in list(container["boards"].items()):
                 for candidate_id in list(board["slots"]):
