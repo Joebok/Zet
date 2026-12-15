@@ -122,19 +122,8 @@ class FittingRoomService:
     def detail(self, character: str, phase: str, costume: str, fit_id: str, *, outerwear: str = "") -> dict:
         scope = self._scope(character, phase, costume, outerwear)
         directory, record = self._read(scope, fit_id)
-        from zet.services.character_asset_container_service import CharacterAssetContainerService
-        from zet.services.view_conditioning_service import DISPLAY_VIEW_ORDER
-        container_scope = {**scope, "pipeline": "costume-dressing", "views": list(DISPLAY_VIEW_ORDER),
-                           "fitting_room_id": fit_id}
-        container = CharacterAssetContainerService(self.app)._empty(container_scope)
-        board_path = directory / "container.json"
-        if board_path.is_file():
-            value = json.loads(board_path.read_text(encoding="utf-8"))
-            if value.get("scope") != container_scope:
-                raise FittingRoomError("The test fit board identity is invalid.")
-            container = value
+        container = self._read_container(scope, fit_id, directory)
         template = directory / "template.md"
-        from zet.services.character_asset_container_service import CharacterAssetContainerService
         production = CharacterAssetContainerService(self.app)
         production_scope = production._scope(character, phase, "costume-dressing", costume, outerwear=outerwear)
         original = production.detail(character, phase, "costume-dressing", costume, outerwear=outerwear) if production._path(production_scope).is_file() else None
@@ -149,6 +138,26 @@ class FittingRoomService:
                     "dressing_settings": (original or {}).get("sources", {}).get("dressing_settings", {})},
                 "dressing_settings": recipe,
                 "container": container}
+
+    def _read_container(self, scope, fit_id, directory):
+        from zet.services.view_conditioning_service import DISPLAY_VIEW_ORDER
+        container_scope = {**scope, "pipeline": "costume-dressing", "views": list(DISPLAY_VIEW_ORDER),
+                           "fitting_room_id": fit_id}
+        container = CharacterAssetContainerService(self.app)._empty(container_scope)
+        board_path = directory / "container.json"
+        if board_path.is_file():
+            value = json.loads(board_path.read_text(encoding="utf-8"))
+            if value.get("scope") != container_scope:
+                raise FittingRoomError("The test fit board identity is invalid.")
+            container = value
+        return container
+
+    def candidate_input(self, character, phase, costume, fit_id, view, candidate_id, index, *, outerwear=""):
+        scope = self._scope(character, phase, costume, outerwear)
+        directory, _ = self._read(scope, fit_id)
+        container = self._read_container(scope, fit_id, directory)
+        return self.board_service(character, phase, costume, fit_id, outerwear=outerwear).captured_candidate_input(
+            container, view, candidate_id, index)
 
     def board_service(self, character: str, phase: str, costume: str, fit_id: str, *, outerwear: str = ""):
         """Bind the existing candidate board implementation to one private fit."""

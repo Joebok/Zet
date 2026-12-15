@@ -705,9 +705,12 @@
             missingSlots.push(candidate.slot);
             continue;
           }
-          const group = prompts.get(promptText) || [];
-          group.push(candidate.slot);
-          prompts.set(promptText, group);
+          const inputs = candidate.render_request?.inputs || [];
+          const bindings = inputs.map(input => [input.sha256, input.role, input.label, input.view, input.source_view, input.render_mode]);
+          const key = JSON.stringify([promptText, bindings, inputs.some(input => !input.sha256) ? candidate.candidate_id : ""]);
+          const group = prompts.get(key) || {promptText, inputs, candidates: []};
+          group.candidates.push(candidate);
+          prompts.set(key, group);
         }
         if (!prompts.size && !missingSlots.length) {
           const empty = document.createElement("p");
@@ -715,12 +718,41 @@
           empty.textContent = "No submitted prompt is recorded for this view yet.";
           promptSection.append(empty);
         }
-        for (const [promptText, slots] of prompts) {
+        for (const {promptText, inputs, candidates} of prompts.values()) {
           const attribution = document.createElement("p");
-          attribution.textContent = `Slots ${slots.join(", ")}`;
+          attribution.textContent = `Slots ${candidates.map(candidate => candidate.slot).join(", ")}`;
           const pre = document.createElement("pre");
           pre.textContent = promptText;
           promptSection.append(attribution, pre);
+          if (inputs.length) {
+            const strip = document.createElement("div");
+            strip.className = "fitting-room-reference-strip";
+            inputs.forEach((input, index) => {
+              const figure = document.createElement("figure");
+              const caption = document.createElement("figcaption");
+              const label = [input.label || input.role || "Reference", input.view || input.source_view].filter(Boolean).join(" · ");
+              caption.textContent = `${index + 1}. ${label}`;
+              const image = document.createElement("img");
+              image.alt = caption.textContent;
+              image.loading = "lazy";
+              let candidateIndex = 0;
+              const load = () => {
+                if (candidateIndex >= candidates.length) {
+                  const unavailable = document.createElement("span");
+                  unavailable.textContent = "Reference unavailable";
+                  image.replaceWith(unavailable);
+                  return;
+                }
+                const candidate = candidates[candidateIndex++];
+                image.src = `/api/fitting-rooms/fits/${encodeURIComponent(context.fitId)}/views/${encodeURIComponent(context.view)}/candidates/${encodeURIComponent(candidate.candidate_id)}/inputs/${index + 1}?${query(context)}`;
+              };
+              image.addEventListener("error", load);
+              figure.append(image, caption);
+              strip.append(figure);
+              load();
+            });
+            promptSection.append(strip);
+          }
         }
         if (missingSlots.length) {
           const missing = document.createElement("p");

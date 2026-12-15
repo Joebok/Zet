@@ -382,6 +382,9 @@ includes each selected view's required reference chain, and shows selected image
 will be replaced. Per-view modes and reference views use the same three choices as
 Costume Dressing. No-reference views add no dressed prerequisite. Fit board pages can
 also save view settings after approving any selected image that will be cleared.
+The private view page shows captured input thumbnails below each submitted prompt,
+in binding order. Slots share a prompt group when their ordered captures and
+labels match. Missing captures are identified in place.
 Promotion acknowledges the action while details load, then shows a progress indicator
 and disables duplicate submission while template, settings, and requested board updates
 finish.
