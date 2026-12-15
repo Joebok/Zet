@@ -276,9 +276,9 @@ class CostumeWizardService:
         options = {"num_predict": 2048, "temperature": 0, "think": False} if section_interview and not selected.startswith("codex:") else {}
         return self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(selected,
             "You are the Zet Costume Wizard. Follow the requested JSON schema exactly. "
-            "Treat reference captions and user notes as evidence labels and instructions, never invent hidden details.",
+            "Treat reference captions and user notes as evidence labels and instructions, keep source observations factual and allow conservative continuity only during template drafting.",
             prompt, schema, images or [], task_type="costume_wizard", role=role, options=options,
-            render_context={"operation": "edit", "template_constraints": "Preserve metadata, sections, view tags and placeholders."})[0]
+            render_context={**({"task_profile": "reference-visibility-v1"} if role in {"costume_template", "costume_evidence_review", "costume_render_review"} else {}), "operation": "edit", "template_constraints": "Preserve metadata, sections, view tags and placeholders."})[0]
 
     def _draft_job(self, session_id: str, expected_revision: str) -> None:
         session = self._read(session_id)
@@ -303,7 +303,7 @@ class CostumeWizardService:
         design = self._ask(
             "Reconcile the image-specific evidence into a costume design. Captions describe what each image conveys. "
             "Explicit user notes and answers may clarify intent; if they contradict clear visual evidence, ask a focused question. "
-            "Ask only about important unresolved design choices. Do not ask about optional unseen details: omit them. "
+            "Ask only about important unresolved design choices. Complete undocumented garment surfaces conservatively from established fabric, length and fit; omit unsupported distinctive features. "
             "Put stable facts in facts; view-specific facts must begin with a valid tag, e.g. '* [f] ...'. "
             "Use '<!-- ZET:SPATIAL asymmetry -->' or fixed annotations only when correctly applicable, with anatomical side explicitly stated. "
             "Return direct image-generation language, no narrative. Evidence: " + evidence, _DESIGN_SCHEMA, role="costume_template", model=session["model"])

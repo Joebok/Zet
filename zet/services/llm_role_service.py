@@ -156,3 +156,12 @@ def resolve_role_model(config, key: str, explicit: str = "", *, fallback: str = 
                 or getattr(config, "llm_role_models", {}).get(key) or default).strip()
     validate_provider(role, model)
     return model
+
+
+# Explicit callers still select the profile by workflow and operation.
+REFERENCE_VISIBILITY_ROLES = frozenset({
+    "character_prompt_review", "character_template_line_review", "template_revision",
+    "local_prompt_improvement", "post_render_character_prompt", "post_render_costume_template",
+    "character_wizard", "costume_template", "costume_evidence_review", "costume_render_review",
+    "minor_interview", "minor_prompt",
+})
