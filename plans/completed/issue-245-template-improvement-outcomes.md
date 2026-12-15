@@ -1,6 +1,6 @@
 # Make template improvement report what actually happened
 
-Status: active
+Status: complete
 
 Related issue: [Zet #245](https://github.com/Joebok/Zet/issues/245)
 
@@ -54,3 +54,9 @@ Use Zet's observed proposal and save data for user-facing status. The model can 
 ## Boundaries and current evidence
 
 Planning inspected the issue screenshot and traced the shared service, routes and both browser consumers. The stored proposal for the reported fit was not inspected, so the exact empty-result cause remains unverified. Implementation validation uses prepared responses and disposable storage. Keep private-fit saves separate from explicit promotion to Original. Existing rendered candidates, their captured prompts, and the live library are outside this change.
+
+## Final results
+
+The shared public response now derives its summary from the recorded outcome. Both screens show usable corrections and recovery information, and the Fitting Room restores the direction and eligible evidence. Save failures offer a reload of the same review. A changed selection requires another preview before saving.
+
+The approved `npm.cmd run test:e2e` baseline passed all 20 scenarios. Disposable Playwright checks passed for an empty directed review, interrupted polling, retry and preview, shared rejection display, and saving a private fit while preserving Original. Direct Python outcome checks, both JavaScript syntax checks and `git diff --check` passed. The disposable checks used prepared responses and isolated storage. The reported live proposal and live model output remain unverified.

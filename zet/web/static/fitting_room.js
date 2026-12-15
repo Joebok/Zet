@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = {context: null, scopeKey: "", generation: 0, improveGeneration: 0, details: new Map(), detail: null, original: null, timer: null, improveTimer: null, selected: new Set(), compareIndex: 0, compareSides: []};
+  const state = {context: null, scopeKey: "", generation: 0, improveGeneration: 0, details: new Map(), improvementDirections: new Map(), detail: null, original: null, timer: null, improveTimer: null, selected: new Set(), compareIndex: 0, compareSides: []};
   const views = ["FRONT", "FRONT_LEFT_3_4", "FRONT_RIGHT_3_4", "LEFT_PROFILE", "RIGHT_PROFILE", "BACK_LEFT_3_4", "BACK_RIGHT_3_4", "BACK"];
   const dressingModes = [["doll-dressing-ref", "Doll-dressing with reference"],
     ["doll-dressing-no-ref", "Doll-dressing without reference"], ["rotate", "Rotate"]];
@@ -76,6 +76,11 @@
     const generation = ++state.improveGeneration;
     const active = () => dialog.open && generation === state.improveGeneration;
     let started = false;
+    let requestVersion = 0;
+    const direction = $("fitting-room-improve-direction");
+    const draftKey = JSON.stringify([context.universeId, context.character, context.phase, context.costume, context.outerwear, fit.fit_id]);
+    direction.value = state.improvementDirections.get(draftKey) || "";
+    direction.oninput = () => state.improvementDirections.set(draftKey, direction.value);
     clearTimeout(state.improveTimer);
     const picker = $("fitting-room-improve-candidate");
     const choices = fitEvidenceChoices(fit);
@@ -100,10 +105,31 @@
         error.textContent = proposal.error;
         host.append(error);
       }
-      if (proposal.status === "PROPOSING") {
+      if (proposal.status === "PROPOSING" && proposal.progress?.status === "FAILED") {
+        const error = document.createElement("p");
+        error.textContent = proposal.progress.message || "Review stopped. Analyze again to retry.";
+        host.append(error);
+      } else if (proposal.status === "PROPOSING") {
         const p=document.createElement("p"); p.textContent=proposal.progress?.message || "Review in progress"; host.append(p);
         clearTimeout(state.improveTimer);
-        state.improveTimer=setTimeout(async()=>{if (!active()) return; try { const next=await context.fetchJson("/api/fitting-rooms/fits/"+fit.fit_id+"/template-proposals/"+proposal.proposal_id+"?"+query(context)); render(next); } catch(error) { if (active()) host.textContent=error.message; }},2500);
+        const version = requestVersion;
+        state.improveTimer = setTimeout(async () => {
+          if (!active() || version !== requestVersion) return;
+          try {
+            const next = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "/template-proposals/" + proposal.proposal_id + "?" + query(context));
+            if (version === requestVersion) render(next);
+          } catch (error) {
+            if (active() && version === requestVersion) {
+              p.textContent = "Status unavailable. Retrying. " + error.message;
+              state.improveTimer = setTimeout(() => render(proposal), 2500);
+            }
+          }
+        }, 2500);
+      }
+      for (const rejected of proposal.rejected_findings || []) {
+        const reason = document.createElement("p");
+        reason.textContent = (rejected.source_id || "Correction") + " · " + (rejected.reasons || []).join(" ");
+        host.append(reason);
       }
       const findings=proposal.findings||[];
       for (const finding of findings) {
@@ -117,12 +143,25 @@
         after.textContent = "After\n" + finding.after;
         host.append(before, after);
       }
-      if (proposal.status === "REVIEW_READY") {
+      if (proposal.status === "REVIEW_READY" && findings.length) {
         const preview=document.createElement("button"); preview.type="button"; preview.textContent="Preview selected corrections";
         preview.disabled=!host.querySelector("input:checked");
         host.addEventListener("change",()=>preview.disabled=!host.querySelector("input:checked"));
-        preview.addEventListener("click",async()=>{try {const selected_ids=[...host.querySelectorAll("input:checked")].map(item=>item.value);
-          const next=await context.fetchJson("/api/fitting-rooms/fits/"+fit.fit_id+"/template-proposals/"+proposal.proposal_id+"/decisions?"+query(context),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({selected_ids})});render(next);}catch(error){const p=document.createElement("p");p.textContent=error.message;host.append(p);}});
+        preview.addEventListener("click", async () => {
+          preview.disabled = true;
+          const version = requestVersion;
+          try {
+            const selected_ids = [...host.querySelectorAll("input:checked")].map(item => item.value);
+            const next = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "/template-proposals/" + proposal.proposal_id + "/decisions?" + query(context), {
+              method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({selected_ids}),
+            });
+            if (version === requestVersion) render(next);
+          } catch (error) {
+            if (version !== requestVersion) return;
+            const notice = document.createElement("p"); notice.textContent = error.message; host.append(notice);
+            preview.disabled = false;
+          }
+        });
         host.append(preview);
       }
       if (proposal.previews) {
@@ -130,7 +169,30 @@
         for(const item of proposal.previews){const pre=document.createElement("pre");pre.textContent=item.view+"\n"+item.prompt;details.append(pre);} host.append(details);
         if(proposal.status==="REVIEW_READY"&&(proposal.diffs||[]).some(diff=>(diff.rows||[]).some(row=>row.kind!=="equal"&&row.kind!=="gap"))){
           const accept=document.createElement("button");accept.type="button";accept.textContent="Save selected changes to this fit";
-          accept.addEventListener("click",async()=>{try{const next=await context.fetchJson("/api/fitting-rooms/fits/"+fit.fit_id+"/template-proposals/"+proposal.proposal_id+"/accept?"+query(context),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirm:true})});render(next);}catch(error){const p=document.createElement("p");p.textContent=error.message;host.append(p);}});host.append(accept);
+          host.addEventListener("change", () => { accept.disabled = true; }, {once: true});
+          accept.addEventListener("click", async () => {
+            accept.disabled = true;
+            const endpoint = "/api/fitting-rooms/fits/" + fit.fit_id + "/template-proposals/" + proposal.proposal_id;
+            try {
+              const next = await context.fetchJson(endpoint + "/accept?" + query(context), {
+                method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({confirm: true}),
+              });
+              render(next);
+            } catch (error) {
+              const notice = document.createElement("p"); notice.textContent = error.message; host.append(notice);
+              const reload = document.createElement("button"); reload.textContent = "Reload saved review";
+              reload.onclick = async () => {
+                try { render(await context.fetchJson(endpoint + "?" + query(context))); }
+                catch (failure) { notice.textContent = failure.message; }
+              };
+              host.append(reload);
+            }
+          });
+          host.append(accept);
+        } else if (proposal.status === "REVIEW_READY" && proposal.selected_ids?.length) {
+          const notice = document.createElement("p");
+          notice.textContent = "The preview produced no source changes to save.";
+          host.append(notice);
         }
       }
     };
@@ -147,9 +209,12 @@
         payload.candidate_id = selected.candidate.candidate_id;
       }
       started = true;
+      requestVersion += 1;
       clearTimeout(state.improveTimer);
       analyze.disabled = true;
       try {
+        const current = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "?" + query(context));
+        payload.expected_revision = current.container.revision;
         const proposal = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "/template-reviews?" + query(context), {
           method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
         });
@@ -161,7 +226,26 @@
       }
     };
     void context.fetchJson("/api/fitting-rooms/fits/"+fit.fit_id+"/template-proposals?"+query(context))
-      .then(saved=>{if(!started && saved.proposal)render(saved.proposal);})
+      .then(saved=>{
+        if (!active() || started || !saved.proposal) return;
+        const proposal = saved.proposal;
+        if (!state.improvementDirections.has(draftKey) && !direction.value) direction.value = proposal.direction || "";
+        let missingEvidence = false;
+        if (!evidence && proposal.mode === "candidate") {
+          const index = choices.findIndex(item => item.view === proposal.view && item.candidate.candidate_id === proposal.candidate_id);
+          if (index >= 0) picker.value = String(index);
+          else {
+            picker.value = "";
+            missingEvidence = true;
+          }
+        }
+        render(proposal);
+        if (missingEvidence) {
+          const notice = document.createElement("p");
+          notice.textContent = "Previous image evidence is unavailable. Choose evidence or template only before analyzing.";
+          $("fitting-room-improve-proposal").append(notice);
+        }
+      })
       .catch(error=>{if(active() && !started)$("fitting-room-improve-proposal").textContent=error.message;});
   }
 

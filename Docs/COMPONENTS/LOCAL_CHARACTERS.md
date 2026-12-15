@@ -1277,6 +1277,14 @@ governing masters; accepting an Outerwear edit updates its shared master.
 
 ## Fitting Room test fits (issue #225)
 
+Template Improvement uses the shared Character Container review service. Its
+public summary reflects validated findings and recorded saves. An empty directed
+review or a review with only rejected findings reports that no usable corrections
+were produced. Reopening a fit review restores its direction and eligible image
+evidence. Preview the selected corrections before saving to the private fit.
+Original promotion remains a separate action. See the
+[issue 245 results](../../plans/completed/issue-245-template-improvement-outcomes.md).
+
 `FittingRoomService` stores named private fits and their run state under the selected
 universe library. `FittingRoomBoardService` adapts the existing Candidate Board and
 `CharacterAssetContainerService` compiler to a fit-owned path, preserving queue
