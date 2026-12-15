@@ -6469,12 +6469,12 @@ button:enabled:active, .button-link:active { filter: brightness(.92); }
 .character-hub-downtime-button { color:var(--render-upscale); background:var(--render-upscale-soft); border-color:var(--render-upscale); }
 .character-hub-downtime-button:hover:not(:disabled) { background:var(--render-upscale-hover); }
 .character-hub-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(125px,100%),1fr)); gap:10px; }
-.character-hub-card { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; align-items:start; gap:7px; padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); text-decoration:none; overflow-wrap:anywhere; }
+.character-hub-card { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr auto; align-items:start; gap:7px; padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); text-decoration:none; overflow-wrap:anywhere; }
 .character-hub-image-button { border:0; padding:0; cursor:zoom-in; background:transparent; width:100%; }
 .character-hub-card > a { font-weight:600; font-size:.72rem; line-height:1.15; }
 .character-hub-card > a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .character-hub-card strong { min-width:0; overflow:hidden; font-size:.72rem; line-height:1.15; text-overflow:ellipsis; white-space:nowrap; }
-.character-hub-card img,.character-hub-card span { width:100%; aspect-ratio:3/4; object-fit:contain; background:var(--surface-subtle); display:grid; place-items:center; text-align:center; color:var(--text-muted); }
+.character-hub-card img,.character-hub-card > span { width:100%; aspect-ratio:3/4; object-fit:contain; background:var(--surface-subtle); display:grid; place-items:center; text-align:center; color:var(--text-muted); }
 .fitting-room-fit { margin-block:16px; padding:16px; border:1px solid var(--border-strong,var(--border)); border-inline-start:5px solid var(--fitting-room-accent); border-radius:10px; background:var(--surface-subtle); }
 .fitting-room-render-prompt { margin-block:16px; padding:14px; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
 .fitting-room-render-prompt h2 { margin-block-start:0; }
@@ -6586,6 +6586,11 @@ button.fitting-room-primary:not(:disabled):hover {
   aspect-ratio: 4 / 3;
   object-fit: contain;
   background: var(--surface-muted);
+}
+.image-generation-gallery > div {
+  display: grid;
+  align-content: start;
+  gap: .35rem;
 }
 #image-generation-page [data-ig-asset] > details { margin-top: .75rem; }
 #image-generation-page [data-ig-status]:empty { display: none; }

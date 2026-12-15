@@ -443,7 +443,17 @@ class CharacterAssetContainerService:
 
     def candidate_image(self, character: str, phase: str, pipeline: str, costume: str,
                         view: str, candidate_id: str, *, outerwear: str = "") -> Path:
-        value = self.detail(character, phase, pipeline, costume, outerwear=outerwear)
+        import json
+
+        scope = self._scope(character, phase, pipeline, costume, outerwear=outerwear)
+        path = self._path(scope)
+        try:
+            with file_lock(path.with_suffix(".lock")):
+                value = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise CharacterAssetContainerError("The Asset Container is unavailable.") from exc
+        if value.get("schema_version") not in {1, 2} or not self._same_scope(value.get("scope"), scope):
+            raise CharacterAssetContainerError("The Asset Container scope does not match its location.")
         board = value["boards"].get(view) or {}
         candidate = (board.get("candidates") or {}).get(candidate_id)
         if not candidate or candidate_id not in board.get("slots", []):

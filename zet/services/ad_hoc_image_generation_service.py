@@ -525,12 +525,27 @@ class AdHocImageGenerationService:
         except FileNotFoundError as exc:
             raise KeyError("Image not found.") from exc
 
+    def image_path(self, request_id: str, index: int) -> Path:
+        self.proxy_paths.jobs.validate_id(request_id)
+        images = (self._read_job_metadata(request_id) or {}).get("images", [])
+        if not 0 <= index < len(images) or not images[index]:
+            raise KeyError("Image not found.")
+        directory = (self.results_root / request_id).resolve()
+        source = (directory / images[index]["filename"]).resolve()
+        if not source.is_relative_to(directory) or not source.is_file():
+            raise KeyError("Image not found.")
+        return source
+
     def library_result(self, request_id: str, index: int):
         with self._lock:
             job = self._jobs.get(request_id)
             if job is None or index < 0 or index >= len(job["images"]) or job["images"][index] is None:
                 raise KeyError("Generated image not found.")
-            image_bytes, mime_type = job["images"][index]
+            image = job["images"][index]
+            if isinstance(image, dict):
+                image_bytes, mime_type = self.image(request_id, index)
+            else:
+                image_bytes, mime_type = image
             return image_bytes, mime_type, {
                 "prompt": job.get("prompt", ""), "negative_prompt": job.get("negative_prompt", ""),
                 "source_asset_id": job.get("source_asset_id", ""),
@@ -846,6 +861,9 @@ class AdHocImageGenerationService:
             if image is None:
                 image_records.append(None)
                 continue
+            if isinstance(image, dict):
+                image_records.append(image)
+                continue
             image_bytes, content_type = image
             filename = f"image-{index}.bin"
             image_path = directory / filename
@@ -876,7 +894,11 @@ class AdHocImageGenerationService:
             if not directory.is_dir() or not (directory / "job.json").is_file():
                 continue
             try:
-                job = self._read_saved_job(directory.name)
+                record = self._read_job_metadata(directory.name)
+                if record and record["status"] in {"COMPLETE", "PARTIAL", "FAILED", "ERROR", "CANCELLED"}:
+                    job = {**record, "workspace": Path(record["workspace"]), "prompt_path": Path(record["prompt_path"])}
+                else:
+                    job = self._read_saved_job(directory.name)
                 if job is not None:
                     self._jobs[str(job["request_id"])] = job
             except (OSError, ValueError, KeyError, TypeError):
@@ -914,7 +936,7 @@ class AdHocImageGenerationService:
                 # A long-lived collector's cache cannot prove that another host lost a request.
                 if request_id:
                     self.proxy_paths.jobs.validate_id(request_id)
-                if request_id and self._read_saved_job(request_id) is not None:
+                if request_id and self._read_job_metadata(request_id) is not None:
                     continue
                 self.proxy_paths.jobs.repository.collection_failed(answer_path.name,
                     ValueError("Image result has no matching saved request; retained for recovery."),

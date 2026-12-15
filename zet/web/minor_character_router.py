@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
 from zet.web.captured_image_response import captured_image_response
+from zet.web.image_preview import preview_response
 from zet.services.minor_character_service import MinorCharacterNotFound
 from zet.services.protected_effect_preview import ProtectedEffectsChanged
 from zet.services.quick_character_wizard_service import QuickCharacterWizardConflict
@@ -110,7 +111,9 @@ def create_minor_character_router(provider):
         return FileResponse(call("candidate_file", sid, view, cid))
 
     @router.get("/{sid}/assets/{view}/candidates/{cid}/thumbnail")
-    def thumbnail(sid: str, view: str, cid: str):
+    def thumbnail(sid: str, view: str, cid: str, request: Request, size: str = ""):
+        if size:
+            return preview_response(call("candidate_file", sid, view, cid), provider().app.config, size, request)
         return FileResponse(call("candidate_thumbnail", sid, view, cid), media_type="image/png",
                             headers={"Cache-Control": "private, no-cache"})
 

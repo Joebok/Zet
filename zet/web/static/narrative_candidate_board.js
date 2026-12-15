@@ -61,6 +61,7 @@ export function narrativeBoardModel({detail, scopeKey, revision, drafts, busy, l
       negativePrompt: request.negative_prompt ?? recorded.negative_prompt,
       earlierPrompt: Boolean(complete && !local && item.source_change_fyi),
       image: version ? {url: imageUrl(id), label: 'Slot ' + (index + 1) + ' candidate', version} : undefined,
+      thumbnail: version ? {url: imageUrl(id) + '&preview=working', label: 'Slot ' + (index + 1) + ' candidate', version} : undefined,
       inputs,
       notices: [needsText && 'Scene text changes pending', local && (item.backdrop_adaptation.operation === 'crop' ? 'Local crop' : 'Local reuse')].filter(Boolean),
       renderSettings: [

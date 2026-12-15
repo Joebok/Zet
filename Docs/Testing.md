@@ -1152,6 +1152,21 @@ failed intentionally and retained evidence under ignored `test-results/e2e-revie
 No maintained scenarios were added. Live AI/rendering and production deployment
 were not invoked. See the [review plan](../plans/completed/e2e-process-review.md).
 
+## Image previews and asset startup (issues 238 and 237)
+
+The approved fast suite passed 20 scenarios. The Narrative Story card assertion
+now checks the 960 px working preview and opens the original in fullscreen.
+Disposable checks covered concurrent preview writes, transparency, source version
+rejection, missing sources and conditional responses. An isolated browser check
+held the asset list response, verified Add asset remained enabled, then verified
+a 480 px preview and a 1344 px clipboard image. A saved completed job loaded
+without reading image bytes and resolved its original for publication on demand.
+
+A synthetic 150-asset fixture with 150 KB of input text per asset measured the
+previous list scan at 1258 ms, the new cold scan at 65 ms and the warm scan at
+9 ms on this machine. These timings describe the fixture and do not measure the
+production library or live provider startup.
+
 ## Maintained E2E baseline (2026-11-23)
 
 The approved suite now has twenty fast scenarios. The runner forwards Playwright

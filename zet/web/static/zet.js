@@ -7346,7 +7346,7 @@ function renderImagePickerTable(picker) {
     if (picker.library) {
       const thumb = document.createElement("img");
       thumb.className = "aux-resource-thumb";
-      thumb.src = fileUrl(item.thumbnail_path || item.image_path);
+      thumb.src = window.ZetImageCardUI.previewUrl(fileUrl(item.thumbnail_path || item.image_path));
       thumb.alt = item.label || "Reference image";
       const title = document.createElement("span");
       const entityNames = (item.entities || []).map((entity) => [entity.name, entity.variant_name].filter(Boolean).join(" · ")).join(", ");
@@ -7831,7 +7831,7 @@ async function searchEntityLibrary(preserveOffset = false) {
       unavailable.textContent = "Image unavailable";
       imageButton.append(unavailable);
     } else {
-      img.src = fileUrl(asset.thumbnail_path || asset.image_path);
+      img.src = window.ZetImageCardUI.previewUrl(fileUrl(asset.thumbnail_path || asset.image_path));
       imageButton.append(img);
     }
     if (asset.image_available !== false) {
@@ -7878,6 +7878,9 @@ async function searchEntityLibrary(preserveOffset = false) {
     details.textContent = "Details";
     details.addEventListener("click", () => selectEntityLibraryAsset(asset.asset_id));
     actions.append(copy, details);
+    if (asset.image_available !== false && asset.image_path) {
+      actions.append(window.ZetImageCardUI.copyControl(fileUrl(asset.image_path)));
+    }
     card.append(imageButton, title, detail, badge, tagText, actions);
     entityLibraryResults.append(card);
   }
@@ -11903,7 +11906,7 @@ function subscribeRecentRenders() {
       imageHost.className = "activity-thumbnail-preview";
       if (board.thumbnail_path) {
         const image = document.createElement("img");
-        image.src = fileUrl(board.thumbnail_path, board.latest_rendered_at || "");
+        image.src = window.ZetImageCardUI.previewUrl(fileUrl(board.thumbnail_path, board.latest_rendered_at || ""));
         image.alt = `${label} latest harvested image`;
         image.loading = "lazy";
         imageHost.append(image);
@@ -11927,6 +11930,7 @@ function subscribeRecentRenders() {
       if (board.thumbnail_path) {
         const src = fileUrl(board.thumbnail_path, board.latest_rendered_at || "");
         review.addEventListener("click", () => openFullscreenImage(src, `${label} latest harvested image`, {images:reviewImages}));
+        actions.append(window.ZetImageCardUI.copyControl(src));
       }
       const open = document.createElement(board.route ? "a" : "span");
       if (board.route) {

@@ -259,6 +259,10 @@ transitions. Pass normalized data and action handlers through the component API.
 
 ### Methods and events
 
+Adapters supply a working preview in `thumbnail` and the original review URL
+in `image`. The card Copy action uses `image`. Review and comparison continue
+to use full images. See [ADR 0088](../DECISIONS/0088-shared-image-previews.md).
+
 See the [subscriber guide](CANDIDATE_BOARD_INTEGRATION.md) for the JavaScript
 model, action intents, and polling example.
 

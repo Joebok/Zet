@@ -2811,7 +2811,8 @@ def _create_available_app(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/file")
-    def local_file(path: str = Query(...), download: bool = Query(False)):
+    def local_file(request: Request, path: str = Query(...), download: bool = Query(False),
+                   preview: str = Query("")):
         """Serve a local file inline or as a browser download."""
         zet_app = _app(app.state.config_path)
         try:
@@ -2820,6 +2821,9 @@ def _create_available_app(
             raise HTTPException(status_code=404, detail=f"File not found: {path}") from None
         if not requested.is_file():
             raise HTTPException(status_code=404, detail=f"File not found: {path}")
+        if preview and not download:
+            from zet.web.image_preview import preview_response
+            return preview_response(requested, zet_app.config, preview, request)
         if download:
             return FileResponse(requested, filename=requested.name)
         return FileResponse(requested)

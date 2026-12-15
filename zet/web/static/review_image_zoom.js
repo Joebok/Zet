@@ -171,18 +171,7 @@
       });
     }
     bindAction(button, "Copying", async () => {
-      if (!navigator.clipboard?.write || !window.ClipboardItem) {
-        throw new Error("Image copying requires a supported browser using HTTPS or localhost.");
-      }
-      const canvas = document.createElement("canvas");
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
-      canvas.getContext("2d").drawImage(image, 0, 0);
-      const blob = new Promise((resolve, reject) => canvas.toBlob(result => {
-        if (result) resolve(result);
-        else reject(new Error("Unable to prepare the image."));
-      }, "image/png"));
-      await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
+      await window.ZetImageCardUI.copyImage(image.dataset.fullSource || image.currentSrc || image.src);
     }, "Image copied.");
     bindAction(download, "Downloading", async isCurrent => {
       const source = new URL(image.currentSrc || image.src, window.location.href);

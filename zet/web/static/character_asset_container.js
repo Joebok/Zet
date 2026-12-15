@@ -215,7 +215,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
         const label = view.replaceAll("_", " ");
         const href = escape(route(view));
         const image = candidate?.image_path
-          ? `<a href="${href}" data-container-view="${view}"><img loading="lazy" src="${escape(comparisonImageUrl(view, board.selected_id))}" alt="${escape(label)}"></a>`
+          ? `<a href="${href}" data-container-view="${view}"><img loading="lazy" src="${escape(comparisonImageUrl(view, board.selected_id) + "&preview=card")}" alt="${escape(label)}"></a>`
           : '<div class="placeholder">No selected image</div>';
         return `<article class="narrative-slot character-container-output"><h3>${escape(label)}</h3>${image}
           ${candidate?.image_path ? `<p><span class="narrative-render-mode-pill ${candidate.render_mode === "final" ? "final" : "draft"}">${candidate.render_mode === "final" ? "Final" : "Draft"}</span> · ${candidate.locked ? "Locked" : "Selected"}</p>` : ""}
@@ -306,7 +306,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
       url:`${api(`/views/${encodeURIComponent(view)}/candidates/${encodeURIComponent(id)}/inputs/${index+1}`)}&delivery=inline`,
     }));
     return {id,quality:item.render_mode,status:item.status,image:item.image_path?{url:comparisonImageUrl(view,id),label:`${view} slot ${item.slot}`,version:item.image_path}:null,
-      thumbnail:item.image_path?{url:comparisonImageUrl(view,id),label:`${view} slot ${item.slot}`,version:item.image_path}:null,
+      thumbnail:item.image_path?{url:comparisonImageUrl(view,id) + "&preview=working",label:`${view} slot ${item.slot}`,version:item.image_path}:null,
       earlierPrompt:item.earlier_prompt,elapsedSeconds:item.render_duration_seconds,locked:Boolean(item.locked),prompt:item.prompt,
       negativePrompt:request.negative_prompt,inputs,renderSettings:savedRenderSettings(view,request,bindings),
       error:item.error,notices:item.source_change_fyi?["Saved source differs from current source."]:[],reviewable:true};

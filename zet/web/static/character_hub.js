@@ -62,7 +62,33 @@
       action.append(button,feedback);title.append(action);
     }
     section.append(title); const grid=document.createElement("div"); grid.className="character-hub-grid";
-    for(const item of group.views) { const card=document.createElement("div"); card.className="character-hub-card"; const name=document.createElement("a"); name.href=route(group,item.view); name.textContent=item.view; name.setAttribute("aria-label",`Open ${group.label} ${item.view} workspace`); card.append(name); if(item.thumbnail_url){const button=document.createElement("button");button.type="button";button.className="character-hub-image-button";const img=document.createElement("img");img.src=item.thumbnail_url;img.alt=`Open locked ${item.view} full screen`;img.loading="lazy";button.append(img);button.onclick=()=>state.context.openImage?.(imageRoute(group,item),`Locked ${item.view}`,{images});card.append(button);}else{const empty=document.createElement("span");empty.textContent="No locked image";card.append(empty);} grid.append(card); }
+    for (const item of group.views) {
+      const card = document.createElement("div");
+      card.className = "character-hub-card";
+      const name = document.createElement("a");
+      name.href = route(group, item.view);
+      name.textContent = item.view;
+      name.setAttribute("aria-label", `Open ${group.label} ${item.view} workspace`);
+      card.append(name);
+      if (item.thumbnail_url) {
+        const source = imageRoute(group, item);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "character-hub-image-button";
+        const image = document.createElement("img");
+        image.src = item.thumbnail_url;
+        image.alt = `Open locked ${item.view} full screen`;
+        image.loading = "lazy";
+        button.append(image);
+        button.onclick = () => state.context.openImage?.(source, `Locked ${item.view}`, {images});
+        card.append(button, window.ZetImageCardUI.copyControl(source));
+      } else {
+        const empty = document.createElement("span");
+        empty.textContent = "No locked image";
+        card.append(empty);
+      }
+      grid.append(card);
+    }
     section.append(grid); return section;
   }
   async function activate(options) {

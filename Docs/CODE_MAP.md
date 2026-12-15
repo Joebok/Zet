@@ -44,6 +44,12 @@ own reviewed current-master report/apply/resume/restore. See
 
 ## Current maintenance routes
 
+Image previews: `ImageThumbnailService` owns bounded PNG rendering and the
+machine-local cache. `zet/web/image_preview.py` provides private conditional
+responses after each route resolves its authorized source. Shared image controls
+own full-resolution Copy. `ImageGenerationWorkspace.list_assets` caches display
+summaries from atomic asset records. See [ADR 0088](DECISIONS/0088-shared-image-previews.md).
+
 Scoped Narrative revisions: [`NarrativeRevisionService`](../zet/services/narrative_revision_service.py)
 owns bounded proposals, captured basis, field/group preview, and durable apply
 recovery; [`NarrativeRevisionRepository`](../zet/repositories/narrative_revision_repository.py)

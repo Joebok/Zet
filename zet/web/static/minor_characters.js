@@ -386,7 +386,8 @@ function boardModel(current) {
     const earlierDraft = item.render_mode === "final" && settings.render_mode === "draft";
     const version = encodeURIComponent(item.image_version || item.id);
     slot.candidate = {id, quality:item.render_mode, status:item.status, locked:item.locked,
-      image:imageDescriptor(item, view), thumbnail:imageDescriptor(item, view, "thumbnail"),
+      image:imageDescriptor(item, view), thumbnail:item.image ? {...imageDescriptor(item, view, "thumbnail"),
+        url:media(item.id, "thumbnail", view) + "&size=working&v=" + encodeURIComponent(item.image_version || item.id)} : undefined,
       earlierPrompt:item.earlier_prompt, elapsedSeconds:item.render_duration_seconds, error:item.error,
       notices:[item.source_change_fyi && "Saved source differs from current source.", earlierDraft && "Showing original Draft evidence. The upscale request was not retained."].filter(Boolean),
       prompt:request.prompt ?? item.prompt,

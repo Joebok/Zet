@@ -3,6 +3,7 @@ from pathlib import Path
 from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from zet.web.captured_image_response import captured_image_response
+from zet.web.image_preview import preview_response
 
 from zet.services.character_asset_container_service import (
     CharacterAssetContainerError, CharacterAssetContainerService,
@@ -330,12 +331,15 @@ def create_character_asset_container_router(resolve_app, image_generation_provid
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @router.get("/api/character-containers/{pipeline}/views/{view}/candidates/{candidate_id}/image")
-    def candidate_image(pipeline: str, view: str, candidate_id: str,
+    def candidate_image(pipeline: str, view: str, candidate_id: str, request: Request,
                         character: str = Query(...), phase: str = Query(...),
-                        costume: str = Query(""), universe_id: str = Query(""), outerwear: str = Query("")):
+                        costume: str = Query(""), universe_id: str = Query(""), outerwear: str = Query(""),
+                        preview: str = Query("")):
         try:
             image = service(universe_id).candidate_image(character, phase, pipeline,
                                                          costume, view, candidate_id, outerwear=outerwear)
+            if preview:
+                return preview_response(image, resolve_app().config, preview, request)
             return FileResponse(image)
         except CharacterAssetContainerError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc

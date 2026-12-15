@@ -130,7 +130,61 @@
       if (label) decorate(control, current ? control.dataset.imageAction : undefined, label);
     }
   }
-  window.ZetImageCardUI = { decorate, scan, iconMarkup, actions };
+  function previewUrl(source, size = "card") {
+    if (!source || /^(blob:|data:)/.test(source)) return source;
+    const url = new URL(source, window.location.href);
+    url.searchParams.set("preview", size);
+    return url.pathname + url.search;
+  }
+  async function copyImage(source) {
+    if (!navigator.clipboard?.write || !window.ClipboardItem) {
+      throw new Error("Image copying requires a supported browser using HTTPS or localhost.");
+    }
+    const blob = fetch(source).then(response => {
+      if (!response.ok) throw new Error("The full image is unavailable.");
+      return response.blob();
+    }).then(async original => {
+      if (original.type === "image/png") return original;
+      const bitmap = await createImageBitmap(original);
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        canvas.getContext("2d").drawImage(bitmap, 0, 0);
+        return await new Promise((resolve, reject) => canvas.toBlob(
+          result => result ? resolve(result) : reject(new Error("Unable to prepare the image.")), "image/png"));
+      } finally { bitmap.close(); }
+    });
+    await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
+  }
+  function copyControl(source) {
+    const button = document.createElement("button");
+    button.type = "button";
+    decorate(button, "copy", "Copy full image");
+    button.setAttribute("aria-live", "polite");
+    button.addEventListener("click", async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      button.disabled = true;
+      try {
+        await copyImage(source);
+        button.title = "Image copied.";
+        button.querySelector(".image-action-label").textContent = "Copied";
+      } catch (error) {
+        button.title = error.message;
+        button.querySelector(".image-action-label").textContent = "Copy failed";
+      } finally {
+        button.setAttribute("aria-label", button.title);
+        button.disabled = false;
+        window.setTimeout(() => {
+          button.querySelector(".image-action-label").textContent = "Copy full image";
+          button.setAttribute("aria-label", "Copy full image");
+        }, 1800);
+      }
+    });
+    return button;
+  }
+  window.ZetImageCardUI = { decorate, scan, iconMarkup, actions, previewUrl, copyImage, copyControl };
   let scheduled = false;
   const observer = new MutationObserver(records => {
     if (!records.some(record => record.type === 'childList' || ['title', 'aria-label'].includes(record.attributeName))) return;

@@ -51,7 +51,7 @@
         const image = document.createElement("img");
         const imagePath = item.thumbnail_path || item.image_path;
         if (imagePath && item.image_available !== false) {
-          image.src = client.fileUrl(imagePath);
+          image.src = window.ZetImageCardUI.previewUrl(client.fileUrl(imagePath));
         }
         image.alt = ""; image.loading = "lazy";
         const title = document.createElement("strong"); title.textContent = item.label || item.tag || "Untitled image";
@@ -75,6 +75,9 @@
           } finally { choose.disabled = false; }
         });
         card.append(image, title, detail, choose); fragment.append(card);
+        if (item.image_path && item.image_available !== false) {
+          card.append(window.ZetImageCardUI.copyControl(client.fileUrl(item.image_path)));
+        }
       }
       results.replaceChildren(fragment);
     } catch (error) {

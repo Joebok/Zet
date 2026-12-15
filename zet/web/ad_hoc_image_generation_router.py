@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi.responses import Response
 
 from zet.services.ad_hoc_image_generation_service import (
@@ -12,6 +12,7 @@ from zet.services.ad_hoc_image_generation_service import (
 )
 from zet.services.entity_library_service import EntityLibraryServiceError, ImageReplacementConflict
 from zet.services.render_slot_service import RenderSlotConflict
+from zet.web.image_preview import preview_response
 
 
 def create_ad_hoc_image_generation_router(
@@ -172,9 +173,13 @@ def create_ad_hoc_image_generation_router(
             raise HTTPException(status_code=404, detail="Captured reference not found.") from exc
 
     @router.get("/jobs/{request_id}/images/{index}")
-    def image(request_id: str, index: int, download: bool = Query(False)) -> Response:
+    def image(request_id: str, index: int, request: Request, download: bool = Query(False),
+              preview: str = Query("")) -> Response:
         try:
-            contents, media_type = service_provider().image(request_id, index)
+            service = service_provider()
+            if preview and not download:
+                return preview_response(service.image_path(request_id, index), service.zet_app.config, preview, request)
+            contents, media_type = service.image(request_id, index)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
         headers = {"Cache-Control": "no-store"}

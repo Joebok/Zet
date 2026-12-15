@@ -408,6 +408,13 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
       const reviewLabel = `Review candidate (Slot ${index + 1})`;
       patch(actions, `${canReview ? `<button type="button" data-command="open" data-glyph="review" data-label="${reviewLabel}">${reviewLabel}</button>` : ''}
         ${candidateActions(slot, 'card')}`);
+      const existingCopy = actions.querySelector('[data-copy-full]');
+      if (existingCopy && existingCopy.dataset.copyFull !== candidate?.id) existingCopy.remove();
+      if (candidate?.image && !actions.querySelector('[data-copy-full]')) {
+        const copy = window.ZetImageCardUI.copyControl(candidate.image.url);
+        copy.dataset.copyFull = candidate.id;
+        actions.append(copy);
+      }
       decorate(actions);
       showFeedback(part(card, 'feedback'), feedback.get(pendingKey('card', slot)));
     });

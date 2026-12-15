@@ -8,6 +8,7 @@ from zet.services.narrative_scene_service import ProtectedNarrativeImages
 from zet.services.narrative_revision_service import NarrativeRevisionConflict
 from zet.services.protected_effect_preview import ProtectedEffectsChanged
 from zet.web.captured_image_response import captured_image_response
+from zet.web.image_preview import preview_response
 
 
 def create_narrative_router(app_provider):
@@ -300,8 +301,11 @@ def create_narrative_router(app_provider):
         return call(author().library_options, q)
 
     @router.get("/library/{asset_id}/image")
-    def reference_image(asset_id: str):
+    def reference_image(asset_id: str, request: Request, preview: str = Query("")):
         asset = call(author().library_asset, asset_id)
+        if preview:
+            from pathlib import Path
+            return preview_response(Path(asset["image_path"]), app_provider().config, preview, request)
         return FileResponse(asset["image_path"])
 
     @router.get("/stories")
@@ -589,8 +593,12 @@ def create_narrative_router(app_provider):
         raise HTTPException(400, detail="Unknown scene text action.")
 
     @router.get(target_path + "/candidates/{candidate}/finished-image")
-    def finished_image(story: str, scene: str, target: str, candidate: str):
+    def finished_image(story: str, scene: str, target: str, candidate: str, request: Request,
+                       preview: str = Query("")):
         from zet.services.narrative_scene_text_service import finished_path
-        return FileResponse(call(finished_path, author().repository, story, scene, target, candidate))
+        path = call(finished_path, author().repository, story, scene, target, candidate)
+        if preview:
+            return preview_response(path, app_provider().config, preview, request)
+        return FileResponse(path)
 
     return router
