@@ -87,7 +87,8 @@ function href(next) {
 }
 function link(text, next) { return `<a href="${esc(href(next))}" data-navigate>${esc(text)}</a>`; }
 function fullscreenImage(image, alt, className) {
-  return `<button type="button" class="narrative-image-open" data-fullscreen-image="${esc(image)}" data-fullscreen-alt="${esc(alt)}" aria-label="Open image full size: ${esc(alt)}"><img class="${className}" src="${esc(image)}" alt="" loading="lazy"></button>`;
+  const preview = image.includes("/finished-image") ? window.ZetImageCardUI.previewUrl(image, "working") : image;
+  return `<button type="button" class="narrative-image-open" data-fullscreen-image="${esc(image)}" data-fullscreen-alt="${esc(alt)}" aria-label="Open image full size: ${esc(alt)}"><img class="${className}" src="${esc(preview)}" alt="" loading="lazy"></button><button type="button" data-copy-image="${esc(image)}" aria-label="Copy full image">Copy full image</button>`;
 }
 function base() {
   let value = `/api/narrative/stories/${route.story}`;
@@ -910,7 +911,7 @@ function elementsHtml(elements, target) {
     const label = count === 1 ? base : `${base} ${count}`;
     const action = target ? `Remove ${label} from subscene` : `Delete element ${label}`;
     return `<article class="narrative-reference" aria-label="${esc(label)}">
-    ${(element.reference?.asset_id || element.asset_id) ? `<img src="${esc(assetUrl(element.reference?.asset_id || element.asset_id))}" alt="${esc(element.name)} reference">` : ''}
+    ${(element.reference?.asset_id || element.asset_id) ? `<img src="${esc(window.ZetImageCardUI.previewUrl(assetUrl(element.reference?.asset_id || element.asset_id)))}" alt="${esc(element.name)} reference">` : ''}
     <div><h3>${esc(element.name)}</h3><p class="narrative-muted">${esc(element.kind)} · ${esc(element.reference_role)}</p><p>${esc(element.appearance)}</p>
       ${element.reference_error ? `<p class="error">${esc(element.reference_error)}</p>` : ''}
       <div class="narrative-actions"><button aria-label="Edit ${esc(label)}" data-edit-element="${element.id}">Edit</button>
@@ -1732,6 +1733,13 @@ listen(host,'change',event=>{
 listen(host,'click',event=>{
   const button = event.target.closest('button,a');
   if (!button) return;
+  if (button.dataset.copyImage) {
+    void window.ZetImageCardUI.copyImage(button.dataset.copyImage).then(
+      () => { button.title = 'Image copied.'; },
+      error => { button.title = error.message; }
+    );
+    return;
+  }
   if (button.dataset.fullscreenImage) {
     const images = [...(button.closest('[data-fullscreen-set]')?.querySelectorAll('button[data-fullscreen-image]') || [])]
       .map(item=>({src:item.dataset.fullscreenImage,alt:item.dataset.fullscreenAlt}));

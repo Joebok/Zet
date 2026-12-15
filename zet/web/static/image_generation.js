@@ -183,7 +183,7 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
           id:candidateId(item), quality:item.quality, status:state, error:upscale?.error || child?.error || job?.error,
           notices:upscale?.request_id ? ["Upscaling Draft to Final."] : [],
           earlierPrompt:Boolean(image && candidateId(data.earlier_prompts?.[index]) === candidateId(item)),
-          thumbnail:descriptor, image:descriptor, prompt:job?.prompt, negativePrompt:job?.negative_prompt,
+          thumbnail:descriptor && {...descriptor, url:descriptor.url + "&preview=working"}, image:descriptor, prompt:job?.prompt, negativePrompt:job?.negative_prompt,
           inputs:(job?.reference_labels || []).map((label, i) => ({label, url:imageUrl(
             api + "/jobs/" + item.requestId + "/references/" + i)})),
           renderSettings:settings ? [{label:"Dimensions", value:settings.width + " × " + settings.height}] : [],
@@ -351,16 +351,24 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
           const row = document.createElement("li");
           row.append(link(item.name, item.asset_id));
           el("assets").append(row);
-          if (!item.selected) continue;
-          const card = link(item.name, item.asset_id);
-          const image = document.createElement("img");
-          image.alt = "";
-          image.loading = "lazy";
-          image.src = imageUrl(api + "/jobs/" + item.selected.requestId + "/images/" + item.selected.index);
-          card.prepend(image);
-          el("cards").append(card);
         }
         el("recover").hidden = !legacyInputs(owner);
+        requestAnimationFrame(() => {
+          if (!live(token)) return;
+          for (const item of records) {
+            if (!item.selected) continue;
+            const group = document.createElement("div");
+            const card = link(item.name, item.asset_id);
+            const image = document.createElement("img");
+            image.alt = "";
+            image.loading = "lazy";
+            const source = imageUrl(api + "/jobs/" + item.selected.requestId + "/images/" + item.selected.index);
+            image.src = source + "&preview=card";
+            card.prepend(image);
+            group.append(card, window.ZetImageCardUI.copyControl(source));
+            el("cards").append(group);
+          }
+        });
       }
     } catch (error) { if (live(token)) status(error.message); }
   }

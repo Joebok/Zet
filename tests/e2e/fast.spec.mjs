@@ -189,7 +189,9 @@ test("narrative interview, prompt, render, retry, and final assembly persist", a
   await page.goto("/narrative");
   await page.waitForFunction(() => document.body.dataset.narrativeReady === "true");
   await expect(page.locator(".narrative-story-scene img")).toHaveCount(1);
-  await expect(page.locator(".narrative-story-scene img")).toHaveJSProperty("naturalWidth", 1184);
+  await expect(page.locator(".narrative-story-scene img")).toHaveJSProperty("naturalWidth", 960);
+  await page.locator(".narrative-story-scene button[data-fullscreen-image]").click();
+  await expect(page.getByRole("dialog", { name: "Full-size image" }).locator("img")).toHaveJSProperty("naturalWidth", 1184);
   expect(details[1].kind).toBe("subscene");
 });
 

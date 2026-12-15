@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from io import BytesIO
 import json
+import threading
 from uuid import uuid4
 
 from PIL import Image
@@ -24,6 +25,8 @@ class ImageGenerationWorkspace:
         self.assets = generator.results_root / "assets"
         self.path = self.assets / f"{asset_id}.json" if asset_id else generator.results_root / "workspace.json"
         self.lock = generator.results_root / "workspace.lock"
+        self._list_cache = {}
+        self._list_lock = threading.Lock()
 
     @contextmanager
     def locked(self):
@@ -505,17 +508,37 @@ class ImageGenerationWorkspace:
         write_json_atomic(marker, {"version": 1})
 
     def list_assets(self):
-        with self.locked():
-            self._migrate()
+        if self.path.exists() and not (self.assets / "legacy-migrated.json").exists():
+            with self.locked():
+                self._migrate()
+        with self._list_lock:
             records = []
+            current = {}
             for path in self.assets.glob("*.json"):
                 if len(path.stem) != 32:
                     continue
-                board = self.asset(path.stem)._load()
-                index = board["selected_slot"]
-                selected = board["slots"][index] if index is not None else None
-                records.append({"asset_id": board["asset_id"], "name": board["name"],
-                                "revision": board["revision"], "selected": selected})
+                try:
+                    stat = path.stat()
+                    revision = (stat.st_size, stat.st_mtime_ns, stat.st_ino)
+                    cached = self._list_cache.get(path)
+                    if cached and cached[0] == revision:
+                        summary = cached[1]
+                    else:
+                        board = self.asset(path.stem)._load()
+                        index = board["selected_slot"]
+                        selected = board["slots"][index] if index is not None else None
+                        summary = {"asset_id": board["asset_id"], "name": board["name"],
+                                   "revision": board["revision"], "selected": selected}
+                        after = path.stat()
+                        if (after.st_size, after.st_mtime_ns, after.st_ino) != revision:
+                            records.append(summary)
+                            continue
+                    current[path] = (revision, summary)
+                    records.append(summary)
+                except (FileNotFoundError, KeyError):
+                    # An asset can be deleted during this display-only scan.
+                    continue
+            self._list_cache = current
             return sorted(records, key=lambda record: (record["name"].casefold(), record["asset_id"]))
 
     def create_asset(self, name, inputs=None, recovery_id=None):
