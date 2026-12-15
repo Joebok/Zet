@@ -361,12 +361,14 @@ class CharacterContainerTemplateService:
                             "reference_inputs": request.get("inputs", [])}]
                 images = [Path(record["evidence_path"])]
             line_review = record.get("line_review_version") in {1, 2, self.HEAD_EDIT_LINE_REVIEW_VERSION}
+            layered_dressing = scope["pipeline"] == "costume-dressing" and bool(scope.get("outerwear"))
             source_labels = {f"Source {index}": source_id
                              for index, source_id in enumerate(record["source_ids"], 1)}
             prompt_views = [{"view": item.get("view", ""),
                              "prompt": item.get("prompt", ""),
                              "reference_roles": [{"role": str(ref.get("role", "")).replace("_", " "),
-                                                  "view": ref.get("view", "")}
+                                                  "view": ref.get("view", ""),
+                                                  **({"tag": ref["tag"]} if layered_dressing and ref.get("tag") else {})}
                                                  for ref in item.get("reference_inputs", [])
                                                  if isinstance(ref, dict)]}
                             for item in prompts]
@@ -412,6 +414,11 @@ class CharacterContainerTemplateService:
                            if record.get("line_review_version") == 2 else "")
                         + f"Direction: {record['direction']}\nEditable HEAD_EDIT lines: {json.dumps(lines, ensure_ascii=False)}\nCompiled prompts: {prompts}")
             else:
+                direction = record["direction"]
+                if layered_dressing and record["mode"] == "text" and not direction.strip():
+                    direction = ("Check the compiled views against the authored Outerwear template for placement, "
+                                 "equipment visibility and design-reference bindings. Suggest corrections when the "
+                                 "source text explains the mismatch.")
                 prompt = ("Suggest focused, independent exact-text corrections to selected governing templates. "
                 "Return no findings when no justified edit exists. Preserve identity, markers, placeholders, "
                 "view annotations and reference order. Do not edit unselected sources. "
@@ -427,7 +434,14 @@ class CharacterContainerTemplateService:
                 + ("For Head Image Edit, change only text inside HEAD_EDIT_* sections of Character.md. "
                    "Other Character.md sections are read-only context. "
                    if scope["pipeline"] == "head-image-edit" else "") + "\n"
-                f"Task: {scope['pipeline'].replace('-', ' ').title()}; mode: {record['mode']}; direction: {record['direction']}\n"
+                + ("Layered Dressing adds garments from Outerwear and equipment from Equipment, Jewelry, and Props. "
+                   "Keep attached items on their authored anatomical side. Use a fixed spatial annotation with "
+                   "a view tag or role default for an attached item, and asymmetry for side-dependent shape. "
+                   "Check for untranslated anatomical sides and prose that contradicts its view tag. "
+                   "Reference tags bind in the views where their source lines apply. Check them against each "
+                   "compiled view and its reference tags. Keep intentional occlusion and report only source edits.\n"
+                   if layered_dressing else "")
+                + f"Task: {scope['pipeline'].replace('-', ' ').title()}; mode: {record['mode']}; direction: {direction}\n"
                 f"Editable sources: {list(source_labels)}\n"
                 f"Sources: {[(label, next(s['text'] for s in record['sources'] if s['source_id'] == source_id)) for label, source_id in source_labels.items()]}\n"
                 f"Compiled prompts: {prompt_views}")
