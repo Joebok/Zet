@@ -1143,8 +1143,9 @@ class MinorCharacterService(QuickCharacterWizardService):
                 return jobs.generate_json(
                     model, instruction, json.dumps(inputs), output_schema, attachments, role=role,
                     owner={**owner, "stage": stage} if job.get("authoring_version") == 2 else owner,
-                    render_context={"operation": "generate", "render_references": []} if view == "STYLE"
-                    else {"operation": "edit"})[0]
+                    render_context={"task_profile": "reference-visibility-v1",
+                        **({"operation": "generate", "render_references": []} if view == "STYLE"
+                           else {"operation": "edit"})})[0]
             except Exception as exc:
                 raise ValueError(f"{stage}: {exc}") from exc
 

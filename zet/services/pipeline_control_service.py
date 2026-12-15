@@ -147,7 +147,7 @@ class PipelineControlService:
 
     def managed_llm_roles(self) -> list[dict]:
         """Use the same inventory as request composition; no handwritten role list."""
-        from zet.services.llm_role_service import ROLES, role_models, skill_modules
+        from zet.services.llm_role_service import REFERENCE_VISIBILITY_ROLES, ROLES, role_models, skill_modules
         from zet.services.llm_skill_service import SKILL_ROOT, RESOURCE_ROOT
         result = []
         for role in role_models(self.config, scope="global"):
@@ -160,6 +160,9 @@ class PipelineControlService:
                        "authoring-consultation" if role_def.key == "general_chat" else "")
             module_names = modules or (["SKILL.md"] if package else [])
             templates = [self._llm_template(name, str(RESOURCE_ROOT / package / name)) for name in module_names]
+            if role_def.key in REFERENCE_VISIBILITY_ROLES:
+                templates.append(self._llm_template("Reference visibility (task scoped)",
+                    str(RESOURCE_ROOT / "reference-visibility" / "SKILL.md")))
             if role_def.key == "general_chat":
                 templates.append(self._llm_template("Narrative diagnostic consultation", str(RESOURCE_ROOT / "narrative-diagnostics" / "SKILL.md")))
             if role["key"] == "prompt_condense":

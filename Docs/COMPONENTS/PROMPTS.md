@@ -437,3 +437,18 @@ Layered prompts preserve the base outfit instead of replacing fitment clothing.
 Template reviews, declared previews and Image Generator staging use that compiler
 and the full combination scope. Source maps retain the actual template locations.
 See [ADR 0077](../DECISIONS/0077-layered-outerwear.md).
+
+## Reference visibility guidance
+
+The reference-visibility-v1 task profile loads
+[reference-visibility/SKILL.md](../../Config/LLM_Skills/reference-visibility/SKILL.md)
+through llm_skill_service.prepare_instructions. The allowed roles live in
+llm_role_service.REFERENCE_VISIBILITY_ROLES. Callers opt in by workflow.
+The package composes with Qwen guidance and existing instruction hashes and frozen
+retry records. The role inventory exposes its task-scoped instructions.
+
+Visibility analysis uses the existing request and response schema. It describes
+visible surfaces and reference purpose, preserves hair unless explicitly directed
+and allows conservative garment continuity during drafting. Source observations
+remain factual. A future dedicated analysis call can reuse this package and the
+caller-supplied view context. No second call or provider routing is introduced.

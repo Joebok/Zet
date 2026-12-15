@@ -381,7 +381,7 @@ class CharacterWizardService(CharacterWizardSections):
             session["model"], "You are Zet's Character Wizard. Return the requested structured interview result.",
             prompt, turn_schema([*context["editable_metadata"], *session["section_metadata"]], catalog),
             paths, task_type=ROLE, role=ROLE,
-            render_context={"template_contract": "sections"})[0]
+            render_context={"template_contract": "sections", "task_profile": "reference-visibility-v1"})[0]
 
     def _apply_changes(self, session, changes):
         text = session["markdown"] or session["baseline"]

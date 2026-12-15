@@ -202,7 +202,8 @@ class LocalCostumePostRenderService(LocalPostRenderPromptService):
         answer, runtime = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
             resolve_role_model(self.app.config, "post_render_costume_template"), "", prompt, schema,
             [Path(item["path"]) for item in evidence], task_type="post_render_costume_template", role="post_render_costume_template",
-            render_context={"operation": "mixed", "bindings_owned_by_zet": True}, workflow="costume-dressing", owner=self._owner(record))
+            render_context={"operation": "mixed", "bindings_owned_by_zet": True,
+                "task_profile": "reference-visibility-v1"}, workflow="costume-dressing", owner=self._owner(record))
         for finding in answer.get("findings", []) if isinstance(answer, dict) else []:
             label = finding.pop("source_label", None)
             if label in line_labels:
@@ -376,7 +377,8 @@ class LocalCostumePostRenderService(LocalPostRenderPromptService):
                 "do not mark criteria accomplished or propose source edits. Return one item per criterion label.\nCriteria: " + json.dumps(model_criteria)
                 + "\nView: " + record["view"] + "\nPrompt: " + attempts[0]["input"]["prompt"], schema,
                 [Path(a["image_path"]) for a in attempts], task_type="post_render_costume_evaluation", role="post_render_costume_evaluation",
-                render_context={"operation": "mixed", "bindings_owned_by_zet": True}, workflow=pipeline, owner=self._owner(record))
+                render_context={"operation": "mixed", "bindings_owned_by_zet": True,
+                    "task_profile": "reference-visibility-v1"}, workflow=pipeline, owner=self._owner(record))
             for item in answer["items"]:
                 label = item.pop("criterion_label", None)
                 if label not in criterion_labels:

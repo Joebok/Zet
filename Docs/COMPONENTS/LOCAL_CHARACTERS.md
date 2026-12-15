@@ -1324,3 +1324,19 @@ old empty-layer enrollments retain their keys. Dev sessions never dispatch downt
 work. The retained private pipeline adapter is still used only for Wizard trials.
 
 Template deletion refuses selected unpublished Dressing images; unselect those images explicitly first. Published selections use the existing per-image confirmation and version recheck.
+
+## View-aware drafting and improvement
+
+Fitting Room private template review reuses CharacterContainerTemplateService.
+Costume Dressing and Head Image Edit opt into the shared
+[visibility guidance](PROMPTS.md#reference-visibility-guidance) for text and
+candidate reviews, including undirected cleanup and directed head section calls.
+Local costume and head review paths use the same package. Body Reference does not
+opt in. Source selection, line validation, private acceptance, stale-source checks
+and ordered references retain their authority.
+
+Character Wizard applies visibility guidance to head editing sections. Costume
+Wizard drafting and evidence review allow conservative continuity while source
+extraction stays factual. Minor Character interviews and prompt writing retain
+existing angle-specific fields and angle-free STYLE alignment. Hair stays in
+place unless operator direction requests an adjustment.

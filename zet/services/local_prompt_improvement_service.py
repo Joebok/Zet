@@ -269,7 +269,8 @@ class LocalPromptImprovementService:
                       "required": ["observations"], "additionalProperties": False}
             answer, _ = self.adapter.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
                 resolve_role_model(self.adapter.app.config, "local_prompt_improvement"), "", prompt,
-                schema, [path for _, path in images], task_type="local_prompt_improvement", role="local_prompt_improvement", render_context={"operation": "mixed", "bindings_owned_by_zet": True},
+                schema, [path for _, path in images], task_type="local_prompt_improvement", role="local_prompt_improvement", render_context={"operation": "mixed", "bindings_owned_by_zet": True,
+                    **({"task_profile": "reference-visibility-v1"} if self.pipeline in {"head-image-edit", "costume-dressing"} else {})},
                 owner={"run_id": run_id, "view": view, "analysis_id": job_id})
             observations = str(answer.get("observations") or "").strip()
             if not observations:

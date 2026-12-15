@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from zet.services.atomic_file_service import write_json_atomic
-from zet.services.llm_role_service import get_role, skill_modules, validate_provider
+from zet.services.llm_role_service import REFERENCE_VISIBILITY_ROLES, get_role, skill_modules, validate_provider
 from zet.services.character_template_layout_service import authoring_contract
 
 
@@ -67,7 +67,9 @@ def prepare_instructions(role_key: str, model: str, base_system: str, context: d
     packages = []
     profile = context.get("task_profile") or (role.task_profile if role.key == "narrative_interview" and context.get("use_staging_skill") else "")
     if profile:
-        if profile == "scoped-consultation-v1" and role.key == "general_chat":
+        if profile == "reference-visibility-v1" and role.key in REFERENCE_VISIBILITY_ROLES:
+            packages.append(("reference-visibility", ["SKILL.md"]))
+        elif profile == "scoped-consultation-v1" and role.key == "general_chat":
             packages.append(("authoring-consultation", ["SKILL.md"]))
         elif profile == "study-edit-v1" and role.key == "narrative_study":
             packages.append(("study-development", ["SKILL.md"]))

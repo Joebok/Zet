@@ -965,3 +965,10 @@ See [data contracts](DATA_MODEL.md#optional-outerwear-containers-issue-147) and
   Study detail requests include the explicit universe query required by its
   route guard. The wizard list derives Published from its existing story link;
   scene study bindings share the publication review mapping.
+
+Reference visibility instruction ownership lives in
+[llm_skill_service.py](../zet/services/llm_skill_service.py), with allowed roles in
+[llm_role_service.py](../zet/services/llm_role_service.py) and prose in
+[reference-visibility](../Config/LLM_Skills/reference-visibility/SKILL.md).
+Workflow callers select the profile explicitly. Fitting Room delegates to
+CharacterContainerTemplateService, including section-specific head requests.

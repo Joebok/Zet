@@ -331,7 +331,8 @@ class LocalPostRenderPromptService:
         answer, runtime = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
             resolve_role_model(self.app.config, "post_render_character_prompt"), "", prompt, schema,
             [Path(item["path"]) for item in evidence], task_type="post_render_character_prompt",
-            role="post_render_character_prompt", render_context={"operation": "mixed", "bindings_owned_by_zet": True},
+            role="post_render_character_prompt", render_context={"operation": "mixed", "bindings_owned_by_zet": True,
+                **({"task_profile": "reference-visibility-v1"} if pipeline == "head-image-edit" else {})},
             workflow=pipeline, owner=self._owner(record))
         return answer, runtime
 
