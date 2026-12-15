@@ -4,7 +4,7 @@ from pathlib import Path
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse
 
-from zet.services.fitting_room_service import FittingRoomError
+from zet.services.fitting_room_service import FittingRoomError, FittingRoomPromotionConflict
 
 
 def create_fitting_room_router(resolve_app):
@@ -111,9 +111,10 @@ def create_fitting_room_router(resolve_app):
 
     @router.get("/api/fitting-rooms/fits/{fit_id}/promotion-preview")
     def promotion_preview(fit_id: str, character: str, phase: str, costume: str, outerwear: str = "",
-                          universe_id: str = Query("")):
+                          universe_id: str = Query(""), clear_original: bool = True, preserve_locked: bool = True):
         try:
-            return service(universe_id).promotion_preview(character, phase, costume, fit_id, outerwear=outerwear)
+            return service(universe_id).promotion_preview(character, phase, costume, fit_id, outerwear=outerwear,
+                clear_original=clear_original, preserve_locked=preserve_locked)
         except (FittingRoomError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -122,6 +123,8 @@ def create_fitting_room_router(resolve_app):
         try:
             return service(universe_id).promote(payload.get("character", ""), payload.get("phase", ""),
                 payload.get("costume", ""), fit_id, payload, outerwear=payload.get("outerwear", ""))
+        except FittingRoomPromotionConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         except (FittingRoomError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
