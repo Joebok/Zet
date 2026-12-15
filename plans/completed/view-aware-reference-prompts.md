@@ -1,6 +1,6 @@
 # View-aware reference prompts
 
-Help Zet produce the requested angle by describing what the camera can see. Track all work in [standalone issue #227](https://github.com/Joebok/Zet/issues/227). The [closed #177 roadmap](zet-assistance-roadmap.md) is background only.
+Help Zet produce the requested angle by describing what the camera can see. Track all work in [standalone issue #227](https://github.com/Joebok/Zet/issues/227). The [closed #177 roadmap](../active/zet-assistance-roadmap.md) is background only.
 
 ## In scope
 
@@ -101,4 +101,31 @@ Use the authorized Test case or a private dev copy following [dev isolation](../
 
 ## Review status
 
-Ready for plan review. No open product decisions. Implementation, model comparisons and render validation have not started. Approval covers the integrated approach only. Body Reference, scene behavior, model routing and a dedicated second call stay outside this change.
+Approved by Joe on 2026-12-14 with Go go go. All six packets are complete with the validation limits below. Integrated Codex comparison, eight-view compilation and matched renders passed. The Ollama comparison is inconclusive. Body Reference, scene behavior, model routing and a dedicated second call stay outside this change.
+
+## Implementation evidence
+
+- Shared package composed once for all 12 allowed roles, retained Qwen instructions, rejected an invalid role and stayed absent without explicit opt-in.
+- Disposable probe invoked the real container review method with a captured Vess proposal and fake transport. Costume/fit and head requests carried the profile, Body Reference did not. Directed head section requests included BACK context and explicit hair direction, with unchanged edit schemas.
+- Codex gpt-6-luna produced paired improvements through the private AI_Proxy. Baseline rear wording named front features in prohibitions. Visibility guidance removed those names and separated straight back from rear quarters.
+- Both generated templates were compiled in the private dev session across all eight views. Baseline front-detail terms remained in all rear prompts. The revised version retained them in front and profiles and removed them from all rear prompts.
+- The full replacement experiment used a disposable schema. The baseline returned an invalid ending marker in an unrelated scene section. For the render comparison, only the COSTUME_DESCRIPTION block from each response was applied to the original source. Actual dashboard edits retain existing structural validation. This comparison measures wording, not full proposal acceptance.
+- Eight matched renders use the same copied BACK Assembly and FRONT costume guide, profile snapshot, 40 steps and seeds 227000 through 227003. No source creative data or pending proposals were modified.
+- Approved E2E suite passed 20/20 before final scope review. Final rerun also passed 20/20 (2.7 minutes). Python compilation and git diff --check passed. No permanent tests were added.
+- Disposable scripts and outputs are in test-results/issue227. The isolated session is E:/Zet/Zet_Library_Dev/sessions/issue227.
+
+- Full-template Ollama comparison on general:latest did not return after roughly 13 minutes. Both disposable requests were fenced through AIJobCleanupService. Restarting the private dev session recovered the interrupted request as failed. No Ollama quality claim is made.
+- The dev relaunch helper inserted a duplicate HttpBaseURL in the generated session config. Removing that generated entry before relaunch restored the session. No project environment policy or shared AI_Proxy configuration was changed.
+- Render answers for the disposable consumer are retained in the dev inbox because it has no production result handler. The comparison collector verifies admitted-envelope identity, universe, candidate and output filename before reading and validating the PNG. This is disposable evaluation handling only.
+
+## Final validation and limitations
+
+Completed 2026-12-14. Both npm run test:e2e runs passed 20/20. Python compilation, final git diff --check, all-role composition and disposable real-dispatch checks passed. Fetch of origin/main succeeded and showed no commits ahead of the issue base at that check.
+
+Matched render results using seeds 227000 through 227003 were 1/4 true backs for the baseline and 4/4 for the initial visibility package. The initial revised template incorrectly scoped the entire pink underlayer to front views, removing sleeves. The package now requires feature-level visibility, preserving exposed sleeves and other all-angle properties. A fresh Codex rewrite compiled across all eight views without rear front-detail leakage and retained pink short sleeves. One additional same-seed render was a true back with pink sleeves restored. The final refinement has one rendered sample, not a repeated four-image batch.
+
+The back panel in these renders remains shorter than the written knee-length target, consistent with the supplied front guide. These experiments support improved orientation; they do not establish complete garment accuracy or guarantee every seed. No production template, selected image, lock or pending proposal was changed.
+
+Ollama full-template latency prevented a quality comparison. A dedicated second call is still deferred, with the shared package and caller view context ready for reuse. Live head, outerwear, wizard and Minor Character model quality beyond these disposable transport/compilation checks and existing E2E assertions remains unverified. No new permanent tests were introduced.
+
+The nine render artifacts, copied references, generated sources and contact sheets remain in the private issue227 dev session and test-results/issue227. The runtime is stopped after evaluation. Review is in draft PR #236. Merge and deployment require Joe's instruction.

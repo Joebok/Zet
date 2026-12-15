@@ -449,6 +449,7 @@ retry records. The role inventory exposes its task-scoped instructions.
 
 Visibility analysis uses the existing request and response schema. It describes
 visible surfaces and reference purpose, preserves hair unless explicitly directed
-and allows conservative garment continuity during drafting. Source observations
+and allows conservative garment continuity during drafting. Visibility applies to
+individual features so front details do not hide sleeves or other exposed surfaces. Source observations
 remain factual. A future dedicated analysis call can reuse this package and the
 caller-supplied view context. No second call or provider routing is introduced.
