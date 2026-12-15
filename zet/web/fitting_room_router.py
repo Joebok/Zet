@@ -1,10 +1,11 @@
 """Universe-bound Fitting Room authoring and private candidate transport."""
 from pathlib import Path
 
-from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 
 from zet.services.fitting_room_service import FittingRoomError, FittingRoomPromotionConflict
+from zet.web.image_preview import preview_response
 
 
 def create_fitting_room_router(resolve_app):
@@ -253,6 +254,16 @@ def create_fitting_room_router(resolve_app):
                 view, candidate_id, outerwear=outerwear))
         except (FittingRoomError, ValueError) as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @router.get("/api/fitting-rooms/fits/{fit_id}/views/{view}/candidates/{candidate_id}/inputs/{index}")
+    def candidate_input(fit_id: str, view: str, candidate_id: str, index: int, request: Request,
+                        character: str, phase: str, costume: str, outerwear: str = "", universe_id: str = Query("")):
+        try:
+            fitting = service(universe_id)
+            path = fitting.candidate_input(character, phase, costume, fit_id, view, candidate_id, index, outerwear=outerwear)
+            return preview_response(path, fitting.app.config, "card", request)
+        except (ValueError, OSError, KeyError) as exc:
+            raise HTTPException(status_code=404, detail="Captured input is unavailable.") from exc
 
     @router.get("/api/fitting-rooms/fits/{fit_id}/candidates/{candidate_id}/image")
     def candidate_image(fit_id: str, candidate_id: str, character: str, phase: str, costume: str,

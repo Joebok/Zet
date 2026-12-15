@@ -1,6 +1,6 @@
 # Fitting Room candidate reference thumbnails
 
-Status: active, awaiting plan approval
+Status: complete
 
 Related issue: [Zet #235](https://github.com/Joebok/Zet/issues/235)
 
@@ -37,7 +37,7 @@ The browser continues using the existing fit detail response for prompt and bind
 - **Work** - Add `GET /api/fitting-rooms/fits/{fit_id}/views/{view}/candidates/{candidate_id}/inputs/{index}` as thumbnail delivery. Bind it through the existing universe and fit scope, including optional Outerwear. Share the candidate-input resolver with the existing production route. Extract the existing fit detail's private-container read for reuse so a thumbnail request can inspect a saved board without loading Original, reading the template, or initializing or recovering board state. Resolve the one-based ordinal from the saved request, require the candidate to occupy a slot in the requested view, and verify the resolved image is in the owned candidate input directory. Use the shared card preview response and return a controlled 404 for missing or out-of-scope inputs.
 - **Acceptance** - Known private captures return bounded PNG previews. Wrong fit, view, universe or outfit, unslotted IDs, out-of-range ordinals and missing or out-of-directory files return 404. The production captured-input route continues to return its existing inline image response.
 - **Validation** - Use a disposable isolated API fixture with distinct images and two fits to check image identity, response bounds, scope and missing-input cases. Run Python syntax checks on the edited modules. The maintained S2 scenario in WP3 checks the existing production caller.
-- **Status** - Pending.
+- **Status** - Complete.
 
 ### WP2 - Render wrapped reference strips below prompts
 
@@ -46,7 +46,7 @@ The browser continues using the existing fit detail response for prompt and bind
 - **Work** - Group by prompt plus the ordered captured image hashes and displayed binding metadata, including role and view. Ignore per-candidate snapshot filenames when comparing captures. Keep a candidate with inputs lacking reliable hashes in its own group. Render the group under its slot attribution and prompt, with a compact, wrapping row of lazily loaded images and no empty row for zero inputs. Use the existing fit query scope and the group's candidate IDs to construct URLs. If a shared group's representative copy is unavailable, try another slot with the same saved binding before showing the unavailable label. Preserve input order and the existing page activation guard.
 - **Acceptance** - The ordinary four-slot run with equivalent inputs shows one prompt and one reference row. Identical text with changed images or binding order yields accurate groups. Thumbnails fit across desktop and wrap on narrow screens without horizontal overflow. A missing image leaves available siblings, the prompt and candidate controls usable.
 - **Validation** - Run `node --check zet/web/static/fitting_room.js`. Use disposable Playwright checks on the real fit view route for layout, slot attribution, binding order, empty and missing states, and view navigation.
-- **Status** - Pending.
+- **Status** - Complete.
 
 ### WP3 - Verify the affected workflows and document the result
 
@@ -55,7 +55,7 @@ The browser continues using the existing fit detail response for prompt and bind
 - **Work** - Run the approved baseline under `ZET_WORKER_MODE=1`. Review the final diff, update the Fitting Room documentation, and archive the plan after validation.
 - **Acceptance** - Existing production Character review and Dressing still pass S2. Direct fit view checks cover the thumbnail behavior absent from S2. Record exact results and any validation gaps.
 - **Validation** - `npm.cmd run test:e2e` and `git diff --check`. Confirm the isolated fixture uses prepared responses.
-- **Status** - Pending.
+- **Status** - Complete.
 
 ## Validation
 
@@ -67,9 +67,12 @@ Using current selections would make saved prompts display the wrong images after
 
 ## Progress and decisions
 
+- Implementation complete. The preview route uses the existing card preview response and the shared candidate input resolver.
 - Inspected the fit view, candidate preparation and capture, existing input resolver, shared thumbnail delivery and maintained baseline at `6562eac0`.
 - The plan scopes the feature to the existing candidate prompt display. FRONT and Doll-dressing without a dressed reference can still have a captured base input, so display is driven by the saved list rather than by the mode name.
 
 ## Final results
 
-Planning complete. Implementation, focused fixture checks and the E2E baseline are pending approval.
+Implemented the scoped preview endpoint, shared captured-input resolution, and responsive reference strips. Updated the Fitting Room dashboard documentation.
+
+Validation passed: JavaScript syntax, Python AST and imports, git diff --check, and all 20 approved E2E scenarios (2.5 minutes). Disposable checks verified private capture resolution, invalid indices and views, out-of-directory rejection, 480-pixel preview bounds, browser image loading, distinct binding groups and narrow layout. The browser check used the actual page controller with mocked fit data and image delivery. A full live fit run was not dispatched. No permanent tests or dependencies were added.

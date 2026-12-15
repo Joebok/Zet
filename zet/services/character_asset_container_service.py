@@ -727,6 +727,9 @@ class CharacterAssetContainerService:
     def candidate_input(self, character: str, phase: str, pipeline: str, costume: str,
                         view: str, candidate_id: str, index: int, *, outerwear: str = "") -> Path:
         value = self.detail(character, phase, pipeline, costume, outerwear=outerwear)
+        return self.captured_candidate_input(value, view, candidate_id, index)
+
+    def captured_candidate_input(self, value: dict, view: str, candidate_id: str, index: int) -> Path:
         board = value["boards"].get(view, {})
         inputs = (board.get("candidates", {}).get(candidate_id, {}).get("render_request") or {}).get("inputs", [])
         if candidate_id not in board.get("slots", []) or not 1 <= index <= len(inputs):
