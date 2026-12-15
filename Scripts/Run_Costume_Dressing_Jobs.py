@@ -24,6 +24,7 @@ from Scripts.Job_File_Utils import (
     write_json_file,
 )
 from zet.services.prompt_template_service import PromptTemplateService
+from zet.services.view_conditioning_service import _SPATIAL
 from Scripts.Library_Paths import character_root, pipeline_root
 from zet.services.pipeline_compiler_support import (
     prompt_preview_compiler,
@@ -210,7 +211,7 @@ def _normalize_section_text(text: str) -> str:
 def _labeled_values(text: str) -> dict[str, str]:
     values: dict[str, str] = {}
     for line in str(text or "").splitlines():
-        match = _labeled_match(line)
+        match = _labeled_match(_SPATIAL.sub("", line, count=1))
         if match:
             values[match[2].strip().casefold()] = match[3].strip()
     return values
@@ -376,6 +377,12 @@ def costume_dressing_orientation_metadata(
     }
 
 
+_OUTERWEAR_EQUIPMENT_ROLES = {
+    "EQUIPMENT_JEWELRY_PROPS_FACTS": "COSTUME_OUTERWEAR_EQUIPMENT_FACTS",
+    "EQUIPMENT_JEWELRY_PROPS_VIEW_OVERRIDES": "COSTUME_OUTERWEAR_EQUIPMENT_VIEW_OVERRIDES",
+}
+
+
 def load_costume_dressing_section_data(
     project_root: Path,
     character_template_path: Path,
@@ -392,8 +399,11 @@ def load_costume_dressing_section_data(
     ])
     for name, text in costume_sections.items():
         if name.startswith("COSTUME_") or name.startswith("EQUIPMENT_JEWELRY_PROPS_"):
-            sections[name] = text
-            sources[name] = costume_sources.get(name, {})
+            role = _OUTERWEAR_EQUIPMENT_ROLES.get(name, name) if layered else name
+            if role != name and role in costume_sections:
+                role = name
+            sections[role] = text
+            sources[role] = costume_sources[name]
     return sections, sources
 
 
@@ -524,7 +534,7 @@ def _dressing_edit_task(
                 f"Use {item['prompt_marker']} only for garment construction, colors, materials, and trim. "
                 f"Fit those details to the person in {canvas} and show only the surfaces visible from that angle."
             )
-    if detail_guidance and not layered:
+    if detail_guidance:
         instructions.append(detail_guidance)
     instructions.append(
         "Return exactly one finished studio frame with one dressed figure, fully visible from the top of the hair "

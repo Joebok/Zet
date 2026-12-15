@@ -433,9 +433,16 @@ the base Costume Path. It requires a `base_costume` image for layered requests;
 ordinary requests retain `character_assembly`. Both map to the existing edit-base
 transport role. Outerwear garments/fitting instructions and optional equipment
 are separately sourced, view/mode conditioned and bound in attachment order.
+Equipment General and View notes from the Outerwear template feed the dedicated
+Outerwear equipment roles without requiring legacy inventory labels. Only
+references in the selected, conditioned prose become attachments. See the
+[Costume Template Instructions](../../Shared_Library/Characters/_Shared/Costume_Template_Instructions.md#outerwear-templates)
+for fixed placement and a view-scoped design reference example.
 Layered prompts preserve the base outfit instead of replacing fitment clothing.
 Template reviews, declared previews and Image Generator staging use that compiler
-and the full combination scope. Source maps retain the actual template locations.
+and the full combination scope. Blank text reviews check placement, visibility
+and reference binding against the authored Outerwear source. Source maps retain
+the actual template locations.
 See [ADR 0077](../DECISIONS/0077-layered-outerwear.md).
 
 ## Reference visibility guidance

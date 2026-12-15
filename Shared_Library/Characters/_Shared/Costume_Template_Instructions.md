@@ -20,7 +20,7 @@ in configuration and services; put costume-specific visibility and exceptions he
 - Do not write story, mood, personality, action, or decorative narrative.
 - Distinguish observation from inference. Leave optional content empty when the references do not support it.
 - Record canonical sides as `anatomical-left` or `anatomical-right`; generation prompts resolve these to screen-left/screen-right in front and back views, and near-side/far-side in three-quarter and profile views.
-- Mark a side-dependent line with `<!-- ZET:SPATIAL asymmetry -->` for garment or equipment geometry, or `<!-- ZET:SPATIAL fixed -->` for a physically bound feature such as an earring. Put the annotation after any leading view tag.
+- Use `<!-- ZET:SPATIAL asymmetry -->` for side-dependent shape, such as a coat hem that falls lower on the anatomical-left side. Use `<!-- ZET:SPATIAL fixed -->` for an item or feature attached to a specific anatomical side, such as a pouch on the anatomical-left hip. Put the annotation after any leading view tag.
 - Fixed-feature annotations require an explicit view tag or section `ZET:VIEW_DEFAULT`. Use `state=partial`, `state=occluded`, or `state=hidden` when that state applies to the tagged views. Split facts with different visibility into separate bullets.
 - Do not use bare left/right in spatial facts. Keep facing direction separate from side placement; a front-left three-quarter view faces screen-left while its anatomical-left side is near.
 - Put stable design facts in `*_FACTS`; put view-dependent visibility, overlap, and silhouette in `*_VIEW_OVERRIDES`.
@@ -91,3 +91,18 @@ in its character/phase. Ordinary templates may omit Costume Type and Outerwear.
 Use optional `COSTUME_OUTERWEAR_FITMENT` for specific garment placement or fit
 adjustments. Use the existing body view tags, such as `[f]` or `[rearish]`, and
 keep adjustments limited to garment fit and placement.
+
+Put equipment added by the layer in **Equipment, Jewelry, and Props**. Use
+**General** for its design and attachment point and **View notes** for
+view-specific overlap or occlusion. Give the reference bullet the same view
+scope as the visible item when the image is only needed in those views.
+
+```markdown
+* [all,!pr] <!-- ZET:SPATIAL fixed --> A leather pouch hangs from the anatomical-left hip.
+* [all,!pr] Match the pouch's materials and trim to {{LIB:REF:leather.pouch}}.
+```
+
+Use the image library tag for the actual reference. Here the right profile
+omits both bullets. FRONT describes the pouch at the screen-right hip, and BACK
+describes it at the screen-left hip. In other views the compiler uses near-side
+or far-side wording. Use `[all]` when the fixed item is visible in every view.

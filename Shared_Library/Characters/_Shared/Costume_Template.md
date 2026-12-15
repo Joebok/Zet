@@ -22,6 +22,8 @@ Use head/body domains for the intended orientation, and anatomical-left/right fo
 side-dependent facts. Preserve spatial annotations, image references, and costume
 render-mode annotations. Leave unsupported details empty. Camera, alignment, pose,
 and reference-binding rules come from shared configuration and compiler services.
+For Outerwear, put the garments and layer fit in Outerwear and added items and
+their design image tags in Equipment, Jewelry, and Props.
 See the full Character Template Instructions and Costume Template Instructions in
 Shared_Library/Characters/_Shared for tag groups, domains, spatial syntax and modes.
 
