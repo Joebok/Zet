@@ -441,6 +441,11 @@ includes all four character pipelines. Header selectors retain current context;
 native selectors expose full choices when labels are long. Coarse pointers receive
 touch sizing even above the compact breakpoint.
 
+In an Apple Home Screen web app, the dashboard supplies a fixed, opaque
+top edge in the header's color for WebKit to sample. The header leaves that
+strip clear of controls. This layout addresses the [system status bar blur
+reported in issue #247](https://github.com/Joebok/Zet/issues/247).
+
 Between 761 and 1360 CSS pixels, the header places workspace navigation and
 context selectors on separate rows, with wider columns for universe and current
 subject or scene. This is intended to make selected Story and Scene names more
