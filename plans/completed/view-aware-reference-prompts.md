@@ -124,7 +124,7 @@ Completed 2026-12-14. Both npm run test:e2e runs passed 20/20. Python compilatio
 
 Matched render results using seeds 227000 through 227003 were 1/4 true backs for the baseline and 4/4 for the initial visibility package. The initial revised template incorrectly scoped the entire pink underlayer to front views, removing sleeves. The package now requires feature-level visibility, preserving exposed sleeves and other all-angle properties. A fresh Codex rewrite compiled across all eight views without rear front-detail leakage and retained pink short sleeves. One additional same-seed render was a true back with pink sleeves restored. The final refinement has one rendered sample, not a repeated four-image batch.
 
-The back panel in these renders remains shorter than the written knee-length target, consistent with the supplied front guide. These experiments support improved orientation; they do not establish complete garment accuracy or guarantee every seed. No production template, selected image, lock or pending proposal was changed.
+The back panel in these renders remains shorter than the written knee-length target, consistent with the supplied front guide. These experiments support improved orientation. They do not establish complete garment accuracy or guarantee every seed. No production template, selected image, lock or pending proposal was changed.
 
 Ollama full-template latency prevented a quality comparison. A dedicated second call is still deferred, with the shared package and caller view context ready for reuse. Live head, outerwear, wizard and Minor Character model quality beyond these disposable transport/compilation checks and existing E2E assertions remains unverified. No new permanent tests were introduced.
 
