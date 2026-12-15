@@ -660,9 +660,8 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
           const after = document.createElement("pre"); after.textContent = `After\n${finding.after}`;
           list.append(label, before, after);
         }
-        if (!(proposal.findings || []).length) { const none = document.createElement("p"); none.textContent = "No changes suggested."; list.append(none); }
         host.append(list);
-        if (proposal.status === "REVIEW_READY") {
+        if (proposal.status === "REVIEW_READY" && (proposal.findings || []).length) {
           const review = document.createElement("button"); review.type = "button"; review.textContent = "Preview selected corrections";
           review.disabled = !list.querySelector("input:checked");
           list.addEventListener("change", () => { review.disabled = !list.querySelector("input:checked"); });
@@ -708,9 +707,25 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
                 state.templatePollError = "";
                 $("template-status").textContent = "";
                 show("Governing templates updated for future prompts."); }
-              catch (error) { reportError(error); accept.disabled = false; }
+              catch (error) {
+                reportError(error);
+                const reload = document.createElement("button");
+                reload.textContent = "Reload saved review";
+                reload.onclick = async () => {
+                  try {
+                    state.templateProposal = await request(api(`/template-proposals/${proposal.proposal_id}`));
+                    renderTemplateProposal();
+                  } catch (failure) { reportError(failure); }
+                };
+                host.append(reload);
+              }
             }); host.append(accept);
           }
+        }
+        if (proposal.status === "REVIEW_READY" && proposal.selected_ids?.length && !hasChangedSources) {
+          const notice = document.createElement("p");
+          notice.textContent = "The preview produced no source changes to save.";
+          host.append(notice);
         }
       }
       return;
@@ -851,7 +866,27 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
           label.append(input, document.createTextNode(` Improve ${source.source_id}`)); return label;
         }));
         const savedProposal = await request(api("/template-proposals"));
-        if (!options.proposal) state.templateProposal = savedProposal.proposal;
+        if (!options.proposal) {
+          state.templateProposal = savedProposal.proposal;
+          const proposal = state.templateProposal;
+          if (proposal) {
+            if (!$( "template-guidance" ).value) $( "template-guidance" ).value = proposal.direction || "";
+            if (proposal.mode === "candidate") {
+              const value = `${proposal.view}:${proposal.candidate_id}`;
+              const picker = $("template-candidate");
+              if ([...picker.options].some(option => option.value === value)) {
+                picker.value = value;
+                $("template-mode").value = "candidate";
+                updateTemplateMode();
+              } else {
+                $("template-status").textContent = "Previous image evidence is unavailable. Choose a candidate or text analysis.";
+              }
+            }
+            for (const input of $("template-sources").querySelectorAll("input")) {
+              if (proposal.source_ids) input.checked = proposal.source_ids.includes(input.value);
+            }
+          }
+        }
         renderTemplateProposal();
         renderTemplateChoices();
         if (options.templateCandidate) { $("template-mode").value = "candidate";

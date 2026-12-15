@@ -57,6 +57,34 @@ class CharacterContainerTemplateService:
         if record.get("schema_version") == 2:
             public["sources"] = [{k: v for k, v in source.items() if k not in {"text", "write_path"}}
                                  for source in record["sources"]]
+            status = record.get("status")
+            promotion = record.get("promotion") or {}
+            if status == "ACCEPTED":
+                outcome = "saved" if promotion.get("status") == "COMPLETE" and promotion.get("source_ids") else "no_changes"
+            elif promotion.get("status") in {"FAILED", "APPLYING"}:
+                outcome = "save_incomplete"
+            elif status == "FAILED":
+                outcome = "failed"
+            elif status == "REVIEW_READY":
+                if record.get("findings"):
+                    outcome = "review"
+                elif record.get("rejected_findings") or record.get("direction", "").strip():
+                    outcome = "unusable"
+                else:
+                    outcome = "no_changes"
+            else:
+                outcome = "pending"
+            messages = {
+                "saved": "Selected corrections were saved.",
+                "save_incomplete": "The save did not finish. Some corrections may already be saved. Reload the review before retrying.",
+                "review": "Corrections are ready to review. No changes saved yet.",
+                "unusable": "No usable corrections were produced. No changes saved.",
+                "no_changes": "No corrections suggested. No changes saved.",
+                "failed": "Template analysis failed. No changes saved.",
+                "pending": "Review in progress.",
+            }
+            public["outcome"] = outcome
+            public["summary"] = messages[outcome]
             return public
         public["diff_rows"] = template_diff_rows(record["master_text"], record["proposed_text"])
         public["diff"] = "".join(difflib.unified_diff(
@@ -664,6 +692,9 @@ class CharacterContainerTemplateService:
                     progress.update(ask_id=progress["requests"][-1]["ask_id"],
                                     request_status=progress["requests"][-1]["status"])
                 public["progress"] = progress
+                if progress["status"] == "FAILED":
+                    public["outcome"] = "failed"
+                    public["summary"] = "Template review stopped before saving any corrections."
             else:
                 from zet.services.storage_health_service import storage_health
                 available = storage_health(self.app.config).status()["available"]
@@ -675,6 +706,9 @@ class CharacterContainerTemplateService:
                         if available else "Storage is unavailable; review progress will be checked again after it reconnects."
                     ),
                 }
+                if available:
+                    public["outcome"] = "failed"
+                    public["summary"] = "Template review stopped before saving any corrections."
         return public
 
     def detail(self, character: str, phase: str, pipeline: str, costume: str,
