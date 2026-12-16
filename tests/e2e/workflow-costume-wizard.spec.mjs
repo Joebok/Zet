@@ -43,6 +43,7 @@ test("Costume Wizard privately tests a published Assembly FRONT before accepting
     const sections = page.locator("#responsive-section-menu");
     if (await sections.isVisible()) await sections.selectOption("costumes");
     else await page.getByRole("button", { name: "Costumes", exact: true }).click();
+    await page.locator("#costume-add-new").click();
     await page.locator("#costume-wizard-open").click();
     const dialog = page.locator("#costume-wizard-dialog");
     await expect(dialog).toBeVisible();

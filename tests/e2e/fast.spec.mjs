@@ -71,13 +71,14 @@ test("library and narrative authoring save and reload through the dashboard", as
     await expect(page.getByRole("button", { name: "Costumes", exact: true })).toBeEnabled();
     await page.getByRole("button", { name: "Costumes", exact: true }).click();
   }
-  const costumeRow = page.getByRole("row").filter({ hasText: "Test Travel Outfit" });
-  await costumeRow.click();
-  await page.locator("#costume-name").fill("Test Travel Outfit Edited");
-  await page.getByRole("button", { name: "Update Costume" }).click();
+  const costumeCard = page.locator(".costume-card").filter({ hasText: "Test Travel Outfit" });
+  await costumeCard.getByRole("button", { name: "Rename" }).click();
+  await page.locator("#costume-rename-name").fill("Test Travel Outfit Edited");
+  await page.getByRole("button", { name: "Save name" }).click();
   await expect(page.locator("#costume-table")).toContainText("Test Travel Outfit Edited");
-  await page.locator("#costume-name").fill("Test Travel Outfit");
-  await page.getByRole("button", { name: "Update Costume" }).click();
+  await page.locator(".costume-card").filter({ hasText: "Test Travel Outfit Edited" }).getByRole("button", { name: "Rename" }).click();
+  await page.locator("#costume-rename-name").fill("Test Travel Outfit");
+  await page.getByRole("button", { name: "Save name" }).click();
   await expect(page.locator("#costume-table")).toContainText("Test Travel Outfit");
 
   await page.goto(`/narrative?story=${context.ids.story}`);

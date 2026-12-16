@@ -258,6 +258,19 @@ def _costume_payload(zet_app: ZetApp, character: str, phase: str, costume) -> di
         locked_preview = None
     data["locked_preview_path"] = locked_preview.locked_image_path if locked_preview else None
     data["locked_preview_exists"] = bool(locked_preview)
+    sources = sorted(zet_app.local_asset_sources(character, phase, "costume-dressing"),
+                     key=lambda row: (row.get("base_costume") or "", row.get("outerwear") or ""))
+    front = None
+    for row in sources:
+        if row.get("view") != "FRONT":
+            continue
+        matches = (row.get("outerwear") == costume.slug if costume.costume_type == "outerwear" else
+                   row.get("base_costume") == costume.slug and not row.get("outerwear"))
+        if matches:
+            front = row
+            break
+    data["front_preview"] = ({"costume": front.get("base_costume", ""), "outerwear": front.get("outerwear", "")}
+                             if front else None)
     data["source"] = {
         "source_kind": "costume_template",
         "source_label": costume.name,
@@ -2492,6 +2505,24 @@ def _create_available_app(
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @app.get("/api/costumes/closet")
+    def costume_closet(character: str = Query(...), phase: str = Query(...)) -> dict[str, Any]:
+        try:
+            return {"costumes": _app(app.state.config_path).list_costume_closet(character, phase)}
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/costumes/closet")
+    def costume_closet_copy(payload: dict[str, Any] = Body(...), character: str = Query(...), phase: str = Query(...)) -> dict[str, Any]:
+        try:
+            zet_app = _app(app.state.config_path)
+            result = zet_app.copy_costume_from_closet(character, phase, str(payload.get("source_id") or ""), str(payload.get("name") or ""), str(payload.get("revision") or ""))
+            return {"costume": _costume_payload(zet_app, character, phase, result.costume),
+                    "costumes": [_costume_payload(zet_app, character, phase, item) for item in zet_app.list_costumes(character, phase)],
+                    "message": f"Copied {result.costume.name} from the Closet."}
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.get("/api/costume-wizard")
     def costume_wizard_sessions(character: str = Query(...), phase: str = Query(...)) -> dict[str, Any]:
         """List resumable costume wizard drafts for a character phase."""
@@ -2700,7 +2731,7 @@ def _create_available_app(
         """Move a costume and its related files into library deleted storage."""
         zet_app = _app(app.state.config_path)
         try:
-            destination = zet_app.delete_costume(character, phase, costume_slug, confirm_ids=data.get("confirm_ids"), expected_versions=data.get("expected_versions"))
+            destination = zet_app.delete_costume(character, phase, costume_slug, disposition=data.get("disposition", "delete"), confirm_ids=data.get("confirm_ids"), expected_versions=data.get("expected_versions"))
             return {
                 "costumes": [_costume_payload(zet_app, character, phase, item) for item in zet_app.list_costumes(character, phase)],
                 "destination": destination,

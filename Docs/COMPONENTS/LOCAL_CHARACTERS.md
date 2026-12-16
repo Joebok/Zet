@@ -214,6 +214,12 @@ active renders or pending publication journals. Costume deletion includes
 retained board Inventory IDs in the confirmation preview and archives the
 container and its candidate evidence with the costume.
 
+Costume templates are reusable between phases through the selected universe's
+`CostumeCloset` folder. The picker also discovers canonical templates in other
+character phase folders. Copies become ordinary phase-local templates and do not
+copy Dressing images. The Costumes page exposes template editing, Dressing,
+Fitting Room, rename, and removal actions on each card.
+
 ## Render preparation contexts (2026-11-03)
 
 Render actions compare a target-slot context at admission and reservation. New

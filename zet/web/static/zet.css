@@ -1863,6 +1863,14 @@ h3 {
   grid-template-columns: minmax(520px, 0.9fr) minmax(560px, 1.1fr);
 }
 
+.costume-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.costume-card { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); min-width: 0; }
+.costume-card-image { width: 96px; height: 128px; object-fit: cover; cursor: zoom-in; }
+.costume-card-details { min-width: 0; }
+.costume-card-details h2 { font-size: 1rem; margin: 0 0 6px; }
+.costume-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.costume-card-actions button { font-size: .85rem; }
+
 .story-layout {
   grid-template-columns: minmax(460px, 0.7fr) minmax(640px, 1.3fr);
 }

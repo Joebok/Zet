@@ -534,19 +534,19 @@ const identityKeyOriginal = document.querySelector("#identity-key-original");
 const identityKeyPreview = document.querySelector("#identity-key-preview");
 const costumeStatus = document.querySelector("#costume-status");
 const costumeMessage = document.querySelector("#costume-message");
-const costumeTableBody = document.querySelector("#costume-table tbody");
+const costumeTableBody = document.querySelector("#costume-table");
 const costumeAddNew = document.querySelector("#costume-add-new");
-const costumeDelete = document.querySelector("#costume-delete");
-const costumeFormTitle = document.querySelector("#costume-form-title");
 const costumeName = document.querySelector("#costume-name");
 const costumeTemplateFileWrap = document.querySelector("#costume-template-file-wrap");
 const costumeTemplateFile = document.querySelector("#costume-template-file");
 const costumeCreate = document.querySelector("#costume-create");
-const costumePreviewSection = document.querySelector("#costume-preview-section");
-const costumePreview = document.querySelector("#costume-preview");
 const costumeWizardDialog = document.querySelector("#costume-wizard-dialog");
 const costumeWizardOpen = document.querySelector("#costume-wizard-open");
 const costumeWizardClose = document.querySelector("#costume-wizard-close");
+const costumeAddDialog = document.querySelector("#costume-add-dialog");
+const costumeRenameDialog = document.querySelector("#costume-rename-dialog");
+const costumeClosetDialog = document.querySelector("#costume-closet-dialog");
+const costumeDeleteDialog = document.querySelector("#costume-delete-dialog");
 const costumeWizardContext = document.querySelector("#costume-wizard-context");
 const costumeWizardMessage = document.querySelector("#costume-wizard-message");
 const costumeWizardResume = document.querySelector("#costume-wizard-resume");
@@ -1790,7 +1790,16 @@ async function navigateFullscreenScene(offset) {
     fullscreenViewNavigation.index = nextIndex;
     fullscreenImageZoom.reset();
     resetFullscreenCrop();
-    fullscreenImage.src = image.src;
+    if (image.src) {
+      fullscreenImage.src = image.src;
+      fullscreenImage.hidden = false;
+      fullscreenImageEmpty.hidden = true;
+    } else {
+      fullscreenImage.removeAttribute("src");
+      fullscreenImage.hidden = true;
+      fullscreenImageEmpty.textContent = `No locked FRONT for ${image.alt}.`;
+      fullscreenImageEmpty.hidden = false;
+    }
     fullscreenImage.alt = image.alt || "Image";
     updateFullscreenNavigation();
     return;
@@ -4353,32 +4362,48 @@ async function openCostumeDressing(costume, scope = currentQuery()) {
   params.set("pipeline", "costume-dressing");
   const template = state.costumes.find(item => item.slug === costume);
   if (template?.costume_type === "outerwear") {
-    params.delete("costume"); params.set("outerwear", costume);
+    const base = chooseCostumeBase();
+    if (!base) return;
+    params.set("costume", base); params.set("outerwear", costume);
   } else { params.set("costume", costume); params.delete("outerwear"); }
   params.set("universe_id", state.universeId);
   if (await guardCurrentEditor()) window.location.assign(`/?${params}`);
 }
 
+function chooseCostumeBase() {
+  const bases = state.costumes.filter(item => item.costume_type !== "outerwear");
+  if (!bases.length) {
+    showCostumeMessage("Create a base costume before opening outerwear.", "error");
+    return "";
+  }
+  const name = window.prompt(`Choose a base costume: ${bases.map(item => item.name).join(", ")}`, bases[0].name);
+  return bases.find(item => item.name === name)?.slug || "";
+}
+
 function renderCostumeTable() {
   costumeTableBody.replaceChildren();
-  if (!state.costumes.length) {
-    renderEmptyRow(costumeTableBody, 3, "No costumes exist for this character and phase.");
-    return;
-  }
+  costumeTableBody.classList.add("costume-card-grid");
+  const images = state.costumes.map(item => {
+    const params = new URLSearchParams({character:state.character,phase:state.phase,universe_id:state.universeId,view:"FRONT",...(item.front_preview || {})});
+    return {src:item.front_preview ? `/api/local/character-overview/image/costume-dressing?${params}` : "", alt:item.name};
+  });
   for (const costume of state.costumes) {
-    const row = document.createElement("tr");
-    row.dataset.costumeSlug = costume.slug;
-    row.classList.toggle("selected", costume.slug === state.selectedCostumeSlug);
-    const nameCell = document.createElement("td");
-    nameCell.textContent = costume.name || "";
-    const pathCell = document.createElement("td");
-    pathCell.textContent = basename(costume.path || "");
-    pathCell.title = costume.path || "";
-    const actionCell = document.createElement("td");
+    const row = document.createElement("article"); row.className = "costume-card";
+    const details = document.createElement("div"); details.className = "costume-card-details";
+    const nameCell = document.createElement("h2"); nameCell.textContent = costume.name || "";
+    const pathCell = document.createElement("small"); pathCell.textContent = basename(costume.path || ""); pathCell.title = costume.path || "";
+    const actionCell = document.createElement("div"); actionCell.className = "costume-card-actions";
+    if (costume.front_preview) {
+      const image = document.createElement("img"); image.className = "costume-card-image";
+      const item = images[state.costumes.indexOf(costume)];
+      image.src = item.src.replace("/image/", "/thumbnail/"); image.alt = `Open ${costume.name} locked FRONT`;
+      image.tabIndex = 0; image.onclick = () => window.ZetOpenFullscreenImage(item.src, item.alt, {images});
+      image.onkeydown = event => { if (event.key === "Enter") image.click(); }; row.append(image);
+    }
     const openButton = document.createElement("button");
     openButton.type = "button";
     openButton.className = "navigation-action";
-    openButton.textContent = "Edit Template";
+    openButton.textContent = "Edit";
     openButton.addEventListener("click", (event) => {
       event.stopPropagation();
       if (costume.source?.source_path) {
@@ -4390,15 +4415,23 @@ function renderCostumeTable() {
     const dressingButton = document.createElement("button");
     dressingButton.type = "button";
     dressingButton.className = "navigation-action";
-    dressingButton.textContent = "Costume Dressing";
+    dressingButton.textContent = "Dressing";
     dressingButton.addEventListener("click", (event) => {
       event.stopPropagation();
       void openCostumeDressing(costume.slug);
     });
-    actionCell.append(openButton, dressingButton);
-    row.append(nameCell, pathCell, actionCell);
-    makeSelectableRow(row, costume.name || costume.slug, costume.slug === state.selectedCostumeSlug, () => selectCostume(costume.slug));
-    costumeTableBody.append(row);
+    const fitButton = document.createElement("button"); fitButton.type="button"; fitButton.textContent="Fitting Room";
+    fitButton.onclick=()=>{
+      let scope={costume:costume.slug,outerwear:""};
+      if(costume.costume_type === "outerwear") {
+        const base = chooseCostumeBase(); if (!base) return;
+        scope={costume:base,outerwear:costume.slug};
+      }
+      const p=new URLSearchParams({page:"fitting-room",character:state.character,phase:state.phase,universe_id:state.universeId,...scope});location.assign(`/?${p}`);
+    };
+    const renameButton=document.createElement("button");renameButton.type="button";renameButton.textContent="Rename";renameButton.onclick=()=>{state.selectedCostumeSlug=costume.slug;document.querySelector("#costume-rename-name").value=costume.name;costumeRenameDialog.showModal();};
+    const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.className="danger-text-action";deleteButton.textContent="Delete";deleteButton.onclick=()=>{state.selectedCostumeSlug=costume.slug;document.querySelector("#costume-delete-description").textContent=`Remove ${costume.name} and its Dressing images?`;costumeDeleteDialog.showModal();};
+    actionCell.append(openButton,dressingButton,fitButton,renameButton,deleteButton);details.append(nameCell,pathCell,actionCell);row.append(details);costumeTableBody.append(row);
   }
 }
 
@@ -4427,33 +4460,16 @@ function selectCostume(slug) {
 }
 
 function renderCostumeEditor() {
-  // Render the costume editor controls for add or update mode.
-  const costume = selectedCostume();
-  const isUpdate = Boolean(costume);
-  costumeFormTitle.textContent = isUpdate ? "Update Costume" : "Add Costume";
-  costumeCreate.textContent = isUpdate ? "Update Costume" : "Save Costume";
-  costumeTemplateFileWrap.hidden = isUpdate;
-  costumePreviewSection.hidden = !isUpdate;
-  costumeDelete.hidden = !isUpdate;
-  if (isUpdate) {
-    renderReviewImage(
-      costumePreview,
-      costume.locked_preview_path,
-      costume.locked_preview_exists,
-      "No locked turnaround.",
-      "Locked costume turnaround",
-      costume.path || costume.name || "",
-    );
-  }
+  costumeTemplateFileWrap.hidden = false;
+  costumeCreate.textContent = "Save Costume";
 }
 
-async function deleteSelectedCostume() {
+async function deleteSelectedCostume(disposition = "delete") {
   const costume = selectedCostume();
   if (!costume || !state.character || !state.phase) return;
-  costumeDelete.disabled = true;
   showCostumeMessage("Moving costume to deleted storage...");
   try {
-    const payload = await confirmedImageMutation(`/api/costumes/${encodeURIComponent(costume.slug)}?${currentQuery().toString()}`, { method: "DELETE" }, `Move ${costume.name} and all its templates and assets to the library deleted folder?`);
+    const payload = await confirmedImageMutation(`/api/costumes/${encodeURIComponent(costume.slug)}?${currentQuery().toString()}`, { method: "DELETE", headers: {"Content-Type":"application/json"}, body: JSON.stringify({disposition}) }, `Remove ${costume.name} and its Dressing images?`);
     if (!payload) return;
     state.costumes = payload.costumes || [];
     state.selectedCostumeSlug = null;
@@ -4475,7 +4491,6 @@ async function deleteSelectedCostume() {
     if (error.detail?.references) showCostumeReferenceConflict(error.detail);
     else showCostumeMessage(error.message, "error");
   } finally {
-    costumeDelete.disabled = false;
   }
 }
 
@@ -4513,6 +4528,7 @@ async function saveCostume() {
     renderCostumeEditor();
     renderAssetTable();
     if (!selected) {
+      costumeAddDialog.close();
       costumeName.value = "";
       costumeTemplateFile.value = "";
       state.selectedCostumeSlug = null;
@@ -4938,6 +4954,7 @@ function clearCostumeWizardIntake() {
 }
 
 async function openCostumeWizard() {
+  costumeAddDialog.close();
   const baseSelect = document.getElementById("costume-wizard-test-base");
   baseSelect.replaceChildren(new Option("Choose a base costume", ""), ...state.costumes.filter(item => item.costume_type !== "outerwear").map(item => new Option(item.name, item.slug)));
   clearCostumeWizardIntake();
@@ -12118,9 +12135,29 @@ identityKeyNew.addEventListener("click", () => { void newIdentityKey(); });
 identityKeySave.addEventListener("click", saveIdentityKey);
 identityKeyLabel.addEventListener("input", updateIdentityControls);
 
-costumeAddNew.addEventListener("click", clearCostumeForm);
-costumeDelete.addEventListener("click", deleteSelectedCostume);
+costumeAddNew.addEventListener("click", () => { clearCostumeForm(); costumeAddDialog.showModal(); });
 costumeCreate.addEventListener("click", saveCostume);
+document.querySelector("#costume-closet-open").addEventListener("click", async () => {
+  const params=currentQuery();
+  const payload=await fetchJson(`/api/costumes/closet?${params}`);
+  const select=document.querySelector("#costume-closet-select");select.replaceChildren();
+  for(const item of payload.costumes||[]){const option=document.createElement("option");option.value=item.id;option.textContent=`${item.name} · ${item.location}`;option.dataset.name=item.name;option.dataset.revision=item.revision;select.append(option);}
+  select.onchange=()=>{document.querySelector("#costume-closet-name").value=select.selectedOptions[0]?.dataset.name||"";};select.dispatchEvent(new Event("change"));
+  costumeAddDialog.close();costumeClosetDialog.showModal();
+});
+document.querySelector("#costume-closet-save").addEventListener("click",async()=>{
+  const params=currentQuery();const select=document.querySelector("#costume-closet-select");
+  const payload=await fetchJson(`/api/costumes/closet?${params}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source_id:select.value,revision:select.selectedOptions[0]?.dataset.revision,name:document.querySelector("#costume-closet-name").value})});
+  state.costumes=payload.costumes;renderCostumeTable();costumeClosetDialog.close();showCostumeMessage(payload.message);
+});
+document.querySelector("#costume-rename-save").addEventListener("click",async()=>{
+  const costume=selectedCostume();if(!costume)return;
+  const payload=await fetchJson(`/api/costumes/${encodeURIComponent(costume.slug)}?${currentQuery()}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:document.querySelector("#costume-rename-name").value})});
+  state.costumes=payload.costumes;renderCostumeTable();costumeRenameDialog.close();
+});
+document.querySelector("#costume-delete-confirm").addEventListener("click",async()=>{await deleteSelectedCostume("delete");costumeDeleteDialog.close();});
+document.querySelector("#costume-closet-confirm").addEventListener("click",async()=>{await deleteSelectedCostume("closet");costumeDeleteDialog.close();});
+for(const button of document.querySelectorAll("[data-close-dialog]"))button.addEventListener("click",()=>document.getElementById(button.dataset.closeDialog).close());
 sceneAppearanceAddNew.addEventListener("click", clearSceneAppearanceForm);
 
 expressionAddNew.addEventListener("click", clearExpressionForm);

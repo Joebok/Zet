@@ -36,6 +36,10 @@ class PathService:
         """Return the shared costume markdown template path."""
         return self.shared_character_path() / "Costume_Template.md"
 
+    def costume_closet_path(self) -> Path:
+        """Return this universe's saved costume template folder."""
+        return self.library_path("CostumeCloset")
+
     def shared_expression_template_path(self) -> Path:
         """Return the shared expression markdown template path."""
         return self.shared_character_path() / "Expression_Template.md"
