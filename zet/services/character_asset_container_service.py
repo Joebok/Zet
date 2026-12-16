@@ -557,11 +557,8 @@ class CharacterAssetContainerService:
             dressed.update(body_view=source_view, head_view=source_view,
                            prompt_role="edit_base" if mode == "rotate" else "subject_reference")
             if mode == "rotate":
-                from zet.services.costume_rotation_service import rotation_instruction
-                dressed.update(role="costume_rotation_source", source_view=source_view,
-                               notes=rotation_instruction(source_view, view))
-                reference.update(prompt_role="layout_reference", ignore=["fitment clothing", "bare feet", "rendering details"])
-                return [dressed, reference]
+                from zet.services.costume_rotation_service import rotation_references
+                return rotation_references(dressed, reference)
             dressed.update(notes=f"Design reference from {source_view}; output must show {view}.")
             return [reference, dressed]
         raise CharacterAssetContainerError("This pipeline does not support image references.")

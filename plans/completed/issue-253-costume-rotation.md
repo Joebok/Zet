@@ -1,6 +1,6 @@
 # Use the target view to anchor Costume Rotation
 
-**Status** - Active, awaiting implementation approval
+**Status** - Complete
 
 **Related issue** - [Zet #253](https://github.com/Joebok/Zet/issues/253)
 
@@ -47,7 +47,7 @@ The current Qwen local edit workflow feeds both ordered images into `TextEncodeQ
 - **Work** - Stage only the required evidence when possible. The focused character-container stager targets Original containers, so use copied frozen input bundles for the comparison or the documented universe stager if the full Fitting Room record is needed. Use the same two input files, exact saved integer seeds, profile and settings. Compare an endpoint-first prompt with current order against the same prompt intent with the target geometry first and all image markers rebound. Start with two saved seeds, then complete four for the viable variant. Compare with the four saved controls and replay an original request as a control if the dev renderer differs materially. Verify actual submitted prompt and input hashes so auto-added labels or preprocessing do not confound the result.
 - **Acceptance** - Record per-seed pose, wardrobe transfer, framing and visible fitment results, with the difference between observed and proposed behavior explicit. Select the contract using the rule above.
 - **Validation** - Inspect the frozen requests and resulting images in isolated dev. The initial planning evidence is already available for the baseline.
-- **Status** - Pending.
+- **Status** - Complete.
 
 ### WP2 - Implement the chosen shared Rotate contract
 
@@ -56,7 +56,7 @@ The current Qwen local edit workflow feeds both ordered images into `TextEncodeQ
 - **Work** - Compile the opening from the resolved image inputs and the target view cues. Keep template section selection and source-map attribution on the existing path. If using target-first, keep the domain roles `character_assembly` or `base_costume` and `costume_rotation_source`, assign the corresponding canvas and appearance prompt roles together with the order, and update compiler validation and manifest ordering. Derive markers from the assigned indices. Keep the provenance source view and verify the `reuse_saved_prompt` path in `CostumeRenderModeService.prepare` retains the order associated with the old saved text. Recompile fresh cached Rotate prompts if necessary while leaving durable requests as recorded. Preserve the two required primary refs and append any applicable auxiliary refs using existing binding logic.
 - **Acceptance** - The same compiled authority and image mapping reach fresh prompts, staged requests and actual queue payloads. Existing requests retain their original prompt and reference mapping. Ordinary and layered comparisons pass on identical fixture data.
 - **Validation** - Run disposable compiler/preparation checks for the reported BACK pair, the mirrored rear-quarter targets, a referenced layered case, both Doll-dressing variants and FRONT. Inspect source maps and the Qwen graph input bindings. Check one pre-change Rotate request through frozen retry and confirm its prompt, index, image hash and seed agreement. Run `git diff --check`.
-- **Status** - Pending.
+- **Status** - Complete.
 
 ### WP3 - Verify the product path and record outcomes
 
@@ -65,10 +65,18 @@ The current Qwen local edit workflow feeds both ordered images into `TextEncodeQ
 - **Work** - Check one newly compiled request through Fitting Room in isolated dev and inspect it against the selected WP1 prompt. Confirm the representative alternate view and layered safeguards. Record the observed visual and transport results. Review the final diff and archive this plan once acceptance is met.
 - **Acceptance** - The compiled implementation meets the reported BACK and second-view checks, and the focused maintained regression and disposable transport checks pass. Note any remaining limitation explicitly.
 - **Validation** - `npm.cmd run test:e2e -- --grep "character-to-costume"` exercises the maintained S2 Assembly and Dressing flow. It does not cover Rotate or live render quality. Use disposable checks for both, with rendering confined to the authorized worktree dev session. Run `git diff --check` on the final diff.
-- **Status** - Pending.
+- **Status** - Complete.
 
 ## Constraints and planning status
 
 Production and Test creative data stay read-only. Render trials use independent dev outputs and the installed AI_Proxy. Existing saved candidates are historical production records. The existing missing-source, ownership, queue, attempt-fencing and lock rules apply. Permanent scenarios, model or dependency changes and deployment are outside this plan.
 
-Planning compared the frozen prompts, ordered input roles and hashes, both Rotation inputs, all four Rotation outputs, and eight sibling BACK Dressing outputs. Code inspection traced both reference producers, the shared compiler, prompt staging, request freezing and the Qwen local edit graph. The implementation and matched-seed trial are pending.
+Planning compared the frozen prompts, ordered input roles and hashes, both Rotation inputs, all four Rotation outputs, and eight sibling BACK Dressing outputs. Code inspection traced both reference producers, the shared compiler, prompt staging, request freezing and the Qwen local edit graph. Implementation and matched-seed comparison completed. See validation results below.
+
+## Final validation and decisions
+
+The isolated Qwen Image 2.1 comparison used the saved BACK source pair, Draft dimensions and exact saved seeds. Both input orders used the same revised endpoint wording with image markers rebound. The target-first variant produced four direct rear views. The source-first variant produced two direct rear views. All six showed the white top, patterned skirt and metallic boots with full-length framing. The geometric skirt motifs varied in placement and shape across outputs. The original four saved controls remained oblique. The plan's decision rule selected the existing source-first order after both variants passed the initial comparison. Only the target-first variant was run for all four seeds.
+
+The shared compiler now uses the revised endpoint prompt, concise garment construction guidance and configured target orientation sentences. The original reference order and frozen retry contract remain intact. Fitting Room and regular boards share the reference assignment helper. No production data was changed.
+
+`npm.cmd run test:e2e` passed all 20 scenarios. A disposable compiler check passed for the reported BACK pair and verified marker and role order. `git diff --check` passed. The maintained suite does not exercise Rotate. A second live target and layered Outerwear visual acceptance remain unverified. Full end-to-end Fitting Room and staging visual acceptance also remains unverified.

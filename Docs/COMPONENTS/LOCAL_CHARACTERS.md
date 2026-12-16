@@ -486,7 +486,7 @@ Character Asset Container Candidate Boards expose the same three modes for non-F
 
 When a finished candidate is inspected, its Earlier prompt marker compares the captured prompt with current masters using the candidate's captured render mode and Costume-Dressing settings. The marker is recalculated when comparison succeeds, so an old marker clears when the prompt matches again. Compilation failures retain the existing marker until a comparison can be made.
 
-Costume-Dressing views run independently when their mode inputs exist; prompt improvement is optional. **Run ready views** queues remaining eligible candidates without Continue/predecessor stages. Per-view mode/reference settings persist; Retry uses frozen prompts, references, settings and seeds. Publication follows captured lineage rather than an unused FRONT prerequisite. Mode/reference changes do not rewrite existing candidates or locks.
+Costume-Dressing views run independently when their mode inputs exist; prompt improvement is optional. **Run ready views** queues remaining eligible candidates without Continue/predecessor stages. Per-view mode/reference settings persist; Retry uses frozen prompts, references, settings and seeds. Rotate uses the selected dressed view as the first image and target geometry as the second image. Publication follows captured lineage rather than an unused FRONT prerequisite. Mode/reference changes do not rewrite existing candidates or locks.
 
 Each view has a **Stage…** menu: **Stage in Image Generator** uses saved settings; **Stage no Costume ref** and **Stage Rotation** prepare alternatives without changing them. FRONT rejects the unsupported alternatives.
 
