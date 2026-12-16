@@ -80,3 +80,14 @@ The isolated Qwen Image 2.1 comparison used the saved BACK source pair, Draft di
 The shared compiler now uses the revised endpoint prompt, concise garment construction guidance and configured target orientation sentences. The original reference order and frozen retry contract remain intact. Fitting Room and regular boards share the reference assignment helper. No production data was changed.
 
 `npm.cmd run test:e2e` passed all 20 scenarios. A disposable compiler check passed for the reported BACK pair and verified marker and role order. `git diff --check` passed. The maintained suite does not exercise Rotate. A second live target and layered Outerwear visual acceptance remain unverified. Full end-to-end Fitting Room and staging visual acceptance also remains unverified.
+
+
+## Follow-up - Use the target image first
+
+The Production Fitting Room rerun used the prompt from PR #254 and the newly selected BACK_RIGHT_3_4 dressed source. All four drafts followed that source's oblique angle even though the frozen BACK Assembly was square to the rear. The earlier source-first trial covered a different dressed input. Reproduce with the four saved Production seeds in isolated dev and put BACK Assembly first while rebinding the same prompt text to the new order.
+
+- **Render comparison** - Use the frozen Fitting Room image bytes and Qwen profile through AI_Proxy. Check each output for the rear pose, garment continuity and full-length framing.
+- **Compiler and cache** - Assign the canvas and appearance roles together with reference order. Version reusable Rotate prompt artifacts so a fresh request recompiles source-first cached text. Continue to replay candidate retries from their frozen requests. Verify prompt equality with the dev trial and inspect the resolved image markers, roles and hashes. Run the approved E2E suite.
+
+
+With image bindings reversed and the deployed wording retained, two drafts were directly rear-facing, one retained a slight turn and one retained a clear rear-quarter pose. The final prompt identifies the target image as the in-place canvas and adds BACK landmarks for the shoulders, hips, head and boots. All four final dev drafts faced directly away and carried over the top, patterned skirt and boots. The confirmed Production baseline was 0 of 4 on the same source pair and seeds. The final compiler check verified the two source hashes and their bound roles and indices. A disposable cache check confirmed that the old source-first prompt recompiles once and the new artifact can be reused. All 20 maintained E2E scenarios passed, along with `git diff --check`. Live layered Outerwear and other target views remain unverified for this follow-up.

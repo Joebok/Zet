@@ -120,6 +120,7 @@
     "BACK": {
       "label": "back view",
       "orientation_sentence": "The head, neck, torso, and feet remain aligned in the same direct back orientation. Do not introduce independent head rotation.",
+      "costume_rotation_target_cues": "Show the figure directly from behind. The shoulders and hips are square to the camera and the back of the head is centered over the spine. Only the back of the head is visible. Both boot heels face the viewer and both toes point straight away.",
       "costume_dressing_orientation_lock": "Preserve a true direct back orientation with the body and head facing away. Do not reveal more face than the supplied source or turn the character toward the viewer.",
       "folder_name": "Back",
       "output_name_fragment": "Back",

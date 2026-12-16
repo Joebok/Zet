@@ -115,9 +115,11 @@ class CostumeRenderModeService:
             provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             provenance = {}
+        prompt_version = 2 if settings["mode"] == "rotate" else 1
         can_reuse = (reuse_saved_prompt and prompt.is_file()
                      and provenance.get("template_revision_id") == revision
-                     and provenance.get("rendering_mode") == settings["mode"])
+                     and provenance.get("rendering_mode") == settings["mode"]
+                     and provenance.get("version", 1) == prompt_version)
         if can_reuse:
             if not manifest.is_file():
                 raise ValueError("Saved costume prompt has no reference bindings. Recompile the prompt.")
@@ -133,7 +135,7 @@ class CostumeRenderModeService:
             refs = compiled["reference_files"]
             output.mkdir(parents=True, exist_ok=True)
             from zet.services.atomic_file_service import write_json_atomic
-            write_json_atomic(provenance_path, {"version": 1, "template_revision_id": revision,
+            write_json_atomic(provenance_path, {"version": prompt_version, "template_revision_id": revision,
                                                 "rendering_mode": settings["mode"]})
         saved = frozen_input(Path(directory) / "inputs", prompt.read_text(encoding="utf-8"), refs, self.workflow.adapter.definition["preset"])
         source_hashes = output / "Prompt_Source_Hashes.json"
