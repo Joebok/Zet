@@ -1,6 +1,6 @@
 # Compact Template Editor header
 
-Status: active, awaiting approval
+Status: complete
 
 Related issue: [Zet #251](https://github.com/Joebok/Zet/issues/251)
 
@@ -39,7 +39,7 @@ This is a dashboard presentation and navigation change. Keep source scope, direc
 - **Dependencies.** None.
 - **Work.** Replace the in-page picker panel with the scrolling trigger. Keep the scoped choice loader and explicit Open and Reload choices controls. Close the picker before invoking the existing unsaved dialog, and retain the existing load error feedback in a visible position. Preserve stale-response checks and revalidate the chosen source against the current scope before opening it.
 - **Acceptance and validation.** Run `node --check zet/web/static/zet.js`. In an isolated browser fixture, open Character.md and a costume from the dialog, verify keyboard opening, Escape and focus restore, and exercise a dirty switch, a delayed stale choice response, and a failed load. Confirm direct source entry still opens the same source.
-- **Status.** Pending.
+- **Status.** Complete.
 
 ### 2. Keep the editing strip compact
 
@@ -47,7 +47,7 @@ This is a dashboard presentation and navigation change. Keep source scope, direc
 - **Dependencies.** Packet 1 establishes the scrolling picker trigger.
 - **Work.** Split the sticky and scrolling controls. Keep Search and its match count gated by the same specialized-source state after the split. Reuse the existing Save handler and shared disk glyph, keeping its accessible name current without replacing the icon. Retain the validated fit URL and return handler with a left-arrow glyph and visible **Fitting Room** text. Keep Reload and Refresh diff distinct. Scope the new layout rules to the Template Editor.
 - **Acceptance and validation.** Run `node --check` for the changed JavaScript. In the isolated browser, scroll Full file and Diff at desktop, short landscape tablet, and narrow portrait sizes. Measure the sticky area before and after in the same fixture. Check reachability, no horizontal overflow, touch target sizing, local save feedback, search results in both displays, reload with unsaved changes, plain-source behavior, and the exact fit return.
-- **Status.** Pending.
+- **Status.** Complete.
 
 ### 3. Update guidance and verify delivery
 
@@ -55,7 +55,7 @@ This is a dashboard presentation and navigation change. Keep source scope, direc
 - **Dependencies.** Packets 1 and 2.
 - **Work.** Add the viewport-independent rule and a page review check to the UI guide. A persistent header should use as little space as possible and hold only actions needed while working through scrolled content, plus concise feedback tied to those actions. Put secondary controls and extended context in the page flow. Update the component guide with the actual picker, sticky actions, Reload label, and guarded fit return.
 - **Acceptance and validation.** Confirm the documented layout matches the browser checks. Run the isolated approved baseline and review the final diff. Record results and archive the plan after implementation is complete.
-- **Status.** Pending.
+- **Status.** Complete.
 
 ## Validation
 
@@ -71,4 +71,10 @@ This is a dashboard presentation and navigation change. Keep source scope, direc
 
 ## Progress
 
-Reviewed the issue, current editor markup and controllers, Fitting Room entry, shared glyphs, dashboard guidance, and the existing save/conflict scenario against `origin/main` at `32a59eef`. This change awaits approval. Runtime validation is an implementation task.
+Reviewed the issue, current editor markup and controllers, Fitting Room entry, shared glyphs, dashboard guidance, and the existing save/conflict scenario against `origin/main` at `32a59eef`. The approved change is implemented and validated. See results below.
+
+## Final results
+
+- Added the template picker dialog, compact sticky actions, and updated UI guidance. Shared glyphs supply Save and back navigation icons.
+- `npm.cmd run test:e2e` passed all 20 scenarios. JavaScript syntax checks and `git diff --check` passed.
+- Disposable Chromium checks covered picker opening, Escape and focus restoration, Full file and Diff, and width containment at 1440x900, 1024x600 and 390x844. Physical iPad behavior and private-fit navigation remain unverified.

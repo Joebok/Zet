@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon_io/favicon-16x16.png">
   <link rel="manifest" href="/img/favicon_io/site.webmanifest">
   <link rel="shortcut icon" href="/img/favicon_io/favicon.ico">
-  <link rel="stylesheet" href="/static/zet.css?v=20261215-standalone-top-edge">
+  <link rel="stylesheet" href="/static/zet.css?v=20261216-compact-editor">
   <link rel="stylesheet" href="/static/task_capture.css?v=20261020-template-publication">
   <link rel="stylesheet" href="/static/narrative.css?v=issue177-authoring">
   <link rel="stylesheet" href="/static/image_editor.css?v=20261211-editor-1">
@@ -2269,7 +2269,7 @@
       <div id="source-editor-warning" class="action-message error" hidden></div>
       <div class="source-editor-layout">
         <section class="review-main">
-          <section class="control-panel source-editor-picker" aria-labelledby="source-editor-picker-title">
+          <dialog id="source-editor-picker" aria-labelledby="source-editor-picker-title">
             <h2 id="source-editor-picker-title">Choose a template</h2>
             <p id="source-editor-template-scope" role="status" aria-live="polite"></p>
             <div class="button-row compact">
@@ -2277,23 +2277,29 @@
               <button id="source-editor-open-template" type="button" disabled>Open template</button>
               <button id="source-editor-refresh-templates" type="button">Reload choices</button>
             </div>
-          </section>
+            <button id="source-editor-picker-close" type="button">Cancel</button>
+          </dialog>
           <div class="review-header">
             <h2 id="source-editor-title">Open a character or costume template to edit</h2>
           </div>
           <p id="source-editor-empty" class="source-editor-empty" role="status">Choose a template above to start editing. The master on disk will load here.</p>
           <div class="source-editor-toolbar editor-sticky-header">
-            <button id="source-editor-save" class="primary-action" disabled>Save Source</button>
+            <button id="source-editor-save" class="primary-action" aria-label="Save Source" disabled>Save Source</button>
             <span id="source-editor-save-state" class="save-state" aria-live="polite"></span>
+            <button id="source-editor-fitting-room" type="button" class="fitting-room-navigation" hidden>Fitting Room</button>
+            <div id="template-editor-search-controls" hidden>
+              <label>Search <input id="template-editor-search" type="search" autocomplete="off" placeholder="Find text (case insensitive)"></label>
+              <span id="template-editor-match-count" role="status"></span>
+            </div>
+          </div>
+          <div class="source-editor-options">
+            <button id="source-editor-choose" type="button">Choose a template</button>
             <button id="source-editor-costume-dressing" type="button" class="navigation-action" hidden>Costume Dressing</button>
-            <button id="source-editor-fitting-room" type="button" class="fitting-room-navigation" hidden>Return to Fitting Room</button>
             <div id="template-editor-controls" hidden>
               <label>Display <select id="template-editor-display" aria-label="Display"><option value="full">Full file</option><option value="diff">Diff</option></select></label>
               <label>View <select id="template-editor-view" aria-label="View"><option value="">Off</option></select></label>
-              <label>Search <input id="template-editor-search" type="search" autocomplete="off" placeholder="Find text (case insensitive)"></label>
-              <span id="template-editor-match-count" role="status"></span>
               <button id="template-editor-refresh" type="button" hidden>Refresh diff</button>
-              <button id="template-editor-reload" type="button">Reload master</button>
+              <button id="template-editor-reload" type="button">Reload</button>
             </div>
           </div>
           <p id="template-editor-help" hidden>View highlighting only changes emphasis; every line remains editable. Put each bullet on its own line. Zet separates recognizable packed bullets when you save. Diff compares the whole draft with the master on disk. Save validates structure and view tags. Existing accepted batch versions keep their own templates.</p>
@@ -2430,8 +2436,8 @@ Add prompt language here.
   </main>
 
 
-  <script src="/static/review_image_zoom.js?v=20261204-fullscreen-actions"></script>
-  <script src="/static/image_card_ui.js?v=20261204-fullscreen-actions"></script>
+  <script src="/static/review_image_zoom.js?v=20261216-compact-editor"></script>
+  <script src="/static/image_card_ui.js?v=20261216-compact-editor"></script>
   <script src="/static/inventory_client.js?v=20261203-universe"></script>
   <script src="/static/image_inventory_picker.js?v=20261203-inventory-universe"></script>
   <script src="/static/operation_status.js?v=20261124-operation-status"></script>
@@ -2445,14 +2451,14 @@ Add prompt language here.
   <script src="/static/pipeline_labels.js"></script>
   <script src="/static/universe_visibility.js?v=20261202-nsfw"></script>
   <script src="/static/ai_queue.js?v=20261202-nsfw"></script>
-  <script src="/static/template_editor.js?v=20261026"></script>
+  <script src="/static/template_editor.js?v=20261216-compact-editor"></script>
   <script src="/static/character_hub.js?v=20261213-fitting-room-slate"></script>
   <script src="/static/fitting_room.js?v=20261215-fit-references"></script>
   <script src="/static/species_settings.js?v=1"></script>
   <script src="/static/character_wizard.js?v=20261203-inventory-universe"></script>
   <script src="/static/image_crop_editor.js?v=20261209-identity-1"></script>
   <script src="/static/image_editor.js?v=20261211-editor-1"></script>
-  <script src="/static/zet.js?v=20261213-recent-fit-title"></script>
+  <script src="/static/zet.js?v=20261216-compact-editor"></script>
   <script type="module" src="/static/minor_characters.js?v=20261208-png-thumbnails"></script>
   <script src="/static/local_template_improvement.js?v=20261115-unique-review-controls"></script>
   <script type="module" src="/static/character_asset_container.js?v=20261213-template-review-style"></script>
