@@ -152,6 +152,7 @@
       view.value = ""; search.value = ""; display.value = "full";
       const specialized = Boolean(value.template_kind);
       controls.hidden = !specialized; decoration.hidden = !specialized;
+      byId("template-editor-search-controls").hidden = !specialized;
       byId("template-editor-help").hidden = !specialized;
       byId("source-editor-legacy-help").hidden = specialized;
       diagnostics.hidden = !specialized; full.classList.toggle("template-editor-decorated", specialized);

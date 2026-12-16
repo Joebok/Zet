@@ -422,6 +422,7 @@ const sourceEditorOpenTemplate = document.querySelector("#source-editor-open-tem
 const sourceEditorRefreshTemplates = document.querySelector("#source-editor-refresh-templates");
 let sourceEditorTemplates = [];
 let sourceEditorTemplatesGeneration = 0;
+let sourceEditorTemplateScopeKey = "";
 
 
 const settingsSaveState = document.querySelector("#settings-save-state");
@@ -3630,6 +3631,7 @@ async function loadTemplateManuals() {
 async function loadSourceEditorTemplateChoices() {
   const token = ++sourceEditorTemplatesGeneration;
   const scope = currentQuery();
+  sourceEditorTemplateScopeKey = scope.toString();
   sourceEditorTemplates = [];
   sourceEditorTemplateSelect.replaceChildren(new Option("Choose a template", ""));
   sourceEditorTemplateSelect.disabled = sourceEditorOpenTemplate.disabled = true;
@@ -9337,7 +9339,8 @@ function renderSourceEditor(detail) {
   window.ZetTemplateEditor.load(detail, (url, payload) => fetchJson(url, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
   }));
-  sourceEditorSave.textContent = detail.template_kind ? "Save template" : "Save Source";
+  sourceEditorSave.setAttribute("aria-label", detail.template_kind ? "Save template" : "Save Source");
+  sourceEditorSave.title = sourceEditorSave.getAttribute("aria-label");
   sourceEditorSave.disabled = false;
   const fit = detail.source?.fitting_room;
   const fitReturn = document.querySelector("#source-editor-fitting-room");
@@ -13173,9 +13176,22 @@ sourceEditorTemplateSelect.addEventListener("change", () => {
   sourceEditorOpenTemplate.disabled = sourceEditorTemplateSelect.value === ""
     || !sourceEditorTemplates[Number(sourceEditorTemplateSelect.value)];
 });
+const sourceEditorPicker = document.querySelector("#source-editor-picker");
+sourceEditorSave.innerHTML = window.ZetImageCardUI.iconMarkup("save");
+sourceEditorSave.classList.add("source-editor-save-icon");
+const sourceEditorFitReturn = document.querySelector("#source-editor-fitting-room");
+sourceEditorFitReturn.innerHTML = window.ZetImageCardUI.iconMarkup("back") + "<span>Fitting Room</span>";
+document.querySelector("#source-editor-choose").addEventListener("click", () => {
+  sourceEditorPicker.showModal();
+  void loadSourceEditorTemplateChoices();
+});
+document.querySelector("#source-editor-picker-close").addEventListener("click", () => sourceEditorPicker.close());
 sourceEditorOpenTemplate.addEventListener("click", () => {
   const source = sourceEditorTemplateSelect.value === "" ? null : sourceEditorTemplates[Number(sourceEditorTemplateSelect.value)];
-  if (source) void openSourceEditorForSource(source);
+  if (source && sourceEditorTemplateScopeKey === currentQuery().toString()) {
+    sourceEditorPicker.close();
+    void openSourceEditorForSource(source);
+  }
 });
 sourceEditorRefreshTemplates.addEventListener("click", () => void loadSourceEditorTemplateChoices());
 openCharacterTemplateButton.addEventListener("click", () => {

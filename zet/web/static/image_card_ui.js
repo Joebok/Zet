@@ -1,6 +1,7 @@
 /** Image-card presentation only. Workflow handlers and eligibility stay with callers. */
 (() => {
   const paths = {
+    back: '<path d="m11 5-7 7 7 7M4 12h16"/>',
     review: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     select: '<circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/>',
     unselect: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m9 9 6 6m0-6-6 6"/>',

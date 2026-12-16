@@ -20,6 +20,10 @@ workflow-specific exception.
 
 ## 1. Core expectations
 
+Keep persistent page headers compact at every viewport size. Retain only actions
+needed while working through scrolling content and their concise status feedback.
+Place secondary controls and extended context in the scrolling page.
+
 - The same action has the same name, glyph, color role, and feedback pattern everywhere.
 - Every enabled action visibly acknowledges activation, including keyboard activation.
 - Progress, success, and failure appear beside the control or object responsible,
@@ -403,6 +407,9 @@ classes, labels, and behavior should be inspected when each component is aligned
 this guide does not require changing data models or merging workflow controllers.
 
 ## 9. Acceptance checklist for a page update
+
+- [ ] Persistent headers leave useful space for content and retain only actions
+  needed during scrolling, including at short viewport heights.
 
 Use this checklist during a bounded page/component change. Record existing exceptions
 and uncovered behavior instead of describing an unverified page as compliant.

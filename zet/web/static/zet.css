@@ -3205,6 +3205,40 @@ summary:focus-visible {
   padding: 10px;
 }
 
+#template-editor-page .source-editor-toolbar {
+  flex-direction: row;
+  gap: 6px;
+  padding: 6px;
+}
+#template-editor-page [hidden] { display: none !important; }
+#template-editor-search-controls:not([hidden]) {
+  display: flex;
+  flex: 1 1 180px;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+#template-editor-search-controls label { flex: 1; min-width: 0; }
+#template-editor-search { width: 100%; min-width: 0; }
+#source-editor-save svg, #source-editor-fitting-room svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#source-editor-save { padding: 8px; min-width: 36px; }
+#source-editor-fitting-room:not([hidden]) { display: inline-flex; align-items: center; gap: 4px; }
+.source-editor-options { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+#template-editor-controls { flex: 0 1 auto; align-items: end; }
+#source-editor-picker { max-width: min(90vw, 560px); }
+#source-editor-picker .button-row { flex-wrap: wrap; }
+@media (pointer: coarse) {
+  #source-editor-save { min-width: 44px; min-height: 44px; }
+}
+
 .settings-save-bar {
   background: var(--bg);
   padding-block: 6px;
