@@ -594,6 +594,61 @@ class CostumeService:
         costumes = [self._costume_from_path(character, phase, path) for path in sorted(root.glob("Costume_*.md"))]
         return sorted(costumes, key=lambda costume: costume.name.lower())
 
+    def list_closet(self, character: str, phase: str) -> list[dict[str, str]]:
+        """List templates stored in the universe Closet and other character phases."""
+        import hashlib
+        from zet.services.character_phase_discovery_service import CharacterPhaseDiscoveryService
+        root = Path(self.path_service.config.base_character_path).resolve()
+        current = self.path_service.character_path(character, phase).resolve()
+        if current.parent.parent != root or not current.is_dir():
+            raise CostumeServiceError("Choose an available character phase.")
+        candidates = []
+        closet = self.path_service.costume_closet_path()
+        closet_root = closet.resolve()
+        candidates.extend((path.resolve(), "Closet") for path in closet_root.glob("Costume_*.md")
+                          if path.is_file() and path.resolve().parent == closet_root)
+        for name in CharacterPhaseDiscoveryService(root).list_characters():
+            for stage in CharacterPhaseDiscoveryService(root).list_phases(name):
+                folder = (root / name / stage).resolve()
+                if folder == current or not folder.is_relative_to(root):
+                    continue
+                candidates.extend((path.resolve(), f"{name} · {stage}") for path in folder.glob("Costume_*.md")
+                                  if path.is_file() and path.resolve().parent == folder)
+        records = []
+        for path, location in candidates:
+            contents = path.read_bytes()
+            name = self._extract_template_field(contents.decode("utf-8"), ["Costume Name"])
+            name = name.strip("[] `") or self.costume_name_from_slug(path.stem.removeprefix("Costume_"))
+            records.append({"id": str(path.resolve()), "name": name, "location": location,
+                            "revision": hashlib.sha256(contents).hexdigest()})
+        return sorted(records, key=lambda row: (row["name"].casefold(), row["location"].casefold()))
+
+    def copy_from_closet(self, character: str, phase: str, source_id: str, name: str, revision: str) -> CostumeCreateResult:
+        source = Path(source_id).resolve()
+        if source.parent != self.path_service.costume_closet_path().resolve() and source.parent.parent.parent != Path(self.path_service.config.base_character_path).resolve():
+            raise CostumeServiceError("Choose a costume from this universe's Closet.")
+        eligible = {row["id"]: row["revision"] for row in self.list_closet(character, phase)}
+        if eligible.get(str(source)) != revision or not source.is_file():
+            raise CostumeServiceError("The selected Closet entry is no longer available.")
+        requested = str(name or "").strip()
+        if not requested:
+            raise CostumeServiceError("Costume name is required.")
+        markdown = source.read_text(encoding="utf-8")
+        slug = self.safe_costume_slug(requested)
+        display_name = self.costume_name_from_slug(slug)
+        destination = self.path_service.costume_template_path(character, phase, display_name)
+        from zet.services.workflow_storage import file_lock
+        lock = self.path_service.character_path(character, phase) / ".costume-create.lock"
+        with file_lock(lock):
+            suffix = 2
+            while destination.exists():
+                display_name = f"{self.costume_name_from_slug(slug)} {suffix}"
+                destination = self.path_service.costume_template_path(character, phase, display_name)
+                suffix += 1
+            contents = self._sync_costume_metadata(markdown, display_name, character, phase).rstrip() + "\n"
+            self._write_text_atomic(destination, contents)
+        return CostumeCreateResult(self._costume_from_path(character, phase, destination), [])
+
     def create_costume(self, character: str, phase: str, costume_name: str, markdown: str) -> CostumeCreateResult:
         """Save a costume template for local Costume-Dressing."""
         costume_name = str(costume_name or "").strip()
@@ -610,7 +665,11 @@ class CostumeService:
         if uploaded_markdown:
             self._validate_costume_markdown(source_markdown)
         contents = self._sync_costume_metadata(source_markdown, display_name, character, phase).rstrip() + "\n"
-        self._write_text_atomic(costume_path, contents)
+        lock = self.path_service.character_path(character, phase) / ".costume-create.lock"
+        with file_lock(lock):
+            if costume_path.exists():
+                raise CostumeServiceError(f"Costume template already exists: {costume_path.name}")
+            self._write_text_atomic(costume_path, contents)
         return CostumeCreateResult(
             costume=self._costume_from_path(character, phase, costume_path),
             assets=[],

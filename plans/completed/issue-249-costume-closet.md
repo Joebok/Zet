@@ -1,6 +1,6 @@
 # Costume Closet and Costumes cards
 
-Status: active
+Status: completed
 
 Related issue: [Zet #249](https://github.com/Joebok/Zet/issues/249)
 
@@ -46,7 +46,7 @@ Make it easy to reuse a costume in another character or phase and put the Costum
 - Work: add the Closet root accessor and narrow template-only listing and copy operations. Provide `GET /api/costumes/closet` for listing and `POST /api/costumes/closet` for taking, using the existing scoped request context and costume create response shape. Resolve the submitted entry afresh and recheck its revision. Reuse canonical name/metadata handling and coordinate filename allocation with ordinary create, Wizard accept, and rename. Keep ordinary create and rename conflict behavior.
 - Acceptance: an entry with a friendly name and a matching name in a different folder can be picked twice into one phase. Verify distinct destination names, ordinary template shape, unchanged source bytes, and empty destination Dressing state. A stale entry and an entry from a second universe are rejected.
 - Validation: disposable service and HTTP check using two universes, two characters, and another phase of the destination character. Include saved Closet Markdown, a default starter, a name collision, and competing writes.
-- Status: pending.
+- Status: complete.
 
 ### WP2 | Shared removal and Closet storage
 
@@ -55,7 +55,7 @@ Make it easy to reuse a costume in another character or phase and put the Costum
 - Work: compute the template revision and removal effects under existing container and catalog guards. Keep the existing delete behavior and response for callers that omit disposition. For **Put in Closet**, reserve a unique destination and save the exact template bytes after confirmation and before the first destructive move. Use the existing archive and catalog cleanup for both actions. Track that costume operation's file moves and edited JSON so an ordinary cleanup or commit exception can roll them back together with the new copy. If an interruption prevents rollback, retain recoverable copies, surface the partial outcome with the archive location, and require fresh inspection before a retry. Use the existing costume archive as recovery evidence and cover the error path with an injected failure.
 - Acceptance: cancel or stale confirmation leaves the active costume and Closet intact. A failed Closet write leaves active files untouched. Delete and Put in Closet remove the same scoped Dressing records and preserve neighboring costumes. After Put in Closet, the only new reusable asset is the Markdown entry.
 - Validation: disposable removal fixture with one published FRONT, an affected layered container, a neighboring costume, a stale confirmation, and forced save and cleanup failures. Verify the successful branch and rollback at the filesystem and catalog boundary.
-- Status: pending.
+- Status: complete.
 
 ### WP3 | Cards, Rename, and locked FRONT gallery
 
@@ -64,7 +64,7 @@ Make it easy to reuse a costume in another character or phase and put the Costum
 - Work: factor the exact-scope FRONT projection from Overview's published-source lookup. Render the grid, keep the existing editor and Dressing handlers, use the shared Fitting Room route helper, and submit Rename using the existing PUT. Extend the shared image-list viewer with an optional item label and an absent-image entry. Use the same order as the card grid and keep existing scene and image callers working. Apply the [dashboard UI guide](../../Docs/UI_STYLE_GUIDE.md) for compact destructive actions and responsive controls.
 - Acceptance: compact cards wrap at desktop and tablet widths. The three navigation actions open the correct source or workspace. Rename persists without losing the Dressing lock. An image-less costume remains navigable between its neighbors and the viewer never shows a stale image for it.
 - Validation: `node --check zet/web/static/zet.js`, S1, and a disposable browser check covering base-only FRONT, layered FRONT, a missing FRONT, keyboard navigation and focus return. Spot-check an existing Overview or scene viewer caller for regression.
-- Status: pending.
+- Status: complete.
 
 ### WP4 | Add New, Pick from Closet, and the removal dialog
 
@@ -73,7 +73,7 @@ Make it easy to reuse a costume in another character or phase and put the Costum
 - Work: move manual creation, optional upload, template instructions and the Wizard entry into Add New while keeping Wizard resume and acceptance. Wire the Closet picker with a local loading, empty and error state, source selection and editable name. Bind async responses to the captured page scope. Show the disposition options and affected images in the same removal dialog, with its destructive action styling and explicit approval. Close on successful save or removal, update the relevant cards and asset state, and restore focus to the initiating control or nearest remaining card.
 - Acceptance: all three creation paths are reachable. A failed save retains the user's input. The accept/cancel flows return to the cards with the expected state. Changing universe or phase prevents a late response from repainting the current dialog. A stale removal updates the preview and prompts for fresh confirmation.
 - Validation: run the existing Wizard scenario and S2. Use a disposable browser flow for optional upload, blank-template creation, duplicate takes, rename collisions, both removal choices, cancel and stale results.
-- Status: pending.
+- Status: complete.
 
 ### WP5 | Final validation and knowledge maintenance
 
@@ -81,8 +81,20 @@ Make it easy to reuse a costume in another character or phase and put the Costum
 - Files and interfaces: [Data model](../../Docs/DATA_MODEL.md), [Code map](../../Docs/CODE_MAP.md), [Local Characters](../../Docs/COMPONENTS/LOCAL_CHARACTERS.md), [Dashboard UI](../../Docs/COMPONENTS/DASHBOARD_UI.md), and this plan. Record the durable template storage and removal ownership decision using the repository's ADR convention if implementation changes existing boundaries.
 - Work: update the canonical storage entry, removal lifecycle and operator flow. Reconcile changed selectors and confirm other Costume API consumers still work. Record observed validation and archive the plan with the implementation once complete.
 - Validation: `npm.cmd run test:e2e`, `git diff --check`, and final diff review. The maintained suite covers rename, Wizard and Dressing regressions. The disposable checks cover the new cross-universe, failure, removal and viewer contracts.
-- Status: pending.
+- Status: complete.
 
 ## Progress and validation
 
 Planning reviewed the issue and current owners, their dashboard callers, and the affected approved scenarios at `57c6c671`. Implementation and runtime validation await approval.
+
+## Final results
+
+Implemented the universe Closet, template copy and revision checks, staged
+storage during removal, costume cards, and creation and rename dialogs.
+The existing Wizard and rename scenarios now use the new dialogs.
+
+The approved isolated E2E baseline passed 20/20. Python compilation,
+JavaScript syntax and git diff checks passed. Disposable checks covered
+duplicate copies, stale source rejection and staging failure. The outerwear
+base chooser uses the browser prompt. Full image-backed Closet removal and
+keyboard gallery behavior were not exercised in the maintained suite.

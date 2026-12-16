@@ -1471,6 +1471,12 @@ class ZetApp:
         """List costume templates for a character phase."""
         return self.costume_service.list_costumes(character, phase)
 
+    def list_costume_closet(self, character: str, phase: str):
+        return self.costume_service.list_closet(character, phase)
+
+    def copy_costume_from_closet(self, character: str, phase: str, source_id: str, name: str, revision: str):
+        return self.costume_service.copy_from_closet(character, phase, source_id, name, revision)
+
     def create_costume(self, character: str, phase: str, costume_name: str, markdown: str) -> CostumeCreateResult:
         """Create a costume template and its Costume-Dressing assets."""
         return self.costume_service.create_costume(character, phase, costume_name, markdown)
@@ -1494,7 +1500,39 @@ class ZetApp:
 
     def delete_costume(self, character: str, phase: str, costume_slug: str, **confirmation) -> str:
         """Move a costume and its related library data to deleted storage."""
-        return self._indexed_write(lambda: self.library_deletion_service.delete_costume(character, phase, costume_slug, **confirmation))
+        disposition = confirmation.pop("disposition", "delete")
+        if disposition not in {"delete", "closet"}:
+            raise ValueError("Choose Delete or Put in Closet.")
+        if disposition == "closet" and confirmation.get("confirm_ids") is not None:
+            from uuid import uuid4
+            from zet.services.atomic_file_service import write_bytes_atomic, replace_with_retry
+            from zet.services.workflow_storage import file_lock
+            source = next((Path(item.path) for item in self.list_costumes(character, phase) if item.slug == costume_slug), None)
+            if source is None:
+                raise ValueError("Costume is unavailable.")
+            closet = self.path_service.costume_closet_path()
+            with file_lock(closet / ".closet.lock"):
+                destination = closet / source.name
+                suffix = 2
+                while destination.exists():
+                    destination = closet / f"{source.stem}_{suffix}{source.suffix}"
+                    suffix += 1
+                staged = closet / f".pending-{uuid4().hex}.tmp"
+                write_bytes_atomic(staged, source.read_bytes())
+                try:
+                    archive = self.library_deletion_service.delete_costume(character, phase, costume_slug, **confirmation)
+                except Exception:
+                    staged.unlink(missing_ok=True)
+                    raise
+                try:
+                    replace_with_retry(staged, destination)
+                except OSError as exc:
+                    self.request_library_index_refresh()
+                    raise ValueError(f"Costume removed. Recover the staged Closet template from {staged}. Archive: {archive}") from exc
+        else:
+            archive = self.library_deletion_service.delete_costume(character, phase, costume_slug, **confirmation)
+        self.request_library_index_refresh()
+        return archive
 
     def list_scene_appearances(self, character: str, phase: str):
         """List reusable Scene Appearance definitions for a character phase."""

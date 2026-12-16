@@ -1176,42 +1176,21 @@
         <div id="costume-status" class="status-text"></div>
       </div>
       <div id="costume-message" class="action-message" hidden></div>
-      <div class="costume-layout">
-        <section class="control-panel">
-          <table id="costume-table">
-            <thead>
-              <tr>
-                <th>costume</th>
-                <th>template</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </section>
-        <aside class="review-actions item-editor">
-          <div class="button-row compact costume-create-actions">
-            <button id="costume-add-new" class="create-action" type="button">Add New</button>
-            <button id="costume-wizard-open" type="button">Costume Wizard</button>
-          </div>
-          <button id="costume-delete" class="navigation-action" type="button" hidden>Delete Costume</button>
-          <h3 id="costume-form-title">Add Costume</h3>
-          <label>
-            Costume Name
-            <input id="costume-name" type="text" placeholder="Formal">
-          </label>
-          <label id="costume-template-file-wrap">
-            Costume Markdown
-            <input id="costume-template-file" type="file" accept=".md,text/markdown,text/plain">
-          </label>
-          <button id="costume-create" class="primary-action" type="button">Save Costume</button>
-          <button class="open-template-manual" data-manual="costume" type="button">Costume Template Instructions</button>
-          <section id="costume-preview-section" class="item-preview-section" hidden>
-            <h3>Locked Turnaround</h3>
-            <div id="costume-preview" class="render-image-viewer small-preview">No locked turnaround.</div>
-          </section>
-        </aside>
-      </div>
+      <div class="page-title-row"><button id="costume-add-new" class="create-action" type="button">Add New</button></div>
+      <section id="costume-table" class="costume-card-grid" aria-label="Costumes"></section>
+      <dialog id="costume-add-dialog" aria-labelledby="costume-add-title">
+        <h2 id="costume-add-title">Add a costume</h2>
+        <button id="costume-wizard-open" type="button">Costume Wizard</button>
+        <label>Costume name<input id="costume-name" type="text" placeholder="Formal"></label>
+        <label id="costume-template-file-wrap">Optional template upload<input id="costume-template-file" type="file" accept=".md,text/markdown,text/plain"></label>
+        <button id="costume-create" class="primary-action" type="button">Save Costume</button>
+        <button id="costume-closet-open" type="button">Pick from Closet</button>
+        <button class="open-template-manual" data-manual="costume" type="button">Template instructions</button>
+        <button type="button" data-close-dialog="costume-add-dialog">Cancel</button>
+      </dialog>
+      <dialog id="costume-rename-dialog" aria-labelledby="costume-rename-title"><h2 id="costume-rename-title">Rename costume</h2><label>New name<input id="costume-rename-name"></label><button id="costume-rename-save" class="primary-action" type="button">Save name</button><button type="button" data-close-dialog="costume-rename-dialog">Cancel</button></dialog>
+      <dialog id="costume-closet-dialog" aria-labelledby="costume-closet-title"><h2 id="costume-closet-title">Pick from Closet</h2><label>Costume<select id="costume-closet-select"></select></label><label>New costume name<input id="costume-closet-name"></label><button id="costume-closet-save" class="primary-action" type="button">Copy costume</button><button type="button" data-close-dialog="costume-closet-dialog">Cancel</button></dialog>
+      <dialog id="costume-delete-dialog" aria-labelledby="costume-delete-title"><h2 id="costume-delete-title">Remove costume</h2><p id="costume-delete-description"></p><button id="costume-delete-confirm" class="danger-action" type="button">Delete</button><button id="costume-closet-confirm" class="danger-action" type="button">Put in Closet</button><button type="button" data-close-dialog="costume-delete-dialog">Cancel</button></dialog>
       <dialog id="costume-wizard-dialog" class="costume-wizard-dialog" aria-labelledby="costume-wizard-title">
         <div class="costume-wizard-header">
           <div><h2 id="costume-wizard-title">Costume Wizard</h2><p id="costume-wizard-context" class="status-text"></p></div>
