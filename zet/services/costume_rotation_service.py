@@ -10,6 +10,18 @@ _TURN_ORDER = ("FRONT", "FRONT_LEFT_3_4", "LEFT_PROFILE", "BACK_LEFT_3_4",
                "BACK", "BACK_RIGHT_3_4", "RIGHT_PROFILE", "FRONT_RIGHT_3_4")
 
 
+def rotation_references(dressed: dict, target: dict) -> list[dict]:
+    """Bind the dressed canvas and target geometry in their established order."""
+    source_view = dressed["view"]
+    return [
+        {**dressed, "role": "costume_rotation_source", "prompt_role": "edit_base",
+         "source_view": source_view, "label": f"Dressed appearance ({source_view})",
+         "notes": f"Appearance from {source_view}; geometry from {target['view']}."},
+        {**target, "prompt_role": "layout_reference", "label": f"Target geometry ({target['view']})",
+         "ignore": ["fitment clothing", "bare feet", "rendering details"]},
+    ]
+
+
 def rotation_degrees(source: str, target: str) -> int:
     distance = abs(_TURN_ORDER.index(source) - _TURN_ORDER.index(target))
     return min(distance, 8 - distance) * 45

@@ -603,9 +603,9 @@ def compile_costume_dressing_job(
     if rotation:
         source = reference_by_role(references, "costume_rotation_source")
         validate_reference(source, "costume_rotation_source")
-        if (len(references) != 2 or references[0] is not source or references[1] is not character_assembly
+        if (len(references) < 2 or references[0] is not source or references[1] is not character_assembly
                 or source.get("prompt_role") != "edit_base" or character_assembly.get("prompt_role") != "layout_reference"):
-            raise ValueError("Rotation requires a dressed edit base followed by the Assembly orientation reference.")
+            raise ValueError("Rotation requires the dressed canvas followed by the target geometry reference.")
     for reference in references:
         if reference.get("role") == "batch_view_reference":
             validate_reference(reference, "batch_view_reference", project_root)
@@ -753,8 +753,9 @@ def compile_costume_dressing_job(
     if rotation:
         metadata_values["ROTATION_SOURCE_VIEW"] = normalize_view(project_root, source["view"])
         metadata_values["ROTATION_TARGET_VIEW"] = body_view_token
-        from zet.services.costume_rotation_service import rotation_instruction
-        metadata_values["ROTATION_INSTRUCTION"] = rotation_instruction(source["view"], body_view_token)
+        metadata_values["ROTATION_TARGET_CUES"] = (
+            f"Target: {body_view_display}. {body_view_data['orientation_sentence']}"
+        )
     metadata_sources = {
         **({"LOCAL_CANONICAL_ART_STYLE": universe_sources["CANONICAL_ART_STYLE"]}
            if universe_style else {}),
@@ -781,7 +782,7 @@ def compile_costume_dressing_job(
         detail_guidance = " ".join(
             f"Use {item['prompt_marker']} as {item['role']} only for the specific design detail assigned to it below."
             for item in image_inputs
-            if item["source_role"] not in _DRESSING_DESIGN_ROLES
+            if item["source_role"] not in _DRESSING_DESIGN_ROLES | {"costume_rotation_source"}
             and item["role"] not in {"edit_base", "layout_reference"}
         )
         if rotation:
@@ -839,7 +840,7 @@ def compile_costume_dressing_job(
     if rotation:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest.update(compiler_alternative="rotation", required_reference_roles=["costume_rotation_source", base_role],
-                        notes=["Rotate the selected dressed source; Assembly controls target orientation only."])
+                        notes=["The dressed source controls appearance; the target reference controls geometry."])
         write_json_file(manifest_path, manifest)
     write_prompt_review(prompt_review_path, metadata)
     write_image_review(image_review_path, metadata, expected_output)

@@ -95,12 +95,8 @@ class CostumeRenderModeService:
             source = selected_reference(run, view, {"mode": "selected_view", "source_view": source_view})
         if settings["mode"] != "rotate":
             return [reference, source]
-        from zet.services.costume_rotation_service import rotation_instruction
-        source.update(role="costume_rotation_source", prompt_role="edit_base", source_view=source_view,
-                      label=f"Dressed character to rotate ({source_view})", notes=rotation_instruction(source_view, view))
-        reference.update(prompt_role="layout_reference", label=f"Target orientation only ({view})",
-                         ignore=["fitment clothing", "bare feet", "rendering details"])
-        return [source, reference]
+        from zet.services.costume_rotation_service import rotation_references
+        return rotation_references(source, reference)
 
     def prepare(self, run, view, directory, *, settings=None, output_dir=None, reuse_saved_prompt=False):
         from zet.services.render_slot_service import frozen_input, _rebind_mode_references
