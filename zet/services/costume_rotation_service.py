@@ -11,14 +11,13 @@ _TURN_ORDER = ("FRONT", "FRONT_LEFT_3_4", "LEFT_PROFILE", "BACK_LEFT_3_4",
 
 
 def rotation_references(dressed: dict, target: dict) -> list[dict]:
-    """Bind the dressed canvas and target geometry in their established order."""
+    """Bind the target view as the canvas and the dressed view as appearance."""
     source_view = dressed["view"]
     return [
-        {**dressed, "role": "costume_rotation_source", "prompt_role": "edit_base",
+        {**target, "prompt_role": "edit_base", "label": f"Target geometry ({target['view']})"},
+        {**dressed, "role": "costume_rotation_source", "prompt_role": "subject_reference",
          "source_view": source_view, "label": f"Dressed appearance ({source_view})",
          "notes": f"Appearance from {source_view}; geometry from {target['view']}."},
-        {**target, "prompt_role": "layout_reference", "label": f"Target geometry ({target['view']})",
-         "ignore": ["fitment clothing", "bare feet", "rendering details"]},
     ]
 
 

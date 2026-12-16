@@ -57,9 +57,9 @@ Character Assembly accepts optional `CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS` an
 
 ## Costume render-mode conditioning (2026-10-26)
 
-`Run_Costume_Dressing_Jobs.compile_costume_dressing_job` takes a rendering mode independently of local/traditional pipeline mode. `CostumeRenderModeService` supplies the same ordered references to slots, staging and text previews. Rotate uses `costume_rotation_v1` with an explicit source/target turn instruction; dressing modes retain Assembly as the edit base. Mode settings and image profiles are captured with each prepared request.
+`Run_Costume_Dressing_Jobs.compile_costume_dressing_job` takes a rendering mode independently of local/traditional pipeline mode. `CostumeRenderModeService` supplies the same ordered references to slots, staging and text previews. Rotate uses `costume_rotation_v1` to assign target geometry and dressed appearance to separate references. Mode settings and image profiles are captured with each prepared request.
 
-Local generation prompts open with a single full-body figure. Dressing edits the person in Assembly in place. A dressed reference supplies garment appearance when attached, and authored costume details guide both dressing modes. Rotate binds the selected dressed source first for appearance and the target Assembly or layered base costume second for geometry. In multi-image edits, `<imageN>` follows attachment order in the opening instruction and in authored citations. Supplemental references supply only the details cited in the costume specification. Saved requests retain their captured order.
+Local generation prompts open with a single full-body figure. Dressing edits the person in Assembly in place. A dressed reference supplies garment appearance when attached, and authored costume details guide both dressing modes. Rotate uses the target Assembly or layered base costume as its in-place canvas and binds the selected dressed source second for appearance. The BACK prompt adds direct rear landmarks through `costume_rotation_target_cues` in the view configuration. In multi-image edits, `<imageN>` follows attachment order in the opening instruction and in authored citations. Supplemental references supply only the details cited in the costume specification. Saved requests retain their captured order.
 
 Existing view bullets compose with an optional inline annotation, for example:
 
@@ -315,9 +315,9 @@ ordinary ad hoc generation keeps its existing defaults. See
 Costume staging accepts `rotation: true` to use the alternate
 [costume_rotation_v1](../../Config/Prompt_Templates/costume_rotation_v1.md) template
 through `compile_costume_dressing_job(..., rotation=True)`. This mode is local
-generation only: it requires a dressed `costume_rotation_source` with prompt role
-`edit_base` first, and matching `character_assembly` with prompt role
-`layout_reference` second. Existing view conditioning, accepted template sources,
+generation only. The matching Assembly or layered base costume is the first
+reference with prompt role `edit_base`. The selected `costume_rotation_source`
+follows with prompt role `subject_reference`. Existing view conditioning, accepted template sources,
 auxiliary image resolution, citations and schema-2 edit validation remain shared.
 The ordinary dressing/anchor contract is not appended. Temporary compilation does
 not rewrite saved pipeline prompts or recipes. Authored costume construction takes

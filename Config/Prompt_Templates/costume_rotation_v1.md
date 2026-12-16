@@ -1,16 +1,16 @@
 # Render Task
 
-Reconstruct the single dressed figure in <image1> at the exact body and head orientation of <image2>. Use <image2> for stance, body proportions, camera and framing. Preserve {{CHARACTER_NAME}}'s identity, the as-worn {{COSTUME_NAME}}, footwear, accessories and rendering treatment from <image1>. Rebuild the garments around the target body, showing the surfaces visible from the target angle. {{DRESSING_DETAIL_REFERENCES}} Return one full-length studio frame with the entire figure and both soles inside the frame.
+Use <image1> as the canvas. Dress the figure in place at the exact body and head orientation already shown in <image1>. Preserve its stance, body proportions, camera and framing. Use <image2> for {{CHARACTER_NAME}}'s identity, the as-worn {{COSTUME_NAME}}, footwear, accessories and rendering treatment. Rebuild the garments around the figure in <image1>, showing the surfaces visible from that angle. {{DRESSING_DETAIL_REFERENCES}} Return one full-length studio frame with the entire figure and both soles inside the frame.
 
 # Target View
 
 {{ROTATION_TARGET_CUES}}
 
-Keep the head, neck, shoulders, hips, knees and feet aligned in the target direction. Match the handedness and visible surfaces of <image2>.
+Keep the head, neck, shoulders, hips, knees and feet aligned in the target direction. Match the handedness and visible surfaces of <image1>.
 
 # Garment Construction
 
-Preserve garment attachments, openings, hem landmarks, materials and trim from <image1>. Follow the authored construction below when a surface becomes visible. Keep underlying clothing and equipment for layered outfits.
+Preserve garment attachments, openings, hem landmarks, materials and trim from <image2>. Follow the authored construction below when a surface becomes visible. Keep underlying clothing and equipment for layered outfits.
 
 # Costume
 
@@ -42,7 +42,7 @@ Preserve garment attachments, openings, hem landmarks, materials and trim from <
 
 {{FOOTWEAR_CONTACT}}
 
-Preserve the rendering treatment of <image1> across skin, hair and materials.
+Preserve the rendering treatment of <image2> across skin, hair and materials.
 
 {{BACKGROUND_TREATMENT}}
 

@@ -480,13 +480,13 @@ Character setup exposes **Edit character template**; Costumes retains its **Open
 
 ## Costume-Dressing modes and adjustments (2026-10-26)
 
-`CostumeRenderModeService` owns per-view settings, availability and ordered input preparation for slots, previews and Image Generator staging. FRONT retains its Assembly-based Doll-dressing behavior. Other views choose Doll-dressing (w/ Ref), Doll-dressing (no Ref), or Rotate. The first edits the matching Assembly with a selected same-batch costume view as design guidance; no Ref omits prior dressed views but retains authored resource images; Rotate edits the selected dressed view with Assembly second for target orientation, stance and framing. Sources are explicit: an unavailable chosen source blocks new work without nearest-view fallback. Rotation wording includes source, target, angular distance and direction.
+`CostumeRenderModeService` owns per-view settings, availability and ordered input preparation for slots, previews and Image Generator staging. FRONT retains its Assembly-based Doll-dressing behavior. Other views choose Doll-dressing (w/ Ref), Doll-dressing (no Ref), or Rotate. The first edits the matching Assembly with a selected same-batch costume view as design guidance; no Ref omits prior dressed views but retains authored resource images; Rotate uses the target Assembly first for orientation, stance and framing, with the selected dressed view second for appearance. Sources are explicit: an unavailable chosen source blocks new work without nearest-view fallback.
 
 Character Asset Container Candidate Boards expose the same three modes for non-FRONT views. Mode and reference view are saved per costume and target view, then captured with each prepared request. An unsaved view defaults to Doll-dressing with reference view FRONT, matching the controls, preview and render request; the page identifies this as a default until saved. Existing candidate prompts retain their captured settings. FRONT continues to use its matching published Assembly image. Head Image Edit uses the saved cross-phase FRONT reference, while Apply phase change remains a per-request option. Head Edit selects its reference-capable FRONT render profile when the compiler attaches image inputs. Aspect ratio is saved per character, phase, and pipeline, with Dressing scoped to each costume. Head pipelines default to 1:1. Body Reference, Assembly, and Dressing default to 2:3. New render requests capture resolved dimensions, while existing candidates keep their captured settings.
 
 When a finished candidate is inspected, its Earlier prompt marker compares the captured prompt with current masters using the candidate's captured render mode and Costume-Dressing settings. The marker is recalculated when comparison succeeds, so an old marker clears when the prompt matches again. Compilation failures retain the existing marker until a comparison can be made.
 
-Costume-Dressing views run independently when their mode inputs exist; prompt improvement is optional. **Run ready views** queues remaining eligible candidates without Continue/predecessor stages. Per-view mode/reference settings persist; Retry uses frozen prompts, references, settings and seeds. Rotate uses the selected dressed view as the first image and target geometry as the second image. Publication follows captured lineage rather than an unused FRONT prerequisite. Mode/reference changes do not rewrite existing candidates or locks.
+Costume-Dressing views run independently when their mode inputs exist; prompt improvement is optional. **Run ready views** queues remaining eligible candidates without Continue/predecessor stages. Per-view mode/reference settings persist; Retry uses frozen prompts, references, settings and seeds. Publication follows captured lineage rather than an unused FRONT prerequisite. Mode/reference changes do not rewrite existing candidates or locks.
 
 Each view has a **Stage…** menu: **Stage in Image Generator** uses saved settings; **Stage no Costume ref** and **Stage Rotation** prepare alternatives without changing them. FRONT rejects the unsupported alternatives.
 
@@ -1327,8 +1327,7 @@ The Character Overview launches the visually separate named-fit panels; their vi
 open private candidates, and their thumbnails use the shared fullscreen viewer.
 Downtime Fill remains on production groups. See [ADR 0089](../DECISIONS/0089-fitting-room-test-fits.md).
 
-All three non-FRONT modes remain supported. Rotate uses the combined dressed
-reference first and the base-only target-view image second. Frozen requests retain
+All three non-FRONT modes remain supported. Rotate uses the base-only target-view image first and the combined dressed reference second. Frozen requests retain
 combination identity, effective settings and template hashes. Current template or
 source changes do not recompile retries. Harvested-image selection and publication
 keep their existing rules and original prompt.
