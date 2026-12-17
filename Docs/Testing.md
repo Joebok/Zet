@@ -269,6 +269,17 @@ used mocked HTTP responses because Dev downtime dispatch remains disabled.
 Evidence is under ignored `test-results/issue-192/`. No permanent scenario,
 normal-library mutation, live provider call, downtime render or scheduled MP4
 export was added or executed. The approved `npm.cmd run test:e2e` baseline passed
+
+## Downtime admission feedback (issue 260)
+
+A disposable mixed-board check passed prerequisite-blocked, reserved and
+budget-deferred outcomes in one admission pass. A zero-budget check confirmed
+full-board enrollment cleanup still runs when no render slots fit. Python
+compilation, the changed browser module's `node --check` and `git diff --check`
+passed. The approved fast E2E suite passed all 20 scenarios. Its Playwright
+browser cache was kept in the ignored issue worktree results directory through
+setup and execution. No live downtime dispatch or production library mutation
+was performed.
 all 20 scenarios in 2.2 minutes. That run logged one non-fatal Windows workflow
 file-read `PermissionError`; the Costume Wizard scenario and suite passed.
 Python 3 AST, JavaScript syntax and `git diff --check` passed. The final committed

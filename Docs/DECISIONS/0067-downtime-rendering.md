@@ -54,6 +54,14 @@ under the existing lease, then uses the same admission loop. The
 apply. Waiting and ready-now projections can enable the action; an export-only
 estimate cannot enable image admission. Dev dispatch remains disabled.
 
+The manual response retains reservation, full, locked, skipped and changed counts
+and includes per-board prerequisite and remaining-budget reasons for listed
+enrollments. A domain reservation means slots were durably reserved. It does not
+promise provider completion, and the UI describes it as reserved work. Expected
+domain prerequisites leave partial boards enrolled. Stale enrollment snapshots
+remain counted as changed, and uncertain pass failures retain the idle-episode
+claim.
+
 **Turn All Off** conditionally removes matching displayed enrollment IDs, atomically
 per universe. Replacement/new enrollments, queued jobs, saved images and scheduled
 MP4 exports remain unchanged. Partial failures are reported; uncertain admission
