@@ -814,6 +814,10 @@ candidates keep their original prompts and captured inputs. Listing a Fitting Ro
 does not create or change the production board. Promotion writes the selected private
 template to its governing master; optional clear is limited to the source combination
 and uses existing Inventory unlock semantics. See [ADR 0089](DECISIONS/0089-fitting-room-test-fits.md).
+Costume removal archives matching room subtrees under the deleted archive's
+`FittingRooms` directory. Base removal includes its layered rooms, and outerwear
+removal includes rooms using that layer across bases in the same phase. Closet
+copies retain the canonical template only.
 ## Narrative study assistance
 
 Universe `NarrativeStudies/<id>/study.json` remains version 1. Optional versioned `assistance` state records the current session and review lifecycle; records without it remain valid manual studies. Immutable provider request/result artifacts and replaced session archives are stored beneath the study's assistance directory. Established prose remains governed by the existing study field and total limits. Apply atomically updates selected established values, the study revision when content changes, proposal dispositions and the operation receipt. Session revision is independent from study revision. See [Narrative](COMPONENTS/NARRATIVE.md#study-assistance-issue-181).

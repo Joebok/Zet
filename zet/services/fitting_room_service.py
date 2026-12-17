@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 import time
 from urllib.parse import quote
 from uuid import uuid4
+from functools import wraps
 
 from zet.services.atomic_file_service import write_json_atomic, write_text_atomic
 from zet.services.workflow_storage import file_lock
@@ -22,6 +23,21 @@ class FittingRoomError(ValueError):
 
 class FittingRoomPromotionConflict(FittingRoomError):
     pass
+
+
+def fitting_phase_lock(library_root, universe, character, phase):
+    """Use a stable lock outside the room tree that removal can move."""
+    parts = [quote(str(part), safe="-_.") for part in (universe, character, phase)]
+    identity = hashlib.sha256(json.dumps(parts).encode()).hexdigest()
+    return file_lock(Path(library_root) / "_state" / "FittingRoomLocks" / (identity + ".lock"))
+
+
+def serialize_fitting_change(method):
+    @wraps(method)
+    def wrapped(self, character, phase, *args, **kwargs):
+        with fitting_phase_lock(self.library_root, self.app.universe_id, character, phase):
+            return method(self, character, phase, *args, **kwargs)
+    return wrapped
 
 
 class FittingRoomBoardService(CharacterAssetContainerService):
@@ -44,6 +60,12 @@ class FittingRoomBoardService(CharacterAssetContainerService):
         if scope != self._scope_value:
             raise FittingRoomError("The test fit board identity is invalid.")
         return self._board_path
+
+    def save(self, character, phase, pipeline, costume, value, *args, **kwargs):
+        with fitting_phase_lock(self.library_root, self.app.universe_id, character, phase):
+            if not self._board_path.parent.is_dir() or not (self._board_path.parent / "fit.json").is_file():
+                raise FittingRoomError("The test fit was removed.")
+            return super().save(character, phase, pipeline, costume, value, *args, **kwargs)
 
     def dressing_base_reference(self, character, phase, costume, view, *, layered=False):
         return CharacterAssetContainerService.dressing_base_reference(
@@ -73,6 +95,88 @@ class FittingRoomService:
         if not path.is_relative_to(root.resolve()):
             raise FittingRoomError("Fitting Room path is outside this universe.")
         return path
+
+    def removal_rooms(self, character: str, phase: str, costume: str) -> list[Path]:
+        """Find rooms using this template as a base or outerwear in this universe."""
+        root = self.library_root / "_state" / "FittingRooms"
+        parts = (self.app.universe_id, character, phase)
+        if any(not part or part in {".", ".."} or "/" in part or "\\" in part for part in parts):
+            raise FittingRoomError("Invalid Fitting Room scope.")
+        phase_dir = root.joinpath(*(quote(str(part), safe="-_.") for part in parts))
+        if phase_dir.resolve() != phase_dir or not phase_dir.is_relative_to(root):
+            raise FittingRoomError("Invalid Fitting Room location.")
+        if not phase_dir.is_dir():
+            return []
+        target = quote(costume, safe="-_.")
+        rooms = []
+        for base in phase_dir.iterdir():
+            if not base.is_dir():
+                continue
+            for room in base.iterdir():
+                if not room.is_dir() or (base.name != target and room.name != target):
+                    continue
+                if room.resolve() != room:
+                    raise FittingRoomError("Invalid Fitting Room location.")
+                fits = room / "fits"
+                if fits.is_dir():
+                    for directory in fits.iterdir():
+                        if not directory.is_dir():
+                            continue
+                        if directory.resolve() != directory:
+                            raise FittingRoomError("Invalid test fit location.")
+                        record = json.loads((directory / "fit.json").read_text(encoding="utf-8"))
+                        scope = record.get("scope") or {}
+                        if (scope.get("universe_id") != self.app.universe_id
+                                or scope.get("character") != character or scope.get("phase") != phase
+                                or quote(scope.get("costume", ""), safe="-_.") != base.name
+                                or quote(scope.get("outerwear") or "_", safe="-_.") != room.name
+                                or record.get("fit_id") != directory.name):
+                            raise FittingRoomError("Test fit scope does not match its location.")
+                        if record.get("status") == "RUNNING":
+                            raise FittingRoomError("Stop affected Fitting Room runs before removing this costume.")
+                        board_path = directory / "container.json"
+                        if board_path.is_file():
+                            board = self._read_container(scope, directory.name, directory)
+                            for view in board.get("boards", {}).values():
+                                if view.get("luna_review", {}).get("status") == "RUNNING":
+                                    raise FittingRoomError("Wait for affected Fitting Room reviews to finish.")
+                                if any(candidate.get("status") in {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}
+                                       for candidate in view.get("candidates", {}).values()):
+                                    raise FittingRoomError("Wait for affected Fitting Room renders to finish.")
+                        if any((directory / "publications").glob("*.json")):
+                            raise FittingRoomError("Recover affected publications before removing this costume.")
+                rooms.append(room)
+        return sorted(rooms)
+
+    def removal_effects(self, rooms: list[Path]) -> list[dict]:
+        """Describe private fits for the costume removal confirmation."""
+        effects = []
+        for room in rooms:
+            digest = hashlib.sha256()
+            names = []
+            for path in sorted(room.glob("fits/*/fit.json")):
+                record = json.loads(path.read_text(encoding="utf-8"))
+                name = record.get("name") or path.parent.name
+                board_path = path.parent / "container.json"
+                if board_path.is_file():
+                    board = json.loads(board_path.read_text(encoding="utf-8"))
+                    selected = [view for view, value in board.get("boards", {}).items()
+                                if value.get("selected_id")]
+                    if selected:
+                        name += " (selected: " + ", ".join(selected) + ")"
+                names.append(name)
+                for name in ("fit.json", "container.json", "template.md"):
+                    source = path.parent / name
+                    if source.is_file():
+                        digest.update(str(source.relative_to(room)).encode())
+                        digest.update(source.read_bytes())
+            identity = str(room.relative_to(self.library_root))
+            digest.update(identity.encode())
+            effects.append({"id": "fitting-room:" + identity, "version": digest.hexdigest(),
+                            "label": "Fitting Room " + str(room.parent.name) + " / " + room.name
+                                     + (" - " + ", ".join(names) if names else ""),
+                            "usages": []})
+        return effects
 
     def _template(self, scope: dict) -> Path:
         costumes = self.app.costume_service.list_costumes(scope["character"], scope["phase"])
@@ -169,6 +273,7 @@ class FittingRoomService:
                          "fitting_room_id": fit_id}
         return FittingRoomBoardService(self.app, private_scope, directory / "container.json")
 
+    @serialize_fitting_change
     def save_view_settings(self, character, phase, costume, fit_id, view, settings, *,
                            outerwear="", expected_revision=-1, approved_effects=None):
         from zet.services.fitting_room_recipe_service import effective_recipe
@@ -236,6 +341,7 @@ class FittingRoomService:
             raise FittingRoomError("Enter a test fit name up to 100 characters.")
         return name
 
+    @serialize_fitting_change
     def create(self, character: str, phase: str, costume: str, name: str, *, outerwear: str = "", parent_id: str = "") -> dict:
         scope = self._scope(character, phase, costume, outerwear)
         name = self._name(name)
@@ -286,6 +392,7 @@ class FittingRoomService:
         lines.insert(position, line)
         return "\n".join(lines) + ("\n" if text.endswith("\n") else "")
 
+    @serialize_fitting_change
     def rename(self, character: str, phase: str, costume: str, fit_id: str, name: str, *, outerwear: str = "") -> dict:
         scope = self._scope(character, phase, costume, outerwear)
         with file_lock(self._room(scope) / "room.lock"):
@@ -337,6 +444,7 @@ class FittingRoomService:
                     return "A candidate used a different template. Use Try it on to start again."
         return ""
 
+    @serialize_fitting_change
     def resume_attempt(self, character, phase, costume, fit_id, *, outerwear="", expected_attempt_id=""):
         scope = self._scope(character, phase, costume, outerwear)
         with file_lock(self._room(scope) / "room.lock"):
@@ -376,6 +484,7 @@ class FittingRoomService:
             raise FittingRoomError("The saved run template has changed. Start a new Try it on.")
         return raw
 
+    @serialize_fitting_change
     def start_run(self, character: str, phase: str, costume: str, fit_id: str, views: list[str], *,
                   outerwear: str = "", modes: dict | None = None, aspect_ratio: str = "",
                   expected_revision: int = -1, approved_effects: list[str] | None = None) -> dict:
@@ -667,6 +776,7 @@ class FittingRoomService:
             attempt["status"] = status
         self._save_attempt_change(scope, fit_id, run_id, finish)
 
+    @serialize_fitting_change
     def stop(self, character, phase, costume, fit_id, *, outerwear=""):
         scope = self._scope(character, phase, costume, outerwear)
         with file_lock(self._room(scope) / "room.lock"):
@@ -695,6 +805,7 @@ class FittingRoomService:
                         continue
                     value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
 
+    @serialize_fitting_change
     def delete(self, character: str, phase: str, costume: str, fit_id: str, *, outerwear: str = "") -> None:
         scope = self._scope(character, phase, costume, outerwear)
         directory, record = self._read(scope, fit_id)
@@ -801,6 +912,7 @@ class FittingRoomService:
             "clear_original": clear_original, "preserve_locked": preserve_locked, "dressing_settings": recipe,
             "confirmation_token": token}
 
+    @serialize_fitting_change
     def promote(self, character: str, phase: str, costume: str, fit_id: str, data: dict, *, outerwear: str = "") -> dict:
         from zet.services.atomic_file_service import write_bytes_atomic
         from zet.services.image_usage_service import usage_mutation

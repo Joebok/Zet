@@ -12,7 +12,7 @@ class ImageDeletionConfirmation(ValueError):
         return {"code": "IMAGE_CONFIRMATION_REQUIRED", "message": str(self), "images": self.images}
 
 
-def confirm_image_deletion(connection, asset_ids, confirm_ids=None, expected_versions=None):
+def confirm_image_deletion(connection, asset_ids, confirm_ids=None, expected_versions=None, extra_images=()):
     images = []
     for asset_id in sorted(set(asset_ids)):
         row = connection.execute("SELECT asset_id,label,checksum,file_name,status FROM assets WHERE asset_id=?", (asset_id,)).fetchone()
@@ -25,6 +25,7 @@ def confirm_image_deletion(connection, asset_ids, confirm_ids=None, expected_ver
             "(u.asset_id=? OR (u.asset_id IS NULL AND lr.asset_id=?)) ORDER BY u.consumer_id,u.locator",
             (asset_id, asset_id)).fetchall()]
         images.append({"id": asset_id, "label": row["label"] or row["file_name"], "version": version, "usages": usages})
+    images.extend(extra_images)
     if (confirm_ids is None or set(confirm_ids) != {i["id"] for i in images}
             or any((expected_versions or {}).get(i["id"]) != i["version"] for i in images)):
         raise ImageDeletionConfirmation(images)

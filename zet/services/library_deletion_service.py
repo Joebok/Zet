@@ -187,6 +187,12 @@ class LibraryDeletionService:
                     raise LibraryDeletionServiceError("Wait for active image work to finish before deleting the character.")
 
     def delete_costume(self, character, phase, costume_slug, *, confirm_ids=None, expected_versions=None):
+        from zet.services.fitting_room_service import fitting_phase_lock
+        with fitting_phase_lock(self.paths.config.base_library_path, self.paths.config.universe_id, character, phase):
+            return self._delete_costume_locked(character, phase, costume_slug, confirm_ids=confirm_ids,
+                                               expected_versions=expected_versions)
+
+    def _delete_costume_locked(self, character, phase, costume_slug, *, confirm_ids=None, expected_versions=None):
         from zet.services.image_usage_service import usage_mutation
         from zet.services.workflow_storage import file_lock
         character, phase = self._name(character, "character"), self._name(phase, "phase")
@@ -270,8 +276,14 @@ class LibraryDeletionService:
             asset_ids.update(row["asset_id"] for row in self.entity_repository.fetchall(
                 f"SELECT asset_id FROM assets WHERE asset_id IN ({placeholders})", tuple(container_asset_ids)))
         from zet.services.image_deletion_service import confirm_image_deletion
-        confirm_image_deletion(connection, sorted(asset_ids), confirm_ids, expected_versions)
+        from zet.services.fitting_room_service import FittingRoomService
+        fitting = FittingRoomService(self.app, Path(__file__).resolve().parents[2])
+        rooms = fitting.removal_rooms(character, phase, costume_slug)
+        confirm_image_deletion(connection, sorted(asset_ids), confirm_ids, expected_versions,
+                               extra_images=fitting.removal_effects(rooms))
         archive = self._archive(character, phase, f"costume_{costume_slug}")
+        for room in rooms:
+            self._move(room, archive / "FittingRooms" / room.relative_to(fitting.library_root / "_state" / "FittingRooms"))
         self._move(match, archive / "Templates" / match.name)
         for path, record in template_containers(self.paths.config.base_library_path, character, phase, costume_slug):
             if record["scope"].get("outerwear") == costume_slug:

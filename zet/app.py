@@ -458,6 +458,7 @@ class ZetApp:
         app.library_deletion_service = LibraryDeletionService(
             path_service, local_asset_sources, entity_library_repository
         )
+        app.library_deletion_service.app = app
         story_service.story_reference_service.entity_library_service = entity_library_service
         app.library_index_service.usage_maintenance = entity_library_service.image_usages.drain
         app.library_index_service.list_items_provider = app._indexed_list_rows
