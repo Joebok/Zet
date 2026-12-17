@@ -398,7 +398,8 @@ against live Original and leaves empty sides visible. Production groups retain t
 **Downtime Fill** action; fit panels and private boards do not show it. See [ADR 0089](../DECISIONS/0089-fitting-room-test-fits.md).
 
 Costume Dressing links to the Fitting Room from the container and its board settings.
-Recent Renders names the fit alongside the board title and opens its exact view board.
+Recent Renders names the fit alongside the board title. Open board opens its exact
+view board, and Fitting Room opens the named fit's room card.
 Template Improvement uses the same light previews in the room and in Costume Dressing,
 with a lighter background and muted text for Before. The Template Editor identifies the
 named private template. The back-arrow **Fitting Room** button returns to that fit's card through the unsaved-change guard.
