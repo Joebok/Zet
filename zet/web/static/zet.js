@@ -11954,8 +11954,7 @@ function subscribeRecentRenders() {
       }
       const open = document.createElement(board.route ? "a" : "span");
       if (board.route) {
-        open.className = board.route.page === "fitting-room-board"
-          ? "button-link fitting-room-navigation" : "button-link primary-action";
+        open.className = "button-link primary-action";
         open.href = `/?${new URLSearchParams({...board.route, universe_id: universeId})}`;
         open.textContent = "Open board";
       } else {
@@ -11963,6 +11962,15 @@ function subscribeRecentRenders() {
         open.textContent = "Board unavailable";
       }
       actions.append(review, open);
+      if (board.route?.page === "fitting-room-board") {
+        const room = document.createElement("a");
+        const {view, ...roomRoute} = board.route;
+        room.className = "button-link fitting-room-navigation fitting-room-navigation-solid";
+        room.href = `/?${new URLSearchParams({...roomRoute, page: "fitting-room", universe_id: universeId})}`;
+        room.textContent = "Fitting Room";
+        room.setAttribute("aria-label", `Fitting Room: ${label}`);
+        actions.append(room);
+      }
       const heading = document.createElement("div");
       heading.append(title, fitSuffix(board));
       details.append(heading, count, actions);

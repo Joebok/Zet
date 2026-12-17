@@ -6540,6 +6540,13 @@ a.button-link.fitting-room-navigation:hover {
   border-color: var(--fitting-room-hover);
 }
 
+a.button-link.fitting-room-navigation-solid,
+a.button-link.fitting-room-navigation-solid:hover {
+  color: white;
+  background: var(--fitting-room-accent);
+  border-color: var(--fitting-room-accent);
+}
+
 .fitting-room-context-label {
   width: fit-content;
   padding: 4px 8px;
