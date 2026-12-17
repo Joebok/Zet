@@ -314,12 +314,13 @@
     const stop = document.createElement("button");
     stop.type = "button";
     stop.textContent = "Stop";
-    stop.hidden = fit.status !== "RUNNING";
+    stop.hidden = !fit.stop_available;
     stop.disabled = Boolean(fit.attempt?.stop_requested);
     stop.addEventListener("click", async () => {
       try {
         await context.fetchJson(`/api/fitting-rooms/fits/${fit.fit_id}/stop?${query(context)}`, {
-          method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(context),
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({...context, expected_attempt_id: fit.attempt?.id || ""}),
         });
         await activate(context);
       } catch (error) { $("fitting-room-status").textContent = error.message; }
@@ -730,6 +731,7 @@
         $("fitting-room-workspace-controls").hidden = true;
         const detail = await context.fetchJson(`/api/fitting-rooms/fits/${encodeURIComponent(context.fitId)}?${query(context)}`);
         if (generation !== state.generation) return;
+        $("fitting-room-status").textContent = "";
         $("fitting-room-title").textContent = `${detail.name} · ${context.view.replaceAll("_", " ")}`;
         $("fitting-room-create").hidden = true;
         $("fitting-room-new-name").hidden = true;
@@ -881,7 +883,29 @@
           } catch (error) { $("fitting-room-status").textContent = error.message; }
         });
         settingsPanel.append(settingsTitle, mode, reference, saveSettings);
-        host.replaceChildren(settingsPanel, grid, promptSection);
+        const runControls = document.createElement("div");
+        runControls.className = "fitting-room-fit-actions";
+        const stop = document.createElement("button");
+        stop.type = "button";
+        stop.textContent = "Stop Try it on";
+        stop.hidden = !detail.stop_available;
+        stop.disabled = Boolean(detail.attempt?.stop_requested);
+        stop.addEventListener("click", async () => {
+          stop.disabled = true;
+          try {
+            await context.fetchJson(`/api/fitting-rooms/fits/${encodeURIComponent(context.fitId)}/stop?${query(context)}`, {
+              method: "POST", headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({...context, expected_attempt_id: detail.attempt?.id || ""}),
+            });
+            await activate(context);
+          } catch (error) { $("fitting-room-status").textContent = error.message; stop.disabled = false; }
+        });
+        runControls.append(stop);
+        host.replaceChildren(runControls, settingsPanel, grid, promptSection);
+        if (detail.status === "RUNNING" && !document.hidden) {
+          clearTimeout(state.timer);
+          state.timer = setTimeout(() => void activate(context), 2500);
+        }
         return;
       }
       $("fitting-room-return").hidden = true;
@@ -896,9 +920,35 @@
       parent.replaceChildren(new Option("Original", ""), ...data.fits.map(fit => new Option(fit.name, fit.fit_id)));
       const host = $("fitting-room-fits");
       const panels = await Promise.all(data.fits.map(async fit => {
-        const detail = await context.fetchJson(`/api/fitting-rooms/fits/${fit.fit_id}?${query(context)}`);
-        state.details.set(fit.fit_id, detail);
-        return renderFit(context, {...detail, template_path: data.scope.outerwear ? detail.template_path : detail.template_path});
+        try {
+          const detail = await context.fetchJson(`/api/fitting-rooms/fits/${fit.fit_id}?${query(context)}`);
+          state.details.set(fit.fit_id, detail);
+          return renderFit(context, detail);
+        } catch (error) {
+          const prior = state.details.get(fit.fit_id);
+          if (prior) return renderFit(context, prior);
+          const panel = document.createElement("section");
+          panel.className = "fitting-room-fit character-hub-group";
+          panel.dataset.fitId = fit.fit_id;
+          const message = document.createElement("p");
+          message.className = "action-message error";
+          message.textContent = error.message;
+          const stop = document.createElement("button");
+          stop.type = "button";
+          stop.textContent = "Stop";
+          stop.hidden = !fit.stop_available;
+          stop.addEventListener("click", async () => {
+            try {
+              await context.fetchJson(`/api/fitting-rooms/fits/${fit.fit_id}/stop?${query(context)}`, {
+                method: "POST", headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({...context, expected_attempt_id: fit.attempt?.id || ""}),
+              });
+              await activate(context);
+            } catch (stopError) { message.textContent = stopError.message; }
+          });
+          panel.append(message, stop);
+          return panel;
+        }
       }));
       if (generation !== state.generation) return;
       host.replaceChildren(...panels);
@@ -912,7 +962,15 @@
         clearTimeout(state.timer);
         state.timer = setTimeout(() => void activate(context), 2500);
       }
-    } catch (error) { if (generation === state.generation) $("fitting-room-status").textContent = error.message; }
+    } catch (error) {
+      if (generation === state.generation) {
+        $("fitting-room-status").textContent = error.message;
+        if (context.fitId && context.view && !document.hidden) {
+          clearTimeout(state.timer);
+          state.timer = setTimeout(() => void activate(context), 2500);
+        }
+      }
+    }
   }
 
   $("fitting-room-create").addEventListener("click", async () => {
