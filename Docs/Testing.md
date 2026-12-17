@@ -1,5 +1,13 @@
 # Local testing
 
+## Fitting Room run recovery and Stop (issue #265)
+
+The approved fast E2E baseline passed all 20 scenarios. Python compilation,
+Fitting Room controller syntax, and `git diff --check` passed. The run lifecycle
+changes were validated with source-level disposable probes. Provider execution,
+browser interaction with the live fit, and the Fitting Room lifecycle are not
+covered by the maintained E2E scenarios. No live renders or deployment were run.
+
 ## Fitting Room recipe and view dependencies (issues #232 and #233)
 
 The approved fast E2E baseline passed all 20 scenarios on the implementation branch.

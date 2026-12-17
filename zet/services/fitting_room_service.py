@@ -12,7 +12,7 @@ from urllib.parse import quote
 from uuid import uuid4
 from functools import wraps
 
-from zet.services.atomic_file_service import write_json_atomic, write_text_atomic
+from zet.services.atomic_file_service import read_json, write_json_atomic, write_text_atomic
 from zet.services.workflow_storage import file_lock
 from zet.services.character_asset_container_service import CharacterAssetContainerService
 
@@ -216,7 +216,7 @@ class FittingRoomService:
         directory = self._room(scope) / "fits" / fit_id
         path = directory / "fit.json"
         try:
-            record = json.loads(path.read_text(encoding="utf-8"))
+            record = read_json(path)
         except (OSError, ValueError) as exc:
             raise FittingRoomError("The test fit is unavailable.") from exc
         if record.get("scope") != scope or record.get("fit_id") != fit_id:
@@ -236,7 +236,15 @@ class FittingRoomService:
         if not recipe:
             recipe = (record.get("attempt") or {}).get("modes") or (original or {}).get("sources", {}).get("dressing_settings", {})
         recipe = effective_recipe(recipe)
+        attempt = record.get("attempt") or {}
+        active_statuses = {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}
+        active_leftovers = any(
+            candidate.get("status") in active_statuses
+            for view in attempt.get("views", [])
+            for candidate_id in container["boards"].get(view, {}).get("slots", []) if candidate_id
+            for candidate in [container["boards"][view]["candidates"].get(candidate_id, {})])
         return {**record, "template_path": str(template), "template_revision": hashlib.sha256(template.read_bytes()).hexdigest(),
+                "stop_available": record.get("status") == "RUNNING" or active_leftovers,
                 "resume_unavailable": self._resume_unavailable(directory, record, container) if record["status"] == "INTERRUPTED" else "",
                 "original_recipe": {"aspect_ratio": (original or {}).get("render_settings", {}).get("aspect_ratio", "2:3"),
                     "dressing_settings": (original or {}).get("sources", {}).get("dressing_settings", {})},
@@ -467,7 +475,7 @@ class FittingRoomService:
             attempt.update(status="RUNNING", stop_requested=False)
             record.update(status="RUNNING", stage="Resuming", error="")
             write_json_atomic(directory / "fit.json", record)
-        self._runs.submit(self._run_attempt, scope, fit_id, expected_attempt_id)
+        self._schedule_attempt(scope, fit_id, expected_attempt_id)
         return self.detail(character, phase, costume, fit_id, outerwear=outerwear)
 
     @staticmethod
@@ -568,17 +576,30 @@ class FittingRoomService:
             snapshot.parent.mkdir(parents=True, exist_ok=False)
             snapshot.write_bytes(raw)
             write_json_atomic(directory / "fit.json", record)
-        self._runs.submit(self._run_attempt, scope, fit_id, run_id)
+        self._schedule_attempt(scope, fit_id, run_id)
         return self.detail(character, phase, costume, fit_id, outerwear=outerwear)
+
+    def _schedule_attempt(self, scope, fit_id, run_id):
+        identity = (fit_id, run_id)
+        with self._active_lock:
+            if identity in self._active_runs:
+                return False
+            self._active_runs.add(identity)
+        try:
+            self._runs.submit(self._run_attempt, scope, fit_id, run_id)
+        except Exception:
+            with self._active_lock:
+                self._active_runs.discard(identity)
+            raise
+        return True
 
     def _run_attempt(self, scope: dict, fit_id: str, run_id: str) -> None:
         from zet.services.view_conditioning_service import DISPLAY_VIEW_ORDER
         character, phase, costume, outerwear = (scope[key] for key in ("character", "phase", "costume", "outerwear"))
         identity = (fit_id, run_id)
         with self._active_lock:
-            if identity in self._active_runs:
+            if identity not in self._active_runs:
                 return
-            self._active_runs.add(identity)
         try:
             directory, record = self._read(scope, fit_id)
             service = self.board_service(character, phase, costume, fit_id, outerwear=outerwear)
@@ -589,7 +610,8 @@ class FittingRoomService:
             return
         try:
             attempt = record["attempt"]
-            if attempt["id"] != run_id:
+            if (attempt["id"] != run_id or attempt.get("status") != "RUNNING"
+                    or record.get("status") != "RUNNING"):
                 return
             self._attempt_template(directory, attempt)
             if attempt.get("stop_requested"):
@@ -646,6 +668,7 @@ class FittingRoomService:
                         selected_front = service.detail(character, phase, "costume-dressing", costume,
                             outerwear=outerwear)["boards"]["FRONT"]["selected_id"]
                     self._mark_view_complete(scope, fit_id, run_id, view, selected_front)
+                    self._clear_view_error(scope, fit_id, run_id, view)
                 except Exception as exc:
                     errors[view] = str(exc)
                     self._record_view_error(scope, fit_id, run_id, view, str(exc))
@@ -767,6 +790,13 @@ class FittingRoomService:
             attempt.setdefault("errors", {})[view] = error
         self._save_attempt_change(scope, fit_id, run_id, update)
 
+    def _clear_view_error(self, scope, fit_id, run_id, view):
+        def update(record, attempt):
+            attempt.get("errors", {}).pop(view, None)
+            record["error"] = "; ".join(
+                f"{name}: {message}" for name, message in attempt.get("errors", {}).items())
+        self._save_attempt_change(scope, fit_id, run_id, update)
+
     def _finish_attempt(self, scope, fit_id, run_id, status, error):
         def finish(record, attempt):
             if attempt.get("stop_requested") and status != "INTERRUPTED":
@@ -777,15 +807,41 @@ class FittingRoomService:
         self._save_attempt_change(scope, fit_id, run_id, finish)
 
     @serialize_fitting_change
-    def stop(self, character, phase, costume, fit_id, *, outerwear=""):
+    def stop(self, character, phase, costume, fit_id, *, outerwear="", expected_attempt_id=""):
         scope = self._scope(character, phase, costume, outerwear)
+        terminal_cleanup = False
+        attempt = {}
         with file_lock(self._room(scope) / "room.lock"):
             directory, record = self._read(scope, fit_id)
+            attempt = record.get("attempt") or {}
+            if expected_attempt_id and attempt.get("id") != expected_attempt_id:
+                raise FittingRoomError("This Try it on attempt changed. Refresh before stopping it.")
             if record.get("status") == "RUNNING":
                 record["attempt"]["stop_requested"] = True
                 record["stage"] = "Stopping"
                 write_json_atomic(directory / "fit.json", record)
-        return self.detail(character, phase, costume, fit_id, outerwear=outerwear)
+                return {"fit_id": fit_id, "status": "RUNNING", "stage": "Stopping",
+                        "attempt": record["attempt"], "stop_available": True}
+            terminal_cleanup = record.get("status") in {"FAILED", "FINISHED"}
+        if terminal_cleanup:
+            self._cancel_attempt(self.board_service(character, phase, costume, fit_id, outerwear=outerwear),
+                                 scope, fit_id, views=attempt.get("views", []))
+        return self.run_status(character, phase, costume, fit_id, outerwear=outerwear)
+
+    def run_status(self, character, phase, costume, fit_id, *, outerwear=""):
+        scope = self._scope(character, phase, costume, outerwear)
+        _, record = self._read(scope, fit_id)
+        attempt = record.get("attempt") or {}
+        container = self._read_container(scope, fit_id, self._room(scope) / "fits" / fit_id)
+        active_statuses = {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}
+        active_leftovers = any(
+            candidate.get("status") in active_statuses
+            for view in attempt.get("views", [])
+            for candidate_id in container["boards"].get(view, {}).get("slots", []) if candidate_id
+            for candidate in [container["boards"][view]["candidates"].get(candidate_id, {})])
+        return {"fit_id": fit_id, "status": record.get("status", "NOT_STARTED"),
+                "stage": record.get("stage", ""), "error": record.get("error", ""),
+                "attempt": attempt, "stop_available": record.get("status") == "RUNNING" or active_leftovers}
 
     @staticmethod
     def _cancel_attempt(service, scope, fit_id, *, views=None):
@@ -852,7 +908,7 @@ class FittingRoomService:
                 scope = record.get("scope") or {}
                 if scope.get("universe_id") != self.app.universe_id:
                     continue
-                self._runs.submit(self._run_attempt, scope, record["fit_id"], record["attempt"]["id"])
+                self._schedule_attempt(scope, record["fit_id"], record["attempt"]["id"])
             except (OSError, ValueError, KeyError):
                 continue
 

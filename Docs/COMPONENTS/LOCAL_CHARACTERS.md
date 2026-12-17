@@ -1306,6 +1306,14 @@ attempt snapshot overlays the canonical costume or outerwear path and its hash i
 recorded in candidate requests. Only planned views are reset and rendered. AI job
 collection and recovery route fit-owned work back to the private board.
 
+Executor recovery reserves each fit attempt before submission so repeated AI queue
+collection passes cannot queue duplicate workers. A worker verifies that its saved
+attempt is still RUNNING before entering the workflow. Fit record reads use the
+shared retrying JSON reader. The run Stop action is scoped to the displayed attempt,
+and remains available for queued private drafts left by a failed run. Overview and
+view pages refresh while a run is active and retain Stop controls through temporary
+detail refresh failures.
+
 Resume continues an eligible interrupted attempt using its original snapshot and recipe.
 It keeps completed views and Drafts and fills open slots in unfinished views. An attempt
 without verified private template provenance requires a new Try it on. Promotion copies

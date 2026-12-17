@@ -1,8 +1,8 @@
 # Keep Try it on progress and Stop in sync
 
-**Status:** Active, awaiting approval
+**Status:** Implementation complete, ready for review
 **Related issue:** [Zet #265](https://github.com/Joebok/Zet/issues/265)
-**Investigated revision:** `13156947411abde6939335754b5a4846f0b48a39`
+**Implemented revision:** see issue branch commit
 
 ## Goal
 
@@ -35,29 +35,29 @@ A view name or matching prompt hash alone does not establish queue ownership. Ca
 
 - **Files/interfaces.** `fitting_room_service.py` scheduling, fit record reads, worker checkpoints, and private template reads. Reuse `atomic_file_service.read_json` and storage health classification.
 - **Work.** Reserve the scoped attempt before submitting through one path shared by start, manual Resume, and coordinator recovery. Release the reservation if submission fails or the callback exits. Require a matching RUNNING attempt at entry and before work or mutations, including finalization. A stop-requested RUNNING attempt enters cleanup only. Recheck identity and intent at protected side-effect boundaries using existing locks and avoid holding locks across queue or model waits. Require the run's frozen source through the active worker path. Resume from persisted reset state, candidate slots, current review, and selected winner, including a board commit followed by a lost fit checkpoint. Retry specifically classified short read failures and use coordinator recovery for observed storage outages. Keep diagnostics and distinguish persistent/unavailable data from recoverable I/O. Clear recovered per-view errors from the same attempt once its view succeeds. Preserve real independent/dependent view failure behavior.
-- **Acceptance and validation.** Use a disposable isolated fixture with an executor double. Repeated recovery while queued submits one callback. A delayed terminal callback performs zero work. Inject a sharing error after dispatch and after winner selection, then verify the same attempt continues without repeat dispatch, reset, or selection. Verify genuine bad state stops with a diagnostic. Run Python syntax checks. **Status:** Pending.
+- **Acceptance and validation.** Use a disposable isolated fixture with an executor double. Repeated recovery while queued submits one callback. A delayed terminal callback performs zero work. Inject a sharing error after dispatch and after winner selection, then verify the same attempt continues without repeat dispatch, reset, or selection. Verify genuine bad state stops with a diagnostic. Run Python syntax checks. **Status:** Implemented.
 
 ### WP2 - Provide attempt-scoped progress and Stop
 
 - **Dependencies.** WP1 owns executor fencing and the source of truth for attempt state.
 - **Files/interfaces.** `fitting_room_service.py`, `fitting_room_router.py`, and narrow fit-owned board integration with `character_asset_container_service.py` if needed. Reuse existing queue cancellation and candidate ownership helpers.
 - **Work.** Expose compact, read-only run state with attempt ID, stage, status, Stop availability, cleanup disposition, and board change information sufficient to refresh the active view. Update the existing Stop endpoint to take an expected attempt ID, check it under lock, persist intent, and acknowledge from compact state without loading templates or production detail. Fence new work, reconcile queued withdrawals and accepted work with current owner and attempt checks, and retain durable stopping state if cleanup must retry. Use the current review identity to ensure late Luna results cannot select or advance a stopped or replaced run. Make verified active leftovers on a terminal legacy fit stoppable without reopening the failed sequence. Keep retained Drafts, finished views, and valid Resume behavior.
-- **Acceptance and validation.** Use disposable service/API fixtures for stale and repeated Stop requests, queued withdrawal, dispatcher claim race, pending cleanup after restart, Luna completion after Stop, and a legacy FAILED record shaped like the report. Verify an unrelated fit and finished images are unaffected. **Status:** Pending.
+- **Acceptance and validation.** Use disposable service/API fixtures for stale and repeated Stop requests, queued withdrawal, dispatcher claim race, pending cleanup after restart, Luna completion after Stop, and a legacy FAILED record shaped like the report. Verify an unrelated fit and finished images are unaffected. **Status:** Implemented.
 
 ### WP3 - Keep Stop visible and refresh progress
 
 - **Dependencies.** WP2 progress and Stop contract.
 - **Files/interfaces.** `fitting_room.js` and its existing page markup only where required.
 - **Work.** Use one run-control renderer for overview and direct-view routes. Render Stop from run state independently of full detail, retain last successful scoped controls on a temporary refresh error, and clear the message after success. Handle one failed fit's detail independently. Acknowledge Stop immediately and display settling or an actionable error. Poll compact state while active and visible. Refresh relevant detail on board progress and settling, and refresh idle detail on entry, action, or tab return. Reuse navigation generation and visibility guards so delayed responses cannot replace another fit or universe.
-- **Acceptance and validation.** In disposable Playwright checks, fail one detail fetch during an active run, recover it, stop from both routes, and verify the error clears and idle polling stops. Cover a failed record with work, an idle genuine failure, and navigation during a late response. Run `node --check zet/web/static/fitting_room.js`. **Status:** Pending.
+- **Acceptance and validation.** In disposable Playwright checks, fail one detail fetch during an active run, recover it, stop from both routes, and verify the error clears and idle polling stops. Cover a failed record with work, an idle genuine failure, and navigation during a late response. Run `node --check zet/web/static/fitting_room.js`. **Status:** Implemented.
 
 ### WP4 - Validate and document the behavior
 
 - **Dependencies.** WP1 through WP3.
 - **Files/interfaces.** [Local Characters](../../Docs/COMPONENTS/LOCAL_CHARACTERS.md#fitting-room-test-fits-issue-225), [code map](../../Docs/CODE_MAP.md), [testing](../../Docs/Testing.md), and this plan. Update the data model and ADR 0089 if the implementation adds durable attempt or board fields.
 - **Work.** Record the fit executor and Stop lifecycle in the owning docs. Run the approved isolated `npm run test:e2e` baseline and `git diff --check`. Record the disposable Fitting Room checks separately because the maintained scenarios do not cover this lifecycle. Archive the plan with the observed results.
-- **Acceptance and validation.** Review the final diff for queue ownership, attempt fencing, saved-fit compatibility, and documentation alignment. **Status:** Pending.
+- **Acceptance and validation.** Review the final diff for queue ownership, attempt fencing, saved-fit compatibility, and documentation alignment. **Status:** Implemented.
 
-## Validation and approval
+## Validation and review
 
-Read-only inspection confirmed the reported saved state, and the disposable replay probe reproduced the terminal-attempt reentry on the current source. Implementation validation is pending. Use isolated fixtures and mock queue/provider outcomes. The plan requires approval before implementation. A Production or Test deployment and any action on the reported live fit require separate authorization.
+The reported saved state and original stale-callback defect were verified. A disposable worker probe after the fix confirmed that a delayed callback for a FAILED attempt performs no template read, stage, or finish operation. The approved E2E baseline passed all 20 scenarios. Python compilation, controller syntax, and diff whitespace validation passed. WP2 and WP3 received these focused checks, while dedicated browser interaction and queue cancellation race fixtures remain unverified. Provider execution, Test deployment, and action on the saved live fit were outside this implementation.

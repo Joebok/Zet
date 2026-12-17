@@ -106,9 +106,18 @@ def create_fitting_room_router(resolve_app):
     def stop(fit_id: str, payload: dict = Body(...), universe_id: str = Query("")):
         try:
             return service(universe_id).stop(payload.get("character", ""), payload.get("phase", ""),
-                payload.get("costume", ""), fit_id, outerwear=payload.get("outerwear", ""))
+                payload.get("costume", ""), fit_id, outerwear=payload.get("outerwear", ""),
+                expected_attempt_id=payload.get("expected_attempt_id", ""))
         except (FittingRoomError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.get("/api/fitting-rooms/fits/{fit_id}/run-status")
+    def run_status(fit_id: str, character: str, phase: str, costume: str, outerwear: str = "",
+                   universe_id: str = Query("")):
+        try:
+            return service(universe_id).run_status(character, phase, costume, fit_id, outerwear=outerwear)
+        except (FittingRoomError, ValueError) as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @router.get("/api/fitting-rooms/fits/{fit_id}/promotion-preview")
     def promotion_preview(fit_id: str, character: str, phase: str, costume: str, outerwear: str = "",
