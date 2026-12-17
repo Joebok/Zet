@@ -269,6 +269,11 @@ used mocked HTTP responses because Dev downtime dispatch remains disabled.
 Evidence is under ignored `test-results/issue-192/`. No permanent scenario,
 normal-library mutation, live provider call, downtime render or scheduled MP4
 export was added or executed. The approved `npm.cmd run test:e2e` baseline passed
+all 20 scenarios in 2.2 minutes. That run logged one non-fatal Windows workflow
+file-read `PermissionError`; the Costume Wizard scenario and suite passed.
+Python 3 AST, JavaScript syntax and `git diff --check` passed. The final committed
+revision's repeat baseline result is retained in `validation-final.json` with
+its SHA and log, and recorded at PR delivery.
 
 ## Downtime admission feedback (issue 260)
 
@@ -280,11 +285,14 @@ passed. The approved fast E2E suite passed all 20 scenarios. Its Playwright
 browser cache was kept in the ignored issue worktree results directory through
 setup and execution. No live downtime dispatch or production library mutation
 was performed.
-all 20 scenarios in 2.2 minutes. That run logged one non-fatal Windows workflow
-file-read `PermissionError`; the Costume Wizard scenario and suite passed.
-Python 3 AST, JavaScript syntax and `git diff --check` passed. The final committed
-revision's repeat baseline result is retained in `validation-final.json` with
-its SHA and log, and recorded at PR delivery.
+
+A disposable LEFT_PROFILE follow-up reproduced the prompt validation failure
+when a saved Rotate board was filled without explicit request settings. After
+the fix, the real Costume Dressing adapter reserved one Final slot and wrote an
+ask to the isolated file-proxy queue. Its prompt matched manual compilation,
+with the target canvas first and the dressed appearance second. A saved
+no-reference view compiled with only its base image. No worker processed the
+isolated ask.
 
 ## Luna ranking and PNG thumbnail transparency (issue 173, 2026-12-08)
 

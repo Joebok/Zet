@@ -570,6 +570,9 @@ class CharacterAssetContainerService:
         scope = self._scope(character, phase, pipeline, costume, outerwear=outerwear)
         if apply_phase_change and pipeline == "head-image-edit" and view != "FRONT":
             raise CharacterAssetContainerError("Phase Change applies only to FRONT renders.")
+        if pipeline == "costume-dressing" and not costume_settings:
+            sources = self.detail(character, phase, pipeline, scope["costume"], outerwear=outerwear)["sources"]
+            costume_settings = (sources.get("dressing_settings") or {}).get(view)
         references = self.resolve_references(character, phase, pipeline, scope["costume"], view,
                                              render_mode=render_mode, costume_settings=costume_settings, outerwear=outerwear)
         if apply_phase_change and pipeline == "head-image-edit" and not references:
