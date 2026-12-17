@@ -116,8 +116,13 @@ async function postPageAction(action, snapshot) {
   if (action === "turn-all-off") {
     return `${result.disabled} board(s) turned off. ${result.absent} already absent, ${result.changed} changed, ${result.failed} failed.`;
   }
-  const counts = `${result.reserved} image slot(s) queued; ${result.full + (result.locked || 0)} board(s) turned off, ${result.skipped} skipped, ${result.changed} changed.`;
-  return result.outcome === "partial" ? `${counts} Processing stopped after an error; additional slots may have been reserved. Refresh before trying again.` : counts;
+  const counts = `${result.reserved} image slot(s) reserved; ${result.full + (result.locked || 0)} board(s) turned off, ${result.skipped} skipped, ${result.changed} changed.`;
+  const details = (result.boards || []).filter(board => ["blocked", "deferred", "skipped"].includes(board.outcome))
+    .map(board => `${board.label}: ${board.reason || "No render was queued."}`);
+  const explanation = details.length ? ` ${details.join(" ")}` : "";
+  return result.outcome === "partial"
+    ? `${counts}${explanation} Processing stopped after an error; additional slots may have been reserved. Refresh before trying again.`
+    : `${counts}${explanation}`;
 }
 
 async function pageAction(message, action) {

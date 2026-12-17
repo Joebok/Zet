@@ -417,7 +417,7 @@ class DowntimeRenderService:
         claimed = previous.get("admitted_idle_since") == episode
         attempted = False
         summary = {"outcome": "completed", "reserved": 0, "full": 0, "locked": 0,
-                   "skipped": 0, "changed": 0, "failed": 0}
+                   "skipped": 0, "changed": 0, "failed": 0, "boards": []}
         try:
             for service, requested in enrolled:
                 if requested is not None:
@@ -436,16 +436,36 @@ class DowntimeRenderService:
                             summary["changed"] += 1
                             continue
                         identity = cls.identity(boards[key]["identity"])
+                        label = boards[key].get("label") or key
                         try:
                             probe = service.fill(identity, 0)
-                        except (ValueError, KeyError, FileNotFoundError):
+                        except (ValueError, KeyError, FileNotFoundError) as exc:
                             probe = None
+                            summary["skipped"] += 1
+                            summary["boards"].append({"identity": identity,
+                                "label": label,
+                                "outcome": "blocked", "reason": str(exc)[:240]})
+                            continue
                         if probe and probe.locked:
                             boards.pop(key)
                             repository.write(boards)
                             summary["locked"] += 1
+                            summary["boards"].append({"identity": identity,
+                                "label": label, "outcome": "locked"})
+                            continue
+                        if probe and probe.full:
+                            boards.pop(key)
+                            repository.write(boards)
+                            summary["full"] += 1
+                            summary["boards"].append({"identity": identity,
+                                "label": label, "outcome": "full"})
                             continue
                         limit = allowance.remaining(datetime.now(timezone.utc))
+                        if not limit:
+                            summary["boards"].append({"identity": identity,
+                                "label": label, "outcome": "deferred",
+                                "reason": "No render slots fit the remaining downtime budget."})
+                            continue
                         if limit and not claimed:
                             # Persist before any durable reservation, including on failure.
                             previous["admitted_idle_since"] = episode
@@ -454,9 +474,12 @@ class DowntimeRenderService:
                         attempted = attempted or limit > 0
                         try:
                             result = service.fill(identity, limit)
-                        except (ValueError, KeyError, FileNotFoundError):
+                        except (ValueError, KeyError, FileNotFoundError) as exc:
                             # Only domain prerequisite failures are safe to skip.
                             summary["skipped"] += 1
+                            summary["boards"].append({"identity": identity,
+                                "label": label,
+                                "outcome": "blocked", "reason": str(exc)[:240]})
                             continue
                         allowance.reserved += result.reserved
                         summary["reserved"] += result.reserved
@@ -466,12 +489,23 @@ class DowntimeRenderService:
                                 current.pop(key)
                                 repository.write(current)
                             summary["locked"] += 1
+                            summary["boards"].append({"identity": identity,
+                                "label": label, "outcome": "locked"})
                         elif result.full:
                             boards.pop(key)
                             repository.write(boards)
                             summary["full"] += 1
+                            summary["boards"].append({"identity": identity,
+                                "label": label, "outcome": "full"})
+                        elif result.reserved:
+                            summary["boards"].append({"identity": identity,
+                                "label": label, "outcome": "reserved",
+                                "reserved": result.reserved})
                         elif not result.reserved:
                             summary["skipped"] += 1
+                            summary["boards"].append({"identity": identity,
+                                "label": label,
+                                "outcome": "skipped", "reason": "No empty render slots were available."})
             if attempted and not allowance.reserved:
                 # A successful empty pass may retry prerequisites in this idle episode.
                 previous.pop("admitted_idle_since", None)
