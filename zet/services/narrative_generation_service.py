@@ -106,6 +106,9 @@ class NarrativeGenerationService:
                     previous = {**previous, "status": "INTERRUPTED", "active_id": ""}
                 record["luna_review"] = {**previous, "status": "RUNNING", "active_id": review_id}
                 self.repository.write(record, story, scene, target)
+                from zet.services.todo_service import TodoService
+                TodoService(self.author.app).apply(f"luna-start:{story}:{scene}:{target}:{review_id}",
+                    clear=[("board-filled", {"story": story, "scene": scene, "target": target})])
                 with _LUNA_REVIEW_ACTIVE_LOCK:
                     _LUNA_REVIEW_ACTIVE.add(review_id)
             elif previous.get("active_id") != review_id:
@@ -164,6 +167,13 @@ class NarrativeGenerationService:
                             break
                 current["luna_review"] = result
                 self.repository.write(current, story, scene, target)
+                if result.get("status") == "COMPLETE":
+                    from zet.services.todo_service import TodoService
+                    owner = {"story": story, "scene": scene, "target": target}
+                    route = {"page": "narrative", "workspace": "story", **owner}
+                    TodoService(self.author.app).apply(f"luna:{story}:{scene}:{target}:{review_id}",
+                        add=[("luna-review-completed", owner, route,
+                            f"Luna review completed · {self._queue_titles(story, scene, target).get('target', target)}")])
         return result
 
     def _run_luna_review_worker(self, story, scene, target, review_id):
@@ -599,6 +609,13 @@ class NarrativeGenerationService:
                 {"page": "narrative", "workspace": "story", "story": story, "scene": scene, "target": target},
                 label, thumbnail_paths=thumbnails,
             )
+            from zet.services.todo_service import TodoService
+            route = {"page": "narrative", "workspace": "story", "story": story, "scene": scene, "target": target}
+            owner = {"story": story, "scene": scene, "target": target}
+            TodoService(self.author.app).record_full_board(
+                f"board-full:{story}:{scene}:{target}:{','.join(sorted(attempts))}", owner, route,
+                f"Workspace board filled · {label}",
+                [record["candidates"].get(cid) for cid in record["slots"] if cid])
         self._cleanup_pending(story, scene, target, record)
         for job in release:
             self.proxy.release(story, scene, target, job)
@@ -758,6 +775,12 @@ class NarrativeGenerationService:
             else:
                 self.repository.write(record, story, scene, target)
             self._cleanup_pending(story, scene, target, record)
+            if action in {"select", "lock", "clear"}:
+                from zet.services.todo_service import TodoService
+                owner = {"story": story, "scene": scene, "target": target}
+                TodoService(self.author.app).apply(
+                    f"board-action:{story}:{scene}:{target}:{action}:{candidate_id}:{record.get('revision', 0)}",
+                    clear=[("board-filled", owner), ("luna-review-completed", owner)])
             return self.author.target(story, scene, target)
 
     @staticmethod

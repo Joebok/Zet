@@ -229,11 +229,38 @@ class SourceEditorService:
             with usage_mutation(self.zet_app.path_service, path):
                 if self._master(path)[2] != revision:
                     return {"status": "CONFLICT", "message": "Master changed while validating. Your edits are retained."}
-                if text != master or raw != template_bytes(text):
+                changed = text != master or raw != template_bytes(text)
+                if changed:
                     write_bytes_atomic(path, template_bytes(text))
                 result = {"status": "SAVED", "path": str(path), "editor_type": "markdown_file",
                           "master_revision": self._master(path)[2], "text": text}
             self._record(payload, result)
+            if changed and kind == "costume":
+                library = Path(self.zet_app.config.base_library_path).resolve()
+                try:
+                    relative = path.resolve().relative_to(library / "_state" / "FittingRooms")
+                    room_universe, *_rest, fits, fit_id, filename = relative.parts
+                    fit_record = json.loads((path.parent / "fit.json").read_text(encoding="utf-8"))
+                    if fits == "fits" and filename.casefold() == "template.md" and fit_record.get("fit_id") == fit_id:
+                        from zet.services.todo_service import TodoService
+                        scope = fit_record.get("scope", {})
+                        TodoService(self.zet_app).clear_owner(f"fit-template-edit:{fit_id}:{result['master_revision']}",
+                            universe_id=self.zet_app.universe_id, character=scope.get("character"),
+                            phase=scope.get("phase"), costume=scope.get("costume"),
+                            outerwear=scope.get("outerwear", ""), fit_id=fit_id)
+                        return result
+                except (ValueError, OSError, json.JSONDecodeError):
+                    pass
+                try:
+                    character, phase = path.resolve().relative_to(
+                        Path(self.zet_app.config.base_character_path).resolve()).parts[:2]
+                    costume = path.stem.removeprefix("Costume_")
+                    from zet.services.todo_service import TodoService
+                    TodoService(self.zet_app).clear_owner(
+                        f"template-edit:{path}:{result['master_revision']}",
+                        character=character, phase=phase, costume=costume)
+                except (ValueError, IndexError):
+                    pass
             return result
 
     def _save(self, payload: dict[str, Any]) -> dict[str, Any]:

@@ -1488,10 +1488,16 @@ class ZetApp:
 
     def delete_character_phase(self, character: str, phase: str, **confirmation) -> str:
         """Move a character phase and its related library data to deleted storage."""
-        return self._indexed_write(lambda: self.library_deletion_service.delete_phase(character, phase, **confirmation))
+        result = self._indexed_write(lambda: self.library_deletion_service.delete_phase(character, phase, **confirmation))
+        from zet.services.todo_service import TodoService
+        TodoService(self).clear_owner(f"phase-delete:{character}:{phase}", character=character, phase=phase)
+        return result
 
     def delete_character(self, character: str, **confirmation) -> str:
-        return self._indexed_write(lambda: self.library_deletion_service.delete_character(character, **confirmation))
+        result = self._indexed_write(lambda: self.library_deletion_service.delete_character(character, **confirmation))
+        from zet.services.todo_service import TodoService
+        TodoService(self).clear_owner(f"character-delete:{character}", character=character)
+        return result
 
     def rename_character_or_phase(self, character: str, phase: str, new_name: str, scope: str):
         from zet.services.character_management_service import CharacterManagementService
@@ -1532,6 +1538,9 @@ class ZetApp:
                     raise ValueError(f"Costume removed. Recover the staged Closet template from {staged}. Archive: {archive}") from exc
         else:
             archive = self.library_deletion_service.delete_costume(character, phase, costume_slug, **confirmation)
+        from zet.services.todo_service import TodoService
+        TodoService(self).clear_owner(f"costume-delete:{character}:{phase}:{costume_slug}",
+            character=character, phase=phase, costume=costume_slug)
         self.request_library_index_refresh()
         return archive
 

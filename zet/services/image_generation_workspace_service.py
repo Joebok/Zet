@@ -405,6 +405,12 @@ class ImageGenerationWorkspace:
                     raise ValueError("Unknown Image Generation slot action.")
             board["imported_browser_state"] = True
             self._save(board, render_mode)
+            if self.asset_id and operation in {"select", "clear", "clear_all"}:
+                from zet.services.todo_service import TodoService
+                TodoService(self.generator.zet_app).apply(
+                    f"board-action:image-generation:{self.asset_id}:{operation}:{index}:{board['revision']}",
+                    clear=[("board-filled", {"asset_id": self.asset_id}),
+                           ("luna-review-completed", {"asset_id": self.asset_id})])
             return self._detail(board) if self.asset_id else {**self._detail(board), "render_mode": render_mode}
 
     def asset(self, asset_id):
@@ -618,6 +624,9 @@ class ImageGenerationWorkspace:
             if payload.get("preview") != result or payload.get("approved") != [effect["id"] for effect in effects]:
                 raise RenderSlotConflict("Deletion effects changed. Review them again.")
             if operation == "delete-asset":
+                from zet.services.todo_service import TodoService
+                TodoService(self.generator.zet_app).clear_owner(
+                    f"image-generation-delete:{self.asset_id}", asset_id=self.asset_id)
                 self.path.unlink()
                 return {"deleted": True}
             retained = {item["requestId"] for i, item in enumerate(board["slots"]) if item and i not in slots}
@@ -641,6 +650,11 @@ class ImageGenerationWorkspace:
             if selected in slots:
                 board["selected_slot"] = None
             self._save(board)
+            from zet.services.todo_service import TodoService
+            TodoService(self.generator.zet_app).apply(
+                f"board-delete:image-generation:{self.asset_id}:{operation}:{board['revision']}",
+                clear=[("board-filled", {"asset_id": self.asset_id}),
+                       ("luna-review-completed", {"asset_id": self.asset_id})])
             return self._detail(board)
 
     def _analysis_active(self, board):

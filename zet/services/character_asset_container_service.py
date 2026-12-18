@@ -336,6 +336,13 @@ class CharacterAssetContainerService:
                                         "started_at": datetime.now(timezone.utc).isoformat()}
                 board["revision"] += 1
                 self.save(character, phase, pipeline, costume, value, expected_revision=value["revision"], outerwear=outerwear)
+                if not value["scope"].get("fitting_room_id"):
+                    from zet.services.todo_service import TodoService
+                    scope = value["scope"]
+                    TodoService(self.app).apply(f"luna-start:{value['container_id']}:{view}:{review_id}",
+                        clear=[("board-filled", {"container_id": value["container_id"], "view": view,
+                            "character": character, "phase": phase, "pipeline": pipeline,
+                            "costume": costume, "outerwear": outerwear})])
             elif previous.get("active_id") != review_id:
                 return previous
             if not _review_id:
@@ -431,6 +438,20 @@ class CharacterAssetContainerService:
                 current["luna_review"] = result
                 current["revision"] += 1
                 self.save(character, phase, pipeline, costume, latest, expected_revision=latest["revision"], outerwear=outerwear)
+                if result.get("status") == "COMPLETE" and not latest["scope"].get("fitting_room_id"):
+                    from zet.services.todo_service import TodoService
+                    owner = {"container_id": latest["container_id"], "view": view,
+                        "character": character, "phase": phase, "pipeline": pipeline,
+                        "costume": costume, "outerwear": outerwear}
+                    route = {"page": "character-asset-container", "character": character, "phase": phase,
+                        "pipeline": pipeline, "view": view}
+                    if costume:
+                        route["costume"] = costume
+                    if outerwear:
+                        route["outerwear"] = outerwear
+                    TodoService(self.app).apply(f"luna:{latest['container_id']}:{view}:{review_id}",
+                        add=[("luna-review-completed", owner, route,
+                            f"Luna review completed · {character} / {view}")])
         return result
 
     def _run_luna_review_worker(self, character, phase, pipeline, costume, view, review_id, prompt_options, *, outerwear: str = ""):
@@ -807,8 +828,15 @@ class CharacterAssetContainerService:
                 raise CharacterAssetContainerError("This render attempt was superseded before dispatch completed.")
             live.update(status="QUEUED", ask_id=staged["ask_id"], output_path=staged["output_path"], error="")
             current["boards"][view]["revision"] += 1
-            return self.save(character, phase, pipeline, costume, current,
-                             expected_revision=current["revision"], outerwear=outerwear)
+            saved = self.save(character, phase, pipeline, costume, current,
+                              expected_revision=current["revision"], outerwear=outerwear)
+            if pipeline == "costume-dressing" and not value["scope"].get("fitting_room_id"):
+                from zet.services.todo_service import TodoService
+                owner = {"universe_id": self.app.universe_id, "character": character, "phase": phase,
+                    "costume": costume, "outerwear": outerwear}
+                TodoService(self.app).apply(f"dressing-render:{value['container_id']}:{attempt_id}",
+                    clear=[("fitting-room-template-promoted", owner)])
+            return saved
         except Exception as exc:
             current = self.detail(character, phase, pipeline, costume, outerwear=outerwear)
             live = current["boards"][view]["candidates"].get(candidate_id)
@@ -938,6 +966,15 @@ class CharacterAssetContainerService:
             ) if part)
             record_harvests(self.app, harvested, route, label, board_id=f"character:{value['container_id']}:{view}",
                             thumbnail_paths=harvested_thumbnails)
+            if not fit_id:
+                from zet.services.todo_service import TodoService
+                owner = {"container_id": value["container_id"], "view": view,
+                    "character": character, "phase": phase, "pipeline": pipeline,
+                    "costume": costume, "outerwear": outerwear}
+                TodoService(self.app).record_full_board(
+                    f"board-full:{value['container_id']}:{view}:{','.join(sorted(harvested))}", owner, route,
+                    f"Workspace board filled · {label}",
+                    [board["candidates"].get(cid) for cid in board["slots"] if cid])
         for ask_id in board_applications:
             self.app.ai_proxy_service.ai_proxy_path_service.jobs.repository.update(
                 ask_id, board_application_state="SETTLED")
@@ -1287,6 +1324,7 @@ class CharacterAssetContainerService:
             self._remove_candidate(value, board, candidate_id)
             board["revision"] += 1
             self.save(character, phase, pipeline, costume, value, expected_revision=expected_revision, outerwear=outerwear)
+            self._clear_todo_board(value, view, f"clear:{candidate_id}:{board['revision']}")
             return self.detail(character, phase, pipeline, costume, outerwear=outerwear)
         if action == "select":
             if not candidate.get("image_path") or not Path(candidate["image_path"]).is_file():
@@ -1295,6 +1333,7 @@ class CharacterAssetContainerService:
                 select_candidate(board, candidate_id)
             except ValueError as exc:
                 raise CharacterAssetContainerError(str(exc)) from exc
+            self._clear_todo_board(value, view, f"select:{candidate_id}:{board['revision']}")
         elif action == "unselect":
             try:
                 unselect_candidate(board, candidate_id)
@@ -1329,6 +1368,7 @@ class CharacterAssetContainerService:
                     operation_id=operation_id, before_commit=publish)
 
             self._commit_lock_change(previous, value, expected_revision, bind)
+            self._clear_todo_board(value, view, f"lock:{candidate_id}:{board['revision']}")
             return self.detail(character, phase, pipeline, costume, outerwear=outerwear)
         elif action == "unlock":
             locked_id = next((item for item in board["slots"] if item and board["candidates"][item].get("locked")), None)
@@ -1338,12 +1378,23 @@ class CharacterAssetContainerService:
             unlock_candidate(board, candidate_id)
             board["revision"] += 1
             self._unbind_board(previous, value, view, expected_revision)
+            self._clear_todo_board(value, view, f"unlock:{candidate_id}:{board['revision']}")
             return self.detail(character, phase, pipeline, costume, outerwear=outerwear)
         else:
             raise CharacterAssetContainerError("Choose select, unselect, lock, or unlock.")
         board["revision"] += 1
         return self.save(character, phase, pipeline, costume, value,
                          expected_revision=expected_revision, outerwear=outerwear)
+
+    def _clear_todo_board(self, value, view, event_id):
+        from zet.services.todo_service import TodoService
+        scope = value["scope"]
+        owner = {"container_id": value["container_id"], "view": view,
+            "character": scope.get("character"), "phase": scope.get("phase"),
+            "pipeline": scope.get("pipeline"), "costume": scope.get("costume", ""),
+            "outerwear": scope.get("outerwear", "")}
+        TodoService(self.app).apply(f"board-action:{value['container_id']}:{event_id}",
+            clear=[("board-filled", owner), ("luna-review-completed", owner)])
 
     def _commit_lock_change(self, previous, value, expected_revision, change):
         scope = value["scope"]

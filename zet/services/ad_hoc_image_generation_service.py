@@ -825,6 +825,22 @@ class AdHocImageGenerationService:
                     board["label"], harvested_at=datetime.fromtimestamp(child["harvested_at"], timezone.utc),
                     thumbnail_paths={f"image-generation:{child['ask_id']}": image_path},
                 )
+                from zet.services.todo_service import TodoService
+                workspace = self.slot_workspace.asset(board["asset_id"])
+                assigned = workspace._load()["slots"]
+                candidates = []
+                for assignment in assigned:
+                    if assignment:
+                        saved_job = self._read_job_metadata(assignment["requestId"])
+                        images = (saved_job or {}).get("images", [])
+                        result = (images[assignment["index"]] if 0 <= assignment["index"] < len(images) else None)
+                        if result:
+                            candidates.append({"status": "COMPLETE", "image_path": True})
+                owner = {"asset_id": board["asset_id"]}
+                route = {"page": "image-generation", "generation_asset": board["asset_id"]}
+                TodoService(self.zet_app).record_full_board(
+                    f"board-full:image-generation:{board['asset_id']}:{child['ask_id']}", owner, route,
+                    f"Workspace board filled · {board['label']}", candidates)
             path = self.results_root / job["request_id"] / f"image-{child['index']}.bin"
             evidence["applied_artifact"] = {"path": str(path), "sha256": child.get("image_sha256", ""), "image": True}
         self.proxy_paths.jobs.finish(child["ask_id"], status="FAILED" if child["status"] == "FAILED" else "APPLIED",

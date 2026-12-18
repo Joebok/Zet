@@ -222,7 +222,12 @@ const recentRendersButton = document.querySelector("#recent-renders-button");
 const recentRendersPage = document.querySelector("#recent-renders-page");
 const recentRendersList = document.querySelector("#recent-renders-list");
 const recentRendersStatus = document.querySelector("#recent-renders-status");
-const UNIVERSE_SCOPED_PAGES = new Set(["recent-renders", "character-asset-container", "minor-characters", "image-generation", "narrative"]);
+const todoButton = document.querySelector("#todo-button");
+const todoPage = document.querySelector("#todo-page");
+const todoList = document.querySelector("#todo-list");
+const todoStatus = document.querySelector("#todo-status");
+let todoRequest = 0;
+const UNIVERSE_SCOPED_PAGES = new Set(["recent-renders", "todo", "character-asset-container", "minor-characters", "image-generation", "narrative"]);
 let recentRendersStream;
 const characterNavigation = document.querySelector("#character-navigation");
 const localNavigation = document.querySelector("#local-navigation");
@@ -3760,6 +3765,9 @@ async function activatePage(page, options = {}) {
   rememberPage(page);
   document.querySelector('#narrative-page').classList.toggle('active', page === 'narrative');
   recentRendersPage.classList.toggle("active", page === "recent-renders");
+  todoPage.classList.toggle("active", page === "todo");
+  if (page === "todo") { todoButton.setAttribute("aria-current", "page"); await loadTodo(); if (!pageLoadIsCurrent(pageLoad)) return false; }
+  else todoButton.removeAttribute("aria-current");
   if (page === "recent-renders") recentRendersButton.setAttribute("aria-current", "page");
   else recentRendersButton.removeAttribute("aria-current");
   for (const button of document.querySelectorAll(".tab")) {
@@ -11903,6 +11911,35 @@ workspaceStory.addEventListener("click", () => switchWorkspace("story"));
 recentRendersButton.addEventListener("click", () => {
   void activatePage("recent-renders").catch(error => showActionMessage(error.message, "error"));
 });
+todoButton.addEventListener("click", () => { void activatePage("todo").catch(error => showActionMessage(error.message, "error")); });
+document.querySelector("#todo-refresh").addEventListener("click", () => { void loadTodo(); });
+
+async function loadTodo() {
+  const request = ++todoRequest;
+  const universeId = state.universeId;
+  if (!universeId) { todoList.replaceChildren(); todoStatus.textContent = "Choose a universe to see reminders."; return; }
+  todoStatus.textContent = "Loading reminders...";
+  try {
+    const response = await fetchJson(`/api/todo?${new URLSearchParams({universe_id: universeId})}`);
+    if (request !== todoRequest || universeId !== state.universeId) return;
+    todoList.replaceChildren(...response.items.map(item => {
+      const row = document.createElement("li"); row.className = "todo-row";
+      const title = document.createElement("strong"); title.textContent = item.label;
+      const kind = document.createElement("span"); kind.textContent = item.kind.replaceAll("-", " ");
+      const actions = document.createElement("div"); actions.className = "activity-thumbnail-actions";
+      const open = document.createElement("a"); open.className = "button-link primary-action";
+      open.href = `/?${new URLSearchParams({...item.route, universe_id: universeId})}`; open.textContent = "Open workspace";
+      const clear = document.createElement("button"); clear.type = "button"; clear.textContent = "Clear";
+      clear.addEventListener("click", async () => {
+        clear.disabled = true;
+        try { await fetchJson(`/api/todo/${encodeURIComponent(item.id)}?${new URLSearchParams({universe_id: universeId})}`, {method:"DELETE"}); if (universeId === state.universeId) await loadTodo(); }
+        catch (error) { clear.disabled = false; todoStatus.textContent = error.message; }
+      });
+      actions.append(open, clear); row.append(title, kind, actions); return row;
+    }));
+    todoStatus.textContent = response.items.length ? "" : "No reminders need attention.";
+  } catch (error) { if (request === todoRequest) todoStatus.textContent = `Reminders are unavailable. ${error.message}`; }
+}
 
 function subscribeRecentRenders() {
   recentRendersStream?.close();

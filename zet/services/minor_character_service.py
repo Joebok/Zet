@@ -209,6 +209,8 @@ class MinorCharacterService(QuickCharacterWizardService):
                     raise ValueError("Minor Character directory is outside its universe.")
                 if directory.exists():
                     shutil.rmtree(directory)
+                from zet.services.todo_service import TodoService
+                TodoService(self.app).clear_owner(f"minor-delete:{sid}", session_id=sid)
                 template_root = template_path.parent.resolve()
                 if not template_root.is_relative_to(self.templates.root.resolve()):
                     raise ValueError("Minor Character template is outside its universe.")
@@ -606,6 +608,13 @@ class MinorCharacterService(QuickCharacterWizardService):
                     self.app, harvested, {"page": "minor-characters", "minor_character": sid, "view": view},
                     f"{name} / {board['label']}", thumbnail_paths=harvested_thumbnails,
                 )
+                from zet.services.todo_service import TodoService
+                route = {"page": "minor-characters", "minor_character": sid, "view": view}
+                owner = {"session_id": sid, "view": view}
+                TodoService(self.app).record_full_board(
+                    f"board-full:{sid}:{view}:{','.join(sorted(harvested))}", owner, route,
+                    f"Workspace board filled · {name} / {board['label']}",
+                    [board["candidates"].get(cid) for cid in board["slots"] if cid])
         self._cleanup(value)
 
     @staticmethod
@@ -704,6 +713,7 @@ class MinorCharacterService(QuickCharacterWizardService):
                     self._publish(value, view, item, image if action == "lock" else None)
                 else:
                     self._save(value)
+                self._clear_todo_board(sid, view, cid, action, value)
                 return self._public(value)
             elif action == "clear":
                 if item["locked"] or (board["selected_id"] == cid and data.get("confirm_selected") is not True):
@@ -720,10 +730,19 @@ class MinorCharacterService(QuickCharacterWizardService):
             else:
                 raise ValueError("Choose a candidate action.")
             self._save(value)
+            if action in {"select", "clear"}:
+                self._clear_todo_board(sid, view, cid, action, value)
             if item["status"] == "SUBMITTING":
                 self._submit(value, view, item)
             self._cleanup(value)
             return self._public(value)
+
+    def _clear_todo_board(self, sid, view, candidate_id, action, value):
+        from zet.services.todo_service import TodoService
+        owner = {"session_id": sid, "view": view}
+        TodoService(self.app).apply(
+            f"board-action:minor:{sid}:{view}:{action}:{candidate_id}:{value['revision']}",
+            clear=[("board-filled", owner), ("luna-review-completed", owner)])
 
     def _publish(self, value, view, item, source):
         library = self.app.entity_library_service

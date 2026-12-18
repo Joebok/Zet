@@ -45,6 +45,7 @@ from zet.web.fitting_room_router import create_fitting_room_router
 from zet.web.ad_hoc_image_generation_router import create_ad_hoc_image_generation_router
 from zet.web.minor_character_router import create_minor_character_router
 from zet.web.narrative_router import create_narrative_router
+from zet.web.todo_router import create_todo_router
 from zet.web.task_router import create_task_router, render_task_capture_page
 from zet.services.source_editor_service import SourceEditorService
 from zet.web.pipeline_controls_router import create_pipeline_controls_router
@@ -1276,6 +1277,7 @@ def _create_available_app(
 
     app.include_router(create_minor_character_router(lambda: _app(app.state.config_path).minor_character_service))
     app.include_router(create_narrative_router(lambda: _app(app.state.config_path)))
+    app.include_router(create_todo_router(lambda: _app(app.state.config_path)))
     from zet.web.narrative_study_router import create_narrative_study_router
     app.include_router(create_narrative_study_router(lambda: _app(app.state.config_path)))
     from zet.web.downtime_render_router import create_downtime_render_router
