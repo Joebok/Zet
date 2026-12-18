@@ -1301,7 +1301,7 @@ view's settings clears that fit-owned view after selected-image approval and is 
 while a candidate there is locked. Each Try it on run snapshots the latest saved private
 template and effective view recipe. The shared dependency planner orders chosen views
 prerequisite-first, so a view can use any other saved fit view or no dressed reference.
-Each prerequisite completes review and selection before dependent views run. The
+Each prerequisite completes review and selection before dependent views run. An available selected FRONT can satisfy FRONT dependencies without being cleared. If FRONT is unavailable, it remains required for regeneration. The
 attempt snapshot overlays the canonical costume or outerwear path and its hash is
 recorded in candidate requests. Only planned views are reset and rendered. AI job
 collection and recovery route fit-owned work back to the private board.

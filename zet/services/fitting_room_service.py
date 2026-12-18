@@ -243,7 +243,18 @@ class FittingRoomService:
             for view in attempt.get("views", [])
             for candidate_id in container["boards"].get(view, {}).get("slots", []) if candidate_id
             for candidate in [container["boards"][view]["candidates"].get(candidate_id, {})])
+        front_board = container["boards"].get("FRONT", {})
+        front_candidate = front_board.get("candidates", {}).get(front_board.get("selected_id") or "", {})
+        front_path = Path(str(front_candidate.get("image_path") or ""))
+        front_available = bool(front_path.is_relative_to(self.library_root) and front_path.is_file())
+        try:
+            template_mtime = template.stat().st_mtime_ns
+            history = [{**item, "outdated": template_mtime > item.get("template_mtime_ns", template_mtime)}
+                       for item in record.get("promotion_history", [])]
+        except OSError:
+            history = [{**item, "outdated": False} for item in record.get("promotion_history", [])]
         return {**record, "template_path": str(template), "template_revision": hashlib.sha256(template.read_bytes()).hexdigest(),
+                "front_available": front_available, "promotion_history": history,
                 "stop_available": record.get("status") == "RUNNING" or active_leftovers,
                 "resume_unavailable": self._resume_unavailable(directory, record, container) if record["status"] == "INTERRUPTED" else "",
                 "original_recipe": {"aspect_ratio": (original or {}).get("render_settings", {}).get("aspect_ratio", "2:3"),
@@ -308,7 +319,12 @@ class FittingRoomService:
             updated_plan = None
             if record.get("status") == "INTERRUPTED" and attempt.get("status") == "INTERRUPTED":
                 from zet.services.fitting_room_recipe_service import plan_views
-                updated_plan = plan_views(attempt.get("views", []), recipe)
+                front = container["boards"]["FRONT"]
+                selected_front = front["candidates"].get(front.get("selected_id") or "", {})
+                front_image = Path(str(selected_front.get("image_path") or ""))
+                front_available = bool(front_image.is_relative_to(self.library_root) and front_image.is_file())
+                updated_plan = plan_views(attempt.get("views", []), recipe,
+                    front_available=front_available and attempt.get("front_candidate_id") == front.get("selected_id"))
             if recipe == effective_recipe(container.get("sources", {}).get("dressing_settings", {})):
                 return container
             board = container["boards"][view]
@@ -408,7 +424,10 @@ class FittingRoomService:
             record["name"] = self._name(name)
             record["updated_at"] = datetime.now().astimezone().isoformat()
             template = directory / "template.md"
+            template_mtime = template.stat().st_mtime_ns
             write_text_atomic(template, self._set_note(template.read_text(encoding="utf-8"), record["name"]))
+            import os
+            os.utime(template, ns=(template.stat().st_atime_ns, template_mtime))
             write_json_atomic(directory / "fit.json", record)
         return self.detail(character, phase, costume, fit_id, outerwear=outerwear)
 
@@ -531,8 +550,12 @@ class FittingRoomService:
                 raise FittingRoomError(str(exc)) from exc
             saved_modes = container.get("sources", {}).get("dressing_settings", {})
             effective_modes = effective_recipe({**saved_modes, **modes})
+            front_board = container["boards"]["FRONT"]
+            front_candidate = front_board["candidates"].get(front_board.get("selected_id") or "", {})
+            front_path = Path(str(front_candidate.get("image_path") or ""))
+            front_available = bool(front_path.is_relative_to(self.library_root) and front_path.is_file())
             try:
-                planned_views = plan_views(views, effective_modes)
+                planned_views = plan_views(views, effective_modes, front_available=front_available)
             except ValueError as exc:
                 raise FittingRoomError(str(exc)) from exc
             for view in planned_views:
@@ -1013,9 +1036,17 @@ class FittingRoomService:
                 if hashlib.sha256(target.read_bytes()).hexdigest() != preview["master_revision"]:
                     raise FittingRoomError("The governing template changed. Review promotion again.")
                 write_bytes_atomic(target, raw)
-        record["promotion"]["status"] = "TEMPLATE_SAVED"
-        record["promotion"]["template_saved_at"] = datetime.now().astimezone().isoformat()
-        write_json_atomic(directory / "fit.json", record)
+        with file_lock(self._room(scope) / "room.lock"):
+            _, record = self._read(scope, fit_id)
+            promoted_at = datetime.now().astimezone().isoformat()
+            record["promotion"].update(status="TEMPLATE_SAVED", template_saved_at=promoted_at)
+            record.setdefault("promotion_history", []).append({
+                "promotion_id": uuid4().hex,
+                "fit_name": record["name"],
+                "promoted_at": promoted_at,
+                "template_mtime_ns": (directory / "template.md").stat().st_mtime_ns,
+            })
+            write_json_atomic(directory / "fit.json", record)
         try:
             production = CharacterAssetContainerService(self.app)
             current = production.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)

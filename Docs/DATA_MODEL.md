@@ -808,7 +808,7 @@ Each `fit.json` owns the name, lifecycle status, run attempt and verified costum
 Container schema with `fitting_room_id` in its private scope. Its
 `sources.dressing_settings` stores effective per-view modes and reference views.
 Attempts retain the launch-time template snapshot, effective recipe and planned view
-sequence. The shared Dressing compiler overlays
+sequence. New `promotion_history` entries in each fit record store the fit name, promotion time, and template modification time. Fit detail derives freshness from the current private template. Existing fits receive no reconstructed history. The shared Dressing compiler overlays
 that text at the canonical costume or outerwear source identity, while completed
 candidates keep their original prompts and captured inputs. Listing a Fitting Room
 does not create or change the production board. Promotion writes the selected private

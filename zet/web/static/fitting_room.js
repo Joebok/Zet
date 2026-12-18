@@ -264,7 +264,7 @@
     status.className = "fitting-room-fit-status";
     const stateLabel = fit.status === "NOT_STARTED" ? "Not started" : fit.status;
     const promotionLabel = fit.promotion?.status === "CLEAR_INCOMPLETE" ? "Template promoted · workspace clear incomplete" :
-      fit.promotion?.status === "COMPLETE" ? "Template promoted" : "";
+      fit.promotion?.status === "COMPLETE" && fit.promotion_history?.some(item => !item.outdated) ? "Template promoted" : "";
     status.textContent = [stateLabel, fit.stage, promotionLabel].filter(Boolean).join(" · ");
     title.append(heading, status);
     const compareChoice = document.createElement("input");
@@ -597,6 +597,7 @@
     const host = $("fitting-room-run-views");
     const views = fit.container.scope.views;
     const aspect = $("fitting-room-run-aspect");
+    const selectAll = $("fitting-room-run-select-all");
     const originalRatio = fit.original_recipe?.aspect_ratio || "2:3";
     if (![...aspect.options].some(option => option.value === originalRatio)) aspect.add(new Option(originalRatio, originalRatio));
     aspect.value = originalRatio;
@@ -608,6 +609,7 @@
       checkbox.type = "checkbox";
       checkbox.value = view;
       checkbox.checked = true;
+      checkbox.disabled = view === "FRONT" && !fit.front_available;
       const title = document.createElement("span");
       title.className = "fitting-room-run-tile-title";
       title.append(checkbox, document.createTextNode(view.replaceAll("_", " ")));
@@ -633,8 +635,9 @@
         modeRow.className = "fitting-room-run-tile-mode";
         modeRow.append(mode, reference);
         label.append(modeRow);
-        checkbox.addEventListener("change", refreshRunViews);
       }
+      const body = document.createElement("span");
+      body.className = "fitting-room-run-tile-body";
       const board = fit.container.boards[view];
       const selected = board.candidates[board.selected_id];
       if (selected?.image_path) {
@@ -644,10 +647,21 @@
         const preview = document.createElement("span");
         preview.className = "fitting-room-run-tile-preview";
         preview.append(image);
-        label.append(preview);
+        body.append(preview);
       }
+      if (view !== "FRONT") body.append(label.querySelector(".fitting-room-run-tile-mode"));
+      label.append(body);
+      checkbox.addEventListener("change", refreshRunViews);
       host.append(label);
     }
+    selectAll.checked = true;
+    selectAll.indeterminate = false;
+    selectAll.onchange = () => {
+      for (const input of host.querySelectorAll("input[type=checkbox]")) {
+        if (!input.disabled) input.checked = selectAll.checked;
+      }
+      refreshRunViews();
+    };
     function refreshRunViews(event) {
       const recipe = {...fit.dressing_settings};
       for (const mode of host.querySelectorAll("select[data-view]:first-child")) {
@@ -663,15 +677,18 @@
           }
         }
         const roots = inputs.filter(item => item.checked).map(item => item.value);
+        if (!fit.front_available && !roots.includes("FRONT")) roots.unshift("FRONT");
         const planned = requiredViews(roots, recipe);
         const checked = new Set(roots);
         for (const view of planned) checked.add(view);
         for (const input of inputs) input.checked = checked.has(input.value);
         $("fitting-room-run-confirm").disabled = planned.length === 0;
-        $("fitting-room-status").textContent = planned.length ? `This run includes ${planned.map(view => view.replaceAll("_", " ")).join(", ")}.` : "Select one or more views.";
+        selectAll.checked = inputs.every(input => input.checked);
+        selectAll.indeterminate = !selectAll.checked && inputs.some(input => input.checked);
+        $("fitting-room-run-feedback").textContent = planned.length ? `This run includes ${planned.map(view => view.replaceAll("_", " ")).join(", ")}.` : "Select one or more views.";
       } catch (error) {
         $("fitting-room-run-confirm").disabled = true;
-        $("fitting-room-status").textContent = error.message;
+        $("fitting-room-run-feedback").textContent = error.message;
       }
     }
     for (const input of host.querySelectorAll("input[type=checkbox]")) input.addEventListener("change", refreshRunViews);
@@ -952,6 +969,25 @@
       }));
       if (generation !== state.generation) return;
       host.replaceChildren(...panels);
+      const priorHistory = $("fitting-room-promotion-history");
+      const wasExpanded = priorHistory?.open ?? false;
+      const history = data.fits.flatMap(fit => (state.details.get(fit.fit_id)?.promotion_history || [])
+        .map(item => ({...item, fit_id: fit.fit_id})))
+        .sort((left, right) => right.promoted_at.localeCompare(left.promoted_at));
+      const historySection = document.createElement("details");
+      historySection.id = "fitting-room-promotion-history";
+      historySection.open = wasExpanded;
+      const summary = document.createElement("summary");
+      summary.textContent = "Promotion history";
+      historySection.append(summary);
+      for (const item of history) {
+        const row = document.createElement("p");
+        const date = new Date(item.promoted_at);
+        const timestamp = Number.isNaN(date.getTime()) ? item.promoted_at : date.toLocaleString();
+        row.textContent = `${item.fit_name} · Promoted ${timestamp}${item.outdated ? " · fit template outdated" : ""}`;
+        historySection.append(row);
+      }
+      $("fitting-room-fits").append(historySection);
       const target = panels.find(panel => panel.dataset.fitId === context.fitId);
       $("fitting-room-status").textContent = context.fitId && !target ? "This test fit is unavailable." : "";
       if (target && !context.focusedFit) {

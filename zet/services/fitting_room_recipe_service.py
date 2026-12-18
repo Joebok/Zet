@@ -28,12 +28,15 @@ def effective_recipe(settings: dict | None = None) -> dict[str, dict[str, str]]:
     return recipe
 
 
-def plan_views(roots: list[str], recipe: dict[str, dict[str, str]]) -> list[str]:
-    if (not isinstance(roots, list) or not roots or any(view not in DISPLAY_VIEW_ORDER for view in roots)
+def plan_views(roots: list[str], recipe: dict[str, dict[str, str]], *, front_available: bool = False) -> list[str]:
+    if (not isinstance(roots, list) or any(view not in DISPLAY_VIEW_ORDER for view in roots)
             or len(set(roots)) != len(roots)):
         raise FittingRoomRecipeError("Select one or more valid views to regenerate.")
+    if not roots and not front_available:
+        raise FittingRoomRecipeError("Select FRONT or choose a fit with an available selected FRONT.")
     normalized = effective_recipe(recipe)
     required = set()
+    regenerate_front = "FRONT" in roots
 
     def include(view: str, path: set[str]) -> None:
         if view in path:
@@ -42,6 +45,8 @@ def plan_views(roots: list[str], recipe: dict[str, dict[str, str]]) -> list[str]
             return
         required.add(view)
         if view == "FRONT":
+            if front_available and not regenerate_front:
+                required.remove(view)
             return
         reference = normalized[view]["costume_reference_view"]
         if reference:
@@ -49,12 +54,14 @@ def plan_views(roots: list[str], recipe: dict[str, dict[str, str]]) -> list[str]
 
     for view in roots:
         include(view, set())
-    ordered = []
+    ordered = ["FRONT"] if regenerate_front else []
     remaining = set(required)
+    remaining.difference_update(ordered)
     while remaining:
         ready = [view for view in DISPLAY_VIEW_ORDER if view in remaining and
-                 (view == "FRONT" or not normalized[view]["costume_reference_view"] or
-                  normalized[view]["costume_reference_view"] in ordered)]
+                  (view == "FRONT" or not normalized[view]["costume_reference_view"] or
+                  normalized[view]["costume_reference_view"] in ordered or
+                  (front_available and normalized[view]["costume_reference_view"] == "FRONT"))]
         if not ready:
             raise FittingRoomRecipeError("The Dressing reference settings contain a cycle.")
         ordered.extend(ready)
