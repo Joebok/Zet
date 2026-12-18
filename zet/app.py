@@ -1468,9 +1468,9 @@ class ZetApp:
         """Delete an identity key."""
         return self.identity_key_service.delete_identity_key(character, phase, identity_key_id)
 
-    def list_costumes(self, character: str, phase: str):
+    def list_costumes(self, character: str, phase: str, *, include_asset_counts: bool = True):
         """List costume templates for a character phase."""
-        return self.costume_service.list_costumes(character, phase)
+        return self.costume_service.list_costumes(character, phase, include_asset_counts=include_asset_counts)
 
     def list_costume_closet(self, character: str, phase: str):
         return self.costume_service.list_closet(character, phase)

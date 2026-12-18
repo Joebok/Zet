@@ -475,7 +475,7 @@ class CostumeService:
                 return (bracketed.group(1) if bracketed else value).strip("` ").strip()
         return ""
 
-    def _costume_from_path(self, character: str, phase: str, path: Path) -> Costume:
+    def _costume_from_path(self, character: str, phase: str, path: Path, *, include_asset_counts: bool = True) -> Costume:
         """Create a costume summary from a markdown path."""
         contents = path.read_text(encoding="utf-8")
         name = self.costume_name_from_slug(path.stem.removeprefix("Costume_"))
@@ -484,10 +484,10 @@ class CostumeService:
         slug = self.safe_costume_slug(name)
         assets = [item for item in self.local_sources.list_sources(character, phase, pipeline="costume-dressing")
                   if (item.get("outerwear") == slug if costume_type == "outerwear" else
-                      not item.get("outerwear") and str(item.get("base_costume", item.get("costume")) or "").replace("_", " ").casefold() == slug.replace("_", " ").casefold())] if self.local_sources else []
+                      not item.get("outerwear") and str(item.get("base_costume", item.get("costume")) or "").replace("_", " ").casefold() == slug.replace("_", " ").casefold())] if include_asset_counts and self.local_sources else []
         return Costume(
             name=name,
-            slug=self.safe_costume_slug(name),
+            slug=slug,
             path=str(path),
             role=role,
             costume_type=costume_type,
@@ -588,10 +588,13 @@ class CostumeService:
             raise CostumeServiceError(f"Shared costume template is missing: {template_path}")
         return template_path.read_text(encoding="utf-8")
 
-    def list_costumes(self, character: str, phase: str) -> list[Costume]:
+    def list_costumes(self, character: str, phase: str, *, include_asset_counts: bool = True) -> list[Costume]:
         """List costume templates for a character phase."""
         root = self.path_service.character_path(character, phase)
-        costumes = [self._costume_from_path(character, phase, path) for path in sorted(root.glob("Costume_*.md"))]
+        costumes = [
+            self._costume_from_path(character, phase, path, include_asset_counts=include_asset_counts)
+            for path in sorted(root.glob("Costume_*.md"))
+        ]
         return sorted(costumes, key=lambda costume: costume.name.lower())
 
     def list_closet(self, character: str, phase: str) -> list[dict[str, str]]:

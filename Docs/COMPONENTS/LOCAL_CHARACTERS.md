@@ -140,6 +140,13 @@ cutover status are recorded in the [completed migration plan](../../plans/comple
 Legacy batch contracts documented below are retained only as migration history and
 are not part of the container path.
 
+The Dressing costume and outerwear pickers request
+`GET /api/costumes?choices_only=true` with the current character and phase.
+That response contains the ordered name, slug and costume type of each
+template. The default API response includes previews and asset counts.
+Dressing prompt compilation and Fitting Room template lookup use the same
+template listing without counting published images.
+
 Render actions are explicit: Draft 1, Draft 4, Final 1, or Final 4. The pipeline
 prepares the prompt and ordered references; the common image-production path queues
 on demand and returns harvested results to the owning slots. Candidate review uses
