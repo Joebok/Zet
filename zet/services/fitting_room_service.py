@@ -821,13 +821,24 @@ class FittingRoomService:
         self._save_attempt_change(scope, fit_id, run_id, update)
 
     def _finish_attempt(self, scope, fit_id, run_id, status, error):
+        finished = {}
         def finish(record, attempt):
             if attempt.get("stop_requested") and status != "INTERRUPTED":
                 return
             record.update(status=status, stage="", error=error,
                           updated_at=datetime.now().astimezone().isoformat())
             attempt["status"] = status
+            finished.update(record)
         self._save_attempt_change(scope, fit_id, run_id, finish)
+        attempt = finished.get("attempt", {})
+        if status == "FINISHED" and attempt.get("id") == run_id and not error:
+            from zet.services.todo_service import TodoService
+            owner = {key: scope[key] for key in ("universe_id", "character", "phase", "costume", "outerwear")}
+            route = {key: scope[key] for key in ("character", "phase", "costume", "outerwear") if scope.get(key)}
+            route.update(page="fitting-room", fit_id=fit_id)
+            TodoService(self.app).apply(f"fit-finished:{fit_id}:{run_id}",
+                add=[("try-on-finished", owner | {"fit_id": fit_id}, route,
+                    f"Try it on finished · {finished.get('name', 'Fitting Room')}")])
 
     @serialize_fitting_change
     def stop(self, character, phase, costume, fit_id, *, outerwear="", expected_attempt_id=""):
@@ -917,6 +928,8 @@ class FittingRoomService:
             if not target.is_relative_to(root / "fits"):
                 raise FittingRoomError("The test fit path is invalid.")
             shutil.rmtree(target)
+        from zet.services.todo_service import TodoService
+        TodoService(self.app).clear_owner(f"fit-delete:{fit_id}", fit_id=fit_id)
 
     def resume(self) -> None:
         """Requeue unfinished private sequences after process recovery."""
@@ -1073,6 +1086,18 @@ class FittingRoomService:
         record["promotion"].update(status="COMPLETE", cleared=cleared,
             completed_at=datetime.now().astimezone().isoformat())
         write_json_atomic(directory / "fit.json", record)
+        from zet.services.todo_service import TodoService
+        ledger = TodoService(self.app)
+        fit_owner = {"universe_id": self.app.universe_id, "character": character, "phase": phase,
+            "costume": costume, "outerwear": outerwear, "fit_id": fit_id}
+        production_owner = {"universe_id": self.app.universe_id, "character": character,
+            "phase": phase, "costume": costume, "outerwear": outerwear}
+        production_route = {key: value for key, value in production_owner.items() if key != "universe_id"}
+        production_route.update(page="character-asset-container", pipeline="costume-dressing", view="FRONT")
+        ledger.apply(f"fit-promotion:{fit_id}:{record['promotion_history'][-1]['promotion_id']}",
+            clear=[("try-on-finished", fit_owner)],
+            add=[("fitting-room-template-promoted", production_owner, production_route,
+                f"Fitting Room template promoted · {character} / {costume}")])
         return {"promoted": True, "template_path": str(target), "cleared": cleared,
             "preserved_locked": preserve}
 

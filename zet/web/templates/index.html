@@ -41,6 +41,7 @@
       <button id="workspace-character" class="workspace-option" type="button" aria-pressed="true">Character Development</button>
       <button id="workspace-story" class="workspace-option" type="button" aria-pressed="false">Story Telling</button>
       <button id="recent-renders-button" class="workspace-option" type="button" hidden>Recent Renders</button>
+      <button id="todo-button" class="workspace-option" type="button">To-do</button>
       <button id="general-chat-open" class="workspace-option" type="button" aria-label="Open General Question Chat" title="Ask a question">✦ Ask</button>
     </div>
     <div class="header-middle">
@@ -178,6 +179,11 @@
       <p id="recent-renders-status" role="status">Loading recent renders...</p>
       <p class="recent-renders-help">Review the latest harvested image or open its Candidate Board to continue work.</p>
       <ul id="recent-renders-list" class="recent-renders-list" aria-label="Boards with recent renders"></ul>
+    </section>
+    <section id="todo-page" class="page">
+      <div class="page-title-row"><h1>To-do</h1><button id="todo-refresh" type="button">Refresh</button></div>
+      <p id="todo-status" role="status" aria-live="polite">Loading reminders...</p>
+      <ul id="todo-list" class="recent-renders-list" aria-label="Workspace reminders"></ul>
     </section>
     <p id="task-context-notice" class="action-message" role="status" aria-live="polite" hidden></p>
     <section id="placeholder-page" class="page active">

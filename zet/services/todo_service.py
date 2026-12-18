@@ -1,0 +1,108 @@
+"""Universe-scoped, workflow-produced reminders for the dashboard."""
+from __future__ import annotations
+
+import json
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from uuid import uuid4
+
+from zet.services.runtime_state_service import workflow_root
+
+
+class TodoService:
+    def __init__(self, app):
+        self.universe_id = app.universe_id
+        self.path = (workflow_root(app.config) / "ToDo" / app.universe_id / "reminders.sqlite3").resolve()
+
+    def _connect(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        connection = sqlite3.connect(self.path, timeout=30)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute("""CREATE TABLE IF NOT EXISTS reminders (
+            id TEXT PRIMARY KEY, event_id TEXT NOT NULL, kind TEXT NOT NULL,
+            owner TEXT NOT NULL, route TEXT NOT NULL, label TEXT NOT NULL,
+            created_at TEXT NOT NULL)""")
+        connection.execute("CREATE TABLE IF NOT EXISTS events (event_id TEXT PRIMARY KEY, applied_at TEXT NOT NULL)")
+        connection.execute("CREATE INDEX IF NOT EXISTS reminders_order ON reminders(created_at DESC, id)")
+        return connection
+
+    @contextmanager
+    def _connection(self):
+        connection = self._connect()
+        try:
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    @staticmethod
+    def _json(value):
+        return json.dumps(value, sort_keys=True, separators=(",", ":"))
+
+    def apply(self, event_id: str, *, add=(), clear=(), owner_prefix=None):
+        if not isinstance(event_id, str) or not event_id.strip():
+            raise ValueError("A stable event ID is required.")
+        now = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM events WHERE event_id=?", (event_id,)).fetchone():
+                return False
+            db.execute("INSERT INTO events VALUES (?, ?)", (event_id, now))
+            for kind, owner in clear:
+                db.execute("DELETE FROM reminders WHERE kind=? AND owner=?", (kind, self._json(owner)))
+            if owner_prefix is not None:
+                kind, prefix = owner_prefix
+                rows = db.execute("SELECT id, owner FROM reminders WHERE kind=?", (kind,)).fetchall()
+                for row in rows:
+                    if json.loads(row["owner"]).get("parent") == prefix:
+                        db.execute("DELETE FROM reminders WHERE id=?", (row["id"],))
+            for item in add:
+                kind, owner, route, label = item
+                if kind not in {"try-on-finished", "fitting-room-template-promoted", "board-filled", "luna-review-completed"}:
+                    raise ValueError("Unsupported reminder kind.")
+                if route.get("page") not in {"fitting-room", "fitting-room-board", "character-asset-container", "minor-characters", "narrative", "image-generation"}:
+                    raise ValueError("Unsupported reminder destination.")
+                owner_text = self._json(owner)
+                db.execute("DELETE FROM reminders WHERE kind=? AND owner=?", (kind, owner_text))
+                db.execute("INSERT INTO reminders VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (uuid4().hex, event_id, kind, owner_text, self._json(route), str(label), now))
+        return True
+
+    def record_full_board(self, event_id, owner, route, label, candidates):
+        usable = [item for item in candidates if item and item.get("image_path", item.get("image"))
+                  and item.get("status", "COMPLETE") == "COMPLETE"]
+        if len(usable) < 8:
+            return False
+        return self.apply(event_id, add=[("board-filled", owner, route, label)])
+
+    def list(self):
+        with self._connection() as db:
+            rows = db.execute("SELECT id, kind, owner, route, label, created_at FROM reminders ORDER BY created_at DESC, id DESC").fetchall()
+        return {"universe_id": self.universe_id, "items": [{**dict(row),
+            "owner": json.loads(row["owner"]), "route": json.loads(row["route"])} for row in rows]}
+
+    def dismiss(self, reminder_id: str):
+        with self._connection() as db:
+            return db.execute("DELETE FROM reminders WHERE id=?", (reminder_id,)).rowcount == 1
+
+    def clear_owner(self, event_id, **scope):
+        if not scope:
+            return False
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM events WHERE event_id=?", (event_id,)).fetchone():
+                return False
+            db.execute("INSERT INTO events VALUES (?, ?)",
+                (event_id, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
+            rows = db.execute("SELECT id, owner FROM reminders").fetchall()
+            for row in rows:
+                owner = json.loads(row["owner"])
+                if all(owner.get(key) == value for key, value in scope.items()):
+                    db.execute("DELETE FROM reminders WHERE id=?", (row["id"],))
+        return True

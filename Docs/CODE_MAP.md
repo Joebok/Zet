@@ -838,6 +838,15 @@ shell. Board adapters retain their own image admission and placement rules.
 Character harvests carry the private fit ID for Fitting Room views. The store also
 resolves retained legacy fit rows when the thumbnail owner and saved board ID agree.
 
+## To-do reminders (issue #264)
+
+`TodoService` stores universe-scoped reminders and idempotent producer event
+receipts in a SQLite ledger under workflow state. Workflow owners write reminders
+after their durable state transition. The thin `/api/todo` router exposes listing
+and per-row dismissal. `zet.js` loads the page on entry or explicit refresh and
+builds destinations from typed producer routes. See the [reminder storage and
+event owners](DATA_MODEL.md#to-do-reminders-issue-264).
+
 ## Species catalog
 
 [SpeciesCatalog](../zet/services/species_service.py) owns seed loading,

@@ -855,6 +855,10 @@ class NarrativeSceneService:
                 self.repository.delete(story, scene, target)
             self.app.entity_library_service.unbind_workflow_locks(
                 [self.inventory_owner(story, sid, tid) for sid, tid in targets])
+            from zet.services.todo_service import TodoService
+            ledger = TodoService(self.app)
+            for sid, tid in targets:
+                ledger.clear_owner(f"narrative-delete:{story}:{sid}:{tid}", story=story, scene=sid, target=tid)
             if target:
                 parent = self.repository.read(story, scene)
                 parent["target_ids"].remove(target)

@@ -1,5 +1,30 @@
 # Data, configuration, and ownership
 
+## To-do reminders (issue #264)
+
+The dashboard's reminder ledger is `ToDo/<universe-id>/reminders.sqlite3` under
+the configured workflow state root. `reminders` holds current, dismissible rows
+with typed owner and destination JSON. `events` holds committed producer event
+IDs so a repeated collector call cannot restore a dismissed row. The SQLite
+transaction applies an event's row changes and receipt together. Each ledger is
+bound to the app's selected universe.
+
+Try it on completion and promotion are recorded by `FittingRoomService`. A
+successful canonical costume template save and an accepted original Dressing
+render clear matching promotion reminders. Character and Minor Character
+harvest collection records a full board. Character and Narrative save successful
+Luna review results. Character actions and Narrative selection, lock, or image
+removal clear that board's reminders. Named Image Generation harvests and
+selection/removal use the saved slot assignments. Rows are advisory. They do not
+alter candidate eligibility, lock protection, or publication state.
+
+Opening the page reads the ledger. It does not poll, search workspaces, or
+reconstruct prior events. Writes from independent workflow records are
+best-effort if the process stops between the workflow save and ledger commit.
+There is no historic backfill. Renamed-parent route maintenance and parts of
+Image Generation lifecycle wiring remain candidates for follow-up if observed
+use reveals stale links.
+
 ## Story wizard drafts (issue 183)
 
 Draft sessions currently live under the selected universe's
