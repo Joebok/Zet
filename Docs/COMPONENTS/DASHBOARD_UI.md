@@ -377,15 +377,14 @@ with vertical scrolling instead of overlapping controls. View titles open the fi
 private Candidate Board. Thumbnails open full-size images in the shared fullscreen
 viewer, where the arrows cycle through the available selected views. Each panel
 offers the appropriate private template editor, **Improve Template** with optional finished-image evidence,
-**Try it on**, and promotion controls. The run dialog selects views (all by default),
-includes each selected view's required reference chain, and shows selected images that
+**Try it on**, and promotion controls. The run dialog selects views (all by default), offers Select all, reuses an available FRONT unless selected for regeneration, and includes each selected view's required reference chain, and shows selected images that
 will be replaced. Per-view modes and reference views use the same three choices as
 Costume Dressing. No-reference views add no dressed prerequisite. Fit board pages can
 also save view settings after approving any selected image that will be cleared.
 The private view page shows captured input thumbnails below each submitted prompt,
 in binding order. Slots share a prompt group when their ordered captures and
 labels match. Missing captures are identified in place.
-Promotion acknowledges the action while details load, then shows a progress indicator
+Promotion history appears in a collapsed room-wide list beneath the fit panels. Each new promotion records its fit name and local time and marks the row when the fit template changed afterward. Promotion acknowledges the action while details load, then shows a progress indicator
 and disables duplicate submission while template, settings, and requested board updates
 finish.
 The promotion dialog shows the destination and expandable, individually listed Dressing

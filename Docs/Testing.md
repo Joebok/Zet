@@ -1,3 +1,7 @@
+## Fitting Room updates (issue #263)
+
+The approved E2E baseline passed all 20 scenarios. Planner checks covered reusable, regenerated, required and empty FRONT selections. Python compilation, Fitting Room JavaScript syntax and git diff --check passed. The maintained scenarios do not cover Fitting Room Try it on selection or promotion history. Disposable browser and promotion-service checks remain unverified. No live renders or Test deployment were run.
+
 # Local testing
 
 ## Fitting Room run recovery and Stop (issue #265)
