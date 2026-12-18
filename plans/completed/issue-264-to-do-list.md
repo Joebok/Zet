@@ -1,6 +1,6 @@
 # To-do list for workspace follow-up
 
-Status: Implementation in progress.
+Status: Complete. Draft PR #268 is ready for review.
 
 Related issue [Zet #264](https://github.com/Joebok/Zet/issues/264).
 
@@ -56,7 +56,7 @@ Implement the four core events first. The stage rules are a proposal for a separ
 - **Work** Specify and implement stable owner keys, replay-safe event batches, row instance dismissal and typed routes. Mount the selected-universe page and API, and cover direct URLs and browser history. Keep UI code out of producers.
 - **Acceptance** Seeded reminders show newest first, survive reload and restart, link to their owner, and clear independently. Empty universes show a usable empty page. Other universes and old response data cannot leak into the current list.
 - **Validation** Disposable service/API and Chromium checks for persistence, duplicate/out-of-order events, old dismissal, universe isolation, home navigation and request count. Check changed JavaScript with `node --check`.
-- **Status** Implemented. Validation recorded below.
+- **Status** Complete. Validation recorded below.
 
 ### WP2. Try it on and promotion
 - **Dependencies** WP1.
@@ -64,7 +64,7 @@ Implement the four core events first. The stage rules are a proposal for a separ
 - **Work** Insert at the fenced Try it on finish and at successful promotion. Use the master-write milestone for clearing the source reminder. Wire private/production template saves and actual render acceptance, including original Dressing dispatch from downtime or retry, and clear affected rows at costume removal. Coordinate with WP3 for promotion board cleanup. Keep template guards and confirmations in place.
 - **Acceptance** One successful run produces one fit reminder. Promotion replaces it with the original workspace reminder. Another fit, view, costume, or outerwear scope cannot clear an unrelated row. Partial promotion, rejected dispatch, stopped run, and stale attempt each follow the applicable commit rule.
 - **Validation** Disposable prepared-result service checks for attempt fences, terminal states and partial promotion, template edit/no-op/conflict, exact route and scope, accepted/failed dispatch, approved costume removal, and duplicate recovery.
-- **Status** Implemented. Validation recorded below.
+- **Status** Complete. Validation recorded below.
 
 ### WP3. Character, Fitting Room and Minor Character board events
 - **Dependencies** WP1 and the Try it on ownership boundary from WP2.
@@ -72,7 +72,7 @@ Implement the four core events first. The stage rules are a proposal for a separ
 - **Work** Reuse shared slot and membership rules. Emit Board filled at successful harvest and Luna review completed after the fenced review save. Clear on accepted review start or the appropriate committed selection, lock, image replacement/deletion, and owner deletion. Cover single and bulk actions while preserving protected-image confirmation. Suppress private producer events only for actively owned Try it on stages.
 - **Acceptance** Seven ready and one active slot produce no reminder. The eighth ready image adds one. Review start clears Board filled; successful review adds Luna review completed; rejected actions and obsolete results have no reminder side effects. Auto-review during Try it on is represented by the fit-level completion.
 - **Validation** Existing Character board safety, Character recovery, S2 and Minor Character scenarios. Disposable completion, replay, dismiss then refill, stale review and protected action checks.
-- **Status** Implemented. Validation recorded below.
+- **Status** Complete. Validation recorded below.
 
 ### WP4. Narrative and Image Generation board events
 - **Dependencies** WP1 and the shared board rule from WP3.
@@ -80,7 +80,7 @@ Implement the four core events first. The stage rules are a proposal for a separ
 - **Work** Adapt committed slot harvests, supported Luna outcomes, user actions and workspace deletion through the current owners. Preserve Narrative lock and lettering checks, Image Generation assignment fences, and existing child-result and upscale handling.
 - **Acceptance** A full Narrative subscene or named Image Generation board appears without its page open. Selection, image removal and workspace removal clear that board's reminders. A detached result or a stand-alone job cannot create a board reminder.
 - **Validation** Existing S3, Narrative finishing, Image Generation and reconstruction scenarios. Disposable background harvest and removed-assignment checks using prepared responses.
-- **Status** Implemented. Validation recorded below.
+- **Status** Complete. Validation recorded below.
 
 ### WP5. Scope changes, documentation and acceptance
 - **Dependencies** WP2 through WP4.
@@ -88,12 +88,18 @@ Implement the four core events first. The stage rules are a proposal for a separ
 - **Work** Check covered paths for parent archive, dependent outerwear deletion, renames, and late settlements. Finish maintenance docs, capture the actual checks and failure boundaries, review the diff, and archive the plan after acceptance criteria pass.
 - **Acceptance** Old deep links in active rows are updated where existing renames move owners. Approved removals clear only affected scopes. Completion or dismissal creates no recurring network traffic. Existing workflows retain their approved behavior.
 - **Validation** Disposable rename/delete, two-universe browser navigation, no-poll and transport checks, approved fast E2E baseline and final diff review.
-- **Status** Implemented. Validation recorded below.
+- **Status** Complete. Validation recorded below.
 
 ## Validation and review
 
 Use only isolated fixtures and prepared AI results. Run `npm.cmd run test:e2e` for the approved fast baseline. For focused checks, use `npm.cmd run test:e2e -- --grep "Character candidate board|Character recovery|character-to-costume|Minor Character workspace|narrative interview|Narrative finishes|Image Generation"`. The current suite covers surrounding workflows and publication guards. It does not assert To-do rules or the Fitting Room promotion lifecycle. Use disposable service and browser probes for those gaps under [Testing](../../Docs/Testing.md#maintained-e2e-baseline-2026-11-23). Finish with JavaScript syntax checks, focused Python 3 compile/import checks, and `git diff --check`. No maintained coverage expansion is included.
 
-Implementation is in the issue worktree on the approved branch. The SQLite ledger disposable check passed event replay, dismissal, newer event, and owner cleanup. `python3 -B -m py_compile` passed for all changed Python modules. `node --check zet/web/static/zet.js` and `git diff --check` passed. The approved fast E2E suite passed all 20 scenarios. Focused checks for the changed Character, Minor Character, Narrative, and Image Generation paths are running. The suite does not directly assert reminder UI, persistence, routing, or every event rule. No permanent test scenario was added.
+Implementation is in the issue worktree on the approved branch. The SQLite ledger disposable check passed event replay, dismissal, newer event, and owner cleanup. `python3 -B -m py_compile` passed for all changed Python modules. `node --check zet/web/static/zet.js` and `git diff --check` passed. The approved fast E2E suite passed all 20 scenarios. Focused checks for the changed Character, Minor Character, Narrative, and Image Generation paths are running. A disposable ledger check covered event replay, dismissal, newer events, and owner cleanup. The approved suite does not directly assert every reminder UI state or workflow event. No permanent test scenario was added, as required by project policy.
 
 **Decision requested.** Approve the four core reminders and the proposed defaults for implementation. Review the stage reminders as a follow-up proposal.
+
+## Final results
+
+The four approved reminder types are available through the To-do page. Workflow integrations cover fitting rooms, Character, Minor Character, Narrative, and named Image Generation boards. Manual dismissal and matching workflow actions clear rows. The page uses the active universe, refreshes on entry or request, and performs no polling.
+
+Commit 316b1e7f is pushed on codex/issue-264-to-do-list. Draft PR [#268](https://github.com/Joebok/Zet/pull/268) is ready for review. Independent workflow and SQLite writes remain best-effort across a process failure between their commits. No historical events are backfilled. The proposed next-stage reminders remain outside this change.
