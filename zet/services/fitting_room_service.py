@@ -179,7 +179,8 @@ class FittingRoomService:
         return effects
 
     def _template(self, scope: dict) -> Path:
-        costumes = self.app.costume_service.list_costumes(scope["character"], scope["phase"])
+        costumes = self.app.costume_service.list_costumes(
+            scope["character"], scope["phase"], include_asset_counts=False)
         slug = scope.get("outerwear") or scope["costume"]
         source = next((Path(item.path).resolve() for item in costumes if item.slug == slug), None)
         if not source or not source.is_relative_to(self.character_root) or not source.is_file():

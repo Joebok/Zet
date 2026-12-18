@@ -765,7 +765,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
   });
 
   async function costumeOptions() {
-    const data = await request(`/api/costumes?${query()}`);
+    const data = await request(`/api/costumes?${query()}&choices_only=true`);
     const select = $("costume");
     select.replaceChildren(new Option("Choose a costume", ""),
       ...data.costumes.filter(costume => costume.costume_type !== "outerwear").map(costume => new Option(costume.name, costume.slug)));

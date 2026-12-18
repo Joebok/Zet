@@ -2499,11 +2499,18 @@ def _create_available_app(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/costumes")
-    def costumes(character: str = Query(...), phase: str = Query(...)) -> dict[str, Any]:
-        """List costume templates."""
+    def costumes(character: str = Query(...), phase: str = Query(...),
+                 choices_only: bool = Query(False)) -> dict[str, Any]:
+        """List costume templates, with an optional projection for pickers."""
         zet_app = _app(app.state.config_path)
         try:
-            return {"costumes": [_costume_payload(zet_app, character, phase, item) for item in zet_app.list_costumes(character, phase)]}
+            costumes = zet_app.list_costumes(character, phase, include_asset_counts=not choices_only)
+            if choices_only:
+                return {"costumes": [
+                    {"name": item.name, "slug": item.slug, "costume_type": item.costume_type}
+                    for item in costumes
+                ]}
+            return {"costumes": [_costume_payload(zet_app, character, phase, item) for item in costumes]}
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

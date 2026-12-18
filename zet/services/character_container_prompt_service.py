@@ -79,12 +79,12 @@ class CharacterContainerPromptService:
             job["Rendering Mode"] = settings.get("mode", "doll-dressing-ref")
             if job["Rendering Mode"] == "rotate":
                 job["Rotation"] = True
-            costume = next(item for item in self.app.costume_service.list_costumes(
-                scope["character"], scope["phase"]) if item.slug == scope["costume"])
+            templates = self.app.costume_service.list_costumes(
+                scope["character"], scope["phase"], include_asset_counts=False)
+            costume = next(item for item in templates if item.slug == scope["costume"])
             job.update(Costume=costume.name, **{"Costume Path": costume.path})
             if scope.get("outerwear"):
-                layer = next(item for item in self.app.costume_service.list_costumes(
-                    scope["character"], scope["phase"]) if item.slug == scope["outerwear"])
+                layer = next(item for item in templates if item.slug == scope["outerwear"])
                 job["Outerwear Path"] = layer.path
                 job["Outerwear"] = layer.name
         if pipeline == "body-reference":
