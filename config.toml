@@ -87,6 +87,7 @@ DowntimeIdleMinutes = 30
 Morning = "05:00"
 Bedtime = "21:00"
 FinalRenderRuntimeMinutes = 6
+DraftRenderRuntimeMinutes = 1
 WakingMaxDowntimeMinutes = 60
 AutoEnabled = true
 IntervalSeconds = 60

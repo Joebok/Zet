@@ -71,6 +71,7 @@ class Config:
     downtime_morning: str = "05:00"
     downtime_bedtime: str = "21:00"
     downtime_final_render_runtime_minutes: float = 6
+    downtime_draft_render_runtime_minutes: float = 1
     downtime_waking_max_minutes: float = 60
     ai_harvest_archive_path: str = ""
     ai_queue_debug: bool = False
@@ -207,6 +208,7 @@ class ConfigService:
         if values["downtime_morning"] == values["downtime_bedtime"]:
             raise ConfigServiceError("Morning and Bedtime must be different times.")
         for key, field, default in (
+            ("DraftRenderRuntimeMinutes", "downtime_draft_render_runtime_minutes", 1),
             ("FinalRenderRuntimeMinutes", "downtime_final_render_runtime_minutes", 6),
             ("WakingMaxDowntimeMinutes", "downtime_waking_max_minutes", 60),
         ):

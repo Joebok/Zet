@@ -63,7 +63,7 @@ class DowntimeAllowance:
     reserved: int = 0
 
     @classmethod
-    def at(cls, settings, now, local_zone=None):
+    def at(cls, settings, now, quality="final", local_zone=None):
         """Use OS local calendar rules by default, including future DST offsets."""
         local = datetime.fromtimestamp(now.timestamp(), local_zone)
         morning = time.fromisoformat(settings["downtime_morning"])
@@ -71,7 +71,9 @@ class DowntimeAllowance:
         clock = local.time().replace(tzinfo=None)
         waking = (morning <= clock < bedtime if morning < bedtime
                   else clock >= morning or clock < bedtime)
-        runtime = settings["downtime_final_render_runtime_minutes"] * 60
+        runtime_minutes = (settings["downtime_draft_render_runtime_minutes"] if quality == "draft"
+                           else settings["downtime_final_render_runtime_minutes"])
+        runtime = runtime_minutes * 60
         deadline = None
         seconds = settings["downtime_waking_max_minutes"] * 60
         if not waking:
@@ -302,7 +304,7 @@ class DowntimeRenderService:
         if has_images and not has_exports:
             if settings is None:
                 settings = ConfigService.load_downtime_settings(self.app.config_path)
-            allowance = DowntimeAllowance.at(settings, max(now, estimate))
+            allowance = DowntimeAllowance.at(settings, max(now, estimate), self.app.config.downtime_quality)
             if allowance.remaining(max(now, estimate)) <= 0:
                 return {"state": "outside_budget", "at": None}
         if estimate <= now:
@@ -321,7 +323,7 @@ class DowntimeRenderService:
             estimate = self._project_next_run(True, False, now, activity, previous, settings)
             if estimate["state"] not in {"waiting", "eligible"}:
                 return estimate["state"], None
-            allowance = DowntimeAllowance.at(settings, now)
+            allowance = DowntimeAllowance.at(settings, now, self.app.config.downtime_quality)
             if allowance.remaining(now) <= 0:
                 return "outside_budget", None
             return None, (now, activity, previous, allowance)
@@ -406,7 +408,7 @@ class DowntimeRenderService:
             return
         try:
             settings = ConfigService.load_downtime_settings(app.config_path)
-            allowance = DowntimeAllowance.at(settings, now)
+            allowance = DowntimeAllowance.at(settings, now, app.config.downtime_quality)
         except (OSError, ValueError, OverflowError, ConfigServiceError):
             logging.getLogger(__name__).exception("Invalid downtime configuration; image admission deferred")
             return

@@ -390,6 +390,7 @@ const settingAiHarvestInterval = document.querySelector("#setting-ai-harvest-int
 const settingDowntimeMorning = document.querySelector("#setting-downtime-morning");
 const settingDowntimeBedtime = document.querySelector("#setting-downtime-bedtime");
 const settingDowntimeRenderRuntime = document.querySelector("#setting-downtime-render-runtime");
+const settingDowntimeDraftRuntime = document.querySelector("#setting-downtime-draft-runtime");
 const settingDowntimeWakingMax = document.querySelector("#setting-downtime-waking-max");
 const settingDowntimeEnabled = document.querySelector("#setting-downtime-enabled");
 const settingDowntimeQuality = document.querySelector("#setting-downtime-quality");
@@ -10673,6 +10674,7 @@ function renderPipelineControls(payload) {
   settingDowntimeMorning.value = automation.downtime_morning ?? "05:00";
   settingDowntimeBedtime.value = automation.downtime_bedtime ?? "21:00";
   settingDowntimeRenderRuntime.value = automation.downtime_final_render_runtime_minutes ?? 6;
+  settingDowntimeDraftRuntime.value = automation.downtime_draft_render_runtime_minutes ?? 1;
   settingDowntimeWakingMax.value = automation.downtime_waking_max_minutes ?? 60;
   settingDowntimeEnabled.checked = automation.downtime_enabled ?? false;
   settingDowntimeQuality.value = automation.downtime_quality ?? "final";
@@ -10911,6 +10913,7 @@ function automationPayloadFromForm() {
     downtime_morning: settingDowntimeMorning.value,
     downtime_bedtime: settingDowntimeBedtime.value,
     downtime_final_render_runtime_minutes: Number(settingDowntimeRenderRuntime.value),
+    downtime_draft_render_runtime_minutes: Number(settingDowntimeDraftRuntime.value),
     downtime_waking_max_minutes: Number(settingDowntimeWakingMax.value),
     downtime_enabled: settingDowntimeEnabled.checked,
     downtime_quality: settingDowntimeQuality.value,

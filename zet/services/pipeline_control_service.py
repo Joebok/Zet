@@ -30,6 +30,7 @@ class AutomationSettings:
     downtime_morning: str = "05:00"
     downtime_bedtime: str = "21:00"
     downtime_final_render_runtime_minutes: float = 6
+    downtime_draft_render_runtime_minutes: float = 1
     downtime_waking_max_minutes: float = 60
     downtime_enabled: bool = False
     downtime_quality: str = "final"
@@ -195,6 +196,7 @@ class PipelineControlService:
             downtime_morning=self.config.downtime_morning,
             downtime_bedtime=self.config.downtime_bedtime,
             downtime_final_render_runtime_minutes=self.config.downtime_final_render_runtime_minutes,
+            downtime_draft_render_runtime_minutes=self.config.downtime_draft_render_runtime_minutes,
             downtime_waking_max_minutes=self.config.downtime_waking_max_minutes,
             downtime_enabled=self.config.downtime_enabled,
             downtime_quality=self.config.downtime_quality,
@@ -299,6 +301,7 @@ class PipelineControlService:
             ("AIHarvest", "Morning"): settings.downtime_morning,
             ("AIHarvest", "Bedtime"): settings.downtime_bedtime,
             ("AIHarvest", "FinalRenderRuntimeMinutes"): settings.downtime_final_render_runtime_minutes,
+            ("AIHarvest", "DraftRenderRuntimeMinutes"): settings.downtime_draft_render_runtime_minutes,
             ("AIHarvest", "WakingMaxDowntimeMinutes"): settings.downtime_waking_max_minutes,
             ("AIHarvest", "DowntimeFillEnabled"): settings.downtime_enabled,
             ("AIHarvest", "DowntimeFillQuality"): settings.downtime_quality,
@@ -330,6 +333,7 @@ class PipelineControlService:
         ConfigService.downtime_settings({
             "Morning": settings.downtime_morning, "Bedtime": settings.downtime_bedtime,
             "FinalRenderRuntimeMinutes": settings.downtime_final_render_runtime_minutes,
+            "DraftRenderRuntimeMinutes": settings.downtime_draft_render_runtime_minutes,
             "WakingMaxDowntimeMinutes": settings.downtime_waking_max_minutes,
             "DowntimeFillEnabled": settings.downtime_enabled,
             "DowntimeFillQuality": settings.downtime_quality,
