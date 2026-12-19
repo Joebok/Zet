@@ -31,6 +31,7 @@ Judge the candidate image against the visible requirements below and the supplie
 <!-- ZET:END LOCAL_PIPELINE_ONLY -->
 
 Put the head in Image 2 on the body in Image 1.
+- Image 1 alone determines shoulder placement, torso orientation, pose, clothing and body geometry. Use Image 2 for the head and hairstyle; ignore incidental shoulders, torso and clothing in Image 2.
 - Keep the supplied face, ears, apparent age, expression, and gaze unchanged. Preserve the hairstyle's color, texture, parting, volume and asymmetry.
 - Keep the body's proportions, pose, stance, clothing design, framing, background, and orientation unchanged.
 - Preserve the head's identity and natural scale relative to the body.

@@ -1081,8 +1081,9 @@ The persistent review and promotion boundary is recorded in [ADR 0030](../DECISI
 
 ## Long-hair framing and Assembly handoff (2026-10-27)
 
-Head references show complete hair where practical, with body context for the
-visible endpoint. Assembly may complete lower hair only to a body landmark
+Head references keep the head prominent and include body context only when
+needed to show an explicitly authored endpoint. Unspecified long hair may
+continue beyond the lower frame. Assembly may complete lower hair only to a body landmark
 explicitly authored in `CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS`. This includes
 correcting a prematurely shortened source hem, while retaining hairstyle identity,
 natural occlusion and underlying body/clothing design. See
