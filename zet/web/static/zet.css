@@ -3193,6 +3193,22 @@ summary:focus-visible {
   grid-template-columns: minmax(0, 1fr);
 }
 
+.template-editor-context-help:not([open]) { display: none; }
+.template-editor-context-help[open] {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  max-height: min(78vh, 900px);
+  max-width: none;
+  overflow: auto;
+  width: 360px;
+}
+.contextual-help-header { align-items: center; display: flex; justify-content: space-between; gap: 12px; }
+.contextual-help-header h2 { margin: 0; }
+@media (max-width: 1360px) {
+  .template-editor-context-help[open] { grid-column: auto; grid-row: auto; width: min(760px, calc(100vw - 32px)); }
+}
+
 .source-editor-toolbar {
   align-items: center;
   background: #f8fafc;
