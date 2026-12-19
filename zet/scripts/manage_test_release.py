@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -72,6 +73,30 @@ def set_http_base_url(config_text: str, value: str) -> str:
         return config_text[:section.start(2)] + body + config_text[section.end(2):]
     suffix = "" if config_text.endswith("\n") else "\n"
     return config_text + suffix + f"\n[AIProxy]\nHttpBaseURL = {rendered}\n"
+
+
+def preserve_downtime_settings(config_text: str, active_release: Path | None) -> str:
+    """Carry dashboard-owned downtime settings into the next immutable release."""
+    if active_release is None:
+        return config_text
+    with (active_release / "config.runtime.toml").open("rb") as handle:
+        previous = tomllib.load(handle)
+    values = previous.get("AIHarvest", {})
+    for key in ("DowntimeFillEnabled", "DowntimeFillQuality", "DowntimeIdleMinutes"):
+        if key not in values:
+            continue
+        section = re.search(r"(?ms)^(\[AIHarvest\]\s*$)(.*?)(?=^\[|\Z)", config_text)
+        rendered = json.dumps(values[key], ensure_ascii=False)
+        if section:
+            body = section.group(2)
+            key_pattern = re.compile(rf"(?m)^{re.escape(key)}\s*=.*$")
+            body = (key_pattern.sub(lambda _: f"{key} = {rendered}", body, count=1)
+                    if key_pattern.search(body) else body.rstrip("\n") + f"\n{key} = {rendered}\n")
+            config_text = config_text[:section.start(2)] + body + config_text[section.end(2):]
+        else:
+            suffix = "" if config_text.endswith("\n") else "\n"
+            config_text += suffix + f"\n[AIHarvest]\n{key} = {rendered}\n"
+    return config_text
 
 
 def matching_processes(service: ProcessService) -> list:
@@ -206,7 +231,7 @@ def deploy(source_path: Path = REPOSITORY, revision: str | None = None) -> None:
     preserved_http_url = saved_http_base_url(previous_release)
     if preserved_http_url is not None:
         test_runtime_config = set_http_base_url(test_runtime_config, preserved_http_url)
-    import re
+    test_runtime_config = preserve_downtime_settings(test_runtime_config, previous_release)
     test_runtime_config = re.sub(r"(?ms)^\[Runtime(?:ByPlatform(?:\.[^\]]+)?)?\].*?(?=^\[|\Z)", "", test_runtime_config)
     test_runtime_config += f'\n[Runtime]\nRole = "local"\nStatePath = {json.dumps(str(STATE))}\n'
     (release / "config.runtime.toml").write_text(test_runtime_config, encoding="utf-8")

@@ -118,8 +118,10 @@ that captured context. Candidate image attachments are membership/hash checked
 and use the existing Ask image snapshot. Narrative's explicit Explain actions
 open this flow. See [Narrative prompt diagnostics](COMPONENTS/NARRATIVE.md) and
 [the completed issue #186 plan](../plans/completed/issue-186-narrative-prompt-diagnostics.md).
-The global Config pipeline-controls form saves `AIProxy.HttpBaseURL`; the Test
-release manager carries that value forward from the prior verified release.
+The global Config pipeline-controls form saves `AIProxy.HttpBaseURL` and downtime
+fill enabled, quality, and idle-wait settings in the active release config. The
+Test release manager carries those dashboard-owned values forward from the prior
+verified release while preparing each new release.
 
 Authorized deployment from coding shells: `Update_Release.ps1` and
 `Update_Test.ps1` accept `-AuthorizedDeployment` and share the fixed-target

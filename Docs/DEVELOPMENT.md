@@ -25,7 +25,8 @@ not depend on the D: queue volume. Both proxy instances share Ollama and
 ComfyUI, so schedule Test inference while production inference is idle.
 
 Zet's Config page stores `[AIProxy].HttpBaseURL` as the HTTP address for this
-listener. Test release updates retain the saved address from the prior Test
+listener. Test release updates retain the saved address and the dashboard's
+downtime fill enabled, quality, and idle-wait settings from the prior Test
 release while continuing to use `config.test.toml` for Test identity and data
 roots. Use `http://127.0.0.1:11433` when the dashboard and proxy share this host.
 
