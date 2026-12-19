@@ -113,8 +113,9 @@ active config and reload/restart the hosting application to apply it. The fixed
 check cadence is 60 seconds; it does not change `AIHarvest.IntervalSeconds`.
 
 The Config page's Background work group and `[AIHarvest]` also expose `Morning`
-(default `"05:00"`), `Bedtime` (`"21:00"`), `FinalRenderRuntimeMinutes` (`6`), and
-`WakingMaxDowntimeMinutes` (`60`). Times are distinct local `HH:MM` values;
+(default `"05:00"`), `Bedtime` (`"21:00"`), `DraftRenderRuntimeMinutes` (`1`),
+`FinalRenderRuntimeMinutes` (`6`), and `WakingMaxDowntimeMinutes` (`60`). The
+allowance uses the runtime matching the selected Downtime Fill quality. Times are distinct local `HH:MM` values;
 durations are finite positive numbers of minutes. Missing settings use defaults.
 These admission settings are read from the active config on each eligible
 pass, including passes hosted by the standalone collector.

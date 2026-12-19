@@ -797,6 +797,7 @@ def _automation_settings_from_payload(payload: dict[str, Any], defaults: Automat
         downtime_morning=payload.get("downtime_morning", defaults.downtime_morning),
         downtime_bedtime=payload.get("downtime_bedtime", defaults.downtime_bedtime),
         downtime_final_render_runtime_minutes=payload.get("downtime_final_render_runtime_minutes", defaults.downtime_final_render_runtime_minutes),
+        downtime_draft_render_runtime_minutes=payload.get("downtime_draft_render_runtime_minutes", defaults.downtime_draft_render_runtime_minutes),
         downtime_waking_max_minutes=payload.get("downtime_waking_max_minutes", defaults.downtime_waking_max_minutes),
         downtime_enabled=payload.get("downtime_enabled", defaults.downtime_enabled),
         downtime_quality=payload.get("downtime_quality", defaults.downtime_quality),

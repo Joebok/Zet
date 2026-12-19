@@ -2076,13 +2076,16 @@
             </section>
             <section class="settings-group" data-settings-section>
               <div class="settings-group-heading"><h3>Background work</h3><span data-settings-save-state role="status" aria-live="polite"></span></div>
+              <label><input id="setting-downtime-enabled" type="checkbox"> Downtime Fill Enabled</label>
               <label><input id="setting-ai-harvest-auto" type="checkbox"> Standalone harvest host enabled</label>
               <label>Standalone harvest interval (seconds)<input id="setting-ai-harvest-interval" type="number" min="0" max="86400" step="1"></label>
               <label>Morning<input id="setting-downtime-morning" type="time" required></label>
               <label>Bedtime<input id="setting-downtime-bedtime" type="time" required></label>
+              <div class="downtime-runtime-fields">
+              <label>Draft Render Runtime (minutes)<input id="setting-downtime-draft-runtime" type="number" min="0" step="any" required></label>
               <label>Final Render Runtime (minutes)<input id="setting-downtime-render-runtime" type="number" min="0" step="any" required></label>
+              </div>
               <label>Waking Max Downtime (minutes)<input id="setting-downtime-waking-max" type="number" min="0" step="any" required></label>
-              <label><input id="setting-downtime-enabled" type="checkbox"> Downtime Fill Enabled</label>
               <label>Downtime Fill Quality<select id="setting-downtime-quality"><option value="draft">Draft</option><option value="final">Final</option></select></label>
               <label>Wait time (minutes)<input id="setting-downtime-wait" type="number" min="1" step="1" required></label>
               <p class="status-text">Times use this computer's local timezone. Downtime Finals share the time remaining until Morning, or the waking budget. Incomplete boards stay enabled. MP4 exports do not use this image budget.</p>
