@@ -391,6 +391,9 @@ const settingDowntimeMorning = document.querySelector("#setting-downtime-morning
 const settingDowntimeBedtime = document.querySelector("#setting-downtime-bedtime");
 const settingDowntimeRenderRuntime = document.querySelector("#setting-downtime-render-runtime");
 const settingDowntimeWakingMax = document.querySelector("#setting-downtime-waking-max");
+const settingDowntimeEnabled = document.querySelector("#setting-downtime-enabled");
+const settingDowntimeQuality = document.querySelector("#setting-downtime-quality");
+const settingDowntimeWait = document.querySelector("#setting-downtime-wait");
 const settingAiPromptAnalysisAutoQueueOnRender = document.querySelector("#setting-ai-prompt-analysis-auto-queue-on-render");
 const settingAiAssetWorkflowModel = document.querySelector("#setting-ai-asset-workflow-model");
 const settingCodexDefaultModel = document.querySelector("#setting-codex-default-model");
@@ -10671,6 +10674,9 @@ function renderPipelineControls(payload) {
   settingDowntimeBedtime.value = automation.downtime_bedtime ?? "21:00";
   settingDowntimeRenderRuntime.value = automation.downtime_final_render_runtime_minutes ?? 6;
   settingDowntimeWakingMax.value = automation.downtime_waking_max_minutes ?? 60;
+  settingDowntimeEnabled.checked = automation.downtime_enabled ?? false;
+  settingDowntimeQuality.value = automation.downtime_quality ?? "final";
+  settingDowntimeWait.value = automation.ai_harvest_downtime_idle_minutes ?? 30;
   settingAiPromptAnalysisAutoQueueOnRender.checked = Boolean(automation.ai_prompt_analysis_auto_queue_on_render);
   setOllamaModelValue(settingAiAssetWorkflowModel, automation.ai_asset_workflow_model || "");
   setCodexDefaultModelValue(settingCodexDefaultModel, automation.codex_default_model || "gpt-6-luna");
@@ -10906,6 +10912,9 @@ function automationPayloadFromForm() {
     downtime_bedtime: settingDowntimeBedtime.value,
     downtime_final_render_runtime_minutes: Number(settingDowntimeRenderRuntime.value),
     downtime_waking_max_minutes: Number(settingDowntimeWakingMax.value),
+    downtime_enabled: settingDowntimeEnabled.checked,
+    downtime_quality: settingDowntimeQuality.value,
+    ai_harvest_downtime_idle_minutes: Number(settingDowntimeWait.value),
     ai_prompt_analysis_auto_queue_on_render: settingAiPromptAnalysisAutoQueueOnRender.checked,
     llm_role_models: Object.fromEntries([...document.querySelectorAll('[data-llm-role-scope="global"]')].map(control => [control.dataset.llmRoleModel, control.value])),
     ai_narrative_scene_model: settingNarrativeDefaultModel.value,
@@ -11987,6 +11996,16 @@ async function loadTodo() {
       const actions = document.createElement("div"); actions.className = "activity-thumbnail-actions";
       const open = document.createElement("a"); open.className = "button-link primary-action";
       open.href = `/?${new URLSearchParams({...item.route, universe_id: universeId})}`; open.textContent = "Open workspace";
+      if (item.kind === "board-filled" && (item.owner?.container_id || (item.owner?.story && item.owner?.scene && item.owner?.target) || (item.owner?.session_id && item.owner?.view))) {
+        const review = document.createElement("button"); review.type = "button"; review.textContent = "Luna Review";
+        review.addEventListener("click", async () => {
+          review.disabled = true;
+          try { await fetchJson(`/api/todo/${encodeURIComponent(item.id)}/luna-review?${new URLSearchParams({universe_id: universeId})}`, {method:"POST"}); todoStatus.textContent = "Luna Review started."; }
+          catch (error) { todoStatus.textContent = error.message; }
+          finally { review.disabled = false; }
+        });
+        actions.append(review);
+      }
       const clear = document.createElement("button"); clear.type = "button"; clear.textContent = "Clear";
       clear.addEventListener("click", async () => {
         clear.disabled = true;

@@ -98,10 +98,15 @@ class DowntimeRenderService:
     }
 
     @staticmethod
-    def enabled_for_app(app) -> bool:
+    def session_allows_downtime(app) -> bool:
         config = app.config
         return (getattr(config, "runtime_role", "local") != "development"
                 and not getattr(config, "dev_hold_copied_jobs", False))
+
+    @staticmethod
+    def enabled_for_app(app) -> bool:
+        return (DowntimeRenderService.session_allows_downtime(app)
+                and bool(getattr(app.config, "downtime_enabled", False)))
 
     def __init__(self, app):
         self.app = app
@@ -349,14 +354,14 @@ class DowntimeRenderService:
         args = {k: identity[k] for k in self.FIELDS[kind]}
         if kind == "character":
             from zet.services.character_asset_container_service import CharacterAssetContainerService
-            return CharacterAssetContainerService(self.app).fill_downtime(**args, outerwear=identity.get("outerwear", ""), limit=limit)
+            return CharacterAssetContainerService(self.app).fill_downtime(**args, outerwear=identity.get("outerwear", ""), limit=limit, render_mode=self.app.config.downtime_quality)
         if kind == "minor":
-            return self.app.minor_character_service.fill_downtime(**args, limit=limit)
+            return self.app.minor_character_service.fill_downtime(**args, limit=limit, render_mode=self.app.config.downtime_quality)
         if kind == "narrative":
-            return self.app.narrative_generation_service.fill_downtime(**args, limit=limit)
+            return self.app.narrative_generation_service.fill_downtime(**args, limit=limit, render_mode=self.app.config.downtime_quality)
         from zet.services.image_service_runtime import image_services
         from zet.services.image_generation_workspace_service import ImageGenerationWorkspace
-        return ImageGenerationWorkspace(image_services(self.app)[0]).asset(args["asset_id"]).fill_downtime(limit=limit)
+        return ImageGenerationWorkspace(image_services(self.app)[0]).asset(args["asset_id"]).fill_downtime(limit=limit, render_mode=self.app.config.downtime_quality)
 
     @classmethod
     def sweep(cls, coordinator):

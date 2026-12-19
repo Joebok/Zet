@@ -288,13 +288,13 @@ class ImageGenerationWorkspace:
                 options["candidate_board"] = {"asset_id": self.asset_id, "label": board["name"]}
             self.generator.submit(inputs, **options)
 
-    def fill_downtime(self, *, limit):
+    def fill_downtime(self, *, limit, render_mode="final"):
         from zet.services.downtime_render_service import fill_downtime_slots
         with self.locked():
             board = self._load()
             return fill_downtime_slots(limit, board["slots"], lambda: self._load()["slots"],
                 lambda count: self.action("generate",
-                    {"expected_revision": board["revision"], "render_mode": "final", "count": count}))
+                    {"expected_revision": board["revision"], "render_mode": render_mode, "count": count}))
 
     def action(self, operation, payload):
         with self.locked():

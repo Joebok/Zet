@@ -1,5 +1,5 @@
 # Downtime Fill options and To-do board review
-Status: active - planning; implementation not started
+Status: complete
 Related issue: [#277](https://github.com/Joebok/Zet/issues/277)
 Branch: `codex/issue-277-downtime-fill-todo` in `C:/Users/Joe/.codex/worktrees/issue-277/Zet`
 
@@ -35,7 +35,7 @@ Make image downtime filling an explicit, default-off Config choice with an edita
 - Preserve universe binding, queue ownership, durable reservation counting, idle-episode fencing, lock protection, and candidate order. Config Off blocks new image admissions, including manual Downtime Now, without touching accepted jobs.
 - Keep `ZET_WORKER_MODE=1` for coding and isolated tests. Dev runs must never dispatch downtime image renders or scheduled video exports. Test deployment or live Test execution requires Joe's separate authorization.
 - No permanent tests, new scenarios, expanded maintained coverage, or live Narrative check without approval. Use disposable checks for the new contract and the approved fast suite for regression.
-- **Open product decision:** Named Image Generation produces `board-filled` reminders but has no Luna Review backend. Recommended scope is to add the shortcut to the three board families with an existing review action and keep Open workspace on Image Generation. If Joe wants a Luna Review for Image Generation too, its review contract and UI are additional feature work to plan before implementation.
+- Decision from Joe: only offer Luna Review where the board already supports it. Named Image Generation retains Open workspace and Clear.
 
 ## Implementation steps
 
@@ -46,7 +46,7 @@ Make image downtime filling an explicit, default-off Config choice with an edita
 - Work: Expose the three options through the current automation settings contract. Validate Boolean, positive integer and enum with identical file/form rules; make the current wait setting editable. Confirm saved values survive reload.
 - Acceptance: Missing keys resolve to Off, 30, Final; invalid values are rejected; the Config page round-trips all three.
 - Validation: disposable Config load/save/API probe and browser form check; `node --check zet/web/static/zet.js`.
-- Status: pending.
+- Status: complete.
 
 ### WP2 - Shared downtime gating and quality
 
@@ -55,7 +55,7 @@ Make image downtime filling an explicit, default-off Config choice with an edita
 - Work: Apply the switch consistently to enrollment, automatic/manual admission and projection. Pass quality through the typed dispatch to existing generators. Preserve episode/allowance accounting and ensure any budget choice is documented. Confirm Test is controlled by Config rather than an environment-name exclusion, while development remains blocked.
 - Acceptance: Off prevents new image requests without deleting enrollments; On with Draft queues Draft, On with Final queues Final across four board families; Test can opt in; Dev cannot dispatch.
 - Validation: disposable mocked activity and domain-adapter probes for Off/On, Draft/Final, Test/Dev, locks and episode fencing; existing fast scenarios relevant to affected boards.
-- Status: pending.
+- Status: complete.
 
 ### WP3 - Quality-aware To-do producers
 
@@ -64,16 +64,16 @@ Make image downtime filling an explicit, default-off Config choice with an edita
 - Work: Centralize the eight-slot completion/quality check and call it from each durable harvest owner. Inspect the Image Generation assignment and saved job contracts before choosing its projection. Keep event IDs and clearing semantics stable.
 - Acceptance: Eight Final images trigger in either setting; Draft or mixed boards trigger only when quality is Draft; partial, failed or unavailable slots never trigger. Repeated harvest remains idempotent.
 - Validation: disposable ledger and producer probes for all four families and mixed quality; existing task-flow E2E scenarios as applicable.
-- Status: pending.
+- Status: complete.
 
 ### WP4 - To-do Luna Review action
 
-- Dependencies: WP3 and Joe's Image Generation decision.
+- Dependencies: WP3; scope decision resolved by Joe.
 - Files/interfaces: `todo_service.py` and optionally `todo_router.py` own verified action eligibility/dispatch; `zet.js` owns row control, feedback and refresh; existing review services remain authoritative.
 - Work: Add the shortcut only for supported board-filled owners, reuse existing review operations, check current board availability and running state, and display completion/failure without losing the row's Open/Clear actions. Respect active universe and stale-reminder behavior.
 - Acceptance: Eligible board-filled cards start the same Luna Review as the workspace; duplicate clicks are fenced; unsupported/stale cards give a clear path to the workspace and no unintended job.
 - Validation: disposable API/browser check with prepared review responses for Character, Minor and Narrative; check universe mismatch and stale row handling; `node --check zet/web/static/zet.js`.
-- Status: pending.
+- Status: complete.
 
 ### WP5 - Documentation and final validation
 
@@ -82,11 +82,11 @@ Make image downtime filling an explicit, default-off Config choice with an edita
 - Work: Record actual Config, quality, To-do and Test/Dev behavior; review final diff and packet results. Complete and move this plan to `plans/completed/` after implementation and observed validation.
 - Acceptance: Docs and source agree; no unrelated files or persistent new test scenarios.
 - Validation: approved `npm run test:e2e`, `git diff --check`, targeted Python compilation and changed JS syntax checks. Record exact results and gaps.
-- Status: pending.
+- Status: complete.
 
 ## Validation
 
-Planned only; no implementation checks have run. The fast E2E baseline uses isolated fixtures and does not exercise real downtime renders or all reminder transitions. Use disposable service/API/browser checks for the new contracts, then the approved suite and diff check. No Test deployment or live provider processing is part of planning approval.
+`C:/Python314/python.exe -m compileall -q zet/services zet/web`, `node --check zet/web/static/zet.js`, and `git diff --check` passed. The approved `npm.cmd run test:e2e` suite passed all 20 scenarios. A disposable To-do ledger probe passed Final-only, mixed-quality rejection in Final mode, and mixed-quality acceptance in Draft mode. Real downtime dispatch, Test deployment, and live provider processing were not run.
 
 ## Risks and alternatives
 
@@ -97,8 +97,11 @@ Planned only; no implementation checks have run. The fast E2E baseline uses isol
 ## Progress and decisions
 
 - 2026-12-19: Issue and current `origin/main` inspected. Isolated branch/worktree created before plan write. `in-progress` applied. Planning only; no product source edited.
-- Pending Joe's review of the Image Generation Luna Review scope and plan approval.
+- 2026-12-19: Joe approved implementation and confirmed review actions only for boards with existing Luna Review support.
+- Config controls and validation, quality-aware downtime dispatch, To-do quality filtering, and supported-board review actions are implemented. Documentation updated. Approved E2E and focused checks passed. Commit `4cce1adf` is on the issue branch and draft PR 278 is open.
 
 ## Final results
 
-Pending implementation and validation.
+Downtime Fill now defaults off and supports configured idle wait and quality. The setting gates image board enrollment and admission while preserving scheduled video export behavior. To-do board-filled reminders use the configured quality. Character, Minor Character and Narrative cards can start their existing Luna Review. Image Generation cards link to their workspace.
+
+Validation passed: Python compilation, `node --check zet/web/static/zet.js`, `git diff --check`, all 20 approved E2E scenarios, and disposable To-do quality probes. Real downtime dispatch and Test deployment were not run.

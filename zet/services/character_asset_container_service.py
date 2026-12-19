@@ -726,7 +726,7 @@ class CharacterAssetContainerService:
         if image.parent == root / "images" and image.stem == candidate_id:
             pending.append(str(image.relative_to(root)))
 
-    def fill_downtime(self, character, phase, pipeline, costume, view, *, limit, outerwear: str = ""):
+    def fill_downtime(self, character, phase, pipeline, costume, view, *, limit, render_mode="final", outerwear: str = ""):
         from zet.services.downtime_render_service import fill_downtime_slots
         path = self._path(self._scope(character, phase, pipeline, costume, outerwear=outerwear))
         with file_lock(path.with_suffix(".lock")):
@@ -736,7 +736,7 @@ class CharacterAssetContainerService:
             return fill_downtime_slots(limit, value["boards"][view]["slots"],
                 lambda: self.detail(character, phase, pipeline, costume, outerwear=outerwear)["boards"][view]["slots"],
                 lambda count: self.generate(character, phase, pipeline, costume, view,
-                    count=count, render_mode="final", expected_revision=value["revision"], outerwear=outerwear),
+                    count=count, render_mode=render_mode, expected_revision=value["revision"], outerwear=outerwear),
                 candidates=value["boards"][view]["candidates"])
 
     def generate(self, character: str, phase: str, pipeline: str, costume: str, view: str, outerwear: str = "", **options) -> dict:

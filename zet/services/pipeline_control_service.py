@@ -31,6 +31,9 @@ class AutomationSettings:
     downtime_bedtime: str = "21:00"
     downtime_final_render_runtime_minutes: float = 6
     downtime_waking_max_minutes: float = 60
+    downtime_enabled: bool = False
+    downtime_quality: str = "final"
+    ai_harvest_downtime_idle_minutes: int = 30
     draft_target_pixels: int = 1048576
     final_target_pixels: int = 4194304
     local_render_backend: str = "comfyui"
@@ -193,6 +196,9 @@ class PipelineControlService:
             downtime_bedtime=self.config.downtime_bedtime,
             downtime_final_render_runtime_minutes=self.config.downtime_final_render_runtime_minutes,
             downtime_waking_max_minutes=self.config.downtime_waking_max_minutes,
+            downtime_enabled=self.config.downtime_enabled,
+            downtime_quality=self.config.downtime_quality,
+            ai_harvest_downtime_idle_minutes=self.config.ai_harvest_downtime_idle_minutes,
             render_backend=str(self.config.render_backend),
             draft_target_pixels=self.config.draft_target_pixels,
             final_target_pixels=self.config.final_target_pixels,
@@ -294,6 +300,9 @@ class PipelineControlService:
             ("AIHarvest", "Bedtime"): settings.downtime_bedtime,
             ("AIHarvest", "FinalRenderRuntimeMinutes"): settings.downtime_final_render_runtime_minutes,
             ("AIHarvest", "WakingMaxDowntimeMinutes"): settings.downtime_waking_max_minutes,
+            ("AIHarvest", "DowntimeFillEnabled"): settings.downtime_enabled,
+            ("AIHarvest", "DowntimeFillQuality"): settings.downtime_quality,
+            ("AIHarvest", "DowntimeIdleMinutes"): settings.ai_harvest_downtime_idle_minutes,
             ("Render", "Backend"): settings.render_backend,
             ("Render", "DraftTargetPixels"): settings.draft_target_pixels,
             ("Render", "FinalTargetPixels"): settings.final_target_pixels,
@@ -322,6 +331,9 @@ class PipelineControlService:
             "Morning": settings.downtime_morning, "Bedtime": settings.downtime_bedtime,
             "FinalRenderRuntimeMinutes": settings.downtime_final_render_runtime_minutes,
             "WakingMaxDowntimeMinutes": settings.downtime_waking_max_minutes,
+            "DowntimeFillEnabled": settings.downtime_enabled,
+            "DowntimeFillQuality": settings.downtime_quality,
+            "DowntimeIdleMinutes": settings.ai_harvest_downtime_idle_minutes,
         })
         from zet.services.llm_role_service import validate_overrides, validate_catalog_changes
         values = validate_overrides(settings.llm_role_models)
