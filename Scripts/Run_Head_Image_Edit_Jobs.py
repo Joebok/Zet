@@ -95,9 +95,9 @@ def compile_head_image_edit_job(job, project_root=PROJECT_ROOT, *, prompt_varian
     operation = operations.get(operation_name, "").strip()
     if not operation:
         raise TemplateCompileError("MISSING_OPERATION", f"Missing Head-Image Edit operation: {operation_name}")
-    guidance = ("Image 1 is the character and edit canvas. Preserve identity, skin and style while applying the authored phase changes. Frame the authored hair completely; expand below the head into shoulders or back only when needed to show a meaningful hair endpoint. The source crop does not define the hair endpoint. Keep anatomical attachments fixed on the head; never mirror the image."
+    guidance = ("Image 1 is the character and edit canvas. Preserve identity, skin and style while applying the authored phase changes. The source crop does not define the hair endpoint. Keep anatomical attachments fixed on the head; never mirror the image."
                 if apply_phase else
-                "Image 1 is the character and edit canvas. Preserve identity, expression, hair asymmetry, skin and style while reprojecting the whole head and hairstyle into the requested view. Frame the authored hair completely; expand below the head into shoulders or back only when needed to show a meaningful hair endpoint. The source crop does not define the hair endpoint. Keep anatomical attachments fixed on the head; never mirror the image."
+                "Image 1 is the character and edit canvas. Preserve identity, expression, hair asymmetry, skin and style while reprojecting the whole head and hairstyle into the requested view. The source crop does not define the hair endpoint. Keep anatomical attachments fixed on the head; never mirror the image."
                 if bases else
                 "Establish the character identity from the complete description below. Follow the authored age, "
                 "facial proportions (including eye size and shape), and distinctive features where visible. "
