@@ -324,6 +324,12 @@
   query("[data-chat-context-refresh]").onclick = capture;
   basis.onchange = capture;
   section.onchange = capture;
+  query(".chat-tools").addEventListener("click", event => {
+    if (event.target.closest(".chat-tools > button")) {
+      const expanded = query(".chat-tools > details[open]");
+      if (expanded) expanded.open = false;
+    }
+  }, {capture: true});
   model.onclick = async () => {
     const current = session;
     const value = await window.ZetModelPicker?.open({value: state?.model,
