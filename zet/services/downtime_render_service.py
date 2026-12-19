@@ -137,7 +137,7 @@ class DowntimeRenderService:
         if type(enabled) is not bool or not isinstance(label, str) or len(label) > 500:
             raise ValueError("Choose whether to fill this board in downtime.")
         if enabled and not self.enabled_for_app(self.app):
-            raise ValueError("Downtime scheduling is disabled in a development session.")
+            raise ValueError("Downtime scheduling is disabled.")
         identity = self.identity(identity)
         if enabled and self.fill(identity, 0).locked:
             enabled = False
