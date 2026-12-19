@@ -13,6 +13,7 @@ from zet.services.runtime_state_service import workflow_root
 
 class TodoService:
     def __init__(self, app):
+        self.app = app
         self.universe_id = app.universe_id
         self.path = (workflow_root(app.config) / "ToDo" / app.universe_id / "reminders.sqlite3").resolve()
 
@@ -75,9 +76,11 @@ class TodoService:
         return True
 
     def record_full_board(self, event_id, owner, route, label, candidates):
+        quality = getattr(self.app.config, "downtime_quality", "final")
         usable = [item for item in candidates if item and item.get("image_path", item.get("image"))
-                  and item.get("status", "COMPLETE") == "COMPLETE"]
-        if len(usable) < 8:
+                  and item.get("status", "COMPLETE") == "COMPLETE"
+                  and (quality == "draft" or item.get("render_mode", item.get("quality", "draft")) == "final")]
+        if len(candidates) != 8 or len(usable) != 8:
             return False
         return self.apply(event_id, add=[("board-filled", owner, route, label)])
 
@@ -90,6 +93,16 @@ class TodoService:
     def dismiss(self, reminder_id: str):
         with self._connection() as db:
             return db.execute("DELETE FROM reminders WHERE id=?", (reminder_id,)).rowcount == 1
+
+    def get_board_reminder(self, reminder_id):
+        with self._connection() as db:
+            row = db.execute("SELECT kind, owner FROM reminders WHERE id=?", (reminder_id,)).fetchone()
+        if not row or row["kind"] != "board-filled":
+            return None
+        owner = json.loads(row["owner"])
+        if "container_id" in owner or {"story", "scene", "target"} <= owner.keys() or {"session_id", "view"} <= owner.keys():
+            return owner
+        return None
 
     def clear_owner(self, event_id, **scope):
         if not scope:

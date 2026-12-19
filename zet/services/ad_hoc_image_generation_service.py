@@ -835,7 +835,8 @@ class AdHocImageGenerationService:
                         images = (saved_job or {}).get("images", [])
                         result = (images[assignment["index"]] if 0 <= assignment["index"] < len(images) else None)
                         if result:
-                            candidates.append({"status": "COMPLETE", "image_path": True})
+                            candidates.append({"status": "COMPLETE", "image_path": True,
+                                               "quality": assignment.get("quality", "draft")})
                 owner = {"asset_id": board["asset_id"]}
                 route = {"page": "image-generation", "generation_asset": board["asset_id"]}
                 TodoService(self.zet_app).record_full_board(

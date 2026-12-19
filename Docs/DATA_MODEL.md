@@ -12,7 +12,9 @@ bound to the app's selected universe.
 Try it on completion and promotion are recorded by `FittingRoomService`. A
 successful canonical costume template save and an accepted original Dressing
 render clear matching promotion reminders. Character and Minor Character
-harvest collection records a full board. Character and Narrative save successful
+harvest collection records a full board when every slot meets the configured
+quality threshold. Draft accepts either quality and Final requires eight Final
+images. Character and Narrative save successful
 Luna review results. Character actions and Narrative selection, lock, or image
 removal clear that board's reminders. Named Image Generation harvests and
 selection/removal use the saved slot assignments. Rows are advisory. They do not
@@ -102,6 +104,10 @@ normal collection and recovery. Source answers are never copied into Dev. See
 
 ## Downtime rendering
 
+`AIHarvest.DowntimeFillEnabled` is a Boolean, default `false`. It gates image-board
+enrollment and automatic/manual image admission. Existing enrollments remain saved
+while disabled. `AIHarvest.DowntimeFillQuality` is `draft` or `final`, default
+`final`, and selects the quality queued by each image-board adapter.
 `AIHarvest.DowntimeIdleMinutes` is a positive integer, default 30. Set it in the
 active config and reload/restart the hosting application to apply it. The fixed
 check cadence is 60 seconds; it does not change `AIHarvest.IntervalSeconds`.
@@ -110,7 +116,7 @@ The Config page's Background work group and `[AIHarvest]` also expose `Morning`
 (default `"05:00"`), `Bedtime` (`"21:00"`), `FinalRenderRuntimeMinutes` (`6`), and
 `WakingMaxDowntimeMinutes` (`60`). Times are distinct local `HH:MM` values;
 durations are finite positive numbers of minutes. Missing settings use defaults.
-These four admission settings are read from the active config on each eligible
+These admission settings are read from the active config on each eligible
 pass, including passes hosted by the standalone collector.
 
 One allowance covers all enrolled boards across universes: whole Final image

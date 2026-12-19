@@ -26,4 +26,27 @@ def create_todo_router(resolve_app):
             raise HTTPException(status_code=404, detail="Reminder not found.")
         return {"dismissed": True}
 
+    @router.post("/api/todo/{reminder_id}/luna-review")
+    def luna_review(reminder_id: str, universe_id: str = Query("")):
+        store = service(universe_id)
+        owner = store.get_board_reminder(reminder_id)
+        if not owner:
+            raise HTTPException(status_code=404, detail="Review reminder not found.")
+        app = resolve_app()
+        try:
+            if "container_id" in owner:
+                from zet.services.character_asset_container_service import CharacterAssetContainerService
+                CharacterAssetContainerService(app).luna_review(
+                    owner["character"], owner["phase"], owner["pipeline"], owner.get("costume", ""), owner["view"],
+                    outerwear=owner.get("outerwear", ""))
+            elif {"story", "scene", "target"} <= owner.keys():
+                app.narrative_generation_service.luna_review(owner["story"], owner["scene"], owner["target"])
+            else:
+                value = app.minor_character_service._read(owner["session_id"])
+                app.minor_character_service.text_action(owner["session_id"], owner["view"], "luna-review",
+                                                        {"revision": value["revision"]})
+        except (ValueError, KeyError, FileNotFoundError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return {"started": True}
+
     return router

@@ -2082,6 +2082,9 @@
               <label>Bedtime<input id="setting-downtime-bedtime" type="time" required></label>
               <label>Final Render Runtime (minutes)<input id="setting-downtime-render-runtime" type="number" min="0" step="any" required></label>
               <label>Waking Max Downtime (minutes)<input id="setting-downtime-waking-max" type="number" min="0" step="any" required></label>
+              <label><input id="setting-downtime-enabled" type="checkbox"> Downtime Fill Enabled</label>
+              <label>Downtime Fill Quality<select id="setting-downtime-quality"><option value="draft">Draft</option><option value="final">Final</option></select></label>
+              <label>Wait time (minutes)<input id="setting-downtime-wait" type="number" min="1" step="1" required></label>
               <p class="status-text">Times use this computer's local timezone. Downtime Finals share the time remaining until Morning, or the waking budget. Incomplete boards stay enabled. MP4 exports do not use this image budget.</p>
             </section>
             <section class="settings-group" data-settings-section>

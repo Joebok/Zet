@@ -67,6 +67,12 @@ implementation details.
 
 ## Downtime rendering controls
 
+The Config page controls whether image Downtime Fill runs, its idle wait, and the
+quality requested. The image fill switch defaults off and does not disable the
+separate scheduled video exports. To-do board reminders follow the selected
+quality threshold. Supported Character, Minor Character and Narrative board
+reminders offer Luna Review. Image Generation reminders link to their workspace.
+
 The Tools page offers **Downtime Now**, **Turn All Off**, and Refresh. Actions
 apply to the listed image-board snapshot and captured universe visibility;
 scheduled MP4 exports retain their separate cancellation controls. Downtime Now

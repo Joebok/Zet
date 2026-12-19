@@ -847,6 +847,10 @@ after their durable state transition. The thin `/api/todo` router exposes listin
 and per-row dismissal. `zet.js` loads the page on entry or explicit refresh and
 builds destinations from typed producer routes. See the [reminder storage and
 event owners](DATA_MODEL.md#to-do-reminders-issue-264).
+Full-board reminders use the current Config quality threshold across Character,
+Minor Character, Narrative and Image Generation. The To-do page offers Luna Review
+for board owners with an existing review action. Image Generation retains its
+workspace link because it has no Luna Review workflow.
 
 ## Species catalog
 

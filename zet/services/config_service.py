@@ -66,6 +66,8 @@ class Config:
     ai_harvest_auto_enabled: bool = True
     ai_harvest_interval_seconds: int = 2
     ai_harvest_downtime_idle_minutes: int = 30
+    downtime_enabled: bool = False
+    downtime_quality: str = "final"
     downtime_morning: str = "05:00"
     downtime_bedtime: str = "21:00"
     downtime_final_render_runtime_minutes: float = 6
@@ -187,6 +189,12 @@ class ConfigService:
         """Validate the common file and Config-page downtime contract."""
         if not isinstance(settings, dict):
             raise ConfigServiceError("AIHarvest settings must be a TOML table.")
+        enabled = settings.get("DowntimeFillEnabled", False)
+        if type(enabled) is not bool:
+            raise ConfigServiceError("AIHarvest.DowntimeFillEnabled must be a boolean.")
+        quality = settings.get("DowntimeFillQuality", "final")
+        if quality not in {"draft", "final"}:
+            raise ConfigServiceError("AIHarvest.DowntimeFillQuality must be draft or final.")
         values = {}
         for key, field, default in (
             ("Morning", "downtime_morning", "05:00"),
@@ -211,6 +219,9 @@ class ConfigService:
             if not valid:
                 raise ConfigServiceError(f"AIHarvest.{key} must be a finite positive number of minutes.")
             values[field] = value
+        values["downtime_enabled"] = enabled
+        values["downtime_quality"] = quality
+        values["ai_harvest_downtime_idle_minutes"] = ConfigService._downtime_minutes(settings)
         return values
 
     @staticmethod
@@ -431,7 +442,6 @@ class ConfigService:
                 turnaround_width=int(turnaround.get("Width", 3960)),
                 ai_harvest_auto_enabled=bool(ai_harvest.get("AutoEnabled", True)),
                 ai_harvest_interval_seconds=int(ai_harvest.get("IntervalSeconds", 2)),
-                ai_harvest_downtime_idle_minutes=ConfigService._downtime_minutes(ai_harvest),
                 **ConfigService.downtime_settings(ai_harvest),
                 ai_harvest_archive_path=ConfigService._normalize_path_value(
                     ai_harvest.get("ArchivePath", "Zet_File_Proxy_State/Archive/Harvested")
