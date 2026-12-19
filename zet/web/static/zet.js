@@ -2301,7 +2301,9 @@ function renderResponsiveSectionMenu(selectedPage = activePageName() || state.la
   }
   const toolsGroup = document.createElement("optgroup");
   toolsGroup.label = "Tools";
-  for (const [value, label] of RESPONSIVE_TOOL_PAGES) toolsGroup.append(option(value, label));
+  for (const [value, label] of RESPONSIVE_TOOL_PAGES) {
+    if (value !== "help") toolsGroup.append(option(value, label));
+  }
   responsiveSectionMenu.append(sectionGroup, toolsGroup);
   const currentPipeline = window.ZetCharacterAssetContainer?.pipeline?.()
     || new URLSearchParams(window.location.search).get("pipeline") || "body-reference";
@@ -2312,8 +2314,24 @@ function renderResponsiveSectionMenu(selectedPage = activePageName() || state.la
 }
 
 const compactShell = window.matchMedia("(max-width: 1360px)");
+const contextualHelpDialog = document.createElement("dialog");
+contextualHelpDialog.id = "contextual-help-dialog";
+contextualHelpDialog.setAttribute("aria-labelledby", "contextual-help-title");
+contextualHelpDialog.innerHTML = '<header class="contextual-help-header"><h2 id="contextual-help-title">Help</h2><button type="button" id="contextual-help-close">Close</button></header><p id="contextual-help-status" role="status" aria-live="polite"></p><article id="contextual-help-content" class="template-manual-content"></article>';
+document.body.append(contextualHelpDialog);
+const contextualHelpStatus = contextualHelpDialog.querySelector("#contextual-help-status");
+const contextualHelpContent = contextualHelpDialog.querySelector("#contextual-help-content");
+let contextualHelpInvoker = null;
+let contextualHelpRequest = 0;
 const compactUtilityHomes = new Map();
 function syncResponsiveChrome() {
+  if (contextualHelpDialog.open) {
+    const scrollTop = contextualHelpContent.scrollTop;
+    contextualHelpDialog.close();
+    if (compactShell.matches) contextualHelpDialog.showModal();
+    else contextualHelpDialog.show();
+    contextualHelpContent.scrollTop = scrollTop;
+  }
   for (const id of ["toolbar-create-task", "toolbar-github-issues", "toolbar-restart-zet"]) {
     const item = document.getElementById(id);
     if (!compactUtilityHomes.has(item)) {
@@ -3754,6 +3772,7 @@ async function activatePage(page, options = {}) {
     await window.zetNarrativeMount.unmount();
     window.zetNarrativeMount = null;
   }
+  if (page !== "template-editor" && contextualHelpDialog.open) closeHelpMenu();
   const pageLoad = beginPageLoad(page);
   document.querySelector('#downtime-rendering-page').classList.toggle('active', page === 'downtime-rendering');
   if (page === 'downtime-rendering') {
@@ -11600,18 +11619,51 @@ function startLocalImageReviewHarvestTimer() {
   state.localImageReviewHarvestTimer = window.setInterval(runLocalImageReviewHarvestTick, 30000);
 }
 
-function toggleHelpMenu() {
-  const isHidden = helpMenu.hidden;
-  helpMenu.hidden = !isHidden;
-  helpMenuButton.setAttribute("aria-expanded", isHidden ? "true" : "false");
-  if (isHidden) helpMenu.querySelector("button")?.focus();
+function closeHelpMenu(returnFocus = false) {
+  if (contextualHelpDialog.open) contextualHelpDialog.close();
+  contextualHelpRequest += 1;
+  if (returnFocus && contextualHelpInvoker?.isConnected) contextualHelpInvoker.focus();
 }
 
-function closeHelpMenu(returnFocus = false) {
-  const wasOpen = !helpMenu.hidden;
-  helpMenu.hidden = true;
-  helpMenuButton.setAttribute("aria-expanded", "false");
-  if (returnFocus && wasOpen) helpMenuButton.focus();
+async function toggleHelpMenu(invoker = helpMenuButton) {
+  if (contextualHelpDialog.open) {
+    closeHelpMenu();
+    return;
+  }
+  contextualHelpInvoker = invoker;
+  const request = ++contextualHelpRequest;
+  const helpLayout = document.querySelector("#template-editor-page .source-editor-layout");
+  if (activePageName() === "template-editor" && helpLayout) helpLayout.append(contextualHelpDialog);
+  else document.body.append(contextualHelpDialog);
+  contextualHelpDialog.classList.toggle("template-editor-context-help", Boolean(helpLayout && activePageName() === "template-editor"));
+  contextualHelpContent.replaceChildren();
+  if (activePageName() === "template-editor" && ["character", "costume"].includes(state.sourceEditor?.template_kind)) {
+    const id = state.sourceEditor.template_kind;
+    contextualHelpStatus.textContent = "Loading instructions…";
+    try {
+      if (!state.templateManuals.length) {
+        const payload = await fetchJson("/api/help/template-manuals");
+        state.templateManuals = payload.manuals || [];
+      }
+      if (request !== contextualHelpRequest) return;
+      const manual = state.templateManuals.find((item) => item.id === id);
+      if (manual) {
+        contextualHelpDialog.querySelector("#contextual-help-title").textContent = manual.title;
+        contextualHelpContent.innerHTML = manual.html;
+        contextualHelpStatus.textContent = "";
+      } else contextualHelpStatus.textContent = "Help not yet available, you are on your own.";
+    } catch (error) {
+      if (request !== contextualHelpRequest) return;
+      contextualHelpStatus.textContent = `Unable to load help: ${error.message}`;
+    }
+  } else {
+    contextualHelpDialog.querySelector("#contextual-help-title").textContent = "Help";
+    contextualHelpStatus.textContent = "Help not yet available, you are on your own.";
+  }
+  if (request !== contextualHelpRequest) return;
+  contextualHelpDialog.querySelector("#contextual-help-close").onclick = () => closeHelpMenu(true);
+  if (compactShell.matches) contextualHelpDialog.showModal();
+  else contextualHelpDialog.show();
 }
 
 async function copyRenderConsoleLocalApiParams() {
@@ -12126,7 +12178,7 @@ toolbarSettingsButton.addEventListener("click", (event) => {
 });
 helpMenuButton.addEventListener("click", (event) => {
   event.stopPropagation();
-  toggleHelpMenu();
+  void toggleHelpMenu(helpMenuButton);
 });
 toolbarHarvestAi.addEventListener("click", (event) => {
   event.stopPropagation();
@@ -12136,9 +12188,6 @@ document.addEventListener("click", (event) => {
   if (!toolbarSettingsMenu.hidden && !toolbarSettingsMenu.contains(event.target) && event.target !== toolbarSettingsButton) {
     closeToolbarSettingsMenu(true);
   }
-  if (!helpMenu.hidden && !helpMenu.contains(event.target) && event.target !== helpMenuButton) {
-    closeHelpMenu(true);
-  }
   if (!newMenu.hidden && !newMenu.contains(event.target) && event.target !== newMenuButton) {
     closeNewMenu();
   }
@@ -12146,7 +12195,6 @@ document.addEventListener("click", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     closeToolbarSettingsMenu(true);
-    closeHelpMenu(true);
     closeNewMenu(true);
   }
 });

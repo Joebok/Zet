@@ -433,6 +433,13 @@ Literal case-insensitive Search highlights all occurrences, including dimmed tex
 
 ## Responsive shell and viewing
 
+Header Help opens the loaded Character or Costume template manual from
+`TemplateManualService` without leaving Template Editor. Wider viewports show a
+nonmodal pane beside the source editor. Compact viewports show a modal dialog.
+Other dashboard contexts show a dismissible “Help not yet available, you are on
+your own.” message. The legacy Template Instruction Manuals page and its manual
+picker remain available. `zet.js` owns contextual help selection and presentation.
+
 [index.html](../../zet/web/templates/index.html) owns the shared shell.
 [zet.js](../../zet/web/static/zet.js), `syncResponsiveChrome`, moves infrequent
 utilities into Tools at 1360 CSS pixels and below, restoring their original
