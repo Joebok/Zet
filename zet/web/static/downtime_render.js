@@ -85,7 +85,7 @@ const reasons = {
   busy:"Images running...",
   blocked:"Local execution is blocked.",
   unavailable:"Status unavailable. Refresh before trying again.",
-  disabled:"Downtime scheduling is disabled in this session.",
+  disabled:"Downtime scheduling is disabled.",
   empty:"No image boards are listed.",
   episode_claimed:"This idle period has already been used.",
   coordinator_busy:"Background processing is still finishing. Downtime Now waited, but the coordinator remained busy. Refresh before trying again.",

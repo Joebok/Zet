@@ -102,7 +102,7 @@ class LocalCharacterOverviewService:
 
         downtime = DowntimeRenderService(self.app)
         if not downtime.enabled_for_app(self.app):
-            raise LocalCharacterOverviewError("Downtime scheduling is disabled in a development session.")
+            raise LocalCharacterOverviewError("Downtime scheduling is disabled.")
 
         containers = CharacterAssetContainerService(self.app)
         detail = containers.detail(character, phase, pipeline, costume, outerwear=outerwear)
