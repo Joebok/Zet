@@ -280,18 +280,20 @@ export function mountNarrativeStudies(activeUniverse, route) {
       showStudy(result.study); host.querySelector('#study-status').textContent = `Applied selected suggestions · revision ${current.revision}`;
     } catch (error) { if (token.id === current?.id && token.generation === generation) host.querySelector('#study-status').textContent = error.message; }
   }, {signal});
-  host.querySelector('#study-assistance-ask').addEventListener('click', () => {
+  host.querySelector('#study-assistance-ask').addEventListener('click', event => {
     if (!current) return;
     if (dirty()) { host.querySelector('#study-status').textContent = 'Save study edits before asking about the accepted study.'; return; }
     if (![...selectedFields.selectedOptions].some(option => Boolean(current.established?.[option.value]?.trim()))) {
       host.querySelector('#study-status').textContent = 'Select at least one field with accepted study material before asking.';
       return;
     }
-    window.ZetOpenGeneralChat?.('study');
+    window.ZetAsk?.open({mode: "study", mount: host, invoker: event.currentTarget,
+      capture: () => !dirty() && window.ZetNarrativeStudyAskContext?.()});
   }, {signal});
 
   return {unmount() {
     disposed = true; generation++; stopPolling(); clearTimeout(saveTimer); controller.abort();
+    window.ZetAsk?.closeWorkspace?.(host);
     host.hidden = true;
     host.querySelector('[data-study-back]')?.remove();
     if (window.ZetNarrativeStudyAskContext) delete window.ZetNarrativeStudyAskContext;

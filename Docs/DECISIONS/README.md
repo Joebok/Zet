@@ -233,3 +233,5 @@ explicitly authored body landmark, with frozen requests preserved.
 [0087 - Reviewed, recoverable Narrative revisions](0087-reviewed-narrative-revisions.md) records bounded authoring proposals, explicit source review, field-level apply, and per-story recovery fencing.
 
 [0088 - Shared image previews](0088-shared-image-previews.md) records preview sizes, cache identity, full-image actions and Image Generation list behavior.
+
+[0090 - Ask workspace context and conversation history](0090-ask-workspace-context.md) records workspace scope, provider history and image admission.

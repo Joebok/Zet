@@ -99,18 +99,19 @@ returns the short submitter after recording a stable job/attempt owner;
 `AIJobCoordinator` alone applies its result/failure. `AIProxyHttpService` sends
 the same prepared instruction source through its configured listener.
 `/api/general-chat` enforces explicit universe ownership; `general_chat_ui.js`
-owns the header dialog, context refresh/preview, picker integration, visible
-budget and active-only polling. See
+owns the shared header and workspace composer, scope preview, attachment selection and active-only polling. See
 [AI Jobs](COMPONENTS/AI_JOBS.md#general-question-chat) and
 [ADR 0079](DECISIONS/0079-short-general-question-chat.md).
 `AskContextService` validates bounded, universe-owned projections, exposes only
-explicitly bound Narrative/study image choices and rechecks preview membership
+explicitly bound Narrative, study and template-workspace image choices and rechecks preview membership
 and checksums before serving a selected attachment. `general_chat_router.py`
 owns the thin context-image transport route. `AskContextService` enforces
 the preview digest at Send. `NarrativeSceneService.ask_context` owns a read-only
 projection using the same effective visual inheritance helper as target detail;
 `SourceEditorService` supplies canonical template reads. Saved/draft content,
 per-turn summary and prepared provider inputs stay bound to the submitted attempt.
+GeneralChatService._prepare_attempt scopes provider history to the current
+conversation segment. See [ADR 0090](DECISIONS/0090-ask-workspace-context.md).
 `NarrativeDiagnosticService` owns bounded current/candidate evidence projections
 through `revision_read`; Ask selects the fixed diagnostic guidance profile from
 that captured context. Candidate image attachments are membership/hash checked

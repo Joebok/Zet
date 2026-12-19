@@ -987,12 +987,13 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
     }
   }
   $("prompt-preview-button").addEventListener("click", () => void previewPrompt());
+  const askOrigin = () => ({pipeline: state.pipeline, costume: state.costume, outerwear: state.outerwear});
   $("edit-template").addEventListener("click", async () => {
     const signal = state.controller.signal;
     try {
       const master = await request(api("/template"));
       await window.ZetSourceEditor.open({source_path: master.source_path,
-        source_label: `Character.md · ${master.character} · ${master.phase}`, editable: true},
+        source_label: `Character.md · ${master.character} · ${master.phase}`, editable: true, ask_origin: askOrigin()},
         (message) => show(message, true), signal);
     } catch (error) { reportError(error); }
   });
@@ -1002,7 +1003,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
       const costume = sources.sources.find(source => source.kind === "costume");
       if (!costume) throw new Error("The governing Costume template is unavailable.");
       await window.ZetSourceEditor.open({source_path: costume.source_path,
-        source_label: costume.source_id, editable: true}, (message) => show(message, true), state.controller.signal);
+        source_label: costume.source_id, editable: true, ask_origin: askOrigin()}, (message) => show(message, true), state.controller.signal);
     } catch (error) { reportError(error); }
   });
   $("edit-outerwear-template").addEventListener("click", async () => {
@@ -1010,7 +1011,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
       const sources = await request(api("/template-sources"));
       const source = sources.sources.find(item => item.source_id === `Costume_${state.outerwear}.md`);
       if (!source) throw new Error("The Outerwear template is unavailable.");
-      await window.ZetSourceEditor.open({source_path: source.source_path, source_label: source.source_id, editable: true}, message => show(message, true), state.controller.signal);
+      await window.ZetSourceEditor.open({source_path: source.source_path, source_label: source.source_id, editable: true, ask_origin: askOrigin()}, message => show(message, true), state.controller.signal);
     } catch (error) { reportError(error); }
   });
   window.ZetModelPicker?.attach($("template-model"), {required: ["text"], allowDefault: true});

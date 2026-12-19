@@ -3713,6 +3713,7 @@ async function openTemplateManual(manualId) {
 }
 
 async function activatePage(page, options = {}) {
+  if (page !== activePageName()) window.ZetAsk?.close();
   const generationAsset = Object.hasOwn(options, "generationAsset")
     ? options.generationAsset : new URLSearchParams(location.search).get("generation_asset");
   if (activePageName() === "image-generation" && window.ZetImageGeneration) {
@@ -3937,7 +3938,7 @@ if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, cha
         history.replaceState({}, '', '/?'+params);
       } catch (error) { window.ZetTaskCapture.notice(error.message); }
     }
-    const {mountNarrative} = await import('/static/narrative.js?v=issue177-authoring');
+    const {mountNarrative} = await import('/static/narrative.js?v=271-contextual-ask');
     if (!pageLoadIsCurrent(pageLoad)) return false;
     const pending = mountNarrative(document.querySelector('#narrative-page'), state.universeId, async next=>{
       const requested = location.search;
@@ -9345,7 +9346,9 @@ function addEditorMeta(label, value) {
 }
 
 function renderSourceEditor(detail) {
+  window.ZetAsk?.close();
   state.sourceEditor = detail;
+  document.querySelector("#template-editor-ask").hidden = !detail.template_kind;
   sourceEditorText.disabled = false;
   document.querySelector("#source-editor-empty").hidden = true;
   sourceEditorTitle.textContent = detail.source?.source_label || detail.path || "Source";
@@ -9430,6 +9433,7 @@ async function openSourceEditorForSource(source, errorHandler = showSourceEditor
     if (sourceEditorSnapshot() !== before && !(await guardCurrentEditor())) return;
     if (!selectionIsCurrent(selection) || signal?.aborted) return;
     await activatePage("template-editor", {skipAutosave: true});
+    detail.source = {...detail.source, ask_origin: source.ask_origin};
     renderSourceEditor(detail);
   } catch (error) {
     if (!signal?.aborted) errorHandler(error.message, "error");
@@ -9472,6 +9476,7 @@ async function saveSourceEditor() {
       sourceEditorText.value = result.text;
     }
     state.savedBaselines.sourceEditor = JSON.stringify({path: target.path, text: result.text ?? submitted});
+    window.ZetAsk?.invalidate();
     window.ZetTemplateEditor.saved(result);
     setSaveState(sourceEditorSaveState, "Saved", "saved");
     updateDirtyIndicators();
@@ -11630,6 +11635,7 @@ async function toggleHelpMenu(invoker = helpMenuButton) {
     closeHelpMenu();
     return;
   }
+  window.ZetAsk?.close();
   contextualHelpInvoker = invoker;
   const request = ++contextualHelpRequest;
   const helpLayout = document.querySelector("#template-editor-page .source-editor-layout");
@@ -13608,6 +13614,7 @@ universeSelect.addEventListener("change", async () => {
   try {
     const changed = await runGuardedTransition(() => selectUniverse(nextUniverseId));
     if (!changed) universeSelect.value = state.universeId;
+    else window.ZetAsk?.close();
   } catch (error) {
     universeSelect.value = state.universeId;
     showActionMessage(`Unable to change universe: ${error.message}`, "error");
@@ -13811,21 +13818,18 @@ window.addEventListener("zet:open-inventory-image", async ({ detail }) => {
 
 document.querySelector('#open-current-universe-llm-settings')?.addEventListener('click', () => runGuardedTransition(() => activatePage('universe-settings', {universeId: state.universeId})));
 
-window.ZetAskContext = {capture(mode, universe) {
-  if (mode === 'none') return {kind:'none',universe_id:universe};
-  if (mode === 'study' && window.ZetNarrativeStudyAskContext) return window.ZetNarrativeStudyAskContext();
-  if (window.ZetNarrativeAskContext) return window.ZetNarrativeAskContext(mode, universe);
-  if (activePageName() === 'template-editor' && state.sourceEditor?.template_kind) {
-    const start = Number(document.querySelector('[data-chat-source-start]')?.value || 0);
-    const end = Number(document.querySelector('[data-chat-source-end]')?.value || 0);
-    const selectionStart = sourceEditorText.selectionStart, selectionEnd = sourceEditorText.selectionEnd;
-    const selectedText = selectionEnd > selectionStart ? sourceEditorText.value.slice(selectionStart, selectionEnd) : "";
-    const selectedStartLine = selectedText ? sourceEditorText.value.slice(0, selectionStart).split("\n").length : 0;
-    const selectedEndLine = selectedText ? selectedStartLine + selectedText.split("\n").length - 1 : 0;
-    const lines = start > 0 || end > 0 ? [start, end] : selectedText ? [selectedStartLine, selectedEndLine] : undefined;
-    return {kind:'source_document',universe_id:universe,basis:mode, ...(lines ? {lines} : {}),
-      source:{source_kind:'character_template',source_path:state.sourceEditor.path},
-      ...(mode === 'editor' ? {text:sourceEditorText.value} : {})};
-  }
-  return {kind:'none',universe_id:universe};
-}};
+document.querySelector("#template-editor-ask").addEventListener("click", event => {
+  closeHelpMenu();
+  window.ZetAsk?.open({
+    mode: "template", invoker: event.currentTarget,
+    mount: document.querySelector("#template-editor-page .source-editor-layout"),
+    capture(basis, universe, section) {
+      const editor = state.sourceEditor;
+      if (activePageName() !== "template-editor" || !editor?.template_kind) return null;
+      return {kind: "source_document", universe_id: universe, basis, section,
+        source: {source_kind: "character_template", source_path: editor.path},
+        ...(editor.source?.ask_origin ? {origin: editor.source.ask_origin} : {}),
+        ...(basis === "editor" ? {text: sourceEditorText.value} : {})};
+    },
+  });
+});
