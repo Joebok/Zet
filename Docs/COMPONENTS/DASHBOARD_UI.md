@@ -796,8 +796,9 @@ for source and snapshot rules.
 
 Header Ask opens the general conversation. Template Editor, Narrative and a
 selected Narrative Study open the shared conversation beside the workspace on
-wide screens and in a dialog on compact screens. The composer keeps attachment,
-model, context and settings controls below the question. Template Ask starts
+wide screens using 30% of the workspace, and in a dialog on compact screens.
+The attachment, model, context and settings controls sit below the question.
+Opening one control closes the previously expanded panel. Template Ask starts
 with the whole current draft, offers named sections and links to the matching
 Help pane. The attachment picker lists completed renders from the originating
 board, including unselected renders. A standalone editor launch can have an
