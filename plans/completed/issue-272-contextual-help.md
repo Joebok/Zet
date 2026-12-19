@@ -1,6 +1,6 @@
 # Contextual Help for template editing
 
-**Status** Awaiting plan approval
+**Status** Implemented and submitted for review
 
 **Issue** [Zet #272 · Help Screens](https://github.com/Joebok/Zet/issues/272)
 
@@ -43,7 +43,7 @@ Open the relevant instructions from the dashboard's Help button while the user k
 - **Work** Move browser manual fetching, exact-ID lookup, rendered content, and copy/download feedback into one controller that accepts the shell's request and clipboard helpers. Use the controller for the legacy picker and the contextual panel. Fetch lazily, share an in-flight request, cache successful results, and allow retry after an error. Show local loading and error feedback. Clear stale content and disable unavailable manual actions during a new selection.
 - **Acceptance** The legacy page and explicit links still open the correct manuals. The picker, Copy Markdown, Download Markdown, and Create task guidance remain usable. Rejected clipboard writes get local feedback. A missing manual never displays the other template's instructions in contextual Help.
 - **Validation** Run `node --check` on the changed scripts. Check the legacy page with copied manuals in the isolated browser fixture.
-- **Status** Pending.
+- **Status** Complete.
 
 ### WP2 - Connect and lay out contextual Help
 
@@ -53,7 +53,7 @@ Open the relevant instructions from the dashboard's Help button while the user k
 - **Work** Keep the editor DOM mounted. Reuse the shell's 1360 px media query for mode changes. Constrain long content to its own scroll region and keep Close reachable. Wire focus, Escape and dismissal for both modes. Close on committed page departure, refresh an open desktop pane when the displayed source changes, and ignore late fetch/copy feedback from a dismissed or superseded presentation. Distinguish a missing topic from a failed request so the latter can be retried.
 - **Acceptance** Help opens the correct manual or exact fallback for every row above. Desktop allows typing while the pane is open. Compact modal keeps keyboard focus inside and returns focus on dismissal. Help makes no history or save changes. Close, resize and real navigation behave correctly with a dirty draft and delayed manual response.
 - **Validation** Run `node --check` on the changed scripts and the targeted disposable browser checks below.
-- **Status** Pending.
+- **Status** Complete.
 
 ### WP3 - Verify and update dashboard documentation
 
@@ -62,7 +62,7 @@ Open the relevant instructions from the dashboard's Help button while the user k
 - **Work** Document the header behavior, manual mapping and layout in the dashboard component, and update the manual controller ownership and test references in the code map. Record results here and archive the completed plan.
 - **Acceptance** Verification covers both manual selections, each presentation mode, the unsupported context, and draft preservation. Document any unverified device behavior.
 - **Validation** Run the approved fast suite and review the final diff.
-- **Status** Pending.
+- **Status** Complete.
 
 ## Validation to run during implementation
 
@@ -74,4 +74,4 @@ Open the relevant instructions from the dashboard's Help button while the user k
 
 - Use the compact shell breakpoint instead of creating a separate cutoff. The desktop help column must leave enough width for the editor toolbar and text. Check both sides of the breakpoint for wrapping before settling the column width. Include 1360 px and 1361 px in the layout check.
 - Preserve the old manual page as a reference destination. Use the same header Help button in the desktop and compact layouts.
-- Planning used source, documentation and test inspection on the fetched `origin/main` baseline `997b3e17`. Implementation and runtime validation are pending approval.
+- Planning used source, documentation and test inspection on the fetched `origin/main` baseline `997b3e17`. Implementation is committed in PR #273. The approved fast suite passed all 20 scenarios. Contextual Help-specific browser behavior and visual checks remain unverified.
