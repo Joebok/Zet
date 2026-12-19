@@ -19,7 +19,14 @@ def create_general_chat_router(resolve_app):
     def context(payload: dict):
         try:
             return resolve_app().ask_context_service.preview(payload)
-        except (ValueError, KeyError, TypeError, FileNotFoundError) as exc:
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @router.post("/api/general-chat/sections")
+    def sections(payload: dict):
+        try:
+            return resolve_app().ask_context_service.preview(payload, sections_only=True)
+        except (ValueError, KeyError, TypeError, OSError) as exc:
             raise HTTPException(400, str(exc)) from exc
 
     @router.post("/api/general-chat/context-image")
@@ -29,7 +36,7 @@ def create_general_chat_router(resolve_app):
             data, label = resolve_app().ask_context_service.context_image(
                 payload.get("offer"), payload.get("digest"), payload.get("asset_id"), payload.get("checksum"))
             return Response(data, media_type="application/octet-stream", headers={"X-Image-Name": label})
-        except (ValueError, KeyError, TypeError, FileNotFoundError) as exc:
+        except (ValueError, KeyError, TypeError, OSError) as exc:
             raise HTTPException(400, str(exc)) from exc
 
     @router.post("/api/general-chat/model")
@@ -44,8 +51,8 @@ def create_general_chat_router(resolve_app):
         try:
             image = base64.b64decode(payload.get("image", ""), validate=True) if payload.get("image") else b""
             return service().send(payload.get("text", ""), image_bytes=image, context=payload.get("context"),
-                                  image_name=payload.get("image_name", ""), operation_id=payload.get("operation_id", ""))
-        except (ValueError, KeyError, TypeError, binascii.Error) as exc:
+                                  context_images=payload.get("context_images"), image_name=payload.get("image_name", ""), operation_id=payload.get("operation_id", ""))
+        except (ValueError, KeyError, TypeError, OSError, binascii.Error) as exc:
             raise HTTPException(400, str(exc)) from exc
 
     @router.post("/api/general-chat/clear")

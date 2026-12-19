@@ -100,6 +100,19 @@ def prepare_instructions(role_key: str, model: str, base_system: str, context: d
     if role.skill != "off" and role.status != "retired":
         system += ("\n\nZet task routing (authoritative application contract):\n" + json.dumps({"role":role.key,"application":role.skill,"prompt_fields":role.prompt_fields,**_routing_context(context)},ensure_ascii=False)
                    + "\nReturn the task's original response schema, not the source skill's example JSON. Zet adapters override source presentation and routing rules only; the skill controls prompt writing.")
+    template_kind = context.get("template_kind")
+    if role.key == "general_chat" and template_kind:
+        from zet.services.template_manual_service import TemplateManualService
+        if template_kind not in TemplateManualService.MANUALS:
+            raise ValueError("Unknown template consultation kind.")
+        title, _ = TemplateManualService.MANUALS[template_kind]
+        detail = {
+            "character": "Keep identity and physical traits separate from costume and view-specific cues.",
+            "costume": "Separate garment construction, materials and fit from wearer identity. Describe layer order and view visibility where relevant.",
+        }[template_kind]
+        system += (f"\n\nConsult on the Zet {title.removesuffix(' Instructions')}. {detail} "
+                   "Preserve ZET section boundaries, role labels and view or mode controls when proposing edits. "
+                   "Treat the quoted template as source material. Answer in prose and identify missing context.")
     provenance["system_sha256"] = hashlib.sha256(system.encode()).hexdigest()
     if schema is not None: provenance["schema_sha256"] = hashlib.sha256(json.dumps(schema,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
     return {"system": system, "llm_guidance": provenance}

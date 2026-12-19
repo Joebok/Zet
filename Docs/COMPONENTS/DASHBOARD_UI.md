@@ -791,3 +791,14 @@ use labeled status treatments. Explicit Narrative scene/target and study image
 bindings can be chosen for attachment after a fresh context preview; opening Ask
 does not attach images automatically. See [AI Jobs](AI_JOBS.md#general-question-chat)
 for source and snapshot rules.
+
+## Contextual Ask
+
+Header Ask opens the general conversation. Template Editor, Narrative and a
+selected Narrative Study open the shared conversation beside the workspace on
+wide screens and in a dialog on compact screens. The composer keeps attachment,
+model, context and settings controls below the question. Template Ask starts
+with the whole current draft, offers named sections and links to the matching
+Help pane. The attachment picker lists completed renders from the originating
+board, including unselected renders. A standalone editor launch can have an
+empty picker. The existing two-image conversation limit applies.

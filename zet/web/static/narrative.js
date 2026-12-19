@@ -5,7 +5,7 @@ import {mountProductionWorkspace} from './production_workspace.js?v=20261124-wor
 import {mountCandidateBoard, confirmCandidateDeletion} from './candidate_board.js?v=20261210-render-controls';
 import {isNarrativeActive, narrativeBoardModel} from './narrative_candidate_board.js?v=20261115-candidate-identities';
 import {mountStoryWizard, mountStudyChanges, mountContinuityForm} from './story_wizard.js';
-import {mountNarrativeStudies} from './narrative_studies.js?v=issue180';
+import {mountNarrativeStudies} from './narrative_studies.js?v=271-contextual-ask';
 import {mountNarrativeRevision} from './narrative_revision.js?v=issue185-revision-1';
 export async function mountNarrative(host, requestedUniverse = '', onContext = null) {
 let disposed = false;
@@ -305,12 +305,12 @@ async function boardAction(intent) {
   }
   if (key === 'explain-prompt') {
     window.ZetNarrativeDiagnosticCandidate = '';
-    void window.ZetOpenGeneralChat?.('diagnostic');
+    openWorkspaceAsk('diagnostic');
     return success;
   }
   if (key === 'explain-candidate') {
     window.ZetNarrativeDiagnosticCandidate = candidateId;
-    void window.ZetOpenGeneralChat?.('diagnostic');
+    openWorkspaceAsk('diagnostic');
     return success;
   }
   busy = true;
@@ -431,7 +431,9 @@ async function navigate(next, push = true) {
 async function loadPage() {
   if (disposed) return;
   clearTimeout(pollTimer);
+  window.ZetAsk?.closeWorkspace?.(host);
   contextState = 'loading';
+  askToolbar.hidden = true;
   document.body.dataset.narrativeReady = 'false';
   disposeBoard();
   if (root.contains(message)) host.insertBefore(message, root);
@@ -449,6 +451,8 @@ async function loadPage() {
     if (disposed) return;
     await onContext?.({...route});
     contextState = 'selected';
+    askToolbar.hidden = !route.story || Boolean(studiesMount || wizardMount);
+    askToolbar.firstElementChild.disabled = !route.scene;
     const recorded = new URLSearchParams(location.search).get('task_candidate');
     if (candidateRestorePending && recorded && route.target) {
       candidateRestorePending = false;
@@ -2025,11 +2029,30 @@ restoreProvider = window.ZetTaskCapture.registerProvider(() => {
   return {page_id:'narrative',page_name:'Narrative Scenes',source_url:source.href,universe_id:universe || null,selections,
     workflow_status: contextState==='selected' ? Object.values(detail?.jobs || {}).slice(-4).map(job=>`${job.kind}: ${job.status}`).join(' · ') || 'Ready' : contextState};
 });
+function openWorkspaceAsk(mode, invoker) {
+  const capture = window.ZetNarrativeAskContext;
+  const fixed = mode === "diagnostic" ? capture(mode, universe) : null;
+  window.ZetAsk?.open({
+    mode, invoker, mount: host, fixed: Boolean(fixed),
+    capture: (basis, owner) => fixed || capture(mode === "workspace" ? basis : mode, owner),
+  });
+}
+
+const askToolbar = document.createElement("div");
+askToolbar.className = "narrative-actions narrative-ask-actions";
+for (const [label, mode] of [["Ask about selection", "workspace"], ["Ask about story", "story"]]) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.setAttribute("aria-expanded", "false");
+  listen(button, "click", () => openWorkspaceAsk(mode, button));
+  askToolbar.append(button);
+}
+root.before(askToolbar);
 window.ZetNarrativeAskContext = (mode, owner) => {
   if (mode === 'none') return {kind:'none',universe_id:owner};
   if (mode === 'diagnostic' && route.story && route.scene && route.target && contextState === 'selected') {
-    const targetDetail = detail || {};
-    const candidateId = window.ZetNarrativeDiagnosticCandidate || targetDetail.selected_id || '';
+    const candidateId = window.ZetNarrativeDiagnosticCandidate || '';
     window.ZetNarrativeDiagnosticCandidate = '';
     return {kind:'narrative_diagnostic',universe_id:universe,story:route.story,scene:route.scene,target:route.target,
       basis:candidateId?'candidate':'current',...(candidateId?{candidate_id:candidateId}:{}),sections:['prompt','settings','bindings','inputs','guidance']};
@@ -2070,6 +2093,8 @@ return {
     clearInterval(pollTimer); clearTimeout(saveTimer); events.abort();
     disposeBoard();
     restoreProvider?.();
+    window.ZetAsk?.closeWorkspace?.(host);
+    askToolbar.remove();
     if (window.ZetNarrativeAskContext) delete window.ZetNarrativeAskContext;
     studiesMount?.unmount();
     wizardMount?.unmount();

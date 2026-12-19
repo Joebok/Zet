@@ -59,7 +59,7 @@ both providers; Ollama adds a conservative estimated 8,192-token admission budge
 and sends fixed `num_ctx=8192`, `num_predict=1024` through the configured
 `[AIProxy].HttpBaseURL`. Token usage is a heuristic including image, reply and
 safety allowances, not a provider tokenizer or available-VRAM estimate. Limit
-indicators warn at 75% and 90%; server admission is authoritative.
+are available in the composer settings. Server admission is authoritative.
 
 Codex uses existing text file jobs and coordinator collection with the registered,
 skill-free `general_chat` role. Ollama uses AI_Proxy HTTP chat in a bounded host
@@ -71,15 +71,14 @@ missing. Config saves preserve existing chat service instances so pending turns
 can finish using the address captured at dispatch. Test deployments carry the
 saved address forward from the prior Test release.
 
-Ask accepts a per-turn read-only projection from the selected Narrative scene or
-target, or a canonical Character/Costume Source Editor template. The server
-resolves saved values, validates an editor offer and selected line range, and
-recomputes its digest at Send. It rejects stale previews, noncanonical source
-paths, unknown fields and cross-universe offers. Narrative target projections
-reuse the same effective inheritance and style rules as target detail without
-calling its mutating getter. The dialog shows the exact current projection and
-labels each submitted turn as Saved values, Editor snapshot or no new workspace
-context. Context metadata contributes no image pixels or mutation authority.
+Workspace Ask previews a read-only projection of a Narrative selection or
+canonical Character or Costume template. Template context defaults to the whole
+editor draft. The context menu offers saved text and named sections. Ask checks
+the workspace identity and preview digest at Send. Template renders must belong
+to the originating board, and a fit uses its own private render board. The
+server rechecks ordered image references and snapshots their pixels before
+dispatch. Header Ask uses general context, and only contiguous turns in the
+current scope enter the model input. See [ADR 0090](../DECISIONS/0090-ask-workspace-context.md).
 
 The Narrative workspace can also offer **Narrative prompt evidence**. This uses
 `NarrativeDiagnosticService` and the target repository's non-recovering

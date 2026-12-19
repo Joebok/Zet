@@ -60,9 +60,6 @@ class GeneralChatService:
         local = not model.startswith("codex:")
         context_total = sum(len(json.dumps(item.get("authoring_context", {}).get("context", {}), ensure_ascii=False).encode()) for item in messages) + context_bytes
         if prepared:
-            done = prepared["exchanges"]
-            chars = prepared["characters"]
-            images = len(prepared["images"])
             context_total = prepared["workspace_context_bytes"]
             instruction_bytes = prepared["instruction_bytes"]
             message_bytes = prepared["message_bytes"]
@@ -102,15 +99,30 @@ class GeneralChatService:
             raise ValueError("The question to prepare is no longer in this chat.")
         prefix = messages[:index + 1]
         active_context = (prefix[-1].get("authoring_context") or {}).get("context") or {}
-        if active_context.get("purpose") in {"story_discussion", "scene_planning", "target_authoring"}:
-            digest = (prefix[-1].get("authoring_context") or {}).get("digest")
-            segment = 0
-            for previous_index in range(index - 1, -1, -1):
-                previous = prefix[previous_index]
-                if previous.get("role") == "user" and (previous.get("authoring_context") or {}).get("digest") != digest:
-                    segment = previous_index + 1
-                    break
-            prefix = prefix[segment:]
+        snapshot = prefix[-1].get("authoring_context") or {}
+        strict = (active_context.get("purpose") in {"story_discussion", "scene_planning", "target_authoring"}
+                  or active_context.get("kind") == "narrative_diagnostic")
+        key = "digest" if strict else "scope_key"
+        # A retried older turn can finish after a later question. Pair answers by
+        # turn ID; records from before reply_to use their original adjacency.
+        replies = {}
+        last_question = None
+        for item in messages:
+            if item["role"] == "user":
+                last_question = item["id"]
+            elif item["role"] == "assistant":
+                replies[item.get("reply_to", last_question)] = item
+        preceding = []
+        for previous in reversed([item for item in prefix[:-1] if item["role"] == "user"]):
+            if not snapshot.get(key) or (previous.get("authoring_context") or {}).get(key) != snapshot[key]:
+                break
+            preceding.append(previous)
+        scoped_messages = []
+        for question in reversed(preceding):
+            scoped_messages.append(question)
+            if question["id"] in replies:
+                scoped_messages.append(replies[question["id"]])
+        prefix = scoped_messages + [prefix[-1]]
         provider_messages, image_refs = [], []
         workspace_bytes = 0
         for item in prefix:
@@ -131,10 +143,14 @@ class GeneralChatService:
         study_context = any(context.get("kind") == "narrative_study" for context in contexts)
         diagnostic_context = any(context.get("kind") == "narrative_diagnostic" for context in contexts)
         scoped = any(bool(context) for context in contexts)
+        profile = {}
+        if scoped:
+            profile["task_profile"] = ("narrative-diagnostic-consultation-v1" if diagnostic_context else
+                                       "study-consultation-v1" if study_context else "scoped-consultation-v1")
+        if active_context.get("template_kind"):
+            profile["template_kind"] = active_context["template_kind"]
         guidance = prepare_instructions("general_chat", active["model"],
-                                        "Answer the user's question concisely.",
-                                        {"task_profile": "narrative-diagnostic-consultation-v1" if diagnostic_context else
-                                         "study-consultation-v1" if study_context else "scoped-consultation-v1"} if scoped else {})
+                                        "Answer the user's question concisely.", profile)
         prompt = "Conversation:\n" + "\n".join(f"{item['role']}: {item['content']}" for item in provider_messages)
         guidance["llm_guidance"]["prompt_sha256"] = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
         image_count = len(image_refs)
@@ -188,10 +204,15 @@ class GeneralChatService:
         if (value.get("active") or {}).get("model") != settings["model"]:
             active_limits = None
         last_limits = value.get("last_attempt_limits") if value.get("last_attempt_limits_model") == settings["model"] else None
+        limits = self._limits(value, draft, image_count, model=settings["model"])
+        measured = active_limits or last_limits
+        if measured:
+            for key in ("estimated_context", "workspace_context_bytes", "estimate_breakdown"):
+                limits[key] = measured[key]
         return {"universe_id": self.universe_id, "generation": value["generation"],
                 "revision": value["revision"], "model": settings["model"], "messages": messages,
                 "active": value.get("active"), "local_chat_configured": bool(self.app.config.ai_proxy_http_base_url),
-                "limits": active_limits or last_limits or self._limits(value, draft, image_count, model=settings["model"])}
+                "limits": limits}
 
     def set_model(self, model):
         model = str(model or "").strip()
@@ -199,14 +220,32 @@ class GeneralChatService:
             raise ValueError("Choose a model.")
         from zet.services.ai_model_catalog_service import AIModelCatalogService
         AIModelCatalogService(self.app.config.base_ai_queue_path, config=self.app.config).validate(
-            model, required=["vision"] if self.repo.read().get("messages") and any(x.get("images") for x in self.repo.read()["messages"]) else ["text"])
+            model, required=["text"])
         settings = {"version": 1, "universe_id": self.universe_id, "model": model}
         with file_lock(self.root / ".settings.lock"):
             from zet.services.atomic_file_service import write_json_atomic
             write_json_atomic(self.root / "settings.json", settings)
         return self.detail()
 
-    def send(self, text, *, image_bytes=b"", image_name="", operation_id="", context=None):
+    def _prepare_image(self, image_bytes, image_name):
+        if len(image_bytes) > self.MAX_IMAGE_BYTES:
+            raise ValueError("Images must be 8 MiB or smaller.")
+        validate_image(image_bytes)
+        from io import BytesIO
+        buffer = BytesIO()
+        with Image.open(BytesIO(image_bytes)) as source:
+            source.load()
+            source.thumbnail((1024, 1024))
+            source.convert("RGB").save(buffer, format="PNG", optimize=True)
+        image_id = uuid4().hex
+        prepared = buffer.getvalue()
+        image = {"id": image_id, "name": Path(image_name or "image.png").name,
+                 "path": f"attachments/{image_id}.png", "source": f"attachments/{image_id}.source",
+                 "sha256": hashlib.sha256(image_bytes).hexdigest(),
+                 "prepared_sha256": hashlib.sha256(prepared).hexdigest()}
+        return image, prepared, image_bytes
+
+    def send(self, text, *, image_bytes=b"", image_name="", operation_id="", context=None, context_images=None):
         text = str(text or "").strip()
         if not text:
             raise ValueError("Enter a question.")
@@ -214,27 +253,6 @@ class GeneralChatService:
             raise ValueError("Workspace context preview is invalid. Refresh the context before sending.")
         if not self.settings()["model"].startswith("codex:") and not self.app.config.ai_proxy_http_base_url:
             raise ValueError("Configure the AI_Proxy HTTP address in Config before using a local chat model.")
-        if len(image_bytes) > self.MAX_IMAGE_BYTES:
-            raise ValueError("Images must be 8 MiB or smaller.")
-        image = None
-        if image_bytes:
-            validate_image(image_bytes)
-            folder = self.root / "attachments"
-            folder.mkdir(parents=True, exist_ok=True)
-            image_id = uuid4().hex
-            path = folder / f"{image_id}.png"
-            from io import BytesIO
-            with Image.open(BytesIO(image_bytes)) as source:
-                source.load()
-                source.thumbnail((1024, 1024))
-                source.convert("RGB").save(path, format="PNG", optimize=True)
-            original = folder / f"{image_id}.source"
-            write_bytes_atomic(original, image_bytes)
-            image = {"id": image_id, "name": Path(image_name or "image.png").name,
-                     "path": path.relative_to(self.root).as_posix(),
-                     "source": original.relative_to(self.root).as_posix(),
-                     "sha256": hashlib.sha256(image_bytes).hexdigest(),
-                     "prepared_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
         with self.repo.lock():
             value = self.repo.read()
             if operation_id and any(item.get("operation_id") == operation_id for item in value["messages"]):
@@ -248,11 +266,28 @@ class GeneralChatService:
             supplied_digest = (context or {}).get("digest") if isinstance(context, dict) else None
             if context is not None and supplied_digest != context_data["digest"]:
                 raise ValueError("Workspace context changed after preview. Refresh the context before sending.")
+            references = [] if context_images is None else context_images
+            if not isinstance(references, list) or len(references) > self.MAX_IMAGES or (references and image_bytes):
+                raise ValueError("Choose up to two workspace images or one uploaded image.")
+            if offer.get("kind") == "source_document" and image_bytes:
+                raise ValueError("Choose images from the originating template workspace.")
+            inputs = [(image_bytes, image_name)] if image_bytes else []
+            seen = set()
+            for reference in references:
+                if not isinstance(reference, dict) or not isinstance(reference.get("asset_id"), str):
+                    raise ValueError("Invalid workspace image.")
+                asset_id = reference["asset_id"]
+                if asset_id in seen:
+                    raise ValueError("Choose each workspace image once.")
+                seen.add(asset_id)
+                inputs.append(self.app.ask_context_service.context_image(
+                    offer, supplied_digest, asset_id, reference.get("checksum")))
+            snapshots = [self._prepare_image(data, name) for data, name in inputs]
             model = self.settings(value)["model"]
             from zet.services.ai_model_catalog_service import AIModelCatalogService
-            AIModelCatalogService(self.app.config.base_ai_queue_path, config=self.app.config).validate(
-                model, required=["vision"] if image or any(x.get("images") for x in value["messages"]) else ["text"])
-            turn = {"id": uuid4().hex, "role": "user", "content": text, "images": [image] if image else [], "authoring_context": context_data,
+            context_data.pop("image_choices", None)
+            context_data.pop("sections", None)
+            turn = {"id": uuid4().hex, "role": "user", "content": text, "images": [item[0] for item in snapshots], "authoring_context": context_data,
                     "created_at": self._now(), "status": "QUEUED", "operation_id": operation_id}
             value["messages"].append(turn)
             active = {"turn_id": turn["id"], "generation": value["generation"], "attempt_id": uuid4().hex,
@@ -260,15 +295,29 @@ class GeneralChatService:
                                "status": "SUBMITTING", "created_at": self._now()}
             value["active"] = active
             prepared = self._prepare_attempt(value, active)
+            AIModelCatalogService(self.app.config.base_ai_queue_path, config=self.app.config).validate(
+                model, required=["vision"] if prepared["images"] else ["text"])
             limits = self._limits(value, model=model, prepared=prepared)
             if limits["reason"]:
                 raise ValueError(limits["reason"])
             active["limits"] = limits
             value["last_attempt_limits"] = limits
             value["last_attempt_limits_model"] = model
-            self._save_prepared_attempt(active, prepared)
-            value["revision"] += 1
-            self.repo.write(value)
+            written = []
+            try:
+                for image, pixels, original in snapshots:
+                    for key, data in (("path", pixels), ("source", original)):
+                        path = self.root / image[key]
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        write_bytes_atomic(path, data)
+                        written.append(path)
+                written.append(self._save_prepared_attempt(active, prepared))
+                value["revision"] += 1
+                self.repo.write(value)
+            except Exception:
+                for path in written:
+                    path.unlink(missing_ok=True)
+                raise
         self.dispatch(value["active"])
         return self.detail()
 
@@ -354,7 +403,7 @@ class GeneralChatService:
                 return False
             user = next(item for item in value["messages"] if item["id"] == active["turn_id"])
             user["status"] = "COMPLETE"
-            assistant = {"id": uuid4().hex, "role": "assistant", "content": answer,
+            assistant = {"id": uuid4().hex, "role": "assistant", "content": answer, "reply_to": user["id"],
                          "images": [], "created_at": self._now(), "status": "COMPLETE"}
             value["messages"].append(assistant)
             value["active"] = None
@@ -379,6 +428,8 @@ class GeneralChatService:
         with self.repo.lock():
             value = self.repo.read()
             value.update(generation=value["generation"] + 1, messages=[], active=None, revision=value["revision"] + 1)
+            value.pop("last_attempt_limits", None)
+            value.pop("last_attempt_limits_model", None)
             self.repo.write(value)
         return self.detail()
 
@@ -395,12 +446,11 @@ class GeneralChatService:
             active = {"turn_id": turn_id, "generation": value["generation"], "attempt_id": uuid4().hex,
                       "job_id": "CHAT_" + uuid4().hex, "model": self.settings(value)["model"], "status": "SUBMITTING"}
             from zet.services.ai_model_catalog_service import AIModelCatalogService
-            turn_index = next(i for i, item in enumerate(value["messages"]) if item.get("id") == turn_id)
-            AIModelCatalogService(self.app.config.base_ai_queue_path, config=self.app.config).validate(
-                active["model"], required=["vision"] if any(item.get("images") for item in value["messages"][:turn_index + 1]) else ["text"])
             turn.update(status="QUEUED", error="")
             value["active"] = active
             prepared = self._prepare_attempt(value, active)
+            AIModelCatalogService(self.app.config.base_ai_queue_path, config=self.app.config).validate(
+                active["model"], required=["vision"] if prepared["images"] else ["text"])
             limits = self._limits(value, model=active["model"], prepared=prepared)
             if limits["reason"]:
                 raise ValueError(limits["reason"])

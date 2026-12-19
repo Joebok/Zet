@@ -1,6 +1,6 @@
 # Contextual Ask in Template Editor and Narrative
 
-Status: active, awaiting Joe's approval. Implementation has not started.
+Status: implementation complete. Approved by Joe through the issue handoff command. Validation passed.
 [Issue #271 and visual reference](https://github.com/Joebok/Zet/issues/271) | Base 0322a9ed
 
 ## Outcome and review decisions
@@ -22,7 +22,7 @@ Proposed defaults for approval:
 
 ## Luna work packets
 
-All packets pending. Run disposable checks against isolated fixtures with ZET_WORKER_MODE=1. For Python packets run python3 -B -m compileall -q on touched Python files and exercise the specified service calls. For browser packets run node --check on each changed script and exercise the stated flow in the isolated dashboard. Record results here.
+WP1 through WP9 complete. Run disposable checks against isolated fixtures with ZET_WORKER_MODE=1. For Python packets run python3 -B -m compileall -q on touched Python files and exercise the specified service calls. For browser packets run node --check on each changed script and exercise the stated flow in the isolated dashboard. Record results here.
 
 ### WP1 - Resolve template snapshots and sections
 Depends on none. In zet/services/ask_context_service.py and source_editor_service.py reuse template_validation_service.py and the compiler's marker/source mapping to return ordered section choices and extract exact draft or saved text. Handle fit labels through verified fit ownership. Keep choices available when whole-text preview exceeds 16 KiB by separating section discovery from preview. Retain the 64 KiB offer guard and explain oversize drafts. Reject ambiguous or stale sections without widening. Retain legacy lines only for compatible callers, mutually exclusive with section.
@@ -71,4 +71,15 @@ Update Docs/COMPONENTS/DASHBOARD_UI.md, Docs/CODE_MAP.md and a short ADR supplem
 
 ## Progress and risks
 
-Planning only. Reviewed the issue screenshot, current source, Help integration, approved scenario coverage and storage decision. Main risks are stale asynchronous captures, cross-workspace history, and the small local context budget. Fail closed on identity changes and show actionable scope or model choices when limits block sending. Independent persistent chats would change storage, recovery and Clear semantics and are outside this proposal. Implementation and runtime validation await approval.
+Implemented the shared Ask controller, named section capture, template consultation profiles, workspace render attachment checks, and scoped conversation history. The fit's canonical template path establishes ownership even when opened directly. Board and overview launchers supply explicit board identity when one is available. Direct and legacy template launches without an attributable board show an empty render picker.
+
+The desktop Help panel briefly overlapped the editor during disposable browser testing. Its grid placement now reserves its own column so Ask, Help and unsaved editing work together. A restrained context and settings row follows the issue reference within Zet's dashboard styling.
+
+## Observed validation
+
+- Python compilation, Node syntax checks and git diff whitespace checks passed.
+- The approved fast E2E suite passed all 20 scenarios on both runs.
+- A disposable browser flow verified desktop and compact layouts, the whole editor draft default, named section selection, draft invalidation, Help switching, Narrative scene and story context, and header Ask independence. It created two isolated fitting rooms, rejected a mismatched fit digest, opened the first fit's template through its Edit button, and submitted two unselected renders in reversed slot order through the Ask composer.
+- A disposable service check verified rejection when the second attachment is stale, preservation of image order on retry, active scope isolation from general Ask and after restart, and enforcement of the shared image limit. Dispatch was stubbed for that check.
+- Additional isolated checks verified Narrative Study field selection and refresh, Explain prompt with current target evidence, main-board output ownership, oversize whole-draft handling, malformed section rejection, universe isolation and image capacity after Clear.
+- No permanent scenarios were added. Real provider output and Test acceptance remain separate from these checks.
