@@ -849,9 +849,12 @@ resolves retained legacy fit rows when the thumbnail owner and saved board ID ag
 `TodoService` stores universe-scoped reminders and idempotent producer event
 receipts in a SQLite ledger under workflow state. Workflow owners write reminders
 after their durable state transition. The thin `/api/todo` router exposes listing
-and per-row dismissal. `zet.js` loads the page on entry or explicit refresh and
-builds destinations from typed producer routes. See the [reminder storage and
-event owners](DATA_MODEL.md#to-do-reminders-issue-264).
+and per-row dismissal. `TodoService.list` projects each saved event into Job,
+Workspace, and State captions, including read-only targeted Narrative title
+resolution. The To-do page uses a four-column table and loads on entry, explicit
+refresh, and after dismissal. It does not poll. Destinations and Luna Review
+eligibility continue to use typed producer routes. See the [reminder storage
+and event owners](DATA_MODEL.md#to-do-reminders-issue-264).
 Full-board reminders use the current Config quality threshold across Character,
 Minor Character, Narrative and Image Generation. The To-do page offers Luna Review
 for board owners with an existing review action. Image Generation retains its

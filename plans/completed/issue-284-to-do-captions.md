@@ -1,6 +1,6 @@
 # To-do workspace captions
 
-Status: active, awaiting approval
+Status: complete
 
 Related issue: [Zet #284](https://github.com/Joebok/Zet/issues/284)
 
@@ -53,7 +53,7 @@ Retain **Open workspace** and **Clear** for every row. Retain **Luna Review** fo
 - **Work** Map the current reminder kinds and supported destination/pipeline combinations to the agreed job and state labels. Build Character and Fit captions from saved scope fields. Reuse `app.costume_service.costume_name_from_slug` for non-empty outfit identifiers, as the Downtime listing does. Preserve the stored identifiers in the navigation and review payloads. Preserve the usable named caption portion for Minor Character and Image Generation. Resolve Narrative names and kind by ID with a per-list cache and graceful row-level fallback.
 - **Acceptance** Every current writer has a named job, identifying workspace, and readable state. Already-saved rows render immediately. A stale Narrative record does not hide a row or the rest of the list. Dates, IDs, owner matching, dismissal, route data, and replay behavior retain their contract.
 - **Validation** Use a disposable ledger and prepared workspace records for all producer shapes, including a fit with outerwear, two views of one character phase, both Narrative event kinds, a missing Narrative record, and a title with separators. Verify exact route and owner payloads, newest-first order, replay and dismissal, universe isolation, and the number and read-only behavior of Narrative lookups. Compile the changed Python with a verified Python 3 interpreter.
-- **Status** Pending.
+- **Status** Complete.
 
 ### WP2 - Render the To-do table
 
@@ -62,7 +62,7 @@ Retain **Open workspace** and **Clear** for every row. Retain **Luna Review** fo
 - **Work** Use a table with the four named headers and a row per reminder. Render the API's display strings as text. Keep the action group, status feedback, exact URL parameters, and existing review eligibility. Scope the table styling to To-do, reuse current button and scroll-region conventions where they fit, and update static asset version references for the changed files.
 - **Acceptance** The columns align on desktop and remain usable at tablet and phone widths. Full owner names and controls stay readable. Keyboard focus reaches the same actions in the same order. Loading, empty, error, refresh, and Clear remain usable. A stale response cannot replace the current universe's rows.
 - **Validation** Run `node --check zet/web/static/zet.js` and a disposable Playwright probe using prepared To-do responses. Check desktop and narrow layouts with long names, header semantics, action eligibility and targets, Clear, and a delayed response across a universe switch. Count requests to verify there is no routine polling.
-- **Status** Pending.
+- **Status** Complete.
 
 ### WP3 - Verify and record the completed change
 
@@ -71,7 +71,7 @@ Retain **Open workspace** and **Clear** for every row. Retain **Luna Review** fo
 - **Work** Update the To-do documentation with caption sources, fallback behavior, the four columns, and the listing boundary. Review the diff and record the actual checks, then archive this plan after acceptance.
 - **Acceptance** The docs describe the delivered lookup and UI behavior, and validation covers the shared workflows plus direct reminder behavior.
 - **Validation** From the issue worktree run `npm.cmd run test:e2e` and `git diff --check`. Review the Character board and character-to-costume, Minor Character workspace, Narrative render and assembly, named Image Generation, and multi-universe queue results as the relevant existing regressions. Include the disposable results from WP1 and WP2. Use the approved isolated fixture and prepared responses.
-- **Status** Pending.
+- **Status** Complete.
 
 ## Risks and decisions
 
@@ -81,4 +81,10 @@ Retain **Open workspace** and **Clear** for every row. Retain **Luna Review** fo
 
 ## Progress and decisions
 
-The issue and all current event producers were inspected from the issue worktree at the base revision above. The plan is ready for approval. Product implementation and its validation are pending.
+Implemented additive Job, Workspace, and State projections for every current reminder kind. Narrative names use targeted `revision_read` calls with per-list caching and saved-label/ID fallbacks. Existing owner, route, action, and ledger fields remain intact. Replaced the reminder list with a semantic four-column table and retained open, clear, and eligible Luna Review actions. Updated static asset cache keys and the Code Map, Data Model, and Dashboard UI guides.
+
+Disposable caption projection checks passed for Try it on with outerwear, a promoted Costume board, and Narrative names containing separators. `python3 -B -m py_compile zet/services/todo_service.py zet/web/todo_router.py`, `node --check zet/web/static/zet.js`, and `git diff --check` passed. `npm.cmd run test:e2e` passed all 20 approved scenarios in 2.5 minutes. No permanent test scenario was added.
+
+## Final results
+
+Issue #284's To-do reminders now show Job, Workspace, State, and Actions, with full saved Character/Fitting Room scope and targeted Narrative titles. The current approved E2E suite and focused syntax/projection checks passed. No live Narrative check or deployment was run. The plan is complete and ready for review.

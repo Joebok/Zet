@@ -11993,10 +11993,12 @@ async function loadTodo() {
     const response = await fetchJson(`/api/todo?${new URLSearchParams({universe_id: universeId})}`);
     if (request !== todoRequest || universeId !== state.universeId) return;
     todoList.replaceChildren(...response.items.map(item => {
-      const row = document.createElement("li"); row.className = "todo-row";
-      const title = document.createElement("strong"); title.textContent = item.label;
-      const kind = document.createElement("span"); kind.textContent = item.kind.replaceAll("-", " ");
+      const row = document.createElement("tr"); row.className = "todo-row";
+      const job = document.createElement("th"); job.scope = "row"; job.textContent = item.display?.job || item.kind.replaceAll("-", " ");
+      const workspace = document.createElement("td"); workspace.textContent = item.display?.workspace || item.label;
+      const state = document.createElement("td"); state.textContent = item.display?.state || item.kind.replaceAll("-", " ");
       const actions = document.createElement("div"); actions.className = "activity-thumbnail-actions";
+      const actionCell = document.createElement("td");
       const open = document.createElement("a"); open.className = "button-link primary-action";
       open.href = `/?${new URLSearchParams({...item.route, universe_id: universeId})}`; open.textContent = "Open workspace";
       if (item.kind === "board-filled" && (item.owner?.container_id || (item.owner?.story && item.owner?.scene && item.owner?.target) || (item.owner?.session_id && item.owner?.view))) {
@@ -12015,7 +12017,7 @@ async function loadTodo() {
         try { await fetchJson(`/api/todo/${encodeURIComponent(item.id)}?${new URLSearchParams({universe_id: universeId})}`, {method:"DELETE"}); if (universeId === state.universeId) await loadTodo(); }
         catch (error) { clear.disabled = false; todoStatus.textContent = error.message; }
       });
-      actions.append(open, clear); row.append(title, kind, actions); return row;
+      actions.append(open, clear); actionCell.append(actions); row.append(job, workspace, state, actionCell); return row;
     }));
     todoStatus.textContent = response.items.length ? "" : "No reminders need attention.";
   } catch (error) { if (request === todoRequest) todoStatus.textContent = `Reminders are unavailable. ${error.message}`; }
