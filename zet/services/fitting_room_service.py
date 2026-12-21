@@ -760,7 +760,8 @@ class FittingRoomService:
         entries = review.get("entries") or []
         if review.get("status") == "COMPLETE" and entries and board.get("selected_id") == entries[0]["candidate_id"]:
             return
-        value = service.refresh_view(character, phase, "costume-dressing", costume, view, outerwear=outerwear)
+        service.refresh_view(character, phase, "costume-dressing", costume, view, outerwear=outerwear)
+        value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
         board = value["boards"][view]
         candidates = [board["candidates"][cid] for cid in board["slots"] if cid]
         from zet.services.character_asset_container_service import CharacterAssetContainerError
