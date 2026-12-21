@@ -238,7 +238,7 @@ class FittingRoomService:
             recipe = (record.get("attempt") or {}).get("modes") or (original or {}).get("sources", {}).get("dressing_settings", {})
         recipe = effective_recipe(recipe)
         attempt = record.get("attempt") or {}
-        active_statuses = {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}
+        active_statuses = {"QUEUED", "RUNNING", "DISPATCHING"}
         active_leftovers = any(
             candidate.get("status") in active_statuses
             for view in attempt.get("views", [])
@@ -254,10 +254,12 @@ class FittingRoomService:
                        for item in record.get("promotion_history", [])]
         except OSError:
             history = [{**item, "outdated": False} for item in record.get("promotion_history", [])]
+        resume_unavailable = (self._resume_unavailable(directory, record, container)
+                              if record.get("status") in {"INTERRUPTED", "FAILED"} else "")
         return {**record, "template_path": str(template), "template_revision": hashlib.sha256(template.read_bytes()).hexdigest(),
                 "front_available": front_available, "promotion_history": history,
-                "stop_available": record.get("status") == "RUNNING" or active_leftovers,
-                "resume_unavailable": self._resume_unavailable(directory, record, container) if record["status"] == "INTERRUPTED" else "",
+                "stop_available": record.get("status") == "RUNNING" or (active_leftovers and bool(resume_unavailable)),
+                "resume_unavailable": resume_unavailable,
                 "original_recipe": {"aspect_ratio": (original or {}).get("render_settings", {}).get("aspect_ratio", "2:3"),
                     "dressing_settings": (original or {}).get("sources", {}).get("dressing_settings", {})},
                 "dressing_settings": recipe,
@@ -450,6 +452,8 @@ class FittingRoomService:
 
     def _resume_unavailable(self, directory, record, container):
         attempt = record.get("attempt") or {}
+        if record.get("status") not in {"INTERRUPTED", "FAILED"}:
+            return "This Try it on run is not available to resume."
         if not attempt.get("private_source_bound"):
             return "This attempt predates private template verification. Use Try it on to start again."
         try:
@@ -470,6 +474,20 @@ class FittingRoomService:
                 if not any(source["source_path"] == canonical and source["sha256"] == attempt["template_revision"]
                            for source in sources):
                     return "A candidate used a different template. Use Try it on to start again."
+        if record.get("status") == "FAILED":
+            errors = attempt.get("errors") or {}
+            if not errors:
+                return "This run has no saved recovery reason. Start a new Try it on run."
+            recoverable = ("AI submission paused until storage returns",
+                           "Storage probe has not completed; waiting for the device",
+                           "Storage unavailable; saved work will resume automatically")
+            for view, error in errors.items():
+                message = str(error)
+                if any(reason in message for reason in recoverable):
+                    continue
+                if "did not finish, so" in message:
+                    continue
+                return f"{view.replace('_', ' ')} needs attention before this run can resume: {message}"
         return ""
 
     @serialize_fitting_change
@@ -478,7 +496,7 @@ class FittingRoomService:
         with file_lock(self._room(scope) / "room.lock"):
             directory, record = self._read(scope, fit_id)
             attempt = record.get("attempt") or {}
-            if record["status"] != "INTERRUPTED" or attempt.get("id") != expected_attempt_id:
+            if record["status"] not in {"INTERRUPTED", "FAILED"} or attempt.get("id") != expected_attempt_id:
                 raise FittingRoomError("This attempt changed. Reload the test fit.")
             with self._active_lock:
                 if (fit_id, expected_attempt_id) in self._active_runs:
@@ -742,6 +760,8 @@ class FittingRoomService:
         entries = review.get("entries") or []
         if review.get("status") == "COMPLETE" and entries and board.get("selected_id") == entries[0]["candidate_id"]:
             return
+        value = service.refresh_view(character, phase, "costume-dressing", costume, view, outerwear=outerwear)
+        board = value["boards"][view]
         candidates = [board["candidates"][cid] for cid in board["slots"] if cid]
         from zet.services.character_asset_container_service import CharacterAssetContainerError
         for candidate in candidates:
@@ -751,6 +771,10 @@ class FittingRoomService:
                 current = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
                 service.dispatch_candidate(character, phase, "costume-dressing", costume, view, candidate["candidate_id"],
                     expected_revision=current["revision"], outerwear=outerwear)
+            elif candidate["status"] == "FAILED" and self._candidate_failure_recoverable(candidate):
+                current = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
+                service.retry_candidate(character, phase, "costume-dressing", costume, view,
+                    candidate["candidate_id"], expected_revision=current["revision"], outerwear=outerwear)
         for retry in range(5):
             value = service.detail(character, phase, "costume-dressing", costume, outerwear=outerwear)
             count = 4 - sum(bool(cid) for cid in value["boards"][view]["slots"])
@@ -802,6 +826,13 @@ class FittingRoomService:
         winner = review["entries"][0]["candidate_id"]
         service.board_action(character, phase, "costume-dressing", costume, view, winner, "select",
             expected_revision=value["revision"], outerwear=outerwear)
+
+    @staticmethod
+    def _candidate_failure_recoverable(candidate):
+        error = str(candidate.get("error") or "")
+        return any(reason in error for reason in (
+            "Storage unavailable", "Storage probe has not completed", "submission was interrupted",
+            "Submission was interrupted", "Submission stopped before publication"))
 
     def _update_stage(self, scope, fit_id, run_id, stage):
         def update(record, attempt):

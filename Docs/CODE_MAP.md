@@ -250,7 +250,10 @@ Directed Head Image Edit Codex reviews identify individual frozen-source bullets
 by section and line ID, allowing duplicated text to be selected independently.
 
 Fitting Room test fits are owned by [FittingRoomService](../zet/services/fitting_room_service.py)
-and the universe-bound [router](../zet/web/fitting_room_router.py). The service binds
+and the universe-bound [router](../zet/web/fitting_room_router.py). Its Resume admission
+classifies recoverable failed attempts, validates the saved source, and resumes existing
+private candidates through the shared collection and retry paths. The browser exposes the
+same action decision in overview and direct-view routes. The service binds
 the current Dressing board implementation to private fit storage, while
 `CharacterAssetContainerService` supplies prompt compilation and candidate harvest.
 The existing template review workflow is scoped to the private source, and promotion
