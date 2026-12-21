@@ -47,6 +47,17 @@ answer behavior, candidate-backed Template Improvement, selected/locked-image cl
 and interrupted promotion remain unexercised. See the [completed implementation
 plan](../plans/completed/issue-225-fitting-room.md) for validation boundaries.
 
+## Fitting Room recoverable run Resume (issue #282)
+
+The approved fast baseline remains unchanged. A disposable service fixture covered
+failed-run eligibility, legacy storage diagnostics, dependency skips, missing source
+blockers, frozen candidate retry classification, and snapshot integrity. JavaScript
+syntax and Python compilation passed. The maintained suite does not cover Fitting
+Room Resume, and a full disposable service replay or browser interaction was not
+run. No live provider work or Test records were changed. See the
+[active plan](../plans/completed/issue-282-fitting-room-recovery.md) for validation
+boundaries.
+
 ## Fitting Room follow-up (issue #225, 2026-12-13)
 
 The approved E2E baseline passed all 20 scenarios on the follow-up branch and in

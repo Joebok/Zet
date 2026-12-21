@@ -1322,11 +1322,17 @@ and remains available for queued private drafts left by a failed run. Overview a
 view pages refresh while a run is active and retain Stop controls through temporary
 detail refresh failures.
 
-Resume continues an eligible interrupted attempt using its original snapshot and recipe.
-It keeps completed views and Drafts and fills open slots in unfinished views. An attempt
-without verified private template provenance requires a new Try it on. Promotion copies
-the fit's per-view Dressing recipe to the owning Original combination along with the
-private template. Existing candidates retain their submitted prompts and captured inputs.
+Resume continues an eligible interrupted or recoverable failed attempt using its
+original snapshot and recipe. It keeps completed views and Drafts, reconciles pending
+render attempts, retries recoverable failures through the saved requests, and fills open
+slots in unfinished views before continuing review and selection. Storage and confirmed
+submission interruption errors are resumable after storage returns. Other failures and
+unverifiable templates or references show an actionable blocker. Failed runs expose Resume
+without Stop when no owned work is still active. A new Resume request rechecks the fit
+attempt and board under their locks. An attempt without verified private template
+provenance requires a new Try it on. Promotion copies the fit's per-view Dressing recipe
+to the owning Original combination along with the private template. Existing candidates
+retain their submitted prompts and captured inputs.
 
 Template Editor and Template Improvement are restricted to the fit's private editable
 source. Template Improvement can analyze the template before any renders or use a

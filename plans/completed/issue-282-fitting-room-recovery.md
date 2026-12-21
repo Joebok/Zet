@@ -1,6 +1,6 @@
 # Resume recoverable Try it on runs
 
-Status: active. Plan ready for review. Implementation has not started.
+Status: implementation complete, ready for review.
 
 Related issue: [Zet #282](https://github.com/Joebok/Zet/issues/282). Builds on [#265](../completed/issue-265-fitting-room-progress-stop.md) and the [Fitting Room design](../../Docs/DECISIONS/0089-fitting-room-test-fits.md).
 
@@ -124,7 +124,7 @@ current roles.
   when supported. Unknown errors, missing-template failures, ownership failures,
   and unrelated provider errors remain blocked. Run Python syntax checks and
   the focused fixture.
-- **Status:** Pending.
+- **Status:** Implemented.
 
 ### WP2 - Admit Resume and reconcile unfinished work
 
@@ -148,7 +148,7 @@ current roles.
   superseded result. Check double Resume, another storage failure followed by
   Resume, an existing stopped fit, and blocked snapshot or reference admission.
   Assert zero changes to the Original board and zero duplicate completion items.
-- **Status:** Pending.
+- **Status:** Implemented.
 
 ### WP3 - Share run controls across Fitting Room views
 
@@ -166,7 +166,7 @@ current roles.
   exposes Stop at that point. Verify blocked, stopped and active fits, a stale
   click, and temporary detail-read failure. Run
   `node --check zet/web/static/fitting_room.js`.
-- **Status:** Pending.
+- **Status:** Implemented.
 
 ### WP4 - Run approved checks and update project knowledge
 
@@ -180,7 +180,7 @@ current roles.
   final diff. The approved baseline does not cover Fitting Room Resume. Record
   the disposable service and browser results separately. Permanent scenario
   expansion, live provider work, and Test deployment require their usual approval.
-- **Status:** Pending.
+- **Status:** Implemented.
 
 ## Risks and decisions
 
@@ -194,8 +194,22 @@ current roles.
   before the user acts, so the existing route revalidates under lock and reports
   the current blocker.
 
-## Planning verification
+## Validation and results
 
-Reviewed issue #282, the recovery and Fitting Room ownership paths, the
-approved test inventory, and read-only Test API evidence. Application changes,
-disposable fixture execution and the E2E baseline are pending implementation approval.
+- `npm.cmd run test:e2e` passed all 20 approved scenarios, including Character
+  queue recovery and late-result fencing.
+- `python3 -B -m compileall -q zet/services/fitting_room_service.py
+  zet/services/character_asset_container_service.py` passed.
+- `node --check zet/web/static/fitting_room.js` and `git diff --check` passed.
+- A disposable Python service fixture passed for saved legacy storage
+  diagnostics, dependency skips, blocking errors, frozen template integrity,
+  and candidate retry classification.
+- Full Fitting Room browser Resume and queue reconciliation replays were not run.
+  The approved maintained scenarios do not cover this feature. No live Test fit,
+  provider, or render was modified.
+
+The implementation adds failed-run eligibility, saved candidate reconciliation
+and retry, and Resume controls on overview and direct-view routes. It retains
+active-run Stop controls, completed boards, saved prompts, and current fences.
+Documentation was updated in Local Characters, the Code Map, ADR 0089, and
+Testing. No new permanent test scenario was added.

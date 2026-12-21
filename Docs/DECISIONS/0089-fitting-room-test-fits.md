@@ -19,9 +19,11 @@ identity, retaining the captured prompt and reference snapshots on each candidat
 
 Persist run intent and its launch-time template and view recipe before dispatch.
 Bind the snapshot to the same canonical editable source as the improvement preview
-and record the effective text hash in new requests. Manual Resume uses the same
-attempt when its snapshot and saved requests can be verified. It retains completed
-views and fills vacant Draft slots in unfinished views.
+and record the effective text hash in new requests. Manual Resume uses the same attempt when its snapshot and saved requests can be
+verified. It retains completed views and Drafts, reconciles pending attempts, retries
+recoverable storage or submission failures through their saved requests, and continues
+review and selection in unfinished views. Startup recovery continues to schedule active
+fit sequences.
 Selective clearing is scoped to confirmed private boards. Each fit stores effective
 per-view Dressing modes and reference views in its private container. Runs order
 selected views after their reference prerequisites, and no-reference mode adds no

@@ -299,7 +299,7 @@
     const resume = document.createElement("button");
     resume.type = "button";
     resume.textContent = "Resume";
-    resume.hidden = fit.status !== "INTERRUPTED" || Boolean(fit.resume_unavailable);
+    resume.hidden = !["INTERRUPTED", "FAILED"].includes(fit.status) || Boolean(fit.resume_unavailable);
     resume.addEventListener("click", async () => {
       resume.disabled = true;
       try {
@@ -544,10 +544,10 @@
     actions.append(tryOn, resume, stop, template, improve, promote, rename, remove);
     header.append(title, actions);
     panel.append(header);
-    if (fit.status === "INTERRUPTED") {
+    if (["INTERRUPTED", "FAILED"].includes(fit.status)) {
       const explanation = document.createElement("p");
       explanation.className = "muted";
-      explanation.textContent = fit.resume_unavailable || "Resume keeps your completed views and uses the template saved when this run started.";
+      explanation.textContent = fit.resume_unavailable || "Resume keeps completed views and uses the template saved when this run started.";
       panel.append(explanation);
     }
     if (fit.error) {
@@ -917,7 +917,22 @@
             await activate(context);
           } catch (error) { $("fitting-room-status").textContent = error.message; stop.disabled = false; }
         });
-        runControls.append(stop);
+        const resume = document.createElement("button");
+        resume.type = "button";
+        resume.textContent = "Resume Try it on";
+        resume.hidden = !["INTERRUPTED", "FAILED"].includes(detail.status) || Boolean(detail.resume_unavailable);
+        resume.addEventListener("click", async () => {
+          resume.disabled = true;
+          try {
+            await context.fetchJson(`/api/fitting-rooms/fits/${encodeURIComponent(context.fitId)}/resume?${query(context)}`, {
+              method: "POST", headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({...context, expected_attempt_id: detail.attempt?.id || ""}),
+            });
+            await activate(context);
+          } catch (error) { $("fitting-room-status").textContent = error.message; }
+          finally { resume.disabled = false; }
+        });
+        runControls.append(resume, stop);
         host.replaceChildren(runControls, settingsPanel, grid, promptSection);
         if (detail.status === "RUNNING" && !document.hidden) {
           clearTimeout(state.timer);
