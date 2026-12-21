@@ -87,8 +87,83 @@ class TodoService:
     def list(self):
         with self._connection() as db:
             rows = db.execute("SELECT id, kind, owner, route, label, created_at FROM reminders ORDER BY created_at DESC, id DESC").fetchall()
-        return {"universe_id": self.universe_id, "items": [{**dict(row),
-            "owner": json.loads(row["owner"]), "route": json.loads(row["route"])} for row in rows]}
+        items = [{**dict(row), "owner": json.loads(row["owner"]), "route": json.loads(row["route"])}
+                 for row in rows]
+        narrative_cache = {}
+        for item in items:
+            item["display"] = self._display(item, narrative_cache)
+        return {"universe_id": self.universe_id, "items": items}
+
+    def _display(self, item, narrative_cache):
+        kind = item["kind"]
+        owner = item["owner"]
+        route = item["route"]
+        job = "Workspace"
+        workspace = []
+        state = {
+            "board-filled": "Board filled",
+            "luna-review-completed": "Luna review completed",
+            "try-on-finished": "Fit finished",
+            "fitting-room-template-promoted": "Template promoted",
+        }.get(kind, "Reminder")
+
+        if kind == "try-on-finished":
+            job = "Fit"
+            workspace.extend(owner.get(key, "") for key in ("character", "phase"))
+            workspace.extend(self._outfit_names(owner))
+            workspace.append(self._label_value(item["label"], "Try it on finished · "))
+        elif "container_id" in owner or kind == "fitting-room-template-promoted":
+            pipeline = owner.get("pipeline", route.get("pipeline", ""))
+            job = {"body-reference": "Body", "head-image-edit": "Head",
+                   "character-assembly": "Character", "costume-dressing": "Costume"}.get(pipeline, "Character")
+            workspace.extend(owner.get(key, "") for key in ("character", "phase"))
+            if pipeline == "costume-dressing":
+                workspace.extend(self._outfit_names(owner))
+            workspace.append(owner.get("view", route.get("view", "FRONT" if kind == "fitting-room-template-promoted" else "")))
+        elif "session_id" in owner:
+            job = "Minor Character"
+            workspace.append(self._label_value(item["label"], "Workspace board filled · "))
+        elif "asset_id" in owner:
+            job = "Image Generation"
+            workspace.append(self._label_value(item["label"], "Workspace board filled · "))
+        elif {"story", "scene", "target"} <= owner.keys():
+            job, titles = self._narrative_display(owner, item["label"], narrative_cache)
+            workspace.extend(titles)
+        return {"job": job, "workspace": " / ".join(str(part) for part in workspace if part), "state": state}
+
+    def _outfit_names(self, owner):
+        names = []
+        for key in ("costume", "outerwear"):
+            slug = owner.get(key, "")
+            if slug:
+                names.append(self.app.costume_service.costume_name_from_slug(slug))
+        return names
+
+    @staticmethod
+    def _label_value(label, prefix):
+        return label[len(prefix):] if label.startswith(prefix) else label
+
+    def _narrative_display(self, owner, label, cache):
+        story_id, scene_id, target_id = owner["story"], owner["scene"], owner["target"]
+        keys = ((story_id, "", ""), (story_id, scene_id, ""), (story_id, scene_id, target_id))
+        for key in keys:
+            if key not in cache:
+                try:
+                    cache[key] = self.app.narrative_scene_service.repository.revision_read(*key)
+                except (KeyError, ValueError, FileNotFoundError, OSError):
+                    cache[key] = None
+        story, scene, target = (cache[key] for key in keys)
+        fallback = label
+        if label.startswith("Luna review completed · "):
+            fallback = self._label_value(label, "Luna review completed · ")
+        elif " / " in label:
+            fallback = label.rsplit(" / ", 1)[-1]
+        job = {"subscene": "Sub-scene", "backdrop": "Backdrop", "assembly": "Scene"}.get(
+            (target or {}).get("kind"), "Narrative")
+        titles = [(story or {}).get("title") or story_id,
+                  (scene or {}).get("title") or scene_id,
+                  (target or {}).get("title") or fallback]
+        return job, titles
 
     def dismiss(self, reminder_id: str):
         with self._connection() as db:

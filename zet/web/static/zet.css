@@ -6711,7 +6711,16 @@ button.fitting-room-primary:not(:disabled):hover {
   color: var(--primary-hover);
 }
 #todo-button[aria-current="page"] { background:var(--primary-soft); border-color:var(--primary-soft); color:var(--primary-hover); }
-.todo-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
+.todo-table-scroll { overflow-x:auto; width:100%; }
+.todo-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+.todo-table th, .todo-table td { border-bottom:1px solid var(--border); padding:12px; text-align:left; vertical-align:middle; overflow-wrap:anywhere; }
+.todo-table thead { background:var(--surface-subtle); }
+.todo-table th:first-child { width:15%; }
+.todo-table th:nth-child(2) { width:40%; }
+.todo-table th:nth-child(3) { width:20%; }
+.todo-table th:last-child { width:25%; }
+.todo-table .activity-thumbnail-actions { margin-top:0; }
+@media (max-width:760px) { .todo-table { min-width:680px; } }
 
 .recent-renders-help { color:var(--text-muted); margin:.25rem 0 1rem; }
 .recent-renders-list { display:grid; gap:10px; list-style:none; margin:0; padding:0; }

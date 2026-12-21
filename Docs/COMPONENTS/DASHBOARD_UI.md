@@ -280,6 +280,17 @@ standards, including button/glyph roles, card anatomy, review dialogs, immediate
 action acknowledgement, and feedback beside its initiating action. Adoption is
 partial; this component document records implemented behavior and verification limits.
 
+## To-do
+
+The To-do page presents saved reminders in Job, Workspace, State, and Actions
+columns. Character and Fitting Room captions identify character, phase, outfit,
+view, and fit as applicable. Narrative captions use the saved Story, scene, and
+target IDs for targeted read-only title lookup. Rows preserve Open workspace,
+Clear, and eligible Luna Review actions. The table scrolls within its own region
+on narrow screens. Loading occurs on page entry, explicit Refresh, or after
+dismissal without periodic requests. The [data model](../DATA_MODEL.md#to-do-reminders-issue-264)
+owns reminder storage and projection behavior.
+
 ## Recent Renders
 
 Recent Renders lists one row per board with a saved thumbnail, image count,
