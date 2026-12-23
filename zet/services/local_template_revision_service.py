@@ -360,7 +360,7 @@ class LocalTemplateRevisionService:
                 else:
                     answer, runtime = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
                         record["model"], "", prompt, schema, [], task_type="character_prompt_review", role="character_prompt_review", render_context={"operation": "mixed", "bindings_owned_by_zet": True,
-                            **({"task_profile": "reference-visibility-v1"} if pipeline in {"head-image-edit", "costume-dressing"} else {})},
+                            **({"task_profile": "reference-visibility-v1", "costume_guidance": pipeline == "costume-dressing"} if pipeline in {"head-image-edit", "costume-dressing"} else {})},
                         workflow=pipeline, owner=record["owner"])
                     record["runtime"] = runtime
                     for finding in answer.get("findings", []):
@@ -565,7 +565,7 @@ class LocalTemplateRevisionService:
                     answer, runtime = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
                         record["model"], "", self._prompt(record), schema,
                         [Path(item["image_path"]) for item in record["representatives"]], task_type="character_template_revision", role="template_revision", render_context={"operation": "mixed", "bindings_owned_by_zet": True,
-                            **({"task_profile": "reference-visibility-v1"} if pipeline in {"head-image-edit", "costume-dressing"} else {})},
+                            **({"task_profile": "reference-visibility-v1", "costume_guidance": pipeline == "costume-dressing"} if pipeline in {"head-image-edit", "costume-dressing"} else {})},
                         workflow=pipeline, owner=record["owner"])
                     record["runtime"] = runtime
                     for edit in answer.get("edits", []):

@@ -1378,3 +1378,7 @@ Wizard drafting and evidence review allow conservative continuity while source
 extraction stays factual. Minor Character interviews and prompt writing retain
 existing angle-specific fields and angle-free STYLE alignment. Hair stays in
 place unless operator direction requests an adjustment.
+
+## Costume fidelity guidance (issue 274)
+
+Costume reviews prioritize visible layer coverage, wearer-side placement, separate garment edges, ease and continuity before aesthetic tie-breaks. A best available candidate can still miss the target. Its review explains the decisive visible miss. Selection behavior is unchanged. Costume drafting and improvement share the guidance documented in [Prompts](PROMPTS.md#costume-fidelity-guidance-issue-274).

@@ -1,0 +1,7 @@
+# Costume drafting and correction
+
+Use a familiar garment term when it clarifies construction. Pair an important fit or edge with one supported physical target, such as a loose shirt hanging away from the waist or sleeves ending at the elbows. Identify which garment owns each sleeve, opening and hem. Keep deliberate fantasy design language. Resolve conflicting lengths from explicit operator direction, or report uncertainty through the existing feedback response. Never invent measurements.
+
+Keep stable construction, fabric, length and fit in general facts. Put only view differences in tagged details. Check general facts for front-only leakage before adding a rear override. Describe the visible rear panel positively, retaining exposed cuffs, side edges and hems. Keep wearer left and right consistent around the turn. Do not use a fixed image side for multiple angles. Preserve the distinction between a sleeveless outer garment and the sleeves beneath it.
+
+Use these rules only when drafting or correcting a costume. Keep source extraction factual. In evidence review assess separate top, waistband, skirt and sleeve edges only where visible. Distinguish contradictory wording, repeated visible misses, reference conflicts and isolated outliers. Suggest no edit when the target is clear and the evidence does not justify a change. Preserve explicit operator intent and existing editing boundaries.

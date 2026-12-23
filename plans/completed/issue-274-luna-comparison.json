@@ -1,0 +1,86 @@
+{
+  "Outfit_Tunic-new": {
+    "model": "codex:gpt-6-luna",
+    "rankings": [
+      {
+        "candidate_id": "d66faf631e65494198c885b15fb908c4",
+        "review": "Smooth back, clear tunic edge and wine-plum sleeves beneath. The long diagonal point falls on image left and ends above the knee, missing the required right-side, below-knee placement."
+      },
+      {
+        "candidate_id": "6da7f0662f544f7680f674f2dc9a24cc",
+        "review": "Smooth back with distinct cuffs and a clean diagonal hem. The lowest point sits on image left at mid-thigh, reversing the required placement."
+      },
+      {
+        "candidate_id": "39e5dbff33db442988455286bcfc30dc",
+        "review": "Clear sleeved underlayer and overlapping tunic edges. The curved hem drops on image left and remains above the knee."
+      },
+      {
+        "candidate_id": "14adccc3bf324ca1a2cdbee30640e0a1",
+        "review": "Visible cuffs and overlapping skirt panels, with more folds across the back. The pointed hem falls on image left above the knee, and the crossing edges reduce the smooth back silhouette."
+      }
+    ]
+  },
+  "Outfit_Tunic-old": {
+    "model": "codex:gpt-6-luna",
+    "rankings": [
+      {
+        "candidate_id": "6da7f0662f544f7680f674f2dc9a24cc",
+        "review": "Smooth dusty-plum back, wine-plum sleeves and clean drape. Closest overall, though the longest point is on image left and above the knee."
+      },
+      {
+        "candidate_id": "d66faf631e65494198c885b15fb908c4",
+        "review": "Smooth fitted back and pronounced asymmetric tail. The tail approaches knee level on image left, opposite the requested side."
+      },
+      {
+        "candidate_id": "39e5dbff33db442988455286bcfc30dc",
+        "review": "Dusty-plum drape with brown side panels and a small pocket. The hem is curved and longer on image left, well above the knee."
+      },
+      {
+        "candidate_id": "14adccc3bf324ca1a2cdbee30640e0a1",
+        "review": "Layered overlapping back panels and a visible pocket. The angular overlap reduces smoothness, and the longer left point remains above the knee."
+      }
+    ]
+  },
+  "Solstice-new": {
+    "model": "codex:gpt-6-luna",
+    "rankings": [
+      {
+        "candidate_id": "203daa157c614affa843ba22de647a00",
+        "review": "Clear navy back, distinct left shoulder drape and separate right hip fan. Best placement and separation. The shoulder drape partly overlaps the left arm."
+      },
+      {
+        "candidate_id": "b469141b87c043aba4d28174d98c8ebe",
+        "review": "Distinct left shoulder drape and right hip fan frame the navy back. The drape spreads broadly over the left arm, reducing its independent fall."
+      },
+      {
+        "candidate_id": "7a4556d61f5d4a129bb58648f1b594b5",
+        "review": "Left shoulder drape and right hip fan are visible, but the drape wraps broadly around the shoulder and obscures most of the left arm."
+      },
+      {
+        "candidate_id": "d2af356b16564fe4b1a21792b25e3ba8",
+        "review": "Long left shoulder drape and navy back are visible. The hip pleats fall on the wearer\u2019s left near the center, leaving the required right hip fan absent."
+      }
+    ]
+  },
+  "Solstice-old": {
+    "model": "codex:gpt-6-luna",
+    "rankings": [
+      {
+        "candidate_id": "b469141b87c043aba4d28174d98c8ebe",
+        "review": "Long left shoulder drape, clearly separate right hip fan, and exposed plain navy back between them. Strongest placement and separation."
+      },
+      {
+        "candidate_id": "203daa157c614affa843ba22de647a00",
+        "review": "Distinct left shoulder drape and right hip fan with a plain navy back. The shoulder drape is slightly narrower and the hip fan less flared."
+      },
+      {
+        "candidate_id": "7a4556d61f5d4a129bb58648f1b594b5",
+        "review": "Broad left shoulder drape and separate right hip fan. The drape obscures more of the left side, weakening the silhouette slightly."
+      },
+      {
+        "candidate_id": "d2af356b16564fe4b1a21792b25e3ba8",
+        "review": "Long left shoulder drape and a short teal panel near the left hip. The required separate right hip fan is missing."
+      }
+    ]
+  }
+}
