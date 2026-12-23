@@ -305,7 +305,7 @@ deployment workflow.
 ## Final results
 
 Implementation complete. Shared service/parser and both review interfaces are updated.
-Both approved baseline runs passed all 20 scenarios (2.7 minutes each), including
+Both approved baseline runs passed all 20 scenarios (2.7 and 2.6 minutes), including
 the final run against settled product source. Disposable compiler, acceptance,
 workspace and browser checks passed as recorded below. No live data or deployment
 was changed. Delivery is a draft PR for Joe; merge and Test require authorization.

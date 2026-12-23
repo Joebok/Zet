@@ -2631,7 +2631,7 @@ rerun on the completed diff: 20 passed.
 ## Template visibility review (issue 288)
 
 The approved fast E2E baseline passed all 20 scenarios in both implementation
-and final settled-source runs (2.7 minutes each). Python/JavaScript syntax and
+and final settled-source runs (2.7 and 2.6 minutes). Python/JavaScript syntax and
 git diff --check passed. Disposable checks replayed Kat's actual responses through
 all eight full prompt compilers, verified combined selection, persisted preview,
 isolated acceptance and stale-master rejection, and exercised mixed findings for
