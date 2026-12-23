@@ -1,6 +1,6 @@
 # Reviewable template visibility improvements
 
-Status: active - plan ready for review; implementation not started
+Status: complete - implementation validated and ready for review
 Related issue: [Zet #288](https://github.com/Joebok/Zet/issues/288)
 Branch: `codex/issue-288-template-improvement`
 Worktree: `C:/Users/Joe/.codex/worktrees/issue-288/Zet`
@@ -13,7 +13,7 @@ view applicability. Keep accepted templates compilable and retain explicit
 selection, preview and save. Apply the same policy to other workspaces where
 their contracts match, as Joe requested during investigation.
 
-This is a planning-only handoff. Implementation requires Joe's plan approval.
+Joe approved implementation with "Go go go" after the planning handoff.
 No source-library writes, deployment, permanent tests or dependencies are proposed.
 
 ## Current behavior and evidence
@@ -168,7 +168,7 @@ to that contract, not a new architectural subsystem.
 - Validation: disposable Python comparison using `_expand` and `condition_section`
   for canonical/short/domain/negated expressions; include Character, Costume and
   Minor Character sections. Run existing Template Editor scenario in WP5.
-- Status: pending.
+- Status: complete.
 
 ### WP2 - Admit safe visibility edits and bullet blocks in the shared review service
 
@@ -193,7 +193,7 @@ to that contract, not a new architectural subsystem.
   `CharacterContainerTextPreviewService.compile`; selection/preview/accept against
   isolated copies, including stale master, conflicting alternatives and malformed
   tag/control cases. No live inference is necessary.
-- Status: pending.
+- Status: complete.
 
 ### WP3 - Show review notes and blocked evidence consistently
 
@@ -210,7 +210,7 @@ to that contract, not a new architectural subsystem.
   scope navigation and pending-only polling retain their current behavior.
 - Validation: `node --check` for affected scripts and disposable fixture browser/API
   checks with mixed valid, malformed, unchanged and historical diagnostic records.
-- Status: pending.
+- Status: complete.
 
 ### WP4 - Verify related workspace contracts and apply matching adjustments
 
@@ -235,7 +235,7 @@ to that contract, not a new architectural subsystem.
 - Validation: disposable prepared-response service/transport checks for the named
   workspaces and direct shared-parser checks for retained callers. Reuse existing
   Minor Character and character-to-costume journeys in WP5.
-- Status: pending.
+- Status: complete.
 
 ### WP5 - Validate, document and publish for implementation review
 
@@ -252,7 +252,7 @@ to that contract, not a new architectural subsystem.
   existing Template Editor, character-to-costume, upstream Body/Head and Minor
   Character journeys during development where useful; do not repeatedly run the
   full suite without changes or failures warranting it.
-- Status: pending.
+- Status: complete.
 
 ## Validation and limits
 
@@ -300,10 +300,51 @@ deployment workflow.
   the workspace inventory and WP4 incorporate that scope.
 - Isolated issue branch established before the first plan/evidence write. Primary
   checkout and source library remain unchanged by authored work.
-- Plan awaits approval under `.github/CODEX_WORKFLOW.md`; implementation not started.
+- Joe approved the plan; implementation and isolated validation are complete.
 
 ## Final results
 
-Planning complete. Implementation, full compiler/browser validation and delivery
-remain pending approval. No product code, saved template, candidate, queue job or
-deployment was changed during investigation.
+Implementation complete. Shared service/parser and both review interfaces are updated.
+Both approved baseline runs passed all 20 scenarios (2.7 minutes each), including
+the final run against settled product source. Disposable compiler, acceptance,
+workspace and browser checks passed as recorded below. No live data or deployment
+was changed. Delivery is a draft PR for Joe; merge and Test require authorization.
+
+## Implementation checkpoint
+
+WP1-WP4 implemented. Shared canonical token parsing, container bullet admission,
+model guidance and bounded diagnostics are updated. Both review interfaces show
+notes and rejected replacement text. General exact-text reviews validate view
+syntax independently so a malformed sibling does not hide a valid finding.
+
+Observed disposable checks passed:
+
+- Actual Kat responses through all eight full prompt compilers: 13 findings and
+  3 blocked originals; corrected hairstyle blocks produce 15 findings and 1 no-op.
+- Combined selection and eight-view preview, persisted decisions, stale-master
+  rejection and explicit master acceptance on the isolated fixture copy.
+- Mixed valid/invalid generic findings for Body, Head, Assembly and Dressing.
+- Actual container/Fitting Room render functions in Chromium: review notes,
+  rejected before/after, historical fallback, escaped text and valid sibling selection.
+- Fitting Room private/canonical source binding, Minor Character canonical tags,
+  costume view/mode partitioning, canonical/short equivalence and malformed-token
+  rejection; bounded bullet, inline-scope and control insertion guards.
+
+Existing related owners needed no separate implementation: Fitting Room inherits
+review policy and preserves its write_path; Minor Character uses the shared parser
+and explicit field acceptance; retained local review jobs use the shared grammar;
+costume post-render retains its authoritative prose-only scoping contract.
+No retirement, automatic repair calls or parallel persistence was introduced.
+
+The first full-compiler replay failed because the disposable process omitted
+ZET_CONFIG_PATH. Setting the existing fixture config selector resolved it without
+changing configuration guards. The first E2E run passed 20/20; a final run checks
+the settled source after small edits made during that first run. Python/JavaScript
+syntax checks and git diff --check passed.
+
+Limits: no live model/render, Test deployment or live/template migration. The
+Fitting Room check proves private source binding, not a full promotion transaction.
+The browser check executes the real review renderers with prepared records; it
+does not exercise a live model request. Saved historic rejections are not rewritten.
+
+Final validation: npm.cmd run test:e2e passed 20/20 against settled source; Python/JavaScript syntax and git diff --check passed. Final diff review found only issue-related service, UI and documentation changes.

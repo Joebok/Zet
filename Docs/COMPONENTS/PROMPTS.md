@@ -470,3 +470,10 @@ and allows conservative garment continuity during drafting. Visibility applies t
 individual features so front details do not hide sleeves or other exposed surfaces. Source observations
 remain factual. A future dedicated analysis call can reuse this package and the
 caller-supplied view context. No second call or provider routing is introduced.
+
+## Canonical view tokens (issue 288)
+
+The shared parser accepts exact canonical orientation names case-insensitively
+as well as short tokens and groups. `[head:FRONT,BACK]` equals `[head:f,b]`.
+Existing domain, exclusion, unknown-token and empty-match checks remain. Use
+separate bullets for separate view scopes; an inline tag does not scope prose.

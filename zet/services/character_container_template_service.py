@@ -173,6 +173,12 @@ class CharacterContainerTemplateService:
                 else:
                     replacement = source["text"].replace(before, after, 1)
                     try:
+                        cls._validate_inline_view_tags(after)
+                        from Scripts.Compile_Character_Template import parse_template_sections_with_sources
+                        from zet.services.view_conditioning_service import condition_sections, ViewContext, VIEW_ORDER
+                        sections, metadata = parse_template_sections_with_sources(replacement, source["source_path"])
+                        for view in (None, *VIEW_ORDER):
+                            condition_sections(sections, metadata, ViewContext(view, view))
                         LocalTemplateRevisionService._validate_text(source["text"], replacement)
                         LocalTemplateRevisionService._validate_owned(record["pipeline"], source, source["text"], replacement)
                     except ValueError as exc:
@@ -186,9 +192,13 @@ class CharacterContainerTemplateService:
             if reasons:
                 rejected.append({"number": index, "source_id": str(source_id or "")[:100],
                                  "reported_views": [str(item)[:80] for item in raw_views[:16]] if isinstance(raw_views, list) else [],
+                                 "before": before[:20000] if isinstance(before, str) else "",
+                                 "after": after[:20000] if isinstance(after, str) else "",
                                  "reasons": [reason[:300] for reason in reasons]})
             else:
                 accepted.append({**finding, "before": before, "id": str(index), "views": views})
+                if re.findall(r"\[[^]\n]+\]", before) != re.findall(r"\[[^]\n]+\]", after):
+                    accepted[-1]["review_note"] = "View applicability changed. Review the affected views and compiled previews."
                 if str(finding.get("section", "")).endswith("REVIEW_CRITERIA"):
                     accepted[-1]["effect"] = "review_criteria"
                 else:
@@ -221,6 +231,46 @@ class CharacterContainerTemplateService:
                 line_number += 1
         return candidates
 
+    @staticmethod
+    def _validate_bullet_replacement(candidate, replacement, section):
+        from zet.services.view_conditioning_service import _TAG
+        if section is not None and section != candidate["section"]:
+            raise ValueError("Correction section does not match its line ID.")
+        prefix = re.match(r"^(\s*[-*+]\s+)", candidate["text"])
+        if not prefix:
+            raise ValueError("Only prose bullets may be replaced; compiler controls are protected.")
+        if not isinstance(replacement, str) or not replacement.strip() or len(replacement) > 20000:
+            raise ValueError("Replacement must contain nonempty bullets of at most 20,000 characters.")
+        if replacement == candidate["text"]:
+            raise ValueError("Replacement is unchanged; no correction is needed.")
+        lines = replacement.splitlines()
+        if len(lines) > 16:
+            raise ValueError("Use at most sixteen replacement bullets per source line.")
+        if re.findall(r"<!--.*?-->", replacement) != re.findall(r"<!--.*?-->", candidate["text"]):
+            raise ValueError("Preserve existing compiler annotations without adding or duplicating controls.")
+        for line in lines:
+            if not line.startswith(prefix[1]) or not line[len(prefix[1]):].strip():
+                raise ValueError("Each replacement line must preserve the source bullet prefix.")
+            clean = re.sub(r"<!--.*?-->", "", line)
+            if "ZET:" in clean or "<!--" in clean:
+                raise ValueError("Replacement bullets cannot add compiler controls or markers.")
+            tag = _TAG.match(clean)
+            body = tag[3] if tag else clean[len(prefix[1]):]
+            CharacterContainerTemplateService._validate_inline_view_tags(body)
+
+    @staticmethod
+    def _validate_inline_view_tags(text):
+        from zet.services.view_conditioning_service import _TAG, _expand
+        for line in text.splitlines():
+            tag = _TAG.match(line)
+            body = tag[3] if tag else line
+            for expression in re.findall(r"\[([^]\n]+)\]", body):
+                try:
+                    _expand(expression, path="<review>", section="replacement", line=1)
+                except ValueError:
+                    continue
+                raise ValueError("Use separate tagged bullets for different view scopes; inline view tags do not control visibility.")
+
     @classmethod
     def _head_edit_line_finding(cls, answer: dict, record: dict, prompts: list[dict]) -> dict:
         source = next((item for item in record["sources"]
@@ -247,34 +297,25 @@ class CharacterContainerTemplateService:
                 continue
             candidate = candidates[edit["line_id"]]
             replacement = edit.get("replacement")
-            if (not isinstance(replacement, str) or not replacement.strip() or
-                    "\n" in replacement or "\r" in replacement or replacement == candidate["text"]):
+            try:
+                cls._validate_bullet_replacement(candidate, replacement, edit.get("section"))
+            except ValueError as exc:
                 rejected.append({"number": index, "source_id": source["source_id"],
-                    "reasons": ["Replacement must be nonempty, single-line, and changed."]})
-                continue
-            prefix = candidate["text"][:len(candidate["text"]) - len(candidate["text"].lstrip())]
-            if not replacement.startswith(prefix) or replacement.lstrip().startswith("<!--"):
-                rejected.append({"number": index, "source_id": source["source_id"],
-                    "reasons": ["Replacement must preserve the source line prefix and cannot add a marker."]})
-                continue
-            original_tag = re.match(r"^\s*\*\s+(\[[^]]+\])", candidate["text"])
-            replacement_tag = re.match(r"^\s*\*\s+(\[[^]]+\])", replacement)
-            if (original_tag and (not replacement_tag or original_tag.group(1) != replacement_tag.group(1))) or (
-                    not original_tag and replacement_tag):
-                rejected.append({"number": index, "source_id": source["source_id"],
-                    "reasons": ["Replacement must preserve the existing view tag."]})
+                    "line_id": candidate["line_id"], "before": candidate["text"],
+                    "after": replacement[:20000] if isinstance(replacement, str) else "",
+                    "reasons": [str(exc)]})
                 continue
             duplicate_key = (edit["line_id"], replacement)
             if duplicate_key in seen:
                 continue
             seen.add(duplicate_key)
-            replacements.append((candidate, replacement))
+            replacements.append((index, candidate, replacement))
         from zet.services.character_container_text_preview_service import CharacterContainerTextPreviewService
         previewer = CharacterContainerTextPreviewService(record["app"], record["project_root"])
         before_by_view = {item["view"]: (item["prompt"], item.get("review_criteria", ""))
                           for item in prompts}
         findings = []
-        for index, (candidate, replacement) in enumerate(replacements, 1):
+        for index, candidate, replacement in replacements:
             try:
                 start = candidate["start"]
                 edited = source["text"][:start] + replacement + source["text"][start + len(candidate["text"]):]
@@ -293,6 +334,7 @@ class CharacterContainerTemplateService:
              "effect": "review_criteria" if candidate["section"].endswith("REVIEW_CRITERIA") else "render_prompt"})
             except (OSError, ValueError) as exc:
                 rejected.append({"number": index, "source_id": source["source_id"], "reported_views": [],
+                    "line_id": candidate["line_id"], "before": candidate["text"], "after": replacement,
                     "reasons": [str(exc)[:300]]})
         alternatives = {}
         for finding in findings:
@@ -423,6 +465,7 @@ class CharacterContainerTemplateService:
                     lines = [{**item, "line_id": f"L{index:02d}"} for index, item in enumerate(
                         (item for item in lines if source["text"].count(item["text"]) == 1), 1)]
                 if record.get("line_review_version") == 3:
+                    lines = [line for line in lines if re.match(r"^\s*[-*+]\s+", line["text"])]
                     if scope["pipeline"] == "head-image-edit":
                         from zet.services.character_template_layout_service import HEAD_EDIT_DESCRIPTION_KEYS
                         present = {line["section"] for line in lines}
@@ -437,7 +480,7 @@ class CharacterContainerTemplateService:
                 else:
                     section_requests = []
                     prompt = ("Return one JSON object with summary and edits. Return up to twelve independent edits using listed line IDs, their section names, and complete replacement lines. "
-                        "Preserve each listed line's Markdown bullet prefix and any view annotation. Return an empty edits array when no edit is warranted. "
+                        "Preserve Markdown bullet structure. View tags may change to implement the direction; use separate tagged bullets for different scopes. Return an empty edits array when no edit is warranted. "
                         + ("Use one edit per changed line. Keep age, face shape and eye color when the direction asks to preserve them. "
                            if record.get("line_review_version") == 2 else "")
                         + f"Direction: {record['direction']}\nEditable HEAD_EDIT lines: {json.dumps(lines, ensure_ascii=False)}\nCompiled prompts: {prompts}")
@@ -449,14 +492,15 @@ class CharacterContainerTemplateService:
                                  "source text explains the mismatch.")
                 prompt = ("Suggest focused, independent exact-text corrections to selected governing templates. "
                 "Return no findings when no justified edit exists. Preserve identity, markers, placeholders, "
-                "view annotations and reference order. Do not edit unselected sources. "
-                "Write the summary as one sentence and keep each finding rationale brief. "
+                "valid view annotations and reference order. View applicability may change when justified by the direction; use separate tagged bullets for different scopes. Do not edit unselected sources. "
+                + f"View tag syntax: {_view_tag_guidance()}\n"
+                + "Write the summary as one sentence and keep each finding rationale brief. "
                 "Use the shortest exact before excerpt that matches once in its source, adding enough surrounding "
                 "text to disambiguate repeated wording. Keep each after replacement focused on the correction, "
                 "update every conflicting editable occurrence relevant to the request, and group views that share "
                 "the same edit. Omit unchanged text and full-section rewrites. "
                 "Report affected views using only these "
-                f"full names: {', '.join(scope['views'])}; views are not source tags or pipeline names. "
+                f"full names: {', '.join(scope['views'])}; do not put domain prefixes or group expressions in the views array. "
                 + ("Use the editable sources and compiled prompts as evidence. No baseline image is supplied. "
                    if record["mode"] == "text" else "Use the attached candidate image as additional evidence. ")
                 + ("For Head Image Edit, change only text inside HEAD_EDIT_* sections of Character.md. "
@@ -482,10 +526,10 @@ class CharacterContainerTemplateService:
                 collected_edits, runtimes, summaries, section_errors = [], [], [], []
                 for section, section_lines in section_requests:
                     section_prompt = ("Return one JSON object with a brief summary and edits. Use only listed line IDs. "
-                        "Return complete replacement lines, preserving bullet prefixes and view tags. Use an empty edits array when no edit is warranted. "
+                        "Return complete replacement bullets, preserving bullet prefixes. Valid view tags may be added, removed or changed to implement the direction. A replacement may contain multiple newline-separated bullets in the same section; never put a second view scope inside a bullet. Use an empty edits array when no edit is warranted. "
                         + (f"View context: {json.dumps(prompt_views, ensure_ascii=False)}\n"
                            if scope["pipeline"] == "head-image-edit" else "") +
-                        f"Section: {section}\nDirection: {record['direction']}\nEditable lines: {json.dumps(section_lines, ensure_ascii=False)}")
+                        f"View tag syntax: {_view_tag_guidance()}\nSection: {section}\nDirection: {record['direction']}\nEditable lines: {json.dumps(section_lines, ensure_ascii=False)}")
                     try:
                         section_answer, section_runtime = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
                             model, "", section_prompt, schema, images, task_type="character_template_revision",
@@ -528,8 +572,7 @@ class CharacterContainerTemplateService:
                 raise ValueError("Template analysis returned an invalid response.")
             stage = "validate findings"
             findings, rejected = self._review_findings(answer, record)
-            rejected.extend({**item, "number": len(rejected) + index + 1}
-                for index, item in enumerate(line_rejections))
+            rejected.extend(line_rejections)
             rejected.extend({"number": len(rejected) + index + 1, "source_id": "Character.md",
                 "reasons": [f"{item['section']} review failed: {item['error']}"]}
                 for index, item in enumerate(locals().get("section_errors", [])))
@@ -907,3 +950,8 @@ class CharacterContainerTemplateService:
                       accepted_master_sha256=result.get("master_revision", ""))
         write_json_atomic(path, record)
         return self._public(record)
+
+
+def _view_tag_guidance():
+    from zet.services.view_conditioning_service import VIEW_ORDER, VIEW_SHORT, _sets
+    return "Leading [view,view] tags accept " + ", ".join(VIEW_ORDER) + "; short tokens " + ", ".join(VIEW_SHORT) + "; groups " + ", ".join(_sets) + ". Optional head: or body: domain; ! excludes a view."

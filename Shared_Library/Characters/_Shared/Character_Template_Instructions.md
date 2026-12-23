@@ -49,7 +49,7 @@ The current compiler accepts the following groups. These constrain visibility; t
 | `front_costume_visible`, `rear_costume_visible` | Front/back and their respective quarters, excluding profiles |
 | `far_left_3q`, `far_right_3q` | Right quarters / left quarters, where the corresponding anatomical side is farther away |
 
-Individual views also accept `f`, `fl`, `pl`, `bl`, `b`, `br`, `pr`, `fr` or the explicit view tokens. Example: `* [head:both_eyes_visible] Both eyes remain visible.` Give profile and rear visibility their own bullets rather than forcing facial details into every view. The authoritative definitions are in `zet/services/view_conditioning_service.py`; local template-improvement requests and exported compiler guides derive their group list from that parser.
+Individual views also accept `f`, `fl`, `pl`, `bl`, `b`, `br`, `pr`, `fr` or the explicit canonical view tokens (case-insensitive), such as `FRONT` and `BACK_LEFT_3_4`. Example: `* [head:both_eyes_visible] Both eyes remain visible.` Give profile and rear visibility their own bullets rather than forcing facial details into every view. The authoritative definitions are in `zet/services/view_conditioning_service.py`; local template-improvement requests and exported compiler guides derive their group list from that parser.
 
 When improving an existing template, preserve its design and change only the requested rules. Use selected images or Luna's first-ranked representative per view; use observations to distinguish recurring defects from random failures in discarded candidates. Correct reference-angle contamination through reference selection rather than increasingly forceful prose.
 

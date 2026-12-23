@@ -1000,3 +1000,8 @@ Reference visibility instruction ownership lives in
 [reference-visibility](../Config/LLM_Skills/reference-visibility/SKILL.md).
 Workflow callers select the profile explicitly. Fitting Room delegates to
 CharacterContainerTemplateService, including section-specific head requests.
+
+Issue 288: `view_conditioning_service._expand` owns canonical/short view tokens.
+`CharacterContainerTemplateService` owns bounded prose-bullet replacements and
+rejected evidence. Container and Fitting Room controllers display the same review
+notes; private-source ownership and separate promotion remain in Fitting Room.

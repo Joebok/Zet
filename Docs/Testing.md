@@ -2627,3 +2627,18 @@ label, crop controls, Reset and Cancel remain locked until its outcome is known.
 Desktop (1365 px) and narrow (600 px) screenshots were inspected; both editor
 dialog and page content had no horizontal overflow. Full maintained baseline was
 rerun on the completed diff: 20 passed.
+
+## Template visibility review (issue 288)
+
+The approved fast E2E baseline passed all 20 scenarios in both implementation
+and final settled-source runs (2.7 minutes each). Python/JavaScript syntax and
+git diff --check passed. Disposable checks replayed Kat's actual responses through
+all eight full prompt compilers, verified combined selection, persisted preview,
+isolated acceptance and stale-master rejection, and exercised mixed findings for
+Body, Head, Assembly and Dressing. Chromium executed both actual review renderers
+with prepared records, including escaped rejected evidence and old-record fallback.
+Related checks verified Fitting Room private/canonical binding, Minor Character
+canonical tags, costume scope partitioning and malformed/control guards. No new
+permanent tests, live inference/render or deployment was used. Complete Fitting
+Room promotion and artistic image quality were not exercised. See the
+[completed plan](../plans/completed/issue-288-template-improvement.md).
