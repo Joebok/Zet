@@ -278,7 +278,7 @@ class CostumeWizardService:
             "You are the Zet Costume Wizard. Follow the requested JSON schema exactly. "
             "Treat reference captions and user notes as evidence labels and instructions, keep source observations factual and allow conservative continuity only during template drafting.",
             prompt, schema, images or [], task_type="costume_wizard", role=role, options=options,
-            render_context={**({"task_profile": "reference-visibility-v1"} if role in {"costume_template", "costume_evidence_review", "costume_render_review"} else {}), "operation": "edit", "template_constraints": "Preserve metadata, sections, view tags and placeholders."})[0]
+            render_context={**({"task_profile": "reference-visibility-v1", "costume_guidance": True} if role in {"costume_template", "costume_evidence_review", "costume_render_review"} else {}), "operation": "edit", "template_constraints": "Preserve metadata, sections, view tags and placeholders."})[0]
 
     def _draft_job(self, session_id: str, expected_revision: str) -> None:
         session = self._read(session_id)

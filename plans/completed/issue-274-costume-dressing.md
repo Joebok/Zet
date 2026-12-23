@@ -1,6 +1,6 @@
 # Costume dressing fidelity
 
-[Zet #274](https://github.com/Joebok/Zet/issues/274) | Awaiting approval | Implementation pending
+[Zet #274](https://github.com/Joebok/Zet/issues/274) | Complete | Ready for review
 
 ## Decision
 
@@ -57,3 +57,31 @@ Capture disposable review requests for Solstice alternatives and the all-miss Tu
 Depends on 1-4. Update Docs/COMPONENTS/PROMPTS.md, Docs/COMPONENTS/LOCAL_CHARACTERS.md and Docs/COSTUME_WIZARD_GUIDE.md where behavior changes. Run npm run test:e2e and git diff --check. tests/e2e/workflow-costume-wizard.spec.mjs covers Wizard workflow and handoff. The baseline does not establish visual quality or ranking accuracy.
 
 Use Docs/DEV_ENVIRONMENT.md and AI_Proxy only for a bounded disposable dev comparison after approval. First replay the two review sets from packet 4 with old/new criteria and identical attachments. Then compare old/new compiler on a fixed Vest BACK and Tunic BACK with identical source inputs. Separately compare plain landmark wording with the same wording plus one cut term on Crop FRONT. Use four candidates per arm, same settings and paired seeds where supported. Inspect blind before revealing selection. Record visible hits/assessable by trait per arm, selected outcome, and whether a better candidate existed. Keep no-reference and Rotate changes provisional unless checked with their own fixed inputs. Revert or narrow wording that harms an established control or fails to improve the intended trait. Report inconclusive results explicitly. No live/Test writes, scheduled jobs, permanent tests or deployment. Record results here and archive on completion.
+
+## Completed implementation and validation
+
+Packets 1, 2 and 4 implemented. Costume-specific guidance is an optional module in the existing visibility package. Callers select it explicitly, keeping unrelated guidance intact. Wizard section facts also identify garment ownership without adding angle controls. Packet 3 evaluated and completed with no compiler changes retained. Existing canvas, ease, no-reference and orientation instructions were sufficient. The proposed dressed-reference additions produced no gain in the dev cases, so they were reverted. Rotate additions were also reverted because a fixed Rotate comparison was outside the bounded render trial. No mode, input order, reference path or legacy helper changed.
+
+Packet 5 completed. The final revision passed all 20 scenarios with npm run test:e2e (2.4 minutes). Disposable checks passed eight costume guidance roles, unchanged head module selection, 16 view/reference/layer instruction previews and changed Python syntax. git diff --check passed. No permanent tests added.
+
+### Luna comparison
+
+Four AI_Proxy calls completed using codex:gpt-6-luna with identical four-image attachments and concise fixed visible targets per outfit. Both criteria caught every Tunic candidate's wrong side and short hem, and both ranked the missing-right-fan Solstice candidate last. New wording changed the best candidate among imperfect Tunics and among acceptable Solstice alternatives. This is no demonstrated ranking-accuracy gain. Retained review wording makes visible trade-offs explicit, without new scores or gates. The replay isolates the added criteria against a short base instruction rather than reproducing historical full review requests. Results are in issue-274-luna-comparison.json.
+
+### Render comparison
+
+All 24 paired renders completed through the installed AI_Proxy. Four seeds (101-104) per arm, fixed input files and captured settings per case. Three eight-image sheets were shuffled before inspection and their maps revealed afterward. Inspection used reduced previews to assess large features. Precise underbust alignment and subtle fabric ease remain uncertain. No pattern continuity scoring. Render inventory and hashes are in issue-274-render-comparison.json. Images remain in the private dev session.
+
+| Case | Original | Proposed | Decision |
+|---|---|---|---|
+| Tunic BACK, compiler reference wording | 4/4 right-side longest point below knee, underlying sleeves visible | 4/4 same visible traits | No demonstrated gain. Revert compiler addition. |
+| Long Vest BACK, compiler reference wording | 0/4 closed rear coat | 0/4 closed rear coat | No available winner for closure. Revert addition. Template facts and reference conditioning need correction. |
+| Crop FRONT, short versus micro-cropped camisole with identical physical target | 4/4 visible abdomen and above-knee skirt | 4/4 same visible traits | No clear vocabulary advantage. Precise underbust alignment unclear. Keep terms optional. |
+
+Tunic and Vest used original saved prompts and their fixed FRONT inputs, rather than D prompts. Crop used the D prompt with only the camisole term varied, with fixed original inputs. These assess local wording effects, not a complete mode or vocabulary comparison. No new automatic selection was performed. Selected-outcome benefit is therefore unmeasured. Four candidates per arm cannot establish a general Qwen effect. Shared authoring guidance has transport and workflow validation, not a measured end-to-end image-quality gain.
+
+Actual generated workflow and PNG dimensions were 832 x 1216 (about 1 MP), with 40 steps from the saved Draft profile. Requests declare draft and a 1,048,576-pixel target. Their sizing record says 832 x 1248, while the frozen profile snapshot actually resolves to 832 x 1216. This existing discrepancy was observed and left outside the costume wording change. These were Draft renders throughout.
+
+The supported dev launcher initially failed because this worktree lacked .venv. Created it and installed existing declared requirements, then launched the isolated session successfully. My disposable render consumer label had no registered result handler, so the coordinator retained some successful outputs as HARVEST_FAILED. Recovered the retained PNGs after matching ownership and output hashes, then committed their normal harvest receipts. No rerenders required for that recovery. The collector was corrected for the remaining outputs. One additional canary render completed before the 24 comparisons and is excluded from scores.
+
+No live/Test creative records, image selections, locks, queues or service configuration were changed. No Production/Test deployment or merge performed. The dev session and its evidence are retained at E:/Zet/Zet_Library_Dev/sessions/issue274tunic.

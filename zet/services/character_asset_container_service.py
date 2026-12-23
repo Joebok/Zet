@@ -414,6 +414,14 @@ class CharacterAssetContainerService:
             # Each output already brings its own frozen reference roles into the review.
             # Do not attach a second copy of the current compilation's references.
             current_references = []
+        if pipeline == "costume-dressing":
+            criteria += (
+                " After orientation and identity, prioritize visible layer coverage, wearer-side placement, "
+                "independent garment edges, ease and outfit continuity before aesthetic tie-breaks. "
+                "Assess only visible, specified traits. In the existing review text identify the decisive "
+                "visible miss even for the best available candidate when every candidate misses the target. "
+                "Do not claim prompt fidelity when resolved requirements are unavailable."
+            )
         try:
             entries, model, prompt = review_images_with_luna(criteria=criteria, candidates=candidates,
                 current_prompt=current_prompt, current_references=current_references,

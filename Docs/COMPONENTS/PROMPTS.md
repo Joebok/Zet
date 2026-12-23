@@ -470,3 +470,7 @@ and allows conservative garment continuity during drafting. Visibility applies t
 individual features so front details do not hide sleeves or other exposed surfaces. Source observations
 remain factual. A future dedicated analysis call can reuse this package and the
 caller-supplied view context. No second call or provider routing is introduced.
+
+## Costume fidelity guidance (issue 274)
+
+Costume drafting and correction opt into COSTUME.md from the reference-visibility package using costume_guidance in render_context. It pairs familiar garment terms with supported physical targets, assigns each sleeve and edge to its garment, and preserves wearer sides. Source extraction remains factual. Head and other consumers keep their existing modules. Luna describes visible misses even for the best available candidate, using its existing schema and selection behavior.
