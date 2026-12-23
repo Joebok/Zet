@@ -130,12 +130,16 @@
         const reason = document.createElement("p");
         reason.textContent = (rejected.source_id || "Correction") + " · " + (rejected.reasons || []).join(" ");
         host.append(reason);
+        for (const [caption, value] of [["Before", rejected.before], ["Proposed", rejected.after]]) {
+          if (value) { const pre = document.createElement("pre"); pre.textContent = `${caption}\n${value}`; host.append(pre); }
+        }
       }
       const findings=proposal.findings||[];
       for (const finding of findings) {
         const label=document.createElement("label"), check=document.createElement("input"); check.type="checkbox"; check.value=finding.id;
         check.checked=(proposal.selected_ids||[]).includes(finding.id); check.disabled=proposal.status!=="REVIEW_READY";
         label.append(check,document.createTextNode(finding.source_id+" · "+finding.views.join(", ")+" · "+finding.rationale)); host.append(label);
+        if (finding.review_note) { const note = document.createElement("p"); note.textContent = finding.review_note; host.append(note); }
         const before = document.createElement("pre");
         before.className = "template-finding-before";
         before.textContent = "Before\n" + finding.before;

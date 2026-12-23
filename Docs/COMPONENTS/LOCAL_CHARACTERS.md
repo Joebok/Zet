@@ -1379,6 +1379,15 @@ extraction stays factual. Minor Character interviews and prompt writing retain
 existing angle-specific fields and angle-free STYLE alignment. Hair stays in
 place unless operator direction requests an adjustment.
 
+## Reviewable visibility changes (issue 288)
+
+The shared container template service allows valid view-tag changes and bounded
+same-section bullet expansion in directed Body/Head reviews. Each view scope
+starts its own bullet. Both container and Fitting Room reviews show applicability
+notes and blocked before/after evidence when available. Compilation, original
+source addressing, combined preview, explicit acceptance and master conflict
+checks remain required. Fitting Room writes stay private until promotion. Older
+rejected records require fresh analysis for new selectable suggestions.
 ## Costume fidelity guidance (issue 274)
 
 Costume reviews prioritize visible layer coverage, wearer-side placement, separate garment edges, ease and continuity before aesthetic tie-breaks. A best available candidate can still miss the target. Its review explains the decisive visible miss. Selection behavior is unchanged. Costume drafting and improvement share the guidance documented in [Prompts](PROMPTS.md#costume-fidelity-guidance-issue-274).

@@ -189,7 +189,7 @@ def _expand(expression: str, *, path: str, section: str, line: int) -> tuple[str
         token = token.strip()
         expanded = _sets.get(token)
         if expanded is None:
-            view = VIEW_SHORT.get(token)
+            view = VIEW_SHORT.get(token) or (token.upper() if token.upper() in VIEW_ORDER else None)
             expanded = (view,) if view else None
         if expanded is None:
             raise ViewConditioningError("UNKNOWN_VIEW_TAG", f"{path}:{line} [{section}]: unknown view or group {token!r}")
