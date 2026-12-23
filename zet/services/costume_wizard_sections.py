@@ -93,6 +93,9 @@ def section_prompt(session, section, current="", direction="", render_feedback=F
         "Use explicit operator direction for intended changes. Use the images only for supported facts. "
         "Omit hidden or uncertain details and incidental styling, wearer traits, pose and background. "
         "Describe stable design facts without camera angles, view-specific visibility, view tags or template controls. "
+        "Identify which garment owns each sleeve, opening and hem. Preserve supported length and fit targets, "
+        "using a familiar garment term when it clarifies the facts. Do not invent measurements or resolve "
+        "contradictory source details without explicit operator direction. "
         "Use the wearer's anatomical side where known. Return one short visual fact per array item, or an empty list if none.\n"
         f"Costume summary: {session['extra_info']}\n{captions}"
     )

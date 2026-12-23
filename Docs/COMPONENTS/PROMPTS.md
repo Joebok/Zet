@@ -477,3 +477,6 @@ The shared parser accepts exact canonical orientation names case-insensitively
 as well as short tokens and groups. `[head:FRONT,BACK]` equals `[head:f,b]`.
 Existing domain, exclusion, unknown-token and empty-match checks remain. Use
 separate bullets for separate view scopes; an inline tag does not scope prose.
+## Costume fidelity guidance (issue 274)
+
+Costume drafting and correction opt into COSTUME.md from the reference-visibility package using costume_guidance in render_context. It pairs familiar garment terms with supported physical targets, assigns each sleeve and edge to its garment, and preserves wearer sides. Source extraction remains factual. Head and other consumers keep their existing modules. Luna describes visible misses even for the best available candidate, using its existing schema and selection behavior.

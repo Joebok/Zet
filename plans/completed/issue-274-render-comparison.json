@@ -1,0 +1,290 @@
+[
+  {
+    "costume": "Outfit_Tunic",
+    "arm": "old",
+    "seed": 101,
+    "job": "issue274_78b0568948b442ac83e8dbd6243b4e75",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_78b0568948b442ac83e8dbd6243b4e75\\result.png",
+    "sha256": "ef700c35dbab51755f626fd6096d32d73584ba6b2d3394a8bd3760a7604770b9",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Tunic",
+    "arm": "old",
+    "seed": 102,
+    "job": "issue274_d651be1bc7a440faada22e1c44c386ce",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_d651be1bc7a440faada22e1c44c386ce\\result.png",
+    "sha256": "8499f7b8acde3355efd7be33dd07c2d912a0a93e07f65e3291076ef3190c8919",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Tunic",
+    "arm": "old",
+    "seed": 103,
+    "job": "issue274_b99edacace814e99be50756196b18d70",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_b99edacace814e99be50756196b18d70\\result.png",
+    "sha256": "f84fe488a992c78a6980d54948ceae587252f0d7c58904bb54f3c5856adaba68",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Tunic",
+    "arm": "old",
+    "seed": 104,
+    "job": "issue274_e8206cf881d64636a31ee8103cf587bd",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_e8206cf881d64636a31ee8103cf587bd\\result.png",
+    "sha256": "8dbc8b4af4789121ca584603b640ae27b92fc7de5b14df081bc930ec47063425",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Tunic",
+    "arm": "new",
+    "seed": 101,
+    "job": "issue274_3dccc04666d74e9b82be379d4619c6cf",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_3dccc04666d74e9b82be379d4619c6cf\\result.png",
+    "sha256": "05a820c28c5e89f6e1601b3ef6f49f6ffcb0de77782ec60cc2c88dc1a1a842fa",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Tunic",
+    "arm": "new",
+    "seed": 102,
+    "job": "issue274_5084ceddc84f4294bf8cb770441e1759",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_5084ceddc84f4294bf8cb770441e1759\\result.png",
+    "sha256": "5f175511fa1954de0b0736200628413b190c2c28b9381662bf1cc63db501aaf2",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Tunic",
+    "arm": "new",
+    "seed": 103,
+    "job": "issue274_0db10238c7c04610a9a98df28e950035",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_0db10238c7c04610a9a98df28e950035\\result.png",
+    "sha256": "01c2613948cae65b5e91d3bbf784635d31150af685e94bc9563fbda459e403d6",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Tunic",
+    "arm": "new",
+    "seed": 104,
+    "job": "issue274_3fb26b0a64da4f3c93961dc03b8d77eb",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_3fb26b0a64da4f3c93961dc03b8d77eb\\result.png",
+    "sha256": "c41a4bd8ab7a62ae4b295b387d8f59d03e7a6588f30ea3332c9077a48583312b",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Long_Vest",
+    "arm": "old",
+    "seed": 101,
+    "job": "issue274_5dfbe46660834881983c41c8f75dc817",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_5dfbe46660834881983c41c8f75dc817\\result.png",
+    "sha256": "90fc75e999fe6f7bc9ea497c4e321fbc90075eedd2fa8faa05c20443e2577cae",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Long_Vest",
+    "arm": "old",
+    "seed": 102,
+    "job": "issue274_fcb07cac11274c9d8840a817ea3f2a5d",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_fcb07cac11274c9d8840a817ea3f2a5d\\result.png",
+    "sha256": "630cb4913f0d927c6f58169a4596875b94f9cd51b9bcae0c7e5bf18e35fb569a",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Long_Vest",
+    "arm": "old",
+    "seed": 103,
+    "job": "issue274_31c8178e3b6540a18f858dfbd368eff5",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_31c8178e3b6540a18f858dfbd368eff5\\result.png",
+    "sha256": "5d454d6c60b3cc0cc84948a7cc9d86f0ac9e11b124513ca2bf78aba055220c22",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Long_Vest",
+    "arm": "old",
+    "seed": 104,
+    "job": "issue274_291413143c5a4f00a603683e3eefe2a3",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_291413143c5a4f00a603683e3eefe2a3\\result.png",
+    "sha256": "3d4be61012feab285e509756fe672743fff63bbf4ded5daa6dd9ffb6b9837875",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Long_Vest",
+    "arm": "new",
+    "seed": 101,
+    "job": "issue274_5dd20e2651bc48fc8ea6c899440ab911",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_5dd20e2651bc48fc8ea6c899440ab911\\result.png",
+    "sha256": "47f8310561968dc116f507ddbfe9e86c8f768590bc8e7cb74f98b5ff151a8ecb",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Long_Vest",
+    "arm": "new",
+    "seed": 102,
+    "job": "issue274_1635729f37714c29a6d0404da8c55740",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_1635729f37714c29a6d0404da8c55740\\result.png",
+    "sha256": "34d87f459c8d1ed2e6c06bd806456a77894750778d535e791d5677c9cdad7ded",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Long_Vest",
+    "arm": "new",
+    "seed": 103,
+    "job": "issue274_fb25d42e85dc4ebc9ff6cf47ec3f6548",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_fb25d42e85dc4ebc9ff6cf47ec3f6548\\result.png",
+    "sha256": "81ebf76e9de8b8fcd118ca8aed7b40f14532d4eb97bda7adef6fa1949be010fe",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Outfit_Long_Vest",
+    "arm": "new",
+    "seed": 104,
+    "job": "issue274_e909c79b2ea74884b2749f48de9e6aa3",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_e909c79b2ea74884b2749f48de9e6aa3\\result.png",
+    "sha256": "1d573590fe77a66748d9eda67b8466ff936e5e45849816b04e1d05c8d5d67bd4",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Crop_Top_and_Skirt",
+    "arm": "old",
+    "seed": 101,
+    "job": "issue274_d74ba7443139449db79d8a7c2e471132",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_d74ba7443139449db79d8a7c2e471132\\result.png",
+    "sha256": "f2f722064be8c2ea79173dc35e3bf93a0077251b63aaa1a054a9f8ec8f2ccc33",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Crop_Top_and_Skirt",
+    "arm": "old",
+    "seed": 102,
+    "job": "issue274_29f01e629ae746f3a3c6a4749107f508",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_29f01e629ae746f3a3c6a4749107f508\\result.png",
+    "sha256": "df06dfd4fdf9648fd5b84ad0eaf6db82bfa486729e72fb99f0485fcb5172956f",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Crop_Top_and_Skirt",
+    "arm": "old",
+    "seed": 103,
+    "job": "issue274_42396a262e6e48b4b9d49cf2d333e06b",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_42396a262e6e48b4b9d49cf2d333e06b\\result.png",
+    "sha256": "050264d80487cf88b19e14349658e230d228ac1f6af27b80761e94e6703491de",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Crop_Top_and_Skirt",
+    "arm": "old",
+    "seed": 104,
+    "job": "issue274_00379a3688c446b597b8429371a05955",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_00379a3688c446b597b8429371a05955\\result.png",
+    "sha256": "648c8bf1f0913baa4b255bb7f567f61a85fb54716a33189432b94505e6322597",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Crop_Top_and_Skirt",
+    "arm": "new",
+    "seed": 101,
+    "job": "issue274_70dbede8283d4755962f317ea5365fc8",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_70dbede8283d4755962f317ea5365fc8\\result.png",
+    "sha256": "a2745a1fbb403c933800768b9e8906bb6c51ce2f5f1b0b5bb79e6b458c59d9da",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Crop_Top_and_Skirt",
+    "arm": "new",
+    "seed": 102,
+    "job": "issue274_854956bb95bd4dfa87ba68cb89e3c3a0",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_854956bb95bd4dfa87ba68cb89e3c3a0\\result.png",
+    "sha256": "8e6041444a04ef1c8735b71135cfa60c284c966e48ff762ac8b6385207070631",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Crop_Top_and_Skirt",
+    "arm": "new",
+    "seed": 103,
+    "job": "issue274_6c234f6ebc0443acb044ada9f186981d",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_6c234f6ebc0443acb044ada9f186981d\\result.png",
+    "sha256": "f4c73b86dcd779d250bd2b08527354d2430f4d8bc4d4269e8d3531b3d08d36c8",
+    "dimensions": [
+      832,
+      1216
+    ]
+  },
+  {
+    "costume": "Crop_Top_and_Skirt",
+    "arm": "new",
+    "seed": 104,
+    "job": "issue274_614ed02d6760470c915c40e43af945cb",
+    "image_path": "E:\\Zet\\Zet_Library_Dev\\sessions\\issue274tunic\\comparison\\issue274_614ed02d6760470c915c40e43af945cb\\result.png",
+    "sha256": "06c3c35fc0d056863c23e1f93ed838e612cc9b66c94d3b2d74e42f1f1d901321",
+    "dimensions": [
+      832,
+      1216
+    ]
+  }
+]

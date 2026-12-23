@@ -1388,3 +1388,6 @@ notes and blocked before/after evidence when available. Compilation, original
 source addressing, combined preview, explicit acceptance and master conflict
 checks remain required. Fitting Room writes stay private until promotion. Older
 rejected records require fresh analysis for new selectable suggestions.
+## Costume fidelity guidance (issue 274)
+
+Costume reviews prioritize visible layer coverage, wearer-side placement, separate garment edges, ease and continuity before aesthetic tie-breaks. A best available candidate can still miss the target. Its review explains the decisive visible miss. Selection behavior is unchanged. Costume drafting and improvement share the guidance documented in [Prompts](PROMPTS.md#costume-fidelity-guidance-issue-274).

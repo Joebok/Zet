@@ -66,3 +66,7 @@ To render a non-FRONT combination view, publish the matching base-only view firs
 The with-reference and rotation modes also need a selected different view in the
 combined board. Use **Open base costume board** to prepare missing prerequisites.
 Separate template edit actions identify the base and Outerwear source.
+
+## Costume fidelity guidance (issue 274)
+
+Drafting identifies which garment owns each sleeve, opening and hem. Supported physical length and fit targets accompany familiar garment terms where useful. General garment facts remain angle-free, and source observations remain factual. Explicit direction resolves conflicting descriptions. Review still requires human judgment when the image misses a clear target.

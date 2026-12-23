@@ -534,7 +534,7 @@ class CharacterContainerTemplateService:
                         section_answer, section_runtime = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
                             model, "", section_prompt, schema, images, task_type="character_template_revision",
                             role="character_template_line_review", render_context={"operation": "mixed", "bindings_owned_by_zet": True,
-                                **({"task_profile": "reference-visibility-v1"} if scope["pipeline"] in {"head-image-edit", "costume-dressing"} else {})},
+                                **({"task_profile": "reference-visibility-v1", "costume_guidance": scope["pipeline"] == "costume-dressing"} if scope["pipeline"] in {"head-image-edit", "costume-dressing"} else {})},
                             workflow=scope["pipeline"], owner={"container_id": record["container_id"], "proposal_id": proposal_id},
                             options={"num_predict": 1536})
                         if not isinstance(section_answer, dict) or not isinstance(section_answer.get("edits"), list):
@@ -553,7 +553,7 @@ class CharacterContainerTemplateService:
                 model, "", prompt, schema, images, task_type="character_template_revision",
                 role="character_template_line_review" if line_review else "template_revision",
                 render_context={"operation": "mixed", "bindings_owned_by_zet": True,
-                    **({"task_profile": "reference-visibility-v1"} if scope["pipeline"] in {"head-image-edit", "costume-dressing"} else {})},
+                    **({"task_profile": "reference-visibility-v1", "costume_guidance": scope["pipeline"] == "costume-dressing"} if scope["pipeline"] in {"head-image-edit", "costume-dressing"} else {})},
                 workflow=scope["pipeline"], owner={"container_id": record["container_id"], "proposal_id": proposal_id},
                 **({"options": request_options} if request_options else {}))
             if line_review:
@@ -649,7 +649,7 @@ class CharacterContainerTemplateService:
                 selected_model, "", prompt, schema, [evidence_copy],
                 task_type="character_template_revision", role="template_revision",
                 render_context={"operation": "mixed", "bindings_owned_by_zet": True,
-                    **({"task_profile": "reference-visibility-v1"} if pipeline in {"head-image-edit", "costume-dressing"} else {})},
+                    **({"task_profile": "reference-visibility-v1", "costume_guidance": pipeline == "costume-dressing"} if pipeline in {"head-image-edit", "costume-dressing"} else {})},
                 workflow=pipeline, owner={"container_id": container["container_id"],
                     "candidate_id": candidate_id, "view": view, "proposal_id": proposal_id})
         except Exception:

@@ -172,3 +172,7 @@ Explicit role and per-request choices retain their normal precedence. General
 Question starts on Luna for a new conversation configuration. Exact retries
 continue to use the model stored with the original request. If the chosen
 model is unavailable, the request reports the catalog error.
+
+## Costume fidelity guidance (issue 274)
+
+The reference-visibility profile optionally loads COSTUME.md when render_context.costume_guidance is true. Costume Wizard template and evidence roles, Dressing template review and local costume corrections opt in. The package resource version is 2. Other consumers continue loading SKILL.md alone. See [Prompts](PROMPTS.md#costume-fidelity-guidance-issue-274).
