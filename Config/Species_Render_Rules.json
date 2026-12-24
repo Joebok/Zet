@@ -8,9 +8,7 @@
         "positive": [
           "Human ears rendered as neutral mannequin geometry."
         ],
-        "negative": [
-          "Fantasy-species features."
-        ]
+        "negative": []
       }
     },
     "elf": {
