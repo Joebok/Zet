@@ -235,3 +235,5 @@ explicitly authored body landmark, with frozen requests preserved.
 [0088 - Shared image previews](0088-shared-image-previews.md) records preview sizes, cache identity, full-image actions and Image Generation list behavior.
 
 [0090 - Ask workspace context and conversation history](0090-ask-workspace-context.md) records workspace scope, provider history and image admission.
+
+[0091 - Idle collection and storage health](0091-idle-collection-and-storage-health.md) records the pending-work cadence, discovery fallback and healthy storage probe policy.

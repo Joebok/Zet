@@ -95,7 +95,12 @@ Ask/Running/Answer, local Inbox and receipts. A background refresher publishes a
 in-memory snapshot; changed JSON metadata is incrementally reread and requests do
 not rebuild history. Cross-process changes are picked up on the two-second cadence.
 All local-producer universes are shown by default. Its current and recent-history
-APIs do not depend on derived library-index generations. See [Shared AI jobs](AI_JOBS.md)
+APIs do not depend on derived library-index generations. The dashboard coordinator
+checks known pending jobs every two seconds and backs off to a five-minute discovery
+fallback when its registered queue is settled. `FileProxyClient.publish` wakes the
+same-process coordinator after durable publication. External and unregistered queue
+changes are discovered at the fallback. Derived library discovery likewise runs on
+startup, explicit writes, or its five-minute cross-process fallback. See [Shared AI jobs](AI_JOBS.md)
 for paging, filters, handlers and the shared model popup.
 
 The confirmed per-row **Cancel job** action discards active work regardless of

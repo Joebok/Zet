@@ -1,0 +1,33 @@
+# 0091 - Idle collection and storage health
+
+Status accepted for issue #294.
+
+When the coordinator has registered jobs whose result or application can still
+change, it checks them on the existing two-second cadence. A settled sweep waits
+five minutes before fallback discovery. Same-process request publication wakes
+the coordinator after the queue publication commits. The standalone harvester
+keeps its configured interval and shares the sweep lease. Queue and owner records
+remain durable authorities for ownership, attempts, receipts and recovery.
+
+Derived library discovery retains prompt write-triggered refresh and startup
+reconciliation. Its cross-process fallback is five minutes. Full discovery still
+checks snapshot completeness and preserves the last good generation. This bounds
+discovery of changes made outside Zet without relying on parent directory times.
+
+Storage health returns its saved healthy status without creating routine
+writable probes. `require()` still checks root metadata and learned identity.
+Forced checks remain available for first observation, explicit startup or
+recovery, and confirmed storage errors. A failed forced check retains the
+existing two-success recovery rule. Authoritative catalog checks remain
+read/write-existing when SQLite reports a hot rollback journal and never create
+a missing catalog.
+
+Unregistered cross-process queue publication may take one five-minute fallback
+to discover while the coordinator is settled. This trades prompt discovery of
+unregistered external work for less idle polling. Registered active jobs keep
+the faster collection cadence, and an explicit/manual sweep remains available.
+
+See [issue #294](https://github.com/Joebok/Zet/issues/294), the
+[implementation plan](../../plans/active/294-disk-efficiency.md),
+[queue ownership](../COMPONENTS/QUEUES.md), and
+[storage recovery](../COMPONENTS/STORAGE_RECOVERY.md).

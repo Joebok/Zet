@@ -94,7 +94,12 @@ class FileProxyClient:
         number = int(hashlib.sha256(job_id.encode()).hexdigest()[:8], 16) % 64
         lock_path = self.local_state_root / "Locks" / f"workflow-{number:02d}.lock"
         with file_lock(lock_path):
-            return self._publish(staging, job_id, worker_type)
+            published = self._publish(staging, job_id, worker_type)
+            lifecycle = getattr(self, "lifecycle", None)
+            if lifecycle is not None:
+                from zet.services.ai_job_coordinator import AIJobCoordinator
+                AIJobCoordinator.wake_for_root(lifecycle.root)
+            return published
 
     def _publish(self, staging: Path, job_id: str, worker_type: str) -> Path:
         from zet.repositories.ai_job_repository import AIJobRepository

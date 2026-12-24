@@ -591,6 +591,17 @@ feed owns counts/history, while process controls remain on their existing `zet.j
 Missing request evidence is classified after two available observations; deletion
 inspects and removes only the selected identity under a bounded shared lock deadline.
 
+## Idle collection and storage health (issue #294)
+
+`AIJobCoordinator` runs registered pending work on its two-second cadence and waits
+five minutes after a settled sweep. Durable local `FileProxyClient.publish` wakes
+the process coordinator. External or unregistered transport work and cross-process
+library changes use five-minute fallbacks. `LibraryIndexReconciler` still wakes on
+authoritative local writes. `StorageHealth` serves cached availability after a
+successful root verification and skips healthy writable probes during routine
+status reads. See [Queues](COMPONENTS/QUEUES.md) and [Storage recovery](COMPONENTS/STORAGE_RECOVERY.md)
+for ownership and outage behavior.
+
 1. Search the capability's named symbol with `rg -n '<symbol>' zet Scripts tests` to find real consumers; do not assume all entry points go through a facade method.
 2. Read the relevant approved E2E scenario and [fixture server](../tests/e2e/server.py) as well as implementation. Fast fixtures isolate their library and replace external model/render responses; they do not prove live-service correctness. Obtain explicit approval before adding scenarios.
 3. For serialization changes inspect both producer and consumer plus [DATA_MODEL](DATA_MODEL.md). For async changes inspect the owning workflow and queue contract.

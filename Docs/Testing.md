@@ -4,6 +4,17 @@ The approved E2E baseline passed all 20 scenarios. Planner checks covered reusab
 
 # Local testing
 
+## Idle collection and storage health (issue #294)
+
+The approved E2E suite passed all 20 scenarios after changing collection wake and
+idle cadence, healthy storage polling, and library reconciliation. A disposable
+temporary-root check verified routine health reads reuse verified availability
+without creating another writable probe. The maintained suite does not verify
+five-minute wall-clock fallback, cross-process discovery, the legacy session
+cache's late-answer cases, a fifteen-minute disk baseline, or the offline library
+capacity report. No new maintained scenario, live render, or deployment was added.
+See the [active plan](../plans/active/294-disk-efficiency.md) for remaining work.
+
 ## Fitting Room run recovery and Stop (issue #265)
 
 The approved fast E2E baseline passed all 20 scenarios. Python compilation,
