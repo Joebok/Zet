@@ -578,7 +578,6 @@ class LibraryIndexService:
     def snapshot(self, *, include_archive_history: bool = False) -> IndexSnapshot:
         from zet.services.storage_health_service import storage_health
         health = storage_health(self.config)
-        health.poll(force=True)
         health.require()
         self._sources = []
         self._errors = []
@@ -598,7 +597,6 @@ class LibraryIndexService:
                 "fingerprint": list_fingerprint,
                 "parse_status": "valid",
             })
-        health.poll(force=True)
         health.require()
         return IndexSnapshot(
             sources=tuple(self._sources),
@@ -866,7 +864,7 @@ class LibraryIndexReconciler:
         self,
         service: LibraryIndexService,
         *,
-        interval_seconds: float = 60.0,
+        interval_seconds: float = 300.0,
         wait: Callable[[float], bool] | None = None,
     ):
         self.service = service

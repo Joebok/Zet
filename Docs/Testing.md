@@ -4,6 +4,25 @@ The approved E2E baseline passed all 20 scenarios. Planner checks covered reusab
 
 # Local testing
 
+## Idle collection and storage health (issue #294)
+
+The approved E2E suite passed all 20 scenarios after changing collection wake and
+idle cadence, healthy storage polling, and library reconciliation. A disposable
+temporary-root check verified routine health reads reuse verified availability
+without creating another writable probe. The maintained suite does not verify
+five-minute wall-clock fallback, cross-process discovery, the legacy session
+cache's late-answer cases, a fifteen-minute disk baseline, or the offline library
+capacity report's full-drive performance. A disposable tree verified parent and
+child logical totals. A matched passive 15-minute run on the same Moonsea Dev copy
+recorded 18,522 MiB Zet logical reads before and 456 MiB after (97.5% lower).
+Average E: active time was 28.7% before and 5.6% after, with large unrelated
+whole-drive bursts in both runs. Post-change reads advanced about 152 MiB at each
+five-minute fallback. A cold browser shell load recorded 134 ms load and 2.05 MB
+transferred, and warm cached shell loads recorded 55-64 ms and about 7.8 KB. These
+browser values lack a pre-change comparison and exclude SPA readiness. No new
+maintained scenario, live render, or deployment was added.
+See the [active plan](../plans/active/294-disk-efficiency.md) for remaining work.
+
 ## Fitting Room run recovery and Stop (issue #265)
 
 The approved fast E2E baseline passed all 20 scenarios. Python compilation,

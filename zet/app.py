@@ -1160,14 +1160,17 @@ class ZetApp:
     def _harvest_current_universe(self):
         import logging
         results = []
+        refresh_needed = False
         try:
             results.extend(self.asset_service.harvest_ai_answers())
+            refresh_needed = bool(results)
         except Exception:
+            # A failed harvest may have completed part of its publication before
+            # raising. Keep the refresh on this uncertain path.
+            refresh_needed = True
             logging.getLogger(__name__).exception("Asset answer collection failed for %s", self.universe_id)
-        from zet.services.local_body_reference_service import LocalBodyReferenceService
-        from zet.services.summary_cache import invalidate_summary_cache
-        invalidate_summary_cache()
-        self.request_library_index_refresh()
+        if refresh_needed:
+            self.request_library_index_refresh()
         return results
 
 

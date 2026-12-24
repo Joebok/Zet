@@ -18,6 +18,12 @@ through `UniverseService` before migration. Other offline tools retain explicit
 roots or bound app configuration. No migration runs automatically. See
 [ADR 0066](../DECISIONS/0066-explicit-inventory-universe.md).
 
+`python3 -B -m zet.scripts.manage_storage --config <config.toml> --library-breakdown`
+prints a bounded read-only logical-size inventory of the configured library root
+and its direct child directories. Parent and child totals overlap. Truncated or
+inaccessible scans are marked incomplete, and linked roots are not followed.
+Logical lengths do not establish physical allocation or duplicate content.
+
 Touch import/paste presentation follows [Dashboard UI](DASHBOARD_UI.md). Clipboard
 images use existing file-input handlers and server validation; catalog ownership
 and replacement protections remain unchanged.

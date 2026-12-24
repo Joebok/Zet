@@ -67,7 +67,7 @@ def install_storage_status(app, health, config):
             return JSONResponse({"status": "PAUSED_STORAGE", "detail": "Storage unavailable; retry automatically", "storage": status},
                                 status_code=503, headers={"Retry-After": RETRY_AFTER_SECONDS})
         response = await call_next(request)
-        if response.status_code >= 400 and not (await asyncio.to_thread(request_health.poll, force=True))["available"]:
+        if response.status_code >= 500 and not (await asyncio.to_thread(request_health.poll, force=True))["available"]:
             return storage_paused_response("Storage unavailable; recovery is automatic")
         return response
 

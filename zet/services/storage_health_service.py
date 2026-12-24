@@ -68,11 +68,14 @@ class StorageHealth:
         # A stalled Windows device call must not hold the status lock or spawn
         # another probe thread on every dashboard request.
         with self._lock:
+            if not force and all(self._rows.get(name, {}).get("status") == "AVAILABLE"
+                                 for name in self.resources):
+                return self.status()
             if self._probe_thread and self._probe_thread.is_alive():
                 if self._probe_timed_out:
                     return self.status()
                 event = self._probe_event
-            elif not force and time.monotonic() - self._last_probe < 10:
+            elif not force and time.monotonic() - self._last_probe < 30:
                 return self.status()
             else:
                 self._last_probe = time.monotonic()

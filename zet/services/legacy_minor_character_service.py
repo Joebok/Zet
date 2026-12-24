@@ -60,6 +60,33 @@ class MinorCharacterService(MinorCharacterWorkflow, QuickCharacterWizardService)
                 continue
         return records
 
+    def pending_collection_records(self):
+        """Return collection-eligible sessions while reusing unchanged records."""
+        cache = getattr(self, "_collection_record_cache", None)
+        if cache is None:
+            cache = self._collection_record_cache = {}
+        records = {}
+        present = set()
+        for path in self.root.glob("*/session.json"):
+            present.add(path)
+            try:
+                info = path.stat()
+                signature = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+                cached = cache.get(path)
+                if cached is None or cached[0] != signature:
+                    cached = (signature, self._read(path.parent.name))
+                    cache[path] = cached
+                value = cached[1]
+                if (not value.get("deleted_at") and value.get("status") != "ABANDONED"
+                        and any(candidate.get("status") in {"QUEUING", "QUEUED", "RUNNING", "REVIEWING"}
+                                for candidate in value.get("candidates", []))):
+                    records[value["session_id"]] = value
+            except (OSError, QuickCharacterWizardError, KeyError, TypeError):
+                continue
+        for path in cache.keys() - present:
+            cache.pop(path, None)
+        return list(records.values())
+
     def _canonical(self, sid):
         record = self._read(sid)
         if record.get("deleted_at"):

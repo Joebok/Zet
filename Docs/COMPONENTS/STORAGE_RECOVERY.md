@@ -11,9 +11,12 @@ Completed, stopped and otherwise irrelevant batches are skipped before `detail()
 performs candidate or locked-image validation. Interrupted work still uses the
 persisted runner lease and current ownership/image checks before resubmission.
 
-- [storage_health_service.py](../../zet/services/storage_health_service.py) probes
-  configured roots at most every ten seconds during routine polling and requires
-  two successful probes separated by five seconds after a failure. Observed
+- [storage_health_service.py](../../zet/services/storage_health_service.py) returns
+  cached availability for roots already verified healthy. Ordinary status reads do
+  not create writable probes. Unknown or recovering roots are probed, and failed
+  roots require two successful probes separated by five seconds before recovery.
+  Explicit forced checks remain available for startup and evidence-driven recovery.
+  Failed healthy-state checks are limited to once every thirty seconds. Observed
   directory/volume identities must match.
   Required authoritative catalogs are checked through closed read-only SQLite
   connections. Only `SQLITE_READONLY_ROLLBACK` retries the same query through a
@@ -29,8 +32,8 @@ persisted runner lease and current ownership/image checks before resubmission.
   existing paths. Shared queue/library locks resolve to stable local OS locks.
 - [storage_recovery_service.py](../../zet/services/storage_recovery_service.py)
   owns recurring per-universe recovery, used by web startup and the common
-  coordinator/standalone harvester. The recovery loop checks health every two
-  seconds, while full routine probes are limited to once per ten seconds. Batch discovery
+  coordinator/standalone harvester. The recovery loop checks cached health every
+  two seconds. Batch discovery
   is bounded to once per ten seconds per host, with a process-shared recovery
   lease and runner eligibility checked again when an executor starts.
 
@@ -43,7 +46,7 @@ more probe workers. Independent verified resources remain usable. The ten most
 recent outage causes remain in diagnostic history when active errors clear. Exclusive local
 identity markers prevent competing startup hosts from replacing the first root
 observation. Fast fixtures keep recovery metadata under their own Runtime folder.
-Expected missing job records and receipts use the routine check and verify their
+Expected missing job records and receipts use cached health and verify their
 root without starting another full probe for each missing file. When a direct
 root stat briefly reports `FileNotFoundError`, `require()` forces a fresh full
 probe before classifying the root as disappeared; a successful probe

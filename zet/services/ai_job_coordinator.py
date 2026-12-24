@@ -17,17 +17,25 @@ from zet.services.workflow_storage import file_lock
 
 
 class AIJobCoordinator:
-    def __init__(self, app, resolve_app=None, interval=2):
+    _instances = {}
+    _instances_lock = threading.RLock()
+
+    def __init__(self, app, resolve_app=None, interval=2, idle_interval=300):
         self.app = app
         self.resolve_app = resolve_app or (lambda universe: app if universe == app.universe_id else self._load(universe))
         self.interval = interval
+        self.idle_interval = idle_interval
         self.root = app.ai_proxy_service.ai_proxy_path_service.lifecycle.root
+        with self._instances_lock:
+            self._instances[str(self.root.resolve()).casefold()] = self
         self.repository = AIJobRepository(self.root)
         self._apps = {app.universe_id: app}
         self._stop = threading.Event()
+        self._wake = threading.Event()
         self._thread = None
         self._discovered = set()
         self._image_poll_at = {}
+        self._has_pending_work = True
         from zet.services.storage_recovery_service import StorageRecoveryService
         self.recovery = StorageRecoveryService(app)
         self.handlers = {
@@ -40,6 +48,13 @@ class AIJobCoordinator:
             "zet-structured": self._structured,
             "zet_ollama_model_service": self._structured,
         }
+
+    @classmethod
+    def wake_for_root(cls, root):
+        with cls._instances_lock:
+            coordinator = cls._instances.get(str(Path(root).resolve()).casefold())
+        if coordinator is not None:
+            coordinator._wake.set()
 
     def register_handler(self, consumer, handler):
         self.handlers[consumer] = handler
@@ -177,8 +192,13 @@ class AIJobCoordinator:
 
     def stop(self):
         self._stop.set()
+        self._wake.set()
         if self._thread:
             self._thread.join(timeout=5)
+        with self._instances_lock:
+            key = str(self.root.resolve()).casefold()
+            if self._instances.get(key) is self:
+                self._instances.pop(key, None)
 
     def _loop(self):
         while not self._stop.is_set():
@@ -188,7 +208,8 @@ class AIJobCoordinator:
                 pass
             except Exception:
                 logging.getLogger(__name__).exception("AI background collection failed")
-            self._stop.wait(self.interval)
+            self._wake.wait(self.interval if self._has_pending_work else self.idle_interval)
+            self._wake.clear()
 
     def adopt(self):
         client = self.app.ai_proxy_service.ai_proxy_path_service.file_proxy_client
@@ -277,6 +298,10 @@ class AIJobCoordinator:
         self.import_legacy_history()
         self.adopt()
         records = list(self.repository.summaries())
+        self._has_pending_work = any(
+            row.get("harvest_state") not in {"APPLIED", "FAILED", "SUPERSEDED", "HARVEST_FAILED"}
+            for row in records
+        )
         for record in records:
             retry_at = record.get("collection_retry_at")
             if record.get("harvest_state") == "HARVEST_FAILED" and retry_at and retry_at <= timestamp():
@@ -297,6 +322,7 @@ class AIJobCoordinator:
                     task = json.loads(path.read_text(encoding="utf-8"))
                     if task.get("status") in {"WAITING", "RUNNING"}:
                         universes.add(task["universe_id"])
+                        self._has_pending_work = True
                 except (OSError, ValueError, KeyError):
                     continue
         for universe in universes - {"", None}:
@@ -456,9 +482,7 @@ class AIJobCoordinator:
         # These handlers apply render/review transitions; they never run provider calls.
         try:
             minor = app.quick_character_wizard_service
-            for session in minor._records():
-                if not any(candidate.get("status") in {"QUEUING", "QUEUED", "RUNNING", "REVIEWING"} for candidate in session.get("candidates", [])):
-                    continue
+            for session in minor.pending_collection_records():
                 try:
                     minor.get_character(session["session_id"])
                 except Exception:

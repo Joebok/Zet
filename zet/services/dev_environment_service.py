@@ -1839,7 +1839,7 @@ def _launch_session_locked(session: Path, worktree: Path) -> dict:
     if Path(manifest["proxy_root"]).resolve() != (RUNTIME_ROOT / session.name / "proxy").resolve():
         raise DevEnvironmentError("Recorded AI_Proxy root does not match the private session.")
     from zet.services.dev_environment_preparation import prepare_copied_work
-    prepare_copied_work(session, config, manifest)
+    prepare_copied_work(session, config, manifest, worktree)
     # Linked worktrees need not be siblings of the installed AI_Proxy checkout.
     common = subprocess.run(["git", "-C", str(worktree), "rev-parse", "--path-format=absolute", "--git-common-dir"],
                             capture_output=True, text=True, timeout=10, check=True)
@@ -1904,6 +1904,7 @@ def _launch_session_locked(session: Path, worktree: Path) -> dict:
     http_port = http_socket.getsockname()[1]
     http_socket.close()
     dev_config_text = config_path.read_text(encoding="utf-8")
+    dev_config_text = re.sub(r'(?m)^HttpBaseURL\s*=\s*"[^"]*"\s*\r?\n', "", dev_config_text)
     dev_config_text = dev_config_text.replace('SubscriberId = "zet"',
         f'SubscriberId = "zet"\nHttpBaseURL = "http://127.0.0.1:{http_port}"')
     config_path.write_text(dev_config_text, encoding="utf-8")
