@@ -1,6 +1,6 @@
 # Reduce Zet dashboard latency and library I/O
 
-Active - investigation complete, implementation pending approval. [Issue #294](https://github.com/Joebok/Zet/issues/294). Base 79d71584.
+Active - implementation in progress, partial delivery for review. [Issue #294](https://github.com/Joebok/Zet/issues/294). Base 79d71584.
 
 ## Outcome and ownership
 
@@ -22,7 +22,7 @@ Read-only investigation with instances and AI_Proxy stopped. No endpoint timings
 
 Use Docs/DEV_ENVIRONMENT.md and disposable instrumentation outside tracked code with a representative staged universe. No live queue, provider, render or scheduled export. Follow the same sequence before and after each packet. Record revision, drive and dataset counts, cold app entry then five warm visits to character, inventory and Narrative views, switch universe, revisit and leave idle for three minutes. Capture browser request counts, bytes, first usable view, slow routes, process I/O, E: active time and scan durations. Separate idle, active job and cache-hit work. Count reads, opens, probes, SQL calls, parsed/reused sources and generations at the owners above. Compare warm median and range. Confirm actual card URLs and distinguish background contention from request time. Stop profiling before measuring final latency. Rank remaining changes by measured cost and skip unsupported hypotheses.
 
-### WP2 - Bound foreground work (pending, WP1)
+### WP2 - Bound foreground work (partial, WP1 incomplete)
 
 In zet/web/static/zet.js route reachable original-sized card requests through image_card_ui.js previewUrl, preserving full review, download and copy. Verify cache hits and invalidation on replacement in zet/web/image_preview.py and zet/services/image_thumbnail_service.py. If context is material, keep complete discovery and archive semantics but request selected phase details on entry/switch via ZetApp and existing onboarding and local source owners. Audit all /api/context consumers before narrowing responses, preserve compatibility for unscoped callers, guard stale replies and refresh on publication. Filter view before catalog/file work, preserve final preference and pending publication checks. Avoid a long-lived template cache. Check network traces, selection, missing images, draft/final, switching and same-path replacement. Require fewer original bytes and no unrelated phase detail reads on optimized paths.
 
@@ -56,4 +56,4 @@ Repeat WP1 without instrumentation, compare before/after per view and idle inter
 
 ## Progress and decision
 
-Investigation and plan only. Reviewed current source, test inventory, read-only catalog samples and storage counts. No service start, application changes or E2E run. Request approval for the measured optimizations and report-only capacity work above. Defer any new retention policy or on-disk format to separate approval.
+Approved implementation started. Two original-sized image-card routes in zet/web/static/zet.js now use the existing preview URL helper. The approved 20-scenario E2E suite passed. Full staged baseline and other packets remain incomplete. A representative Moonsea stage was interrupted after 2 GiB because its full 37 GiB copy was impractical for this pass. The partial staging directory was removed, and live sources remained read-only. No other service was started. Keep this plan active and the issue open for remaining measured work. No retention changes were made.

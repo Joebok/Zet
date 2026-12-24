@@ -7422,7 +7422,7 @@ function renderImagePickerTable(picker) {
     if (picker.labelOnly && item.thumbnail_path) {
       const thumb = document.createElement("img");
       thumb.className = "aux-resource-thumb";
-      thumb.src = fileUrl(item.thumbnail_path);
+      thumb.src = window.ZetImageCardUI.previewUrl(fileUrl(item.thumbnail_path));
       thumb.alt = item.label || "Reference";
       const detail = document.createElement("span");
       detail.textContent = `${item.label || ""} · ${item.semantic_category || item.kind || ""} · ${String(item.description_status || "").replaceAll("_", " ")}`;
@@ -7636,7 +7636,7 @@ function renderImageCatalog() {
       renderImageCatalog();
     });
     const image = document.createElement("img");
-    image.src = fileUrl(item.thumbnail_path);
+    image.src = window.ZetImageCardUI.previewUrl(fileUrl(item.thumbnail_path));
     image.alt = item.label || "Catalog image";
     image.loading = "lazy";
     image.decoding = "async";
