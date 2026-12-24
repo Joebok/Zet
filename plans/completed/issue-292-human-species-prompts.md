@@ -1,6 +1,6 @@
 # Omit the fantasy-species bullet from Human Body Reference prompts
 
-Status: active, awaiting implementation approval
+Status: complete
 
 Issue: [Zet #292](https://github.com/Joebok/Zet/issues/292)
 
@@ -36,7 +36,7 @@ Follow the [universe catalog contract](../../Docs/DECISIONS/0053-universe-specie
 - **Work.** Make the bundled Human negative list empty. After resolving the catalog ID and before formatting the negative metadata, omit only the legacy `Fantasy-species features` entry for `human`. Compare the whole trimmed line case-insensitively, allowing the old sentence's optional final period. Use a filtered list for compilation so the catalog's stored data and other guidance remain intact. Let the existing renderer handle the empty metadata.
 - **Acceptance.** The Human generation and analysis outputs omit the bullet while retaining ear geometry. A saved override containing the obsolete entry plus a distinct custom rule emits the custom rule with its original catalog pointer. A non-Human control retains its negative and view guidance. Explicit unknown species still raises the existing compile error.
 - **Validation.** Run a disposable verified-Python-3 compiler check with `ZET_WORKER_MODE=1`, a development fixture config and temporary output. Cover explicit Human, blank Human fallback, a Human alias in a saved catalog, and an Elf alias as control. Use `FRONT_LEFT_3_4` and FRONT as representative views across local generation, local analysis and compatibility generation, with the reported view also checked after Qwen formatting. Check prompt and source map, then verify the override file bytes remain identical.
-- **Status.** Pending.
+- **Status.** Complete.
 
 ### WP2 - Verify the container workflow and record the change
 
@@ -45,7 +45,7 @@ Follow the [universe catalog contract](../../Docs/DECISIONS/0053-universe-specie
 - **Work.** Compare a fresh Human preview and a newly prepared candidate for the reported view. Check the saved request at the transport boundary and use a fixture with a pre-fix prompt to confirm existing candidate reads and retry preserve the captured text. Document the Human rule in the prompt component, record the actual checks and archive the plan when complete.
 - **Acceptance.** Fresh preview and candidate requests omit the old bullet. A completed fixture candidate can still be selected and locked with its captured prompt. The existing retry and species settings flows continue to work.
 - **Validation.** Run `npm.cmd run test:e2e -- workflow-character-upstream-images.spec.mjs workflow-character-recovery.spec.mjs workflow-universe-species.spec.mjs` and `git diff --check`. The approved upstream scenario generates, selects and locks a Body candidate with an ordered source. The recovery scenario covers retained requests and retry fencing. The species settings scenario covers catalog save and revision fencing. Use disposable assertions for the precise Human text, source-map and captured-prompt checks because those existing scenarios do not assert them.
-- **Status.** Pending.
+- **Status.** Complete.
 
 ## Validation and decisions
 
@@ -53,8 +53,8 @@ Planning used fetched `origin/main` at `8ae1bc7a` in the isolated branch `codex/
 
 A seed update fixes Space's current fallback case. Filtering the one legacy entry at the compiler boundary also covers previously copied catalogs while preserving their authored guidance without migrating them. A broad text filter would also affect authored template text and lose the rule's species context.
 
-The checks above are pending implementation. The [approved testing baseline](../../Docs/Testing.md#maintained-e2e-baseline-2026-11-23) supplies the existing scenarios. Implementation uses disposable checks for gaps and requires separate authorization for deployment.
+The Human seed, existing-catalog filter, and component documentation are implemented. A disposable compiler check confirmed the Human rule is absent from local generation, local analysis, the blank-field fallback and compatibility compilation. The existing scenario checks passed for upstream Body candidate generation/locking, recovery/retry fencing, and species settings revision fencing. A focused override probe confirmed that the custom Human negative instruction and catalog provenance remain, while the original universe catalog bytes stay unchanged. The [approved testing baseline](../../Docs/Testing.md#maintained-e2e-baseline-2026-11-23) supplies the existing scenarios. No permanent tests or scenarios were added, and no live render was requested or run.
 
 ## Final results
 
-Pending implementation approval.
+The bundled Human negative list no longer contains the obsolete fantasy-species instruction. Fresh compilation filters the legacy line from saved Human catalogs and preserves other species guidance. Plan packets WP1 and WP2 are complete. The requested existing E2E scenarios and disposable compiler checks passed. No permanent test, dependency, deployment or live render was added or performed.

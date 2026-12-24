@@ -144,7 +144,10 @@ Body Reference resolves the Character.md Species field against the universe's
 [catalog](../DATA_MODEL.md#species-catalog). Its prompt and source map use the
 same catalog read. Legacy field labels and alternate names still resolve.
 An empty legacy field uses Human. An explicit unknown value requires correction
-before compilation. Prepared renders keep their captured prompt and inputs.
+before compilation. The Human definition omits the obsolete fantasy-species
+negative rule, including when an existing universe catalog still contains it.
+Other Human guidance and non-Human species rules remain catalog-driven. Prepared
+renders keep their captured prompt and inputs.
 
 ## Character compilation path
 

@@ -339,11 +339,17 @@ def body_reference_species(project_root, universe_root, template_path, view_toke
         raise TemplateCompileError("INVALID_CONFIG", f"Cannot read Species catalog: {exc}") from exc
     rules = entry["body_reference"]
     view_rules = rules["view_instructions"].get(view_token, [])
+    negative_rules = rules["negative"]
+    if sid == "human":
+        negative_rules = [
+            line for line in negative_rules
+            if line.rstrip(".").strip().casefold() != "fantasy-species features"
+        ]
     fields = {
         "CHARACTER_RACE": (entry["label"].lower(), "label", "Species name"),
         "RACE_BODY_REFERENCE_POSITIVE": (_format_rule_lines(rules["positive"] + view_rules),
                                          "body_reference", "Species Body Reference guidance"),
-        "RACE_BODY_REFERENCE_NEGATIVE": (_format_rule_lines(rules["negative"]),
+        "RACE_BODY_REFERENCE_NEGATIVE": (_format_rule_lines(negative_rules),
                                          "body_reference/negative", "Species traits to avoid"),
     }
     values = {key: item[0] for key, item in fields.items()}
