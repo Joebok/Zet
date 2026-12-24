@@ -292,26 +292,6 @@ class StorageMaintenanceService:
             name: self._tree_size(self.paths.child(name))
             for name in StoragePathService.CHILDREN
         }
-
-    def library_breakdown(self, *, max_seconds: float = 300) -> dict:
-        """Read-only bounded logical-size inventory of the configured library."""
-        root = Path(self.config.base_library_path).expanduser().resolve()
-        if not root.is_dir() or self._linked(root):
-            return {"root": str(root), "exists": root.is_dir(), "complete": False,
-                    "areas": [], "reason": "Library root is missing or linked."}
-        started = time.monotonic()
-        areas = [self._tree_size(root, max_seconds=max_seconds)]
-        children = sorted((path for path in root.iterdir() if path.is_dir() and not self._linked(path)),
-                          key=lambda path: path.name.casefold())
-        for child in children:
-            remaining = max(0.0, max_seconds - (time.monotonic() - started))
-            if remaining <= 0:
-                break
-            areas.append(self._tree_size(child, max_seconds=remaining))
-        complete = (len(areas) == len(children) + 1
-                    and all(not area.get("truncated") and not area.get("errors") for area in areas))
-        return {"root": str(root), "exists": True, "complete": complete, "areas": areas,
-                "duplicate_allocation_note": "Logical lengths do not measure physical allocation or prove duplicate content."}
         legacy = self._tree_size(self._legacy_root()) if include_legacy else {"scan": "not requested"}
         shared_queue = self._tree_size(Path(self.config.base_ai_queue_path)) if include_legacy else {"scan": "not requested"}
         archive_path = str(self.config.ai_harvest_archive_path or "")
@@ -336,6 +316,26 @@ class StorageMaintenanceService:
                         "bytes": sum(item["bytes"] for item in candidates), "candidates": candidates},
             "protected_records": self._protected_records(),
         }
+
+    def library_breakdown(self, *, max_seconds: float = 300) -> dict:
+        """Read-only bounded logical-size inventory of the configured library."""
+        root = Path(self.config.base_library_path).expanduser().resolve()
+        if not root.is_dir() or self._linked(root):
+            return {"root": str(root), "exists": root.is_dir(), "complete": False,
+                    "areas": [], "reason": "Library root is missing or linked."}
+        started = time.monotonic()
+        areas = [self._tree_size(root, max_seconds=max_seconds)]
+        children = sorted((path for path in root.iterdir() if path.is_dir() and not self._linked(path)),
+                          key=lambda path: path.name.casefold())
+        for child in children:
+            remaining = max(0.0, max_seconds - (time.monotonic() - started))
+            if remaining <= 0:
+                break
+            areas.append(self._tree_size(child, max_seconds=remaining))
+        complete = (len(areas) == len(children) + 1
+                    and all(not area.get("truncated") and not area.get("errors") for area in areas))
+        return {"root": str(root), "exists": True, "complete": complete, "areas": areas,
+                "duplicate_allocation_note": "Logical lengths do not measure physical allocation or prove duplicate content."}
 
     def _expired_candidates(self) -> list[dict]:
         candidates = []
