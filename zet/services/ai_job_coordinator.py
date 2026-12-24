@@ -195,6 +195,10 @@ class AIJobCoordinator:
         self._wake.set()
         if self._thread:
             self._thread.join(timeout=5)
+        with self._instances_lock:
+            key = str(self.root.resolve()).casefold()
+            if self._instances.get(key) is self:
+                self._instances.pop(key, None)
 
     def _loop(self):
         while not self._stop.is_set():
