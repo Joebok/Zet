@@ -1,6 +1,6 @@
 # Reduce Zet dashboard latency and library I/O
 
-Active - implementation in progress, partial delivery for review. [Issue #294](https://github.com/Joebok/Zet/issues/294). Base 79d71584.
+Active - idle I/O investigation complete, revised plan awaiting review. [Issue #294](https://github.com/Joebok/Zet/issues/294). Base 79d71584.
 
 ## Outcome and ownership
 
@@ -15,6 +15,33 @@ Read-only investigation with instances and AI_Proxy stopped. No endpoint timings
 - /api/context discovers all phases, validates templates and calls _header_preview_payload for each. It loads every Edit view to select FRONT_LEFT_3_4. LocalAssetSourceService queries approval per lock and hashes only when the saved digest is absent. zet.js reads the selected phase. character_hub.js also needs the complete phase list for archive confirmation.
 - /api/image-catalog already pages indexed rows. ImageCatalogService supplies the original as thumbnail_path. renderImageCatalog and the label-only picker use fileUrl directly while other cards use ZetImageCardUI.previewUrl. The existing ImageThumbnailService keys previews by resolved source, revision, size and version. Check actual reachability before changing legacy UI.
 - storage_status.js requests status every 10 seconds. storage_bootstrap_service also gates dynamic requests through poll. StorageHealth coalesces ordinary probes for ten seconds per monitor, then directory checks write, fsync, read and unlink. Full probes are important for outage detection. Stray probe filenames alone do not establish significant space loss.
+
+## Idle Moonsea investigation - 2026-12-24
+
+This sequence supersedes the original WP4 dependency on WP3 and the order below. Leave the existing dev instance idle for observation. No application change or restart during this investigation.
+
+The staged session issue294moonsea (31,357 copied files, deleted archive excluded) ran Zet PID 27828 and private proxy worker 15136. The new server log showed only the launcher's GET / before and after observation. No interactive benchmark or provider request. Dev places library, queue and application storage together on E:, so remeasure separately before extrapolating to production.
+
+- 90 one-second Windows PhysicalDisk(1 E:) samples averaged 65.1% active, 0 physical read bytes/s and 58.1 KiB/s written. The screenshot's 727 ms was a point sample. The largest sampled average write latency here was 279 ms.
+- A recursive FileSystemWatcher limited to this session recorded 470 probe file notifications across app (120), q (120), q/File_Proxy (109), lib/Moonsea (94) and lib (27), plus 64 index journal and 16 index database notifications. Notifications include creation, changes and deletion. They are neither unique operations nor physical byte attribution.
+- Over the same window Zet process counters rose by 3.40 GB logical reads, 402,589 bytes written and 2,475,988 other operations. Private proxy worker writes rose by 2,276 bytes. Process counters include cached and non-disk I/O. Other E: writers cannot be excluded.
+- Overlapping read-only Python thread sampling (750 attempts, 120 ms spacing) observed StorageHealth._probe_directory at os.fsync 347 times, index snapshot waiting in its opening/closing polls 219/120 times and coordinator require waiting 100 times. Concurrent stacks overlap. Narrative finished_sources and Minor Character record discovery were also recurrent. No timing claim for interactive pages.
+
+### I1 - Stop empty collection waking discovery (pending, independent)
+
+In zet/services/ai_job_coordinator.py the loop waits two seconds after each sweep. _collect_app calls ZetApp._harvest_current_universe even for empty records. In zet/app.py this invalidates summaries twice and signals request_refresh even when zet/services/ai_answer_harvester.py returns [] for no work. The wake event interrupts the 60-second wait or queues another pass during a scan. Each snapshot forces two storage polls with directory create, flush, readback and removal. This explains repeated discovery, forced probes and index journal traffic without users.
+
+Keep harvesting for inbox recovery and unregistered answers. Remove duplicate invalidation and signal through the existing refresh owner only for actual changes or ambiguous partial effects. Audit receipt-only recovery, failed harvest, workflow transitions and other collectors for writes relying on the unconditional wake. Preserve immediate refresh for committed changes, generation consistency and the existing periodic fallback. Disposable spies must demonstrate zero wakes for repeated empty sweeps, timely refresh for real work, and a follow-up for a change mid-scan. Exercise two universes and restart in isolated fixtures.
+
+### I2 - Measure residual probe cost (pending, I1)
+
+Repeat the passive protocol for three settled minutes before and after each change. Use the same session and no dashboard requests. Count distinct probe creations, index passes and wake reasons with disposable instrumentation, then confirm with counters alone. Target no collection-driven full scans while unchanged, roughly one periodic cycle per minute after completion, and at least 75% lower average active time relative to a matched baseline. Record misses and unrelated drive traffic separately.
+
+If probes remain costly, trace monitors by resource in storage_health_service.py and storage_bootstrap_service.py. Coalesce concurrent equivalent checks of identical resolved roots with the same identity and freshness requirements. Preserve independent universe and catalog checks, forced snapshot boundaries, error-triggered checks, outage evidence and recovery timing. Check temporary-root removal, read-only storage, changed identity, missing catalog, 503 and reconnect. Do not raise timeouts to mask stalls.
+
+### I3 - Reassess remaining work (pending, I2)
+
+Profile AIJobCoordinator._collect_app, FittingRoomService.resume and NarrativeSceneService.finished_sources after I1. Only optimize measured remaining scans. Preserve startup, reconnect, pending attempts and cross-process discovery. Compare ordered results with full discovery and confirm queue responsiveness with the approved unified queue and recovery scenarios. Resume WP1-WP7 below for remaining foreground, capacity and final validation. Avoid a new invalidation scheme if removing the false wake meets the idle target.
 
 ## Luna work packets
 
@@ -57,5 +84,3 @@ Repeat WP1 without instrumentation, compare before/after per view and idle inter
 ## Progress and decision
 
 Approved implementation started. Two original-sized image-card routes in zet/web/static/zet.js now use the existing preview URL helper. zet/web/static/storage_status.js now skips its periodic request while hidden and refreshes immediately on return. The approved 20-scenario E2E suite passed. Full staged baseline and most packets remain incomplete. A representative Moonsea stage was interrupted after 2 GiB because its full 37 GiB copy was impractical for this pass. The partial staging directory was removed, and live sources remained read-only. The requested full stage later exposed old absolute project and library paths in saved owner JSON. Dev preparation now maps a matching named root to an existing file under the selected worktree or staged library. The UTF-16 migration JSON and stale references in the disposable stage were normalized so validation could complete. The dev session launched after preparation. Its storage gate continued to report probe timeouts, so request timing remains unmeasured. Keep this plan active and the issue open for remaining measured work. No retention changes were made.
-
-
