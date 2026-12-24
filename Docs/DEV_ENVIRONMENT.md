@@ -40,6 +40,12 @@ compilation uses worktree templates. Other external filesystem destinations and
 path traversal remain errors. Preparation prints validation and publication
 progress for large copies.
 
+Copied typed paths can also refer to an earlier checkout or library location.
+Preparation rebinds these only when the saved path contains the selected worktree
+or source-library root name and the equivalent target exists inside that selected
+root. Unmatched external destinations remain launch errors. This keeps stale
+machine paths from blocking isolated sessions without accepting arbitrary paths.
+
 Run from the selected Zet worktree with its verified Python 3 environment:
 
 ```powershell

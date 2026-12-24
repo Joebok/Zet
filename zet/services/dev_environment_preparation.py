@@ -28,7 +28,7 @@ _COMPILER_SOURCES = {"static_prompt_template", "global_prompt_section",
                      "config_background_instruction", "task_template_section"}
 
 
-def rebase_document(value, source: Path, destination: Path, runtime: Path, *, key=""):
+def rebase_document(value, source: Path, destination: Path, runtime: Path, *, key="", worktree: Path | None = None):
     """Rebind typed paths, including missing output files, without touching prose."""
     from zet.services.dev_environment_service import DevEnvironmentError
     if isinstance(value, dict):
@@ -46,10 +46,10 @@ def rebase_document(value, source: Path, destination: Path, runtime: Path, *, ke
                 value = {**value, field: "", "dev_source_reference": reference}
                 if "editable" in value:
                     value["editable"] = False
-        return {name: rebase_document(child, source, destination, runtime, key=name)
+        return {name: rebase_document(child, source, destination, runtime, key=name, worktree=worktree)
                 for name, child in value.items()}
     if isinstance(value, list):
-        return [rebase_document(child, source, destination, runtime, key=key) for child in value]
+        return [rebase_document(child, source, destination, runtime, key=key, worktree=worktree) for child in value]
     if not isinstance(value, str) or key not in _PATH_FIELDS or not value.strip():
         return value
     if key == "path" and re.fullmatch(r"/api/costume-wizard/[a-zA-Z0-9_-]+/images/[1-3]", value):
@@ -62,6 +62,23 @@ def rebase_document(value, source: Path, destination: Path, runtime: Path, *, ke
     resolved = path.resolve()
     if resolved.is_relative_to(source):
         return str(destination / resolved.relative_to(source))
+    # Saved owner records can outlive the checkout location that created them.
+    # Rebind only when a known project/library root name matches and the
+    # corresponding destination exists inside the selected isolated roots.
+    roots = [(Path(worktree).name, Path(worktree))] if worktree else []
+    roots.append((source.parent.name, destination.parent))
+    for anchor, target in roots:
+        parts = resolved.parts
+        matches = [index for index, part in enumerate(parts[:-1]) if part.casefold() == anchor.casefold()]
+        if not matches:
+            continue
+        candidate = (target.joinpath(*parts[matches[-1] + 1:])).resolve()
+        try:
+            candidate.relative_to(target.resolve())
+        except ValueError:
+            continue
+        if candidate.exists():
+            return str(candidate)
     workspace = Path(tempfile.gettempdir()) / "zet-ad-hoc-image-generation"
     if resolved.is_relative_to(workspace):
         return str(runtime / "image-workspaces" / resolved.relative_to(workspace))
@@ -70,7 +87,7 @@ def rebase_document(value, source: Path, destination: Path, runtime: Path, *, ke
     raise DevEnvironmentError(f"Copied {key} retains an external absolute path: {value}")
 
 
-def prepare_copied_work(session: Path, config, manifest: dict) -> None:
+def prepare_copied_work(session: Path, config, manifest: dict, worktree: Path | None = None) -> None:
     """Cancel unselected copied owners once; leave new Dev work to normal recovery.
 
     There are no source transport bundles in this session. The queued-slot cancel
@@ -138,7 +155,7 @@ def prepare_copied_work(session: Path, config, manifest: dict) -> None:
             raise DevEnvironmentError(f"Copied owner escapes the Dev universe: {path}")
         with open(_io_path(path), encoding="utf-8") as stream:
             original = json.load(stream)
-        value = rebase_document(original, source, universe, runtime)
+        value = rebase_document(original, source, universe, runtime, worktree=worktree)
         relative = path.relative_to(universe)
         # These are executable owner stores. Other JSON files are path-rebased
         # only; frozen prompts, manifests and catalogs keep their saved state.
