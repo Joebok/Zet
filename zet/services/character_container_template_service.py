@@ -232,8 +232,8 @@ class CharacterContainerTemplateService:
         return candidates
 
     @staticmethod
-    def _validate_bullet_replacement(candidate, replacement, section):
-        from zet.services.view_conditioning_service import _TAG
+    def _prepare_bullet_replacement(candidate, replacement, section):
+        from zet.services.view_conditioning_service import _TAG, _expand
         if section is not None and section != candidate["section"]:
             raise ValueError("Correction section does not match its line ID.")
         prefix = re.match(r"^(\s*[-*+]\s+)", candidate["text"])
@@ -241,11 +241,20 @@ class CharacterContainerTemplateService:
             raise ValueError("Only prose bullets may be replaced; compiler controls are protected.")
         if not isinstance(replacement, str) or not replacement.strip() or len(replacement) > 20000:
             raise ValueError("Replacement must contain nonempty bullets of at most 20,000 characters.")
-        if replacement == candidate["text"]:
-            raise ValueError("Replacement is unchanged; no correction is needed.")
         lines = replacement.splitlines()
         if len(lines) > 16:
             raise ValueError("Use at most sixteen replacement bullets per source line.")
+        # Some responses place the view annotation immediately before the bullet.
+        # Move only that annotation, keeping the original bullet prefix and prose.
+        misplaced_tag = re.compile(r"^(\s*)(\[[^]\n]+\])[ \t]+([-*+][ \t]+)(.+)$")
+        for index, line in enumerate(lines):
+            match = misplaced_tag.fullmatch(line)
+            if match and match[1] + match[3] == prefix[1]:
+                _expand(match[2][1:-1], path="<review>", section=candidate["section"], line=index + 1)
+                lines[index] = f"{prefix[1]}{match[2]} {match[4]}"
+        replacement = "\n".join(lines)
+        if replacement == candidate["text"]:
+            raise ValueError("Replacement is unchanged; no correction is needed.")
         if re.findall(r"<!--.*?-->", replacement) != re.findall(r"<!--.*?-->", candidate["text"]):
             raise ValueError("Preserve existing compiler annotations without adding or duplicating controls.")
         for line in lines:
@@ -257,6 +266,7 @@ class CharacterContainerTemplateService:
             tag = _TAG.match(clean)
             body = tag[3] if tag else clean[len(prefix[1]):]
             CharacterContainerTemplateService._validate_inline_view_tags(body)
+        return replacement
 
     @staticmethod
     def _validate_inline_view_tags(text):
@@ -298,7 +308,7 @@ class CharacterContainerTemplateService:
             candidate = candidates[edit["line_id"]]
             replacement = edit.get("replacement")
             try:
-                cls._validate_bullet_replacement(candidate, replacement, edit.get("section"))
+                replacement = cls._prepare_bullet_replacement(candidate, replacement, edit.get("section"))
             except ValueError as exc:
                 rejected.append({"number": index, "source_id": source["source_id"],
                     "line_id": candidate["line_id"], "before": candidate["text"],
@@ -526,7 +536,8 @@ class CharacterContainerTemplateService:
                 collected_edits, runtimes, summaries, section_errors = [], [], [], []
                 for section, section_lines in section_requests:
                     section_prompt = ("Return one JSON object with a brief summary and edits. Use only listed line IDs. "
-                        "Return complete replacement bullets, preserving bullet prefixes. Valid view tags may be added, removed or changed to implement the direction. A replacement may contain multiple newline-separated bullets in the same section; never put a second view scope inside a bullet. Use an empty edits array when no edit is warranted. "
+                        "Return complete replacement bullets, preserving bullet prefixes. Put the Markdown bullet marker first, then the view tag and prose, for example '* [rearish] Describe the waves from behind.' "
+                        "Valid view tags may be added, removed or changed to implement the direction. A replacement may contain multiple newline-separated bullets in the same section; never put a second view scope inside a bullet. Use an empty edits array when no edit is warranted. "
                         + (f"View context: {json.dumps(prompt_views, ensure_ascii=False)}\n"
                            if scope["pipeline"] == "head-image-edit" else "") +
                         f"View tag syntax: {_view_tag_guidance()}\nSection: {section}\nDirection: {record['direction']}\nEditable lines: {json.dumps(section_lines, ensure_ascii=False)}")
