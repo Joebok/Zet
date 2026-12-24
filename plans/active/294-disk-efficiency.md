@@ -56,4 +56,5 @@ Repeat WP1 without instrumentation, compare before/after per view and idle inter
 
 ## Progress and decision
 
-Approved implementation started. Two original-sized image-card routes in zet/web/static/zet.js now use the existing preview URL helper. The approved 20-scenario E2E suite passed. Full staged baseline and other packets remain incomplete. A representative Moonsea stage was interrupted after 2 GiB because its full 37 GiB copy was impractical for this pass. The partial staging directory was removed, and live sources remained read-only. No other service was started. Keep this plan active and the issue open for remaining measured work. No retention changes were made.
+Approved implementation started. Two original-sized image-card routes in zet/web/static/zet.js now use the existing preview URL helper. zet/web/static/storage_status.js now skips its periodic request while hidden and refreshes immediately on return. The approved 20-scenario E2E suite passed. Full staged baseline and most packets remain incomplete. A representative Moonsea stage was interrupted after 2 GiB because its full 37 GiB copy was impractical for this pass. The partial staging directory was removed, and live sources remained read-only. No other service was started. Keep this plan active and the issue open for remaining measured work. No retention changes were made.
+

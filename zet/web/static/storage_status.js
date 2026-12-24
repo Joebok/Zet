@@ -7,7 +7,7 @@
   banner.style.cssText = "padding:12px;background:#fff1c2;color:#442f00;position:sticky;top:0;z-index:1000";
   document.body.prepend(banner);
   async function poll() {
-    if (pending) return;
+    if (pending || document.hidden) return;
     pending = true;
     try {
       const response = await fetch("/api/storage/status");
@@ -25,4 +25,7 @@
   }
   void poll();
   setInterval(poll, 10000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) void poll();
+  });
 })();
