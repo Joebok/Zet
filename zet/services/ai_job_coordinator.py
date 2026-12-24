@@ -186,6 +186,8 @@ class AIJobCoordinator:
     def start(self):
         if self._thread and self._thread.is_alive():
             return
+        with self._instances_lock:
+            self._instances[str(self.root.resolve()).casefold()] = self
         self._stop.clear()
         self._thread = threading.Thread(target=self._loop, name="zet-ai-collection", daemon=True)
         self._thread.start()
