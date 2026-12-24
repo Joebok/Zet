@@ -12,7 +12,8 @@ temporary-root check verified routine health reads reuse verified availability
 without creating another writable probe. The maintained suite does not verify
 five-minute wall-clock fallback, cross-process discovery, the legacy session
 cache's late-answer cases, a fifteen-minute disk baseline, or the offline library
-capacity report. No new maintained scenario, live render, or deployment was added.
+capacity report's full-drive performance. A disposable tree verified parent and
+child logical totals. No new maintained scenario, live render, or deployment was added.
 See the [active plan](../plans/active/294-disk-efficiency.md) for remaining work.
 
 ## Fitting Room run recovery and Stop (issue #265)

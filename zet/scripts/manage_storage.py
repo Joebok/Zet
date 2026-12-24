@@ -17,6 +17,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--migrate-from", metavar="MANIFEST", help="Copy operational state from a complete preview and verify every checksum; sources remain untouched.")
     parser.add_argument("--confirm-offline", action="store_true", help="Assert Zet, collectors and relevant workers are stopped (required for migration).")
     parser.add_argument("--include-archive", action="store_true", help="Include the configured external harvest archive in the report.")
+    parser.add_argument("--library-breakdown", action="store_true", help="Read-only bounded logical-size inventory of configured library roots.")
     parser.add_argument("--rebuild-index", action="store_true", help="Rebuild the configured universe's disposable index now.")
     parser.add_argument("--universe", help="Rebuild this universe (only with --rebuild-index).")
     parser.add_argument("--all-universes", action="store_true", help="Rebuild every discovered universe (only with --rebuild-index).")
@@ -30,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     selected = sum((args.apply, args.cutover_preview, bool(args.migrate_from), args.rebuild_index,
+                    args.library_breakdown,
                     args.verify_indexes, args.compact_indexes))
     if selected > 1:
         parser.error("Choose only one storage operation.")
@@ -46,6 +48,8 @@ def main(argv: list[str] | None = None) -> int:
     service = StorageMaintenanceService(config)
     if args.cutover_preview:
         report = service.preview_cutover(include_archive=args.include_archive)
+    elif args.library_breakdown:
+        report = service.library_breakdown()
     elif args.migrate_from:
         report = service.migrate_from_manifest(args.migrate_from)
     elif args.apply:

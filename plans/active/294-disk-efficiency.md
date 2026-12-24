@@ -71,10 +71,10 @@ Make a healthy, settled Zet instance with no pending or scheduled work spend nea
 
 ### WP7 - Measure capacity and retention offline
 
-- **Dependencies and status.** Independent. Initial inventory complete. Reporting and duplicate analysis pending.
+- **Dependencies and status.** Partial. A bounded read-only library size command now reports the configured root and direct children. Full-drive sampling and duplicate analysis remain.
 - **Files and interfaces.** `StorageMaintenanceService`, `manage_storage.py`, `NarrativeGenerationService`, and the documented owners of protected images, backup and runtime/derived data.
 - **Work.** Extend the existing explicit read-only report to show scoped logical bytes, file counts, age ranges, protected ownership, skipped/partial paths and shared identities. Keep it out of dashboard and startup. The prior walk measured 59.71 GiB in v5, including 14.35 GiB under NarrativeStories and 11.14 GiB of frozen references within that total. It also found 27.23 GiB under universe state trees, 11.48 GiB of Moonsea PipelineCandidates, 3.01 GiB of Moonsea Narrative board backups and 1.33 GiB in the separate C: preview cache. Sizes are logical and can include shared allocations. Group equal-size frozen references on staged data, account for shared identities, and hash only candidate duplicate groups once offline. Quantify actual reuse opportunities and current growth/retention owners, including Fitting Room, Image Generation and backups.
-- **Acceptance and validation.** Disposable tree exercises partial scans, links and protected content and confirms unchanged before/after manifests. Any compaction, pruning, migration or new storage format requires a separate decision with retry, restore, export and retention impact. This packet delivers the report and evidence.
+- **Acceptance and validation.** Disposable tree exercises partial scans, links and protected content and confirms unchanged before/after manifests. Any compaction, pruning, migration or new storage format requires a separate decision with retry, restore, export and retention impact. A disposable tree verified parent and child logical totals. The bounded report command is available, while full-library performance, shared-identity analysis and duplicate-content quantification remain.
 
 ### WP8 - Verify and document
 
