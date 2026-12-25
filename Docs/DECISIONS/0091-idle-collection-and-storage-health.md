@@ -3,11 +3,15 @@
 Status accepted for issue #294.
 
 When the coordinator has registered jobs whose result or application can still
-change, it checks them on the existing two-second cadence. A settled sweep waits
-five minutes before fallback discovery. Same-process request publication wakes
-the coordinator after the queue publication commits. The standalone harvester
-keeps its configured interval and shares the sweep lease. Queue and owner records
-remain durable authorities for ownership, attempts, receipts and recovery.
+change, it checks their compact records and targeted receipts on the existing
+two-second cadence. Full discovery of transport folders, legacy history,
+universes and saved continuations runs initially and then at the five-minute
+fallback, including while known jobs are active. Same-process request
+publication wakes the coordinator after the queue publication commits, and
+records an owned workflow ID so the matching continuation can resume without a
+workflow-directory scan. The standalone harvester keeps its configured interval
+and shares the sweep lease. Queue and owner records remain durable authorities
+for ownership, attempts, receipts and recovery.
 
 Derived library discovery retains prompt write-triggered refresh and startup
 reconciliation. Its cross-process fallback is five minutes. Full discovery still

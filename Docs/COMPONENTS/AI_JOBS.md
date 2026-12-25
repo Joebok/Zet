@@ -149,10 +149,13 @@ a private loopback HTTP listener; copied chat state is held during Dev staging.
   request identities under configured `[Storage].Root/AI_Queue/<queue-hash>/<producer>/Jobs/`.
   The shared queue owns execution state. Durable local records/receipts own Zet
   application state; the library index is not required to display activity.
-- [AIJobCoordinator](../../zet/services/ai_job_coordinator.py) owns the two-second
-  background sweep and registered consumer handlers. An OS-backed lease serializes
-  sweeps across dashboard and standalone hosts. Recorded universe ownership
-  determines the bound app, including universes without an open browser page.
+- [AIJobCoordinator](../../zet/services/ai_job_coordinator.py) owns two-second
+  checks for registered pending work and a five-minute full-discovery fallback for
+  external queue publication and saved recovery records. Full discovery also runs
+  at startup. Known result records and workflow IDs receive targeted service reads
+  between discovery cycles. An OS-backed lease serializes sweeps across dashboard
+  and standalone hosts. Recorded universe ownership determines the bound app,
+  including universes without an open browser page.
 - [AIWorkflowService](../../zet/services/ai_workflow_service.py) stores registered
   continuation methods/arguments in `Workflows/`. Text requests yield `AIPending`;
   resume reuses a stable task/request identity and compact `StructuredResults/`.

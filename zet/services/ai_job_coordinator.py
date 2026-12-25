@@ -37,6 +37,7 @@ class AIJobCoordinator:
         self._image_poll_at = {}
         self._has_pending_work = True
         self._next_retry_due_at = None
+        self._next_full_discovery_at = 0.0
         from zet.services.storage_recovery_service import StorageRecoveryService
         self.recovery = StorageRecoveryService(app)
         self.handlers = {
@@ -206,7 +207,8 @@ class AIJobCoordinator:
     def _loop(self):
         while not self._stop.is_set():
             try:
-                self.sweep()
+                full_discovery = time.monotonic() >= self._next_full_discovery_at
+                self.sweep(full_discovery=full_discovery)
             except TimeoutError:
                 pass
             except Exception:
@@ -287,7 +289,7 @@ class AIJobCoordinator:
         )
         self._next_retry_due_at = min(retry_due_times) if retry_due_times and not retry_failed else None
 
-    def sweep(self, *, retry_failed=False):
+    def sweep(self, *, retry_failed=False, full_discovery=True):
         from zet.services.storage_health_service import StorageUnavailable
         self._refresh_host_app()
         try:
@@ -296,7 +298,7 @@ class AIJobCoordinator:
             return []
         try:
             with file_lock(self.root / "Locks/coordinator.lock", timeout=0.05):
-                return self._sweep(retry_failed=retry_failed)
+                return self._sweep(retry_failed=retry_failed, full_discovery=full_discovery)
         except TimeoutError:
             return []
 
@@ -325,23 +327,28 @@ class AIJobCoordinator:
         finally:
             lease.__exit__(None, None, None)
 
-    def _sweep(self, *, retry_failed=False):
+    def _sweep(self, *, retry_failed=False, full_discovery=True):
         from zet.services.storage_health_service import StorageUnavailable
         from zet.services.ai_job_cleanup_service import AIJobCleanupService
         cutoff = time.monotonic() - 300
         self._image_poll_at = {key: due for key, due in self._image_poll_at.items() if due >= cutoff}
         AIJobCleanupService(self.app.ai_proxy_service.ai_proxy_path_service).cleanup_pending(self._settle_deleted)
         lifecycle = self.app.ai_proxy_service.ai_proxy_path_service.lifecycle
-        before = {row.get("ask_id") for _, row in lifecycle.iter_receipts() or ()}
-        self.import_legacy_history()
-        self.adopt()
+        before = {row.get("ask_id") for _, row in lifecycle.iter_receipts() or ()} if full_discovery else set()
+        if full_discovery:
+            self.import_legacy_history()
+            self.adopt()
+            self._next_full_discovery_at = time.monotonic() + self.idle_interval
         records = list(self.repository.summaries())
         self._refresh_pending_schedule(records, retry_failed=retry_failed)
         universes = {self.app.universe_id}
-        universes.update(item["universe_id"] for item in self.app.universe_service.list_universes())
-        universes.update(row.get("universe_id") for row in records if row.get("harvest_state") not in {"APPLIED", "FAILED", "SUPERSEDED"})
+        if full_discovery:
+            universes.update(item["universe_id"] for item in self.app.universe_service.list_universes())
+        universes.update(row.get("universe_id") for row in records
+                         if row.get("harvest_state") not in {"APPLIED", "FAILED", "SUPERSEDED"}
+                         or row.get("board_application_state") == "PENDING")
         workflow_root = self.root / "Workflows"
-        if workflow_root.is_dir():
+        if full_discovery and workflow_root.is_dir():
             for path in workflow_root.glob("*.json"):
                 try:
                     task = json.loads(path.read_text(encoding="utf-8"))
@@ -353,31 +360,38 @@ class AIJobCoordinator:
         for universe in universes - {"", None}:
             try:
                 app = self.resolve_app(universe)
-                if not hasattr(app, "_storage_recovery"):
-                    from zet.services.storage_recovery_service import StorageRecoveryService
-                    app._storage_recovery = StorageRecoveryService(app)
-                try:
-                    app._storage_recovery.recover()
-                except StorageUnavailable:
-                    continue
-                except Exception:
-                    logging.getLogger(__name__).exception("Unable to recover local batches for %s; continuing AI collection", universe)
-                try:
-                    from zet.services.fitting_room_service import FittingRoomService
-                    FittingRoomService(app, Path(__file__).resolve().parents[2]).resume()
-                except Exception:
-                    logging.getLogger(__name__).exception("Unable to resume Fitting Room runs for %s", universe)
-                if universe not in self._discovered:
+                if full_discovery:
+                    if not hasattr(app, "_storage_recovery"):
+                        from zet.services.storage_recovery_service import StorageRecoveryService
+                        app._storage_recovery = StorageRecoveryService(app)
+                    try:
+                        app._storage_recovery.recover()
+                    except StorageUnavailable:
+                        continue
+                    except Exception:
+                        logging.getLogger(__name__).exception("Unable to recover local batches for %s; continuing AI collection", universe)
+                    try:
+                        from zet.services.fitting_room_service import FittingRoomService
+                        FittingRoomService(app, Path(__file__).resolve().parents[2]).resume()
+                    except Exception:
+                        logging.getLogger(__name__).exception("Unable to resume Fitting Room runs for %s", universe)
+                if full_discovery and universe not in self._discovered:
                     self._adopt_narrative(app)
                     self._discovered.add(universe)
-                receipt_ids = {row.get("ask_id") for _, row in lifecycle.iter_receipts() or ()}
-                candidates = [row for row in records if row.get("universe_id") == universe
-                              and (row.get("ask_id") not in receipt_ids or
-                                   (row.get("consumer") in {"zet-character-containers", "zet-minor-collections"}
-                                    and row.get("board_application_state") == "PENDING"))
-                              and row.get("harvest_state") not in {"SUPERSEDED", "HARVEST_FAILED"}
-                              and not self.repository.is_deleted(row.get("ask_id", ""))]
-                self._collect_app(app, [self.repository.get(row["ask_id"]) for row in candidates])
+                universe_records = [row for row in records if row.get("universe_id") == universe]
+                eligible_records = [row for row in universe_records
+                                    if row.get("harvest_state") not in {"APPLIED", "FAILED", "SUPERSEDED"}
+                                    or row.get("board_application_state") == "PENDING"]
+                candidates = [
+                    row for row in eligible_records
+                    if (not lifecycle.read_receipt(row.get("ask_id", "")) or
+                        (row.get("consumer") in {"zet-character-containers", "zet-minor-collections"}
+                         and row.get("board_application_state") == "PENDING"))
+                    and row.get("harvest_state") not in {"SUPERSEDED", "HARVEST_FAILED"}
+                    and not self.repository.is_deleted(row.get("ask_id", ""))
+                ]
+                self._collect_app(app, [self.repository.get(row["ask_id"]) for row in candidates],
+                                  discover=full_discovery, workflow_records=eligible_records)
             except StorageUnavailable:
                 continue
             except Exception:
@@ -392,6 +406,8 @@ class AIJobCoordinator:
             DowntimeRenderService.sweep(self)
         except Exception:
             logging.getLogger(__name__).exception("Downtime admission failed; collection remains active")
+        if not full_discovery:
+            return []
         return [row for _, row in lifecycle.iter_receipts() or () if row.get("ask_id") not in before]
 
     def import_legacy_history(self, batch_size=200):
@@ -460,13 +476,14 @@ class AIJobCoordinator:
                 except KeyError:
                     continue
 
-    def _collect_app(self, app, records):
+    def _collect_app(self, app, records, *, discover=True, workflow_records=None):
         paths = app.ai_proxy_service.ai_proxy_path_service
         jobs = paths.jobs
-        try:
-            app._harvest_current_universe()
-        except Exception:
-            logging.getLogger(__name__).exception("Legacy collection failed for %s; continuing other consumers", app.universe_id)
+        if discover:
+            try:
+                app._harvest_current_universe()
+            except Exception:
+                logging.getLogger(__name__).exception("Legacy collection failed for %s; continuing other consumers", app.universe_id)
         for record in records:
             job_id = record["ask_id"]
             if record.get("logical_job_id"):
@@ -505,13 +522,25 @@ class AIJobCoordinator:
                 else:
                     jobs.repository.collection_failed(job_id, exc, stage="consumer_application")
         # These handlers apply render/review transitions; they never run provider calls.
-        try:
-            minor = app.quick_character_wizard_service
-            for session in minor.pending_collection_records():
-                try:
-                    minor.get_character(session["session_id"])
-                except Exception:
-                    logging.getLogger(__name__).exception("Minor Character result application failed")
-        except Exception:
-            logging.getLogger(__name__).exception("Unable to discover Minor Character work")
-        AIWorkflowService(app).resume()
+        if discover:
+            try:
+                minor = app.quick_character_wizard_service
+                for session in minor.pending_collection_records():
+                    try:
+                        minor.get_character(session["session_id"])
+                    except Exception:
+                        logging.getLogger(__name__).exception("Minor Character result application failed")
+            except Exception:
+                logging.getLogger(__name__).exception("Unable to discover Minor Character work")
+            AIWorkflowService(app).resume()
+        else:
+            workflow_ids = {
+                (record.get("manifest") or {}).get("workflow_id")
+                or (record.get("owner") or {}).get("workflow_id")
+                for record in (workflow_records if workflow_records is not None else records)
+            }
+            workflow_ids.discard(None)
+            if workflow_ids:
+                workflows = AIWorkflowService(app)
+                for workflow_id in workflow_ids:
+                    workflows.resume_task(workflow_id)

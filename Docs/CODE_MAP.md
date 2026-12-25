@@ -593,13 +593,16 @@ inspects and removes only the selected identity under a bounded shared lock dead
 
 ## Idle collection and storage health (issue #294)
 
-`AIJobCoordinator` runs registered pending work on its two-second cadence and waits
-five minutes after a settled sweep. Durable local `FileProxyClient.publish` wakes
-the process coordinator. External or unregistered transport work and cross-process
-library changes use five-minute fallbacks. `LibraryIndexReconciler` still wakes on
-authoritative local writes. `StorageHealth` serves cached availability after a
-successful root verification and skips healthy writable probes during routine
-status reads. See [Queues](COMPONENTS/QUEUES.md) and [Storage recovery](COMPONENTS/STORAGE_RECOVERY.md)
+`AIJobCoordinator` checks compact registered-job summaries and known receipts on
+its two-second cadence. Full transport, legacy-history, universe and saved-work
+discovery runs initially and then every five minutes, even while known work is
+active. Durable local `FileProxyClient.publish` wakes the process coordinator,
+and known workflow IDs resume through a targeted record read. External or
+unregistered transport work and cross-process library changes use five-minute
+fallbacks. `LibraryIndexReconciler` still wakes on authoritative local writes.
+`StorageHealth` serves cached availability after a successful root verification
+and skips healthy writable probes during routine status reads. See
+[Queues](COMPONENTS/QUEUES.md) and [Storage recovery](COMPONENTS/STORAGE_RECOVERY.md)
 for ownership and outage behavior.
 
 1. Search the capability's named symbol with `rg -n '<symbol>' zet Scripts tests` to find real consumers; do not assume all entry points go through a facade method.
