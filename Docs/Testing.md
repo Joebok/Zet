@@ -47,6 +47,12 @@ the bounded fallback path without waiting five minutes or dispatching a provider
 Two separate processes calling `AIJobCoordinator.sweep()` against one temporary
 queue root confirmed that the first holds the lease and the overlapping second
 returns without entering its sweep.
+Two read-only Library Index snapshots of the same staged Moonsea universe
+returned identical 62 source fingerprints and identical story, scene, target,
+catalog, relationship, work and history rows. Both reused 61 parsed source
+payloads and parsed none. They took 1.73 and 2.29 seconds. This checks unchanged
+single-universe equivalence only. Changed-input, multi-universe and mid-scan
+equivalence remain open.
 The read-only library breakdown also passed disposable checks for parent/child
 totals, modification-age band totals, same-tree hard-link identity accounting,
 and bounded truncation. On the isolated Moonsea copy it completed in 4.3 seconds
