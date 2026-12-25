@@ -61,6 +61,8 @@ After full discovery was separated from routine collection, a disposable sweep
 counter confirmed the known-job path skips receipt-wide enumeration, workflow
 directory scans, and all-universe discovery. A targeted continuation fixture
 resumed only the named active workflow and rejected settled and unsafe IDs.
+An isolated coordinator-loop check confirmed full discovery repeats at five
+minutes while known work continues to hold the two-second cadence.
 The Costume Wizard E2E scenario passed after a workflow-owned local render ask
 began carrying its continuation ID through the render manifest.
 An isolated usage fixture replayed a pending consumer marker, verified the
