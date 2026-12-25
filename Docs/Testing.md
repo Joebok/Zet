@@ -172,7 +172,7 @@ were highly variable, including higher read bursts while Zet was stopped, so the
 do not isolate Zet's contribution. An initial `Get-Process` I/O sample was
 discarded because this runtime returned blank I/O fields. The Dev session was
 stopped after sampling, and its staged library and queue remain isolated.
-See the [active plan](../plans/active/294-disk-efficiency.md) for remaining work.
+See the [completed plan](../plans/completed/294-disk-efficiency.md) for scope and recorded limits.
 
 ## Fitting Room run recovery and Stop (issue #265)
 

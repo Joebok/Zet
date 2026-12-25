@@ -52,6 +52,6 @@ unregistered external work for less idle polling. Registered active jobs keep
 the faster collection cadence, and an explicit/manual sweep remains available.
 
 See [issue #294](https://github.com/Joebok/Zet/issues/294), the
-[implementation plan](../../plans/active/294-disk-efficiency.md),
+[implementation plan](../../plans/completed/294-disk-efficiency.md),
 [queue ownership](../COMPONENTS/QUEUES.md), and
 [storage recovery](../COMPONENTS/STORAGE_RECOVERY.md).
