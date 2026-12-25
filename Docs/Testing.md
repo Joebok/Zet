@@ -56,7 +56,9 @@ result and performed a fresh probe. Shared results expire after 250 ms, preservi
 the five-second interval between distinct recovery successes.
 A simulated stalled directory probe marked its resource paused after the timeout
 threshold without spawning another probe. Releasing the original call let it
-settle. This exercised the timeout path without waiting five real seconds.
+settle. An injected read-only probe write failure paused the affected resource
+and left no partial probe file. These checks used temporary roots and did not
+wait five real seconds for the simulated stall.
 Two read-only Library Index snapshots of the same staged Moonsea universe
 returned identical 62 source fingerprints and identical story, scene, target,
 catalog, relationship, work and history rows. Both reused 61 parsed source

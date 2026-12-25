@@ -180,7 +180,7 @@ class StorageHealth:
                 try:
                     target = self._probe_target(name, path, row) if not name.startswith("catalog:") else path
                     current = target.stat()
-                    current_signature = (str(target), current.st_dev, current.st_ino,
+                    current_signature = (os.path.normcase(str(target)), current.st_dev, current.st_ino,
                                          current.st_size, current.st_mtime_ns)
                 except OSError:
                     current_signature = None
@@ -199,7 +199,7 @@ class StorageHealth:
             try:
                 target = self._probe_target(name, path, row) if not name.startswith("catalog:") else path
                 current = target.stat()
-                signature = (str(target), current.st_dev, current.st_ino,
+                signature = (os.path.normcase(str(target)), current.st_dev, current.st_ino,
                              current.st_size, current.st_mtime_ns)
                 if name.startswith("catalog:"):
                     self._probe_catalog(path)
@@ -207,7 +207,7 @@ class StorageHealth:
                     self._probe_directory(name, path, row)
                 target = self._probe_target(name, path, row) if not name.startswith("catalog:") else path
                 current = target.stat()
-                signature = (str(target), current.st_dev, current.st_ino,
+                signature = (os.path.normcase(str(target)), current.st_dev, current.st_ino,
                              current.st_size, current.st_mtime_ns)
                 identity = row.get("identity")
             except (OSError, sqlite3.DatabaseError) as exc:
