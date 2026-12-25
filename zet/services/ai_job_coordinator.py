@@ -36,6 +36,7 @@ class AIJobCoordinator:
         self._discovered = set()
         self._image_poll_at = {}
         self._has_pending_work = True
+        self._next_retry_due_at = None
         from zet.services.storage_recovery_service import StorageRecoveryService
         self.recovery = StorageRecoveryService(app)
         self.handlers = {
@@ -210,7 +211,11 @@ class AIJobCoordinator:
                 pass
             except Exception:
                 logging.getLogger(__name__).exception("AI background collection failed")
-            self._wake.wait(self.interval if self._has_pending_work else self.idle_interval)
+            delay = self.interval if self._has_pending_work else self.idle_interval
+            if not self._has_pending_work and self._next_retry_due_at is not None:
+                retry_delay = (self._next_retry_due_at - datetime.now(timezone.utc)).total_seconds()
+                delay = min(delay, max(0.0, retry_delay))
+            self._wake.wait(delay)
             self._wake.clear()
 
     def adopt(self):
@@ -250,6 +255,37 @@ class AIJobCoordinator:
                     self.repository.register(path.name, ask, envelope)
                 except (OSError, ValueError, KeyError):
                     continue
+
+    def _refresh_pending_schedule(self, records, *, retry_failed=False):
+        retry_due_times = []
+        for record in records:
+            retry_at = record.get("collection_retry_at")
+            if record.get("harvest_state") != "HARVEST_FAILED" or not retry_at:
+                continue
+            try:
+                due = datetime.fromisoformat(str(retry_at).replace("Z", "+00:00"))
+                if due.tzinfo is None:
+                    due = due.replace(tzinfo=timezone.utc)
+                else:
+                    due = due.astimezone(timezone.utc)
+            except (ValueError, OverflowError):
+                continue
+            if due <= datetime.now(timezone.utc):
+                self.repository.update(record["ask_id"], harvest_state="AWAITING_HARVEST", collection_retry_at="")
+                record.update(harvest_state="AWAITING_HARVEST", collection_retry_at="")
+            else:
+                retry_due_times.append(due)
+        if retry_failed:
+            for record in records:
+                if record.get("harvest_state") == "HARVEST_FAILED":
+                    self.repository.update(record["ask_id"], harvest_state="AWAITING_HARVEST", error="",
+                                           collection_retry_at="")
+                    record.update(harvest_state="AWAITING_HARVEST", error="", collection_retry_at="")
+        self._has_pending_work = any(
+            row.get("harvest_state") not in {"APPLIED", "FAILED", "SUPERSEDED", "HARVEST_FAILED"}
+            for row in records
+        )
+        self._next_retry_due_at = min(retry_due_times) if retry_due_times and not retry_failed else None
 
     def sweep(self, *, retry_failed=False):
         from zet.services.storage_health_service import StorageUnavailable
@@ -300,20 +336,7 @@ class AIJobCoordinator:
         self.import_legacy_history()
         self.adopt()
         records = list(self.repository.summaries())
-        self._has_pending_work = any(
-            row.get("harvest_state") not in {"APPLIED", "FAILED", "SUPERSEDED", "HARVEST_FAILED"}
-            for row in records
-        )
-        for record in records:
-            retry_at = record.get("collection_retry_at")
-            if record.get("harvest_state") == "HARVEST_FAILED" and retry_at and retry_at <= timestamp():
-                self.repository.update(record["ask_id"], harvest_state="AWAITING_HARVEST", collection_retry_at="")
-                record.update(harvest_state="AWAITING_HARVEST", collection_retry_at="")
-        if retry_failed:
-            for record in records:
-                if record.get("harvest_state") == "HARVEST_FAILED":
-                    self.repository.update(record["ask_id"], harvest_state="AWAITING_HARVEST", error="")
-                    record.update(harvest_state="AWAITING_HARVEST", error="")
+        self._refresh_pending_schedule(records, retry_failed=retry_failed)
         universes = {self.app.universe_id}
         universes.update(item["universe_id"] for item in self.app.universe_service.list_universes())
         universes.update(row.get("universe_id") for row in records if row.get("harvest_state") not in {"APPLIED", "FAILED", "SUPERSEDED"})

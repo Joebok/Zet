@@ -46,6 +46,9 @@ An isolated child process published a complete queue folder without the collecto
 process-local wake call; the sleeping collector adopted it on the next fallback
 sweep. A scaled 250 ms idle interval produced detection in 244 ms. This verifies
 the bounded fallback path without waiting five minutes or dispatching a provider.
+Disposable coordinator scheduling checks covered future collection-retry due
+times, a retry already due, and manual retry. The idle loop woke at a scaled retry
+deadline rather than waiting for its five-minute fallback.
 Two separate processes calling `AIJobCoordinator.sweep()` against one temporary
 queue root confirmed that the first holds the lease and the overlapping second
 returns without entering its sweep. A disposable coordinator loop check confirmed
