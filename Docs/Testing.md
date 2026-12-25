@@ -99,6 +99,11 @@ generation. An empty image-usage drain read no consumer rows and wrote no state.
 A disposable usage repository retained a failed synchronization marker, then
 replayed the consumer update and cleared the marker after recovery. Usage-to-index
 equivalence and broader changed-input cases remain open.
+Disposable lock-publication checks confirmed a successful catalog/container
+transaction requests an immediate coalesced index refresh. A temporary Entity
+Library/index fixture confirmed the published lock changes the indexed Inventory
+list projection and dashboard source fingerprint. The approved focused
+character-source-consumption scenario passed after this refresh hook was added.
 The read-only library breakdown also passed disposable checks for parent/child
 totals, modification-age band totals, same-tree hard-link identity accounting,
 and bounded truncation. On the isolated Moonsea copy it completed in 4.3 seconds

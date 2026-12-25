@@ -1434,6 +1434,7 @@ class CharacterAssetContainerService:
             change(operation_id, commit)
         finally:
             self._recover_publications(path, scope)
+        self.app.request_library_index_refresh()
 
     def _unbind_board(self, previous, value, view, expected_revision):
         library = self.app.entity_library_service
