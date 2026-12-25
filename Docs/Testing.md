@@ -73,7 +73,8 @@ write during reconciliation followed by the requested immediate rescan. A catalo
 record and a queue answer-history manifest were also changed independently, and
 the next snapshots reflected the new label and answer status. A simulated
 unavailable library rejected reconciliation and preserved the last good
-generation. Usage-maintenance parity and broader changed-input cases remain open.
+generation. An empty image-usage drain read no consumer rows and wrote no state.
+Pending usage mutation/recovery parity and broader changed-input cases remain open.
 The read-only library breakdown also passed disposable checks for parent/child
 totals, modification-age band totals, same-tree hard-link identity accounting,
 and bounded truncation. On the isolated Moonsea copy it completed in 4.3 seconds
