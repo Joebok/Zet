@@ -38,6 +38,8 @@ disposable cross-process atomic-replacement check confirmed a changed session be
 immediately, remains visible on the following sweep, and is not reopened. Negative cache
 expiration was forced to verify a rejected record is retried after its bounded
 delay. The approved suite passed all 20 scenarios after this collection change.
+Separate temporary universe roots with the same session ID retained independent
+pending eligibility.
 The read-only library breakdown also passed disposable checks for parent/child
 totals, modification-age band totals, same-tree hard-link identity accounting,
 and bounded truncation. On the isolated Moonsea copy it completed in 4.3 seconds
