@@ -49,6 +49,12 @@ Task Status from 2 to 1. In a disposable synthetic-job check after the queue
 page settled, detection and collection took 10.2 and 3.0 seconds on the follow-up,
 compared with 4.0 and 2.5 seconds on baseline. These are single short samples,
 not route response timing or a representative real-provider job benchmark.
+Twelve warmed direct HTTP reads per route on the same staged copy measured
+`/api/ai/jobs` at 3.5 ms baseline median and 4.9 ms follow-up median, and
+`/api/storage/status` at 2.4 ms and 3.3 ms. Baseline/follow-up p90 values were
+13.1/16.8 ms and 2.9/5.2 ms, respectively. These short sequential samples include
+local HTTP/client overhead, show no reliable material difference, and do not
+measure route-owner work separately.
 After these polling and report changes, `npm.cmd run test:e2e` passed all 20
 scenarios. A matched passive 15-minute run on the same Moonsea Dev copy recorded
 18,522 MiB Zet logical reads before and 456 MiB after (97.5% lower).
