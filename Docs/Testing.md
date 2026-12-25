@@ -42,6 +42,11 @@ hash-based analysis. The scan also reported 12.97 GB in `_state`, 12.33 GB in
 `PipelineCandidates`, 9.67 GB in `NarrativeStories`, and 3.24 GB in
 `NarrativeBoardBackups`. These logical totals overlap with the containing
 universe total.
+Matched 35-second idle-page traces against baseline `9f6b4556` and the follow-up
+branch used the same staged copy with no active jobs. API requests fell from 31
+to 17 overall. AI Queue fell from 16 to 6, storage status from 4 to 1, and Task
+Status from 2 to 1. These are single request-count samples, not route timing or
+active-job completion measurements.
 After these polling and report changes, `npm.cmd run test:e2e` passed all 20
 scenarios. A matched passive 15-minute run on the same Moonsea Dev copy recorded
 18,522 MiB Zet logical reads before and 456 MiB after (97.5% lower).
