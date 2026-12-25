@@ -49,9 +49,11 @@ the bounded fallback path without waiting five minutes or dispatching a provider
 Two separate processes calling `AIJobCoordinator.sweep()` against one temporary
 queue root confirmed that the first holds the lease and the overlapping second
 returns without entering its sweep. A disposable coordinator loop check confirmed
-a wake raised during an idle sweep schedules the next sweep immediately. Two
-concurrent forced health checks on one monitor shared one probe and observed its
-result. This does not verify probe coalescing across separate monitors.
+a wake raised during an idle sweep schedules the next sweep immediately. Forced
+checks on separate monitors for the same temporary queue root shared one successful
+probe and one injected failed probe. Replacing the root invalidated the shared
+result and performed a fresh probe. Shared results expire after 250 ms, preserving
+the five-second interval between distinct recovery successes.
 Two read-only Library Index snapshots of the same staged Moonsea universe
 returned identical 62 source fingerprints and identical story, scene, target,
 catalog, relationship, work and history rows. Both reused 61 parsed source

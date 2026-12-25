@@ -18,6 +18,11 @@ persisted runner lease and current ownership/image checks before resubmission.
   Explicit forced checks remain available for startup and evidence-driven recovery.
   Failed healthy-state checks are limited to once every thirty seconds. Observed
   directory/volume identities must match.
+  Separate monitor instances briefly share a fresh per-resource probe result by
+  resolved path, including across different universe health journals. The shared
+  result is rechecked against current root identity/metadata and expires after
+  250 milliseconds. Changed roots cannot reuse it, and recovery-success probes
+  spaced five seconds apart remain distinct.
   Required authoritative catalogs are checked through closed read-only SQLite
   connections. Only `SQLITE_READONLY_ROLLBACK` retries the same query through a
   read/write-existing connection so SQLite can recover an interrupted transaction
@@ -40,7 +45,8 @@ persisted runner lease and current ownership/image checks before resubmission.
 Local locks coordinate hosts on this machine; they do not provide distributed
 queue safety. The one-assigned-proxy-per-queue contract still applies.
 
-Probes run in at most one background thread per monitor. A device call taking more
+Probes run in at most one background thread per monitor, with equivalent
+near-simultaneous checks across monitors sharing one resource probe. A device call taking more
 than five seconds pauses its resource without holding the status lock or spawning
 more probe workers. Independent verified resources remain usable. The ten most
 recent outage causes remain in diagnostic history when active errors clear. Exclusive local

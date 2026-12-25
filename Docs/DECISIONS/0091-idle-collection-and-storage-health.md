@@ -18,7 +18,13 @@ Storage health returns its saved healthy status without creating routine
 writable probes. `require()` still checks root metadata and learned identity.
 Forced checks remain available for first observation, explicit startup or
 recovery, and confirmed storage errors. A failed forced check retains the
-existing two-success recovery rule. Authoritative catalog checks remain
+existing two-success recovery rule. Near-simultaneous checks in different
+monitors share one per-resource probe result for up to 250 milliseconds after
+completion, provided the resolved resource path and current metadata still
+match. This covers queue and application roots shared across universe monitors
+without combining their persisted health journals. It does not merge distinct
+recovery successes because those remain separated by five seconds.
+Authoritative catalog checks remain
 read/write-existing when SQLite reports a hot rollback journal and never create
 a missing catalog.
 
