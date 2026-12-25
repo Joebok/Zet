@@ -63,6 +63,9 @@ directory scans, and all-universe discovery. A targeted continuation fixture
 resumed only the named active workflow and rejected settled and unsafe IDs.
 The Costume Wizard E2E scenario passed after a workflow-owned local render ask
 began carrying its continuation ID through the render manifest.
+An isolated usage fixture replayed a pending consumer marker, verified the
+authoritative Entity Library usage row, and confirmed that the full filesystem
+index snapshot and its source fingerprints remained identical.
 Two separate processes calling `AIJobCoordinator.sweep()` against one temporary
 queue root confirmed that the first holds the lease and the overlapping second
 returns without entering its sweep. A disposable coordinator loop check confirmed
