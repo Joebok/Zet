@@ -40,6 +40,10 @@ expiration was forced to verify a rejected record is retried after its bounded
 delay. The approved suite passed all 20 scenarios after this collection change.
 Separate temporary universe roots with the same session ID retained independent
 pending eligibility.
+An isolated child process published a complete queue folder without the collector's
+process-local wake call; the sleeping collector adopted it on the next fallback
+sweep. A scaled 250 ms idle interval produced detection in 244 ms. This verifies
+the bounded fallback path without waiting five minutes or dispatching a provider.
 The read-only library breakdown also passed disposable checks for parent/child
 totals, modification-age band totals, same-tree hard-link identity accounting,
 and bounded truncation. On the isolated Moonsea copy it completed in 4.3 seconds
