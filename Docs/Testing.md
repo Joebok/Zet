@@ -31,10 +31,11 @@ probes recover it, and coordinator start after stop restores its wake registrati
 Additional disposable storage fault checks verified that replacing a previously
 verified library root is paused and a corrupt SQLite catalog requires recovery.
 The isolated Moonsea Minor Character collection check read eight session records
-once, including 53,193,606 logical bytes, then read zero unchanged records across
-three subsequent sweeps. There were no eligible pending records. A disposable
-atomic-replacement check confirmed a changed session becomes pending immediately,
-remains visible on the following sweep, and is not reopened. Negative cache
+once, including 53,193,606 logical bytes. The prior cache reopened seven unchanged
+retired records on each following sweep. The revised cache read zero unchanged
+records across three subsequent sweeps. There were no eligible pending records. A
+disposable cross-process atomic-replacement check confirmed a changed session becomes pending
+immediately, remains visible on the following sweep, and is not reopened. Negative cache
 expiration was forced to verify a rejected record is retried after its bounded
 delay. The approved suite passed all 20 scenarios after this collection change.
 The read-only library breakdown also passed disposable checks for parent/child
