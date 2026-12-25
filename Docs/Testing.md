@@ -10,9 +10,8 @@ The approved E2E suite passed all 20 scenarios after changing collection wake an
 idle cadence, healthy storage polling, and library reconciliation. A disposable
 temporary-root check verified routine health reads reuse verified availability
 without creating another writable probe. The maintained suite does not verify
-five-minute wall-clock fallback, cross-process discovery, the legacy session
-cache's late-answer cases, a fifteen-minute disk baseline, or the offline library
-capacity report's full-drive performance. A disposable tree verified parent and
+five-minute wall-clock fallback, cross-process discovery, a fifteen-minute disk
+baseline, or the offline library capacity report's full-drive performance. A disposable tree verified parent and
 child logical totals. A disposable browser check confirmed healthy storage status
 does not poll after its initial read, known outage retries continue until recovery,
 and task attention polls only while its dialog is open. A second disposable browser
@@ -39,14 +38,20 @@ immediately, remains visible on the following sweep, and is not reopened. Negati
 expiration was forced to verify a rejected record is retried after its bounded
 delay. The approved suite passed all 20 scenarios after this collection change.
 Separate temporary universe roots with the same session ID retained independent
-pending eligibility.
+pending eligibility. A disposable queued render that completed after discovery
+was collected through `get_character()`, persisted through a stubbed review
+handoff, and removed from pending discovery. A receipt-backed Inventory journal
+changed the cached record during recovery and applied its committed contents.
 An isolated child process published a complete queue folder without the collector's
 process-local wake call; the sleeping collector adopted it on the next fallback
 sweep. A scaled 250 ms idle interval produced detection in 244 ms. This verifies
 the bounded fallback path without waiting five minutes or dispatching a provider.
 Two separate processes calling `AIJobCoordinator.sweep()` against one temporary
 queue root confirmed that the first holds the lease and the overlapping second
-returns without entering its sweep.
+returns without entering its sweep. A disposable coordinator loop check confirmed
+a wake raised during an idle sweep schedules the next sweep immediately. Two
+concurrent forced health checks on one monitor shared one probe and observed its
+result. This does not verify probe coalescing across separate monitors.
 Two read-only Library Index snapshots of the same staged Moonsea universe
 returned identical 62 source fingerprints and identical story, scene, target,
 catalog, relationship, work and history rows. Both reused 61 parsed source
