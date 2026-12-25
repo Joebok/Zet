@@ -265,6 +265,11 @@ IDs reuse published work after interrupted state commits. See
 Known queued/running/uncollected jobs outlive subscriber wait deadlines; AI_Proxy
 owns execution deadlines. A caller stopping its wait does not create a new attempt.
 Collection isolates legacy/run failures from other consumers and bound universes.
+Legacy Minor Character collection eligibility reuses decoded records by file
+identity, revision, and Inventory journal signature. Unsupported retired-workflow
+records and structurally invalid records are negatively cached for five minutes. A changed
+or atomically replaced file bypasses that cache immediately, while transient I/O
+errors remain eligible for the next sweep.
 
 `AIJobRecoveryService` reports retained answers without application changes.
 Its explicit per-job retry invokes the owning registered handler only for verified

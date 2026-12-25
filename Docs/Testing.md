@@ -30,6 +30,13 @@ checks avoid probes, injected storage loss enters pause and two spaced successfu
 probes recover it, and coordinator start after stop restores its wake registration.
 Additional disposable storage fault checks verified that replacing a previously
 verified library root is paused and a corrupt SQLite catalog requires recovery.
+The isolated Moonsea Minor Character collection check read eight session records
+once, including 53,193,606 logical bytes, then read zero unchanged records across
+three subsequent sweeps. There were no eligible pending records. A disposable
+atomic-replacement check confirmed a changed session becomes pending immediately,
+remains visible on the following sweep, and is not reopened. Negative cache
+expiration was forced to verify a rejected record is retried after its bounded
+delay. The approved suite passed all 20 scenarios after this collection change.
 The read-only library breakdown also passed disposable checks for parent/child
 totals, modification-age band totals, same-tree hard-link identity accounting,
 and bounded truncation. On the isolated Moonsea copy it completed in 4.3 seconds
@@ -49,6 +56,10 @@ Task Status from 2 to 1. In a disposable synthetic-job check after the queue
 page settled, detection and collection took 10.2 and 3.0 seconds on the follow-up,
 compared with 4.0 and 2.5 seconds on baseline. These are single short samples,
 not route response timing or a representative real-provider job benchmark.
+One instrumented idle coordinator sweep with no pending jobs took 1.35 seconds
+at baseline and 1.36 seconds on the follow-up. Both collected zero results and
+reported no pending work. The sweep cost is effectively unchanged and was a
+single call per revision on the isolated staged copy.
 Twelve warmed direct HTTP reads per route on the same staged copy measured
 `/api/ai/jobs` at 3.5 ms baseline median and 4.9 ms follow-up median, and
 `/api/storage/status` at 2.4 ms and 3.3 ms. Baseline/follow-up p90 values were
