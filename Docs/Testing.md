@@ -54,6 +54,8 @@ checks on separate monitors for the same temporary queue root shared one success
 probe and one injected failed probe. Replacing the root invalidated the shared
 result and performed a fresh probe. Shared results expire after 250 ms, preserving
 the five-second interval between distinct recovery successes.
+A same-root overlapping fixture comparison observed two independent probes in the
+reference path and one in the coalesced path.
 A simulated stalled directory probe marked its resource paused after the timeout
 threshold without spawning another probe. Releasing the original call let it
 settle. An injected read-only probe write failure paused the affected resource
