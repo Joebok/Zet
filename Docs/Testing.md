@@ -17,8 +17,8 @@ child logical totals. A disposable browser check confirmed healthy storage statu
 does not poll after its initial read, known outage retries continue until recovery,
 and task attention polls only while its dialog is open. A second disposable browser
 check confirmed the AI Queue keeps its short entry window for newly published
-jobs, settles to a 30-second cadence while idle, and returns to fast status polling
-for pending work. The maintained suite was not
+jobs, settles to a 10-second cadence while idle, and returns to fast status polling
+while a server-side activity refresh is in progress or pending work is visible. The maintained suite was not
 expanded. A disposable service check verified the server-side queue activity
 projection wakes on endpoint queries and remains asleep between them; a separate
 temporary-process check verified cross-process coordinator lease exclusion and
@@ -42,11 +42,13 @@ hash-based analysis. The scan also reported 12.97 GB in `_state`, 12.33 GB in
 `PipelineCandidates`, 9.67 GB in `NarrativeStories`, and 3.24 GB in
 `NarrativeBoardBackups`. These logical totals overlap with the containing
 universe total.
-Matched 35-second idle-page traces against baseline `9f6b4556` and the follow-up
-branch used the same staged copy with no active jobs. API requests fell from 31
-to 17 overall. AI Queue fell from 16 to 6, storage status from 4 to 1, and Task
-Status from 2 to 1. These are single request-count samples, not route timing or
-active-job completion measurements.
+Matched 35-second idle-page traces against baseline `9f6b4556` and the final
+follow-up used the same staged copy with no active jobs. API requests fell from
+31 to 20 overall. AI Queue fell from 16 to 9, storage status from 4 to 1, and
+Task Status from 2 to 1. In a disposable synthetic-job check after the queue
+page settled, detection and collection took 10.2 and 3.0 seconds on the follow-up,
+compared with 4.0 and 2.5 seconds on baseline. These are single short samples,
+not route response timing or a representative real-provider job benchmark.
 After these polling and report changes, `npm.cmd run test:e2e` passed all 20
 scenarios. A matched passive 15-minute run on the same Moonsea Dev copy recorded
 18,522 MiB Zet logical reads before and 456 MiB after (97.5% lower).

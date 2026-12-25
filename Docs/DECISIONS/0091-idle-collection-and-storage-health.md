@@ -27,12 +27,14 @@ The dashboard storage banner checks on entry and tab return, then retries every
 entry and user open, and refreshes every 30 seconds only while its dialog is open.
 The AI Queue view uses a short two-second entry window so recently published
 jobs can appear after the coordinator adopts their durable records. Settled
-activity then checks every 30 seconds and returns to its two-second cadence while
+activity then checks every 10 seconds and returns to its two-second cadence while
 a visible job is queued, running, or being collected. Pending route-specific
 workflow status keeps its existing fast cadence.
 The server-side queue activity projection refreshes when its endpoint is queried
 and otherwise waits five minutes between fallback refreshes. It does not run a
-separate two-second loop while the queue page is closed.
+separate two-second loop while the queue page is closed. If the visible queue
+response indicates that its projection is stale, the browser temporarily returns
+to two-second reads until it catches up, then settles again at ten seconds.
 
 Unregistered cross-process queue publication may take one five-minute fallback
 to discover while the coordinator is settled. This trades prompt discovery of

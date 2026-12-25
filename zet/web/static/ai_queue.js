@@ -1,7 +1,7 @@
 /* Live activity is read from the durable job feed, never inferred from an empty table. */
 (() => {
   let timer = null, request = null, cursor = null, rows = [], generation = 0;
-  let pollInterval = 30000;
+  let pollInterval = 10000;
   let initialProbeUntil = 0;
   let deletingJobId = "", actionError = "", renderPending = false;
   const filters = { universe_filter: "ai-filter-universe", provider: "ai-filter-provider", workflow: "ai-filter-workflow", status: "ai-filter-status" };
@@ -152,7 +152,7 @@
       rows = more ? [...rows, ...payload.items.filter(item => !rows.some(old => old.ask_id === item.ask_id))] : payload.items;
       const pending = payload.items.some(item => ["QUEUED", "RUNNING", "AWAITING_HARVEST", "HARVESTING",
         "TRANSFERRING", "RECONCILING", "RECOVERING", "PAUSED_STORAGE"].includes(item.status));
-      const nextPollInterval = pending || Date.now() < initialProbeUntil ? 2000 : 30000;
+      const nextPollInterval = pending || payload.refreshing || Date.now() < initialProbeUntil ? 2000 : 10000;
       if (nextPollInterval !== pollInterval) {
         pollInterval = nextPollInterval;
         schedule();
@@ -195,7 +195,7 @@
     if (active() && !document.hidden) timer = setInterval(() => void load(false, true), pollInterval);
   }
   function stop() {
-    generation++; clearInterval(timer); timer = null; pollInterval = 30000; initialProbeUntil = 0;
+    generation++; clearInterval(timer); timer = null; pollInterval = 10000; initialProbeUntil = 0;
     request?.abort(); request = null;
   }
   function start() {

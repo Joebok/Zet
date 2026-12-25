@@ -270,16 +270,20 @@ class AIQueueQueryService:
                 self._refresh_wakes[key] = wake
                 threading.Thread(target=self._refresh_loop, args=(key, stop, wake),
                                  name="ai-queue-activity-refresh", daemon=True).start()
-            self._refresh_wakes[key].set()
             if snapshot is None:
                 try:
                     payload = json.loads(self.cache_path(self.paths.config).read_text(encoding="utf-8"))
                     snapshot = {"items": [row for row in payload.get("items", [])
                                           if not self.repository.is_deleted(row.get("ask_id", ""))],
-                                "updated_at": payload.get("updated_at", ""), "error": ""}
+                                "updated_at": payload.get("updated_at", ""), "error": "", "refreshed_at": 0}
                     self._snapshots[key] = snapshot
                 except (OSError, ValueError):
-                    snapshot = {"items": [], "updated_at": "", "error": ""}
+                    snapshot = {"items": [], "updated_at": "", "error": "", "refreshed_at": 0}
+                    self._snapshots[key] = snapshot
+            refreshing = (not snapshot.get("refreshed_at")
+                          or time.time() - snapshot.get("refreshed_at", 0) > 3
+                          or not snapshot.get("updated_at"))
+            self._refresh_wakes[key].set()
         all_rows = [row for row in snapshot["items"] if row.get("universe_id") not in hidden_universe_ids]
         rows = [row for row in all_rows if (not universe or row.get("universe_id") == universe)
                 and (not provider or row.get("provider") == provider)
@@ -298,7 +302,8 @@ class AIQueueQueryService:
                            {row["status"] for row in all_rows}},
                 "facets": {"universes": sorted({row.get("universe_id", "") for row in all_rows} - {""}),
                            "workflows": sorted({row.get("workflow", "") for row in all_rows} - {""})},
-                "refreshing": not bool(snapshot.get("updated_at")), "updated_at": snapshot.get("updated_at", ""),
+                "refreshing": refreshing,
+                "updated_at": snapshot.get("updated_at", ""),
                 "refresh_error": ("Activity refresh failed. Refresh to retry." if hidden_universe_ids and snapshot.get("error")
                                   else snapshot.get("error", "")),
                 "stale": any(row.get("status") == "PAUSED_STORAGE" for row in all_rows)}
@@ -323,11 +328,13 @@ class AIQueueQueryService:
                     updated_at = previous.get("updated_at") or datetime.now(timezone.utc).isoformat()
                     if previous.get("items") != rows:
                         updated_at = datetime.now(timezone.utc).isoformat()
-                    self._snapshots[key] = {"items": rows, "updated_at": updated_at, "error": ""}
+                    self._snapshots[key] = {"items": rows, "updated_at": updated_at,
+                                            "error": "", "refreshed_at": time.time()}
             except Exception as exc:
                 with self._snapshot_lock:
                     previous = self._snapshots.get(key, {"items": [], "updated_at": ""})
-                    self._snapshots[key] = {**previous, "error": str(exc)}
+                    self._snapshots[key] = {**previous, "error": str(exc),
+                                            "refreshed_at": time.time()}
             wake.clear()
             if not stop.is_set():
                 wake.wait(self.IDLE_REFRESH_SECONDS)
