@@ -157,6 +157,21 @@ transferred, and warm cached shell loads recorded 55-64 ms and about 7.8 KB. The
 browser values lack a pre-change comparison and exclude SPA readiness. The corrected
 release was deployed before Joe stopped production for this test window. No live
 render or permanent test scenario was added during follow-up.
+With production stopped, the existing isolated 31,357-file Moonsea Dev session was
+run against baseline `9f6b4556` and branch `63778d73` in two alternating rounds.
+Each round warmed five requests, then measured 15 sequential requests for each
+route. All returned 200. Baseline medians across rounds were 15.29-15.55 ms for
+`/api/ai/jobs`, 15.36-15.69 ms for `/api/storage/status`, and 78.39-78.68 ms for
+`/api/context`. Branch medians were 15.28-15.87 ms, 13.98-15.54 ms, and
+74.34-79.50 ms, respectively. The differences are small and inconsistent, so no
+material route-latency improvement is established. Valid targeted Windows process
+counters showed zero read bytes and read operations for both Zet and private proxy
+processes during separate 60-second idle windows. The branch index database
+modification time advanced near its five-minute fallback. Whole-drive counters
+were highly variable, including higher read bursts while Zet was stopped, so they
+do not isolate Zet's contribution. An initial `Get-Process` I/O sample was
+discarded because this runtime returned blank I/O fields. The Dev session was
+stopped after sampling, and its staged library and queue remain isolated.
 See the [active plan](../plans/active/294-disk-efficiency.md) for remaining work.
 
 ## Fitting Room run recovery and Stop (issue #265)
