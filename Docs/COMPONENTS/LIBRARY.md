@@ -19,10 +19,14 @@ roots or bound app configuration. No migration runs automatically. See
 [ADR 0066](../DECISIONS/0066-explicit-inventory-universe.md).
 
 `python3 -B -m zet.scripts.manage_storage --config <config.toml> --library-breakdown`
-prints a bounded read-only logical-size inventory of the configured library root
-and its direct child directories. Parent and child totals overlap. Truncated or
-inaccessible scans are marked incomplete, and linked roots are not followed.
-Logical lengths do not establish physical allocation or duplicate content.
+prints a bounded read-only inventory of the configured library root, its direct
+child directories and their immediate subdirectories. Parent and child totals
+overlap. It reports logical size,
+modification-age bands, inaccessible and linked paths, and hard-linked file
+identities found within the scanned tree. Truncated or inaccessible scans are
+marked incomplete, and linked roots are not followed. Logical lengths do not
+establish physical allocation. File identities detect hard links, not equal
+content, and the report does not identify files as safe to remove.
 
 Touch import/paste presentation follows [Dashboard UI](DASHBOARD_UI.md). Clipboard
 images use existing file-input handlers and server validation; catalog ownership

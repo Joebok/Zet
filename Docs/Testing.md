@@ -19,15 +19,32 @@ and task attention polls only while its dialog is open. A second disposable brow
 check confirmed the AI Queue keeps its short entry window for newly published
 jobs, settles to a 30-second cadence while idle, and returns to fast status polling
 for pending work. The maintained suite was not
-expanded. Disposable service checks confirmed an inventory-journal-only change
+expanded. A disposable service check verified the server-side queue activity
+projection wakes on endpoint queries and remains asleep between them; a separate
+temporary-process check verified cross-process coordinator lease exclusion and
+release. A disposable Task Status service check verified status requests wake the
+GitHub refresher and it remains asleep between requests. Disposable service checks
+confirmed an inventory-journal-only change
 and atomic session replacement invalidate cached records, routine healthy storage
 checks avoid probes, injected storage loss enters pause and two spaced successful
 probes recover it, and coordinator start after stop restores its wake registration.
 Additional disposable storage fault checks verified that replacing a previously
 verified library root is paused and a corrupt SQLite catalog requires recovery.
-After these client changes, `npm.cmd run test:e2e` passed all 20 scenarios. A
-matched passive 15-minute run on the same Moonsea Dev copy
-recorded 18,522 MiB Zet logical reads before and 456 MiB after (97.5% lower).
+The read-only library breakdown also passed disposable checks for parent/child
+totals, modification-age band totals, same-tree hard-link identity accounting,
+and bounded truncation. On the isolated Moonsea copy it completed in 4.3 seconds
+over 31,358 files with no errors or truncation. The Moonsea child contained
+31,357 files and 39,249,224,145 logical bytes. It reported 7,492 files under 30
+days, 23,542 from 30 to 90 days, and 323 from 90 to 365 days. No hard-linked
+identities were found in the scanned copy. These staged-copy timestamps are not
+production retention signals, and equal-content frozen references are a separate
+hash-based analysis. The scan also reported 12.97 GB in `_state`, 12.33 GB in
+`PipelineCandidates`, 9.67 GB in `NarrativeStories`, and 3.24 GB in
+`NarrativeBoardBackups`. These logical totals overlap with the containing
+universe total.
+After these polling and report changes, `npm.cmd run test:e2e` passed all 20
+scenarios. A matched passive 15-minute run on the same Moonsea Dev copy recorded
+18,522 MiB Zet logical reads before and 456 MiB after (97.5% lower).
 Average E: active time was 28.7% before and 5.6% after, with large unrelated
 whole-drive bursts in both runs. Post-change reads advanced about 152 MiB at each
 five-minute fallback. A cold browser shell load recorded 134 ms load and 2.05 MB

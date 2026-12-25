@@ -318,24 +318,116 @@ class StorageMaintenanceService:
         }
 
     def library_breakdown(self, *, max_seconds: float = 300) -> dict:
-        """Read-only bounded logical-size inventory of the configured library."""
+        """Read-only bounded logical-size and metadata inventory of the configured library."""
         root = Path(self.config.base_library_path).expanduser().resolve()
         if not root.is_dir() or self._linked(root):
             return {"root": str(root), "exists": root.is_dir(), "complete": False,
                     "areas": [], "reason": "Library root is missing or linked."}
         started = time.monotonic()
-        areas = [self._tree_size(root, max_seconds=max_seconds)]
-        children = sorted((path for path in root.iterdir() if path.is_dir() and not self._linked(path)),
-                          key=lambda path: path.name.casefold())
-        for child in children:
-            remaining = max(0.0, max_seconds - (time.monotonic() - started))
-            if remaining <= 0:
+        counters = {".": self._empty_library_area(root)}
+        age_limits = (("under_30_days", 30), ("30_to_90_days", 90),
+                      ("90_to_365_days", 365), ("over_365_days", None))
+        identities = {}
+        linked_paths = []
+        linked_count = 0
+        errors = []
+        error_count = 0
+        file_count = 0
+        truncated = False
+        max_files = 100_000
+        now = time.time()
+        def record_walk_error(exc):
+            nonlocal error_count
+            error_count += 1
+            self._append_bounded(errors, {"path": getattr(exc, "filename", ""), "error": str(exc)})
+
+        for base, directories, files in os.walk(root, followlinks=False, onerror=record_walk_error):
+            if time.monotonic() - started >= max_seconds or file_count >= max_files:
+                truncated = True
                 break
-            areas.append(self._tree_size(child, max_seconds=remaining))
-        complete = (len(areas) == len(children) + 1
-                    and all(not area.get("truncated") and not area.get("errors") for area in areas))
+            safe_directories = []
+            for name in directories:
+                candidate = Path(base) / name
+                if self._linked(candidate):
+                    linked_count += 1
+                    self._append_bounded(linked_paths, str(candidate))
+                else:
+                    safe_directories.append(name)
+            directories[:] = safe_directories
+            relative_dir = Path(base).relative_to(root).parts
+            area_keys = ["."]
+            if relative_dir:
+                area_keys.append(relative_dir[0])
+                if len(relative_dir) > 1:
+                    area_keys.append("/".join(relative_dir[:2]))
+                for area_key in area_keys[1:]:
+                    if area_key not in counters:
+                        counters[area_key] = self._empty_library_area(root.joinpath(*area_key.split("/")))
+            for name in files:
+                if file_count >= max_files or time.monotonic() - started >= max_seconds:
+                    truncated = True
+                    break
+                path = Path(base) / name
+                if self._linked(path):
+                    linked_count += 1
+                    self._append_bounded(linked_paths, str(path))
+                    continue
+                try:
+                    info = path.stat()
+                except OSError as exc:
+                    error_count += 1
+                    self._append_bounded(errors, {"path": str(path), "error": str(exc)})
+                    continue
+                file_count += 1
+                size = info.st_size
+                for row in (counters[key] for key in area_keys):
+                    row["files"] += 1
+                    row["bytes"] += size
+                    age_days = max(0, (now - info.st_mtime) / 86400)
+                    band = next((label for label, limit in age_limits if limit is None or age_days < limit),
+                                "over_365_days")
+                    row["mtime_age_ranges"][band]["files"] += 1
+                    row["mtime_age_ranges"][band]["bytes"] += size
+                if info.st_ino and info.st_nlink > 1:
+                    key = (info.st_dev, info.st_ino)
+                    group = identities.setdefault(key, {"bytes": size, "link_count": info.st_nlink,
+                                                        "observed_paths": 0, "paths": []})
+                    group["observed_paths"] += 1
+                    self._append_bounded(group["paths"], str(path), limit=100)
+        areas = [dict(counters["."])] + [dict(counters[key]) for key in sorted(counters) if key != "."]
+        complete = not truncated and not error_count
+        shared = [group for group in identities.values() if group["observed_paths"] > 1]
+        shared.sort(key=lambda group: (group["bytes"], group["link_count"]), reverse=True)
         return {"root": str(root), "exists": True, "complete": complete, "areas": areas,
+                "scan": {"files_scanned": file_count, "max_files": max_files,
+                         "max_seconds": max_seconds, "elapsed_seconds": round(time.monotonic() - started, 3),
+                         "truncated": truncated, "error_count": error_count, "errors": errors,
+                         "linked_paths_skipped": linked_count,
+                         "linked_path_examples": linked_paths[:100]},
+                "shared_identities": {"groups": len(shared),
+                                      "paths_in_groups": sum(group["observed_paths"] for group in shared),
+                                      "extra_in_tree_paths": sum(max(0, group["observed_paths"] - 1) for group in shared),
+                                      "extra_logical_bytes": sum(group["bytes"] * max(0, group["observed_paths"] - 1)
+                                                                  for group in shared),
+                                      "groups_with_external_links_possible": sum(
+                                          group["link_count"] > group["observed_paths"] for group in shared),
+                                      "examples": [{"bytes": group["bytes"], "link_count": group["link_count"],
+                                                    "paths": group["paths"],
+                                                    "paths_truncated": group["observed_paths"] > len(group["paths"]),
+                                                    "external_links_possible": group["link_count"] > group["observed_paths"]}
+                                                   for group in shared[:100]]},
                 "duplicate_allocation_note": "Logical lengths do not measure physical allocation or prove duplicate content."}
+
+    @staticmethod
+    def _empty_library_area(path: Path) -> dict:
+        return {"path": str(path), "exists": True, "files": 0, "bytes": 0,
+                "mtime_age_ranges": {name: {"files": 0, "bytes": 0} for name in (
+                    "under_30_days", "30_to_90_days", "90_to_365_days", "over_365_days")}}
+
+    @staticmethod
+    def _append_bounded(values: list, value, *, limit: int = 100) -> None:
+        if len(values) < limit:
+            values.append(value)
 
     def _expired_candidates(self) -> list[dict]:
         candidates = []

@@ -30,6 +30,9 @@ jobs can appear after the coordinator adopts their durable records. Settled
 activity then checks every 30 seconds and returns to its two-second cadence while
 a visible job is queued, running, or being collected. Pending route-specific
 workflow status keeps its existing fast cadence.
+The server-side queue activity projection refreshes when its endpoint is queried
+and otherwise waits five minutes between fallback refreshes. It does not run a
+separate two-second loop while the queue page is closed.
 
 Unregistered cross-process queue publication may take one five-minute fallback
 to discover while the coordinator is settled. This trades prompt discovery of

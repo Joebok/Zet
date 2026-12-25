@@ -12,9 +12,11 @@ from zet.repositories.ai_job_repository import AIJobRepository
 
 class AIQueueQueryService:
     TERMINAL = {"APPLIED", "COMPLETE", "FAILED", "SUPERSEDED"}
+    IDLE_REFRESH_SECONDS = 300
     _snapshot_lock = threading.RLock()
     _snapshots: dict[str, dict] = {}
     _refreshers: dict[str, threading.Event] = {}
+    _refresh_wakes: dict[str, threading.Event] = {}
     _deleted_ids: set[tuple[str, str]] = set()
 
     def __init__(self, paths):
@@ -263,8 +265,12 @@ class AIQueueQueryService:
             snapshot = self._snapshots.get(key)
             if key not in self._refreshers:
                 stop = threading.Event()
+                wake = threading.Event()
                 self._refreshers[key] = stop
-                threading.Thread(target=self._refresh_loop, args=(key, stop), name="ai-queue-activity-refresh", daemon=True).start()
+                self._refresh_wakes[key] = wake
+                threading.Thread(target=self._refresh_loop, args=(key, stop, wake),
+                                 name="ai-queue-activity-refresh", daemon=True).start()
+            self._refresh_wakes[key].set()
             if snapshot is None:
                 try:
                     payload = json.loads(self.cache_path(self.paths.config).read_text(encoding="utf-8"))
@@ -307,7 +313,7 @@ class AIQueueQueryService:
                 snapshot["items"] = [row for row in snapshot["items"] if row.get("ask_id") != job_id]
                 snapshot["updated_at"] = datetime.now(timezone.utc).isoformat()
 
-    def _refresh_loop(self, key: str, stop: threading.Event) -> None:
+    def _refresh_loop(self, key: str, stop: threading.Event, wake: threading.Event) -> None:
         while not stop.is_set():
             try:
                 rows = self.rows()
@@ -322,7 +328,9 @@ class AIQueueQueryService:
                 with self._snapshot_lock:
                     previous = self._snapshots.get(key, {"items": [], "updated_at": ""})
                     self._snapshots[key] = {**previous, "error": str(exc)}
-            stop.wait(2.0)
+            wake.clear()
+            if not stop.is_set():
+                wake.wait(self.IDLE_REFRESH_SECONDS)
 
     def snapshot(self):
         rows = self.rows()

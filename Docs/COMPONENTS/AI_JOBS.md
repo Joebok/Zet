@@ -296,6 +296,9 @@ Visible queued or collecting work returns to two-second updates. Hidden pages st
 the timer, and return or navigation triggers a refresh. Errors preserve previous rows
 and display an unavailable message. Queue counters
 and recent harvests use the same durable feed, independent of index reconciliation.
+The process-local queue activity projection wakes on each query and otherwise waits
+five minutes between refreshes, preserving bounded discovery of externally published
+work when no queue page is open.
 The legacy queue/history fetch and renderers are removed from this page; process
 controls remain on their existing endpoint. During startup the UI distinguishes a
 refresh in progress from storage being unavailable.

@@ -28,6 +28,7 @@ def create_task_router(provider: Callable[[], ZetApp], worker_provider: Callable
     @router.get("/status")
     def status():
         zet_app = provider()
+        zet_app.task_status_service.request_refresh()
         return {**zet_app.task_status_service.snapshot(), "deployment": zet_app.deployment_service.status()}
 
     @router.post("/worker/{action}")

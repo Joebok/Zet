@@ -9,6 +9,7 @@ class TaskStatusService:
         self.usage = usage
         self.trusted_users = trusted_users
         self.stop_event = threading.Event()
+        self.wake_event = threading.Event()
         self.thread = None
 
     def refresh(self):
@@ -45,7 +46,7 @@ class TaskStatusService:
         items = list(status.get("items", []))
         if status.get("error"):
             items.append({"id": "github-error", "kind": "failure", "title": status["error"]})
-        if time.time() - status.get("checked_at", 0) > 180:
+        if time.time() - status.get("checked_at", 0) > 420:
             items.append({"id": "github-stale", "kind": "unavailable", "title": "GitHub status is stale or still loading."})
         if time.time() - worker.get("checked_at", 0) > 4200:
             items.append({"id": "worker-stale", "kind": "unavailable", "title": "Worker unavailable or not yet scheduled. Issues remain queued."})
@@ -65,15 +66,26 @@ class TaskStatusService:
         if not self.task.repository or self.thread and self.thread.is_alive():
             return
         self.stop_event.clear()
+        self.wake_event.set()
         def run():
             while not self.stop_event.is_set():
+                self.wake_event.wait(300)
+                self.wake_event.clear()
+                if self.stop_event.is_set():
+                    break
                 try:
                     self.refresh()
                 except Exception:
                     pass  # Snapshot freshness exposes inability to refresh.
-                self.stop_event.wait(60)
         self.thread = threading.Thread(target=run, name="zet-github-status", daemon=True)
         self.thread.start()
 
+    def request_refresh(self):
+        if self.thread and self.thread.is_alive():
+            self.wake_event.set()
+
     def stop(self):
         self.stop_event.set()
+        self.wake_event.set()
+        if self.thread:
+            self.thread.join(timeout=5)

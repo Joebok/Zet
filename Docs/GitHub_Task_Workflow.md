@@ -118,11 +118,12 @@ account access; native tasks can import the app usage-limits tool reading rather
 than bypass quota. Retained usage-wait work resumes when fresh capacity permits. No automatic purchases
 or earned-reset consumption occurs.
 
-[TaskStatusService](../zet/services/task_status_service.py) polls GitHub every minute
-and quota every five minutes. Tasks shows questions, ready PRs, failures, unavailable
-worker, quota waits and merged updates. Questions/reviews link to GitHub; v1 has no
-reply/merge UI. Worker freshness is stale after 70 minutes; a claim without heartbeat
-for an hour needs inspection. Unchanged polls do not produce repeated notifications.
+[TaskStatusService](../zet/services/task_status_service.py) polls GitHub on status
+requests and has a five-minute fallback; quota refresh remains rate-limited to five
+minutes. Tasks shows questions, ready PRs, failures, unavailable worker, quota waits
+and merged updates. Questions/reviews link to GitHub; v1 has no reply/merge UI.
+Worker freshness is stale after 70 minutes; a claim without heartbeat for an hour
+needs inspection. Unchanged polls do not produce repeated notifications.
 
 Worker mode rejects non-development configurations. Development library/queue paths
 must be inside their fixture config directory; external candidate documents are
