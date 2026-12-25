@@ -6,10 +6,9 @@ on E:. Recovery does not substitute an empty library or move its contents to C:.
 
 ## Owners and local evidence
 
-Local pipeline recovery reads compact run specification/state summaries first.
-Completed, stopped and otherwise irrelevant batches are skipped before `detail()`
-performs candidate or locked-image validation. Interrupted work still uses the
-persisted runner lease and current ownership/image checks before resubmission.
+Active workflows recover through their own durable state and the shared AI
+coordinator. The retired character batch handoff remains available for rollback,
+where the runner lease and current ownership checks still apply.
 
 - [storage_health_service.py](../../zet/services/storage_health_service.py) returns
   cached availability for roots already verified healthy. Ordinary status reads do
@@ -36,11 +35,10 @@ persisted runner lease and current ownership/image checks before resubmission.
   loss of application storage. Prompts, images and queue bundles stay on their
   existing paths. Shared queue/library locks resolve to stable local OS locks.
 - [storage_recovery_service.py](../../zet/services/storage_recovery_service.py)
-  owns recurring per-universe recovery, used by web startup and the common
-  coordinator/standalone harvester. The recovery loop checks cached health every
-  two seconds. Batch discovery
-  is bounded to once per ten seconds per host, with a process-shared recovery
-  lease and runner eligibility checked again when an executor starts.
+  checks required storage at web startup and during full coordinator discovery.
+  Its per-universe hook uses a shared lock and a ten-second minimum between
+  successful checks in the same instance. Web coordinator discovery uses the
+  five-minute fallback described in [ADR 0091](../DECISIONS/0091-idle-collection-and-storage-health.md).
 
 Local locks coordinate hosts on this machine; they do not provide distributed
 queue safety. The one-assigned-proxy-per-queue contract still applies.

@@ -51,6 +51,40 @@ to discover while the coordinator is settled. This trades prompt discovery of
 unregistered external work for less idle polling. Registered active jobs keep
 the faster collection cadence, and an explicit/manual sweep remains available.
 
+## Guidance for future changes
+
+Aim for a healthy, settled Zet instance to spend nearly all its time waiting.
+Preserve prompt collection of known jobs, bounded discovery of external changes,
+and existing recovery, enabled schedules, and due maintenance.
+
+- **Monitoring.** Reuse the storage health owner and its last verified status.
+  Use scoped metadata and identity checks where an operation needs them. Reserve
+  writable probes for initial verification, credible storage errors, and recovery.
+  Keep status reads cheap. Preserve unavailable and stale states so a failed
+  observation cannot appear as an empty library or queue.
+- **Indexing.** Request the existing coalesced refresh after a relevant
+  authoritative write commits. Preserve full reconciliation at startup and on the
+  bounded external fallback, the last good generation when a scan is incomplete,
+  and a follow-up refresh for writes during a scan. Reuse existing change
+  evidence where it covers the actual inputs. A parent directory timestamp alone
+  cannot establish that nested content is unchanged.
+- **Background collection.** Wake the shared coordinator after durable local
+  publication. Use compact durable summaries, targeted receipts, and due retry
+  times for known work. Recover missed wakes and external changes through existing
+  full discovery. Before adding a timer, identify its owner, wake condition, idle
+  fallback, and stop condition. Account for the cost across universes, open tabs,
+  and processes.
+- **Browser polling.** Refresh settled views on entry, relevant actions, tab
+  return, or explicit refresh. While visible work is active, poll compact progress
+  and refresh detail on settlement. Queue visibility and outage recovery have
+  the bounded exceptions above. Reuse existing status views and pollers.
+- **Diagnostics.** Use isolated Dev data and the smallest check that exercises
+  the changed path. When investigating I/O, distinguish startup, settled idle,
+  active work, and recovery, and attribute scans, probes, and reads to their
+  owners where possible. Process logical reads can include cached data, and
+  whole-drive counters also include other processes. Keep capacity reports
+  explicit and offline. Use [Testing](../Testing.md) for the approved baseline.
+
 See [issue #294](https://github.com/Joebok/Zet/issues/294), the
 [implementation plan](../../plans/completed/294-disk-efficiency.md),
 [queue ownership](../COMPONENTS/QUEUES.md), and

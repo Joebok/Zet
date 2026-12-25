@@ -17,6 +17,7 @@ The V5 history recovery on 2026-10-11 restored the approved fast E2E suite and r
 | Find a feature, its callers, and regression tests | [Code map](CODE_MAP.md) | Matching component and source |
 | Maintain the active Character, Narrative or queue/recovery path | [Current maintenance routes](CODE_MAP.md#current-maintenance-routes) | Owning component, source and mapped existing scenario |
 | Change identifiers, storage, or configuration | [Data model](DATA_MODEL.md) | [Invariants](INVARIANTS.md), [library](COMPONENTS/LIBRARY.md) |
+| Change monitoring, indexing, polling, or idle disk access | [ADR 0091 guidance](DECISIONS/0091-idle-collection-and-storage-health.md#guidance-for-future-changes) | [Storage recovery](COMPONENTS/STORAGE_RECOVERY.md), [library](COMPONENTS/LIBRARY.md), [shared AI jobs](COMPONENTS/AI_JOBS.md) |
 | Change character or scene prompts | [Prompts](COMPONENTS/PROMPTS.md) | [Narrative](COMPONENTS/NARRATIVE.md); [Scene Builder](COMPONENTS/SCENE_BUILDER.md) for historical structured-workflow context |
 | Author reusable narrative studies | [Narrative](COMPONENTS/NARRATIVE.md) | [Data model](DATA_MODEL.md), [ADR 0082](DECISIONS/0082-narrative-study-ownership.md) |
 | Create a character and run its first Body and Head jobs | [Character Wizard operator guide](CHARACTER_WIZARD_GUIDE.md) | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) |

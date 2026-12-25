@@ -194,14 +194,17 @@ Inventory Where used displays recorded observations; Check references is report-
 and Rebuild usage list updates only readable consumers. Audits do not change
 images, authored bindings, or archive decisions.
 
-Index refresh requests debounce for 250 ms on the existing reconciler, retaining
-its 60-second discovery cycle and last successfully published generation. Pending
-usage maintenance replays there, including after restart. Image dependencies use
+The reconciler runs at startup, on coalesced local refresh requests with a 250 ms
+debounce, and on a five-minute fallback for changes outside Zet. It keeps the
+last successfully published generation when a scan fails. Pending usage
+maintenance replays there, including after restart. Image dependencies use
 availability/catalog version metadata; text/JSON dependency fingerprints remain.
 Pending-marker replay takes the consumer lock derived from the marker filename
 before opening the file, preventing Windows sharing conflicts with writer cleanup.
 Primary saves return without synchronous index rebuilds. See
-[ADR 0023](../DECISIONS/0023-streamlined-image-integrity.md).
+[ADR 0023](../DECISIONS/0023-streamlined-image-integrity.md) for usage ownership
+and [ADR 0091](../DECISIONS/0091-idle-collection-and-storage-health.md#guidance-for-future-changes)
+for refresh and discovery guidance.
 
 ## Selective image copy
 
