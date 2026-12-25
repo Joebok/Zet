@@ -8,7 +8,7 @@
   let batches = [];
   let loadState = "loading";
   let displayedUniverse = "";
-  let selectedRun = new URLSearchParams(window.location.search).get("task_batch") || "";
+  let selectedRun = new URLSearchParams(window.location.search).get("local_batch") || "";
   const activeStatuses = new Set(["QUEUED", "PREFLIGHT", "RUNNING", "STOPPING", "REEVALUATING", "RECOVERING", "UNKNOWN"]);
 
   const pipelinePages = {
@@ -30,7 +30,7 @@
     });
     if (batch.pipeline === "costume-dressing" && batch.costume) params.set("local_costume", batch.costume);
     const universe = document.querySelector("#universe-select").value;
-    if (universe) params.set("task_universe", universe);
+    if (universe) params.set("universe_id", universe);
     return `${window.location.pathname}?${params.toString()}`;
   }
 
@@ -87,7 +87,6 @@
     const groups = payload.groups || [];
     batches = groups.flatMap((group) => group.batches || []);
     if (selectedRun && !batches.some((batch) => batch.run_id === selectedRun)) {
-      window.ZetTaskCapture.notice(`Recorded batch "${selectedRun}" is unavailable on the Batches page.`);
     }
     if (!groups.length) {
       message.textContent = "No active or actionable batches.";
@@ -191,7 +190,7 @@
       const selection = { state: loadState === "selected" || loadState === "stale" ? batch ? "selected" : "unavailable" : loadState,
         id: selectedRun, label: batch?.batch_name || selectedRun };
       const selections = { batch: { ...selection }, run: { ...selection } };
-      const parameters = { task_batch: selectedRun };
+      const parameters = { local_batch: selectedRun };
       if (batch && pipelinePages[batch.pipeline]) {
         selections.pipeline = { state: selection.state, id: batch.pipeline, label: batch.pipeline_label || batch.pipeline };
         for (const name of ["character", "phase", "costume"]) {

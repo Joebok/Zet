@@ -314,25 +314,6 @@
         self.refresh_library_index()
         return self.story_service.load_story_settings(path)
 
-    def delete_story(self, story_slug: str) -> StoryGitResult:
-        """Commit and delete one story folder."""
-        result = self.story_service.delete_story(story_slug)
-        self.image_catalog_service.rebind_source_prefix(f"scene:{story_slug}:")
-        self.refresh_library_index()
-        return result
-
-    def story_git_status(self) -> StoryGitResult:
-        """Fetch and return story git status."""
-        return self.story_service.story_git_status()
-
-    def story_git_pull(self) -> StoryGitResult:
-        """Pull library changes and return story git output."""
-        return self.story_service.story_git_pull()
-
-    def story_git_commit(self) -> StoryGitResult:
-        """Commit and push story changes."""
-        return self.story_service.story_git_commit()
-
     def create_scene(self, story_slug: str, scene_name: str) -> SceneDocument:
         """Create a new scene markdown file from template."""
         return self._indexed_write(lambda: self.story_service.create_scene(story_slug, scene_name))
@@ -362,13 +343,6 @@
         )
         self.refresh_library_index()
         return document
-
-    def delete_scene(self, story_slug: str, scene_slug: str) -> StoryGitResult:
-        """Commit and delete one scene markdown and image."""
-        result = self.story_service.delete_scene(story_slug, scene_slug)
-        self.image_catalog_service.rebind_source_prefix(f"scene:{story_slug}:{scene_slug}:")
-        self.refresh_library_index()
-        return result
 
     def export_scene_builder_markdown(self, story_slug: str, scene_slug: str, data: dict) -> SceneDocument:
         """Export Scene Builder-managed markdown into the scene file."""

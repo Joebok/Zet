@@ -17,6 +17,7 @@ from zet.services.config_service import ConfigService, ConfigServiceError
 from zet.services.deployment_service import DeploymentService
 from zet.services.process_service import ProcessService
 from zet.services.runtime_state_service import workflow_root
+from zet.services.runtime_identity_service import RuntimeIdentityService
 from zet.services.task_service import TaskService
 
 
@@ -39,12 +40,13 @@ def active_runtime(runtime_root):
     host, port = active.get("host", "0.0.0.0"), active.get("port", 8081)
     if not isinstance(host, str) or type(port) is not int or not 1 <= port <= 65535:
         raise ValueError("Active runtime host/port is invalid.")
-    task = TaskService(config.github_repository, config.github_timeout_seconds,
-                       project_root=release, state_root=workflow_root(config))
-    if task.zet_revision != active["revision"]:
+    identity = RuntimeIdentityService(release)
+    if identity.revision != active["revision"]:
         raise ValueError("Active checkout revision differs from the promoted release record.")
     # Assemble deployment dependencies only; do not construct ZetApp or start creative services.
+    task = TaskService(config.github_repository, config.github_timeout_seconds, state_root=workflow_root(config))
     context = SimpleNamespace(config=config, config_path=config_path, task_service=task,
+                              runtime_identity_service=identity,
                               process_service=ProcessService(release, config_path=config_path))
     return DeploymentService(context), (host, port)
 

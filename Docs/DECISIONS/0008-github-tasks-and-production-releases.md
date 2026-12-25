@@ -1,5 +1,5 @@
 # 0008 — GitHub tasks and isolated production releases
-Status: accepted
+Status: accepted, partially superseded by [ADR 0092](0092-remove-dashboard-issue-capture.md)
 Date: 2026-10-13
 
 ## Context

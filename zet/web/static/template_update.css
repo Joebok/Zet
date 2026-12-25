@@ -1,0 +1,8 @@
+/* Production Restart template publication controls. */
+.template-update-dialog { width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 20px; border-radius: 10px; box-sizing: border-box; }
+.template-update-dialog::backdrop { background: rgb(15 30 38 / 60%); }
+.template-update-dialog > button { min-height: 44px; margin: 4px; }
+.template-update-dialog .template-publication { min-width: 0; overflow-wrap: anywhere; }
+.template-update-dialog .template-publication label { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+.template-update-dialog .template-publication input { width: auto; flex: 0 0 auto; }
+.template-update-dialog .template-publication button, .template-update-dialog .template-publication a { margin: 4px; min-height: 44px; }

@@ -1,30 +1,3 @@
-    @app.post("/api/stories/git/status")
-    def story_git_status() -> dict[str, Any]:
-        """Fetch and return story git status."""
-        zet_app = _app(app.state.config_path)
-        try:
-            return _story_git_payload(zet_app.story_git_status())
-        except Exception as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    @app.post("/api/stories/git/pull")
-    def story_git_pull() -> dict[str, Any]:
-        """Pull story library changes."""
-        zet_app = _app(app.state.config_path)
-        try:
-            return _story_git_payload(zet_app.story_git_pull())
-        except Exception as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    @app.post("/api/stories/git/commit")
-    def story_git_commit() -> dict[str, Any]:
-        """Commit and push story changes."""
-        zet_app = _app(app.state.config_path)
-        try:
-            return _story_git_payload(zet_app.story_git_commit())
-        except Exception as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-
     @app.post("/api/stories")
     def story_create(title: str = Query(...)) -> dict[str, Any]:
         """Create a new story markdown file from the shared template."""
@@ -34,7 +7,6 @@
             return {
                 "stories": [_story_record_payload(item) for item in zet_app.list_stories()],
                 "document": _story_document_payload(document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Created story {document.record.title}.",
             }
         except Exception as exc:
@@ -48,7 +20,6 @@
             stories = zet_app.reorder_stories(data.get("slugs"))
             return {
                 "stories": [_story_record_payload(item) for item in stories],
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": "Story order saved.",
             }
         except Exception as exc:
@@ -72,7 +43,6 @@
             return {
                 "stories": [_story_record_payload(item) for item in zet_app.list_stories()],
                 "document": _story_document_payload(document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Renamed story to {document.record.title}.",
             }
         except Exception as exc:
@@ -86,8 +56,6 @@
             result = zet_app.delete_story(story_slug)
             return {
                 "stories": [_story_record_payload(item) for item in zet_app.list_stories()],
-                "git": _story_git_payload(result),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Deleted story {story_slug}.",
             }
         except Exception as exc:
@@ -109,7 +77,6 @@
         try:
             return {
                 "data": _jsonable(zet_app.save_story_settings(story_slug, data)),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": "Saved story settings.",
             }
         except Exception as exc:
@@ -124,7 +91,6 @@
             return {
                 "scenes": [_scene_record_payload(item) for item in zet_app.list_scenes(story_slug)],
                 "document": _scene_document_payload(zet_app, document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Created scene {document.record.title}.",
             }
         except Exception as exc:
@@ -161,7 +127,6 @@
             scenes = zet_app.reorder_scenes(story_slug, data.get("slugs"))
             return {
                 "scenes": [_scene_record_payload(item) for item in scenes],
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": "Scene order saved.",
             }
         except Exception as exc:
@@ -176,7 +141,6 @@
             return {
                 "scenes": [_scene_record_payload(item) for item in zet_app.list_scenes(story_slug)],
                 "document": _scene_document_payload(zet_app, document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Renamed scene to {document.record.title}.",
             }
         except Exception as exc:
@@ -193,7 +157,6 @@
                 "source_scenes": [_scene_record_payload(item) for item in zet_app.list_scenes(story_slug)],
                 "target_scenes": [_scene_record_payload(item) for item in zet_app.list_scenes(target_story_slug)],
                 "document": _scene_document_payload(zet_app, document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Moved scene {document.record.title} to {document.story.title}.",
             }
         except Exception as exc:
@@ -207,7 +170,6 @@
             document = zet_app.save_scene_builder(story_slug, scene_slug, data)
             return {
                 "document": _scene_builder_document_payload(zet_app, document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Saved Scene Builder data for {document.scene.title}.",
             }
         except Exception as exc:
@@ -242,7 +204,6 @@
             document = zet_app.save_scene_layout(story_slug, scene_slug, target_id, data.get("layout_3d") or {},
                                                   int(data.get("expected_revision", -1)))
             return {"document": _scene_builder_document_payload(zet_app, document),
-                    "has_story_changes": zet_app.story_git_has_changes(),
                     "message": f"Saved 3D layout for {target_id}.", "target_id": target_id}
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -255,7 +216,6 @@
             document = zet_app.continue_scene_builder_from(story_slug, scene_slug, source_scene_slug)
             return {
                 "document": _scene_builder_document_payload(zet_app, document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Continued from {source_scene_slug}.",
             }
         except Exception as exc:
@@ -280,7 +240,6 @@
             document = zet_app.save_scene_builder_subscene(story_slug, scene_slug, target_id, data)
             return {
                 "document": _scene_builder_document_payload(zet_app, document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Saved subscene {target_id}.",
             }
         except Exception as exc:
@@ -293,7 +252,6 @@
             document = zet_app.enable_background_subscene(story_slug, scene_slug)
             return {
                 "document": _scene_builder_document_payload(zet_app, document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": "Background sub-render enabled. Background-depth membership was seeded once.",
             }
         except Exception as exc:
@@ -307,7 +265,6 @@
             return {
                 "document": _scene_builder_document_payload(zet_app, document),
                 "render_target_id": target_id,
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": "Sub-scene added. Assign elements from Full Scene using the Render in field.",
             }
         except Exception as exc:
@@ -328,7 +285,6 @@
             return {
                 "document": _scene_builder_document_payload(zet_app, document),
                 "render_target_id": str(target.get("id") or ""),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Element sub-render enabled for {target.get('name') or element_id}.",
             }
         except Exception as exc:
@@ -341,7 +297,6 @@
             document = zet_app.disable_scene_subscene(story_slug, scene_slug, target_id)
             return {
                 "document": _scene_builder_document_payload(zet_app, document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"{target_id} sub-render disabled; its setup and locked image were retained.",
             }
         except Exception as exc:
@@ -411,7 +366,6 @@
                     zet_app.load_scene_builder(result.story_slug, result.scene_slug),
                 ),
                 "scenes": [_scene_record_payload(item) for item in zet_app.list_scenes(result.story_slug)],
-                "has_story_changes": zet_app.story_git_has_changes(),
             }
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -516,7 +470,6 @@
             return {
                 "document": _scene_document_payload(zet_app, scene_document),
                 "builder": _scene_builder_document_payload(zet_app, builder_document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Exported Scene Builder sections for {scene_document.record.title}.",
             }
         except Exception as exc:
@@ -530,8 +483,6 @@
             result = zet_app.delete_scene(story_slug, scene_slug)
             return {
                 "scenes": [_scene_record_payload(item) for item in zet_app.list_scenes(story_slug)],
-                "git": _story_git_payload(result),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Deleted scene {scene_slug}.",
             }
         except Exception as exc:
@@ -666,7 +617,6 @@
             return {
                 "stories": [_story_record_payload(item) for item in zet_app.list_stories()],
                 "document": _story_document_payload(document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Saved story {document.record.title}.",
             }
         except UnicodeDecodeError as exc:
@@ -684,7 +634,6 @@
             return {
                 "scenes": [_scene_record_payload(item) for item in zet_app.list_scenes(story_slug)],
                 "document": _scene_document_payload(zet_app, document),
-                "has_story_changes": zet_app.story_git_has_changes(),
                 "message": f"Saved scene {document.record.title}.",
             }
         except UnicodeDecodeError as exc:

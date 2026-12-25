@@ -29,10 +29,8 @@ class DeploymentService:
             path = Path(record["status_path"])
             if path.is_file():
                 record = json.loads(path.read_text(encoding="utf-8"))
-        main = self.store.get("status", "github", {}).get("main_revision") if self.app.config.github_repository else None
         return {"configured": bool(self.root), "role": self.app.config.runtime_role,
-                "running_revision": self.app.task_service.zet_revision, "available_revision": main,
-                "update_available": bool(main and main != self.app.task_service.zet_revision),
+                "running_revision": self.app.runtime_identity_service.revision,
                 "operation": {key: record[key] for key in ("id", "state", "target_revision", "error", "recovery_error", "boot_id") if key in record},
                 "local_edits": self.templates.status()}
 
@@ -71,7 +69,7 @@ class DeploymentService:
                     health = json.load(response)
                 expected_instance = self.app.config.runtime_role + ":" + str(self.app.config_path.resolve())
                 if (not health.get("ready") or health.get("boot_id") != boot_id
-                        or health.get("revision") != self.app.task_service.zet_revision
+                        or health.get("revision") != self.app.runtime_identity_service.revision
                         or health.get("instance") != expected_instance
                         or not any(process._matches(info, process.specs()[0]) for info in owned)):
                     raise TaskServiceError("The running dashboard does not match the active release boot, revision and managed config; no update was scheduled.", 409)
@@ -89,7 +87,7 @@ class DeploymentService:
                        "template_receipt": receipt,
                        "library_root": str(Path(self.app.config.base_library_path).resolve()),
                        "library_container": str(Path(self.app.config.library_container_path or self.app.config.base_library_path).resolve()),
-                       "previous_release": previous.get("release"), "previous_revision": self.app.task_service.zet_revision,
+                       "previous_release": previous.get("release"), "previous_revision": self.app.runtime_identity_service.revision,
                        "old_boot": boot_id, "pids": pids, "host": host,
                        "owned_processes": [{"pid": info.pid, "command_line": info.command_line} for info in owned],
                        "port": port, "health_url": f"http://127.0.0.1:{port}",

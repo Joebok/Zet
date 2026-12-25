@@ -8,7 +8,7 @@ from zet.models.asset import Asset
 from zet.models.auxiliary_resource import AuxiliaryResource
 from zet.models.identity_key import IdentityKey
 from zet.models.turnaround import TurnaroundSheet
-from zet.models.story import ImageReferenceRow, SceneBuilderDocument, SceneDocument, SceneRecord, StoryDocument, StoryGitResult, StoryRecord, StoryRenderTask
+from zet.models.story import ImageReferenceRow, SceneBuilderDocument, SceneDocument, SceneRecord, StoryDocument, StoryRecord, StoryRenderTask
 from zet.services.story_reference_service import StoryReferenceService
 
 class StoryServiceError(ValueError):

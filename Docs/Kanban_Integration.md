@@ -1,3 +1,5 @@
+> Historical integration notes. Dashboard task capture and Kanban-facing browser controls were removed in issue #298. GitHub issues are created and reviewed directly. Retained worker, board-sync and deployment boundaries are documented in [GitHub_Task_Workflow.md](GitHub_Task_Workflow.md).
+
 > Historical integration: active task capture now uses [GitHub task workflow](GitHub_Task_Workflow.md). The contract below describes the preserved former implementation; it is not the current API. Kanban data is retained.
 
 # Kanban task forwarding and capture (packets 04–09)

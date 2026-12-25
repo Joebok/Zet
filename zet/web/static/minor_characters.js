@@ -48,8 +48,8 @@ function routeUrl(id, assetView) {
   const params = new URLSearchParams({page:"minor-characters", universe_id:universe});
   if (id) params.set("minor_character", id);
   if (id && assetView) params.set("view", assetView);
-  const taskUniverse = new URLSearchParams(location.search).get("task_universe");
-  if (taskUniverse) params.set("task_universe", taskUniverse);
+  const universeId = new URLSearchParams(location.search).get("universe_id");
+  if (universeId) params.set("universe_id", universeId);
   return "?" + params;
 }
 function route(id, assetView, replace = false) {

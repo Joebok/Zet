@@ -11,7 +11,7 @@ from zet.repositories.task_workflow_repository import TaskWorkflowRepository
 from zet.services.codex_usage_service import CodexUsageService
 from zet.services.github_client import GitHubClient
 from zet.services.issue_worker_service import IssueWorkerService
-from zet.services.task_report_service import validate_repository
+from zet.services.github_client import validate_repository
 from zet.services.worker_bridge_client import WorkerBridgeClient
 
 

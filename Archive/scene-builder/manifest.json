@@ -3,15 +3,15 @@
   "files": [
     {
       "path": "app-facade.py",
-      "sha256": "05b47dfa569f0bfe142ed24a76cc4f4308dd1665220a775e97e9c1f48f016df0"
+      "sha256": "64d8a688b8626d3b50a1697060a27a70ce9b59e3ad72fc4e6d8acf56e5342c84"
     },
     {
       "path": "dashboard-panels.html",
-      "sha256": "b22585ddbbbbea4eb2a03f612213e13765486a2686ff7ceb2089406ac133c64e"
+      "sha256": "8a7dc40f276923041545cc61aea091373308c6485bb46447ae9e3099a451533b"
     },
     {
       "path": "dashboard-retired.js",
-      "sha256": "47fcf8dcb10049033e3b580a1070940f8a89b340de6edb653c203136ec77609d"
+      "sha256": "8acb03044ba646bf7a5d1f4c43410e9d64582337614f078fddc8b129a6bc59d1"
     },
     {
       "path": "layout-styles.css",
@@ -47,7 +47,7 @@
     },
     {
       "path": "web-routes.py",
-      "sha256": "5a9761b1094fb5ae0087ba85255f4837fd552d8541f71a51508636779fc75939"
+      "sha256": "42138ac12c30965e23603820786adbed4f2539758d11554b138c8ee281d143d0"
     },
     {
       "path": "zet/models/scene_layout.py",
@@ -159,7 +159,7 @@
     },
     {
       "path": "zet/services/story_service.py",
-      "sha256": "c3d8da44062e46620aee0e3fdb086e7b9b4b368cdd8ffd4ae51fcf1aec774458"
+      "sha256": "33204367c442f77148cbe310a6d575ad5d313a5df48372327657bd887503499d"
     },
     {
       "path": "zet/web/local_scene_batch_router.py",
@@ -167,7 +167,7 @@
     },
     {
       "path": "zet/web/static/local_scene_batches.js",
-      "sha256": "d68cc7cecd7d9496095cfdf760892d58851c4f73aa55fb7af4743f5a71e2daeb"
+      "sha256": "55dd8330d53b7dfcc59bc5e259390faf58b0d9e91d894896eb9f75c4ddacdf1a"
     },
     {
       "path": "zet/web/static/scene_layout.js",

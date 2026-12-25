@@ -11,7 +11,7 @@
   <link rel="manifest" href="/img/favicon_io/site.webmanifest">
   <link rel="shortcut icon" href="/img/favicon_io/favicon.ico">
   <link rel="stylesheet" href="/static/zet.css?v=todo-captions-284">
-  <link rel="stylesheet" href="/static/task_capture.css?v=20261020-template-publication">
+  <link rel="stylesheet" href="/static/template_update.css?v=20261020-template-publication">
   <link rel="stylesheet" href="/static/narrative.css?v=issue177-authoring">
   <link rel="stylesheet" href="/static/image_editor.css?v=20261211-editor-1">
   <link rel="stylesheet" href="/static/candidate_board.css?v=20261210-render-controls">
@@ -64,7 +64,6 @@
       <button id="general-chat-open" class="workspace-option" type="button" aria-label="Open General Question Chat" title="Ask a question">✦ Ask</button>
     </div>
     <div class="header-middle">
-      <span id="story-git-warning" class="story-git-warning" hidden>Uncommitted story changes</span>
       <span id="startup-recovery-status" role="status" aria-live="polite" hidden></span>
       <img id="header-fitment-preview" alt="Locked front-left three-quarter Head-Image" hidden>
     </div>
@@ -148,10 +147,7 @@
 
     </div>
     <div class="toolbar-actions">
-      <button id="toolbar-create-task" class="navigation-action" type="button">Create task</button>
-      <a id="toolbar-github-issues" class="tab navigation-action" target="_blank" rel="noopener" hidden>GitHub issues</a>
       <button id="toolbar-restart-zet" class="toolbar-restart-button navigation-action" type="button" aria-label="Restart Zet" title="Restart Zet">♻</button>
-      <button id="toolbar-task-attention" class="navigation-action" type="button" aria-haspopup="dialog">Tasks</button>
       <div class="toolbar-menu">
         <button id="toolbar-settings-button" class="toolbar-settings-button navigation-action" type="button" aria-expanded="false" aria-controls="toolbar-settings-menu">Tools ▾</button>
         <div id="toolbar-settings-menu" class="toolbar-settings-menu" hidden>
@@ -669,7 +665,6 @@
           <section id="local-pipeline-review-panel"></section>
           <button id="local-pipeline-review-next" class="review-nav" type="button" aria-label="Next candidate">›</button>
           <div class="local-pipeline-review-view-navigation">
-            <button id="local-pipeline-review-task" type="button">Create task</button>
             <button id="local-pipeline-review-prev-view" type="button">Prev View</button>
             <button id="local-pipeline-review-next-view" type="button">Next View</button>
           </div>
@@ -1274,12 +1269,6 @@
         <div id="help-status" class="status-text"></div>
       </div>
       </details>
-      <section id="task-capture-help" class="control-panel">
-        <h2>Report bugs, improvements, and features</h2>
-        <p>Use <strong>Create task</strong> in the toolbar or an image review to create a public GitHub issue. The form captures the page and relevant selections when it opens. Review the preview; use Refresh context explicitly to replace it.</p>
-        <p>Add optional screenshots by choosing files or pasting an image. Your draft stays local until creation succeeds; if the board is unavailable, retry the saved report. If browser storage fails, keep the tab open to retain the draft.</p>
-        <p><strong>GitHub issues</strong> opens the issue queue. Captured reports include a Return to Zet link. Task capture replaces the markdown To Do editor. The asset <strong>To Do Only</strong> filter still hides locked assets.</p>
-      </section>
       <section class="control-panel template-manual-controls">
         <label>
           Manual
@@ -1365,7 +1354,6 @@
           <div class="scene-batch-review-heading">
             <h2 id="scene-batch-review-title">Review scene candidate</h2>
             <button id="scene-batch-review-close" type="button">Close</button>
-            <button id="scene-batch-review-task" type="button">Create task</button>
           </div>
           <div id="scene-batch-review-details"></div>
           <div class="button-row compact scene-batch-review-actions">
@@ -2399,7 +2387,6 @@ Add prompt language here.
         <textarea id="asset-note-text" readonly></textarea>
       </form>
     </dialog>
-    <!-- TASK_CAPTURE_FORM -->
     <dialog id="prompt-analysis-dialog" class="prompt-analysis-dialog side-panel-dialog" aria-labelledby="prompt-analysis-title">
       <div class="prompt-analysis-dialog-content">
         <div class="review-header">
@@ -2478,8 +2465,6 @@ Add prompt language here.
   <script src="/static/image_inventory_picker.js?v=20261203-inventory-universe"></script>
   <script src="/static/operation_status.js?v=20261124-operation-status"></script>
   <script src="/static/image_input.js?v=20261203-inventory-universe"></script>
-  <script src="/static/task_capture.js?v=20261125-screenshot-zoom"></script>
-  <script src="/static/task_attention.js?v=20261020-template-publication"></script>
   <script src="/static/render_slots.js?v=20261020-image-cards"></script>
   <script src="/static/ai_model_picker.js?v=20261202-nsfw"></script>
   <script src="/static/general_chat_ui.js?v=ask-pane-layout"></script>
