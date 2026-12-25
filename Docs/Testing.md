@@ -53,6 +53,10 @@ catalog, relationship, work and history rows. Both reused 61 parsed source
 payloads and parsed none. They took 1.73 and 2.29 seconds. This checks unchanged
 single-universe equivalence only. Changed-input, multi-universe and mid-scan
 equivalence remain open.
+Disposable index fixtures verified unchanged snapshots across two universes,
+isolated atomic Narrative changes, missing-scene reporting and restoration, and a
+write during reconciliation followed by the requested immediate rescan. Catalog,
+history, usage, outage and broader changed-input cases remain open.
 The read-only library breakdown also passed disposable checks for parent/child
 totals, modification-age band totals, same-tree hard-link identity accounting,
 and bounded truncation. On the isolated Moonsea copy it completed in 4.3 seconds
