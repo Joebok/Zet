@@ -1,48 +1,22 @@
-# GitHub task capture, local pickup and deployment
+# GitHub issue worker, local pickup and deployment
 
-## Capture
-Create task publishes a public issue in the configured repository (Joebok/Zet).
-Start Codex work defaults on; uncheck it to Save for later. Original description,
-expected/actual behavior, reproduction steps and success criteria are preserved.
-Missing criteria remain explicitly unspecified. Explicit providers freeze page,
-universe, selection IDs/labels/availability, timestamp, revision, viewport and
-selected control. Preview the public text and selected screenshots. Prompts,
-source documents, complete records, arbitrary browser state and private paths
-are not automatically published. Return to Zet restores supported selections
-through read requests without starting jobs or changing the global universe.
+## Dashboard issue reporting
 
-The browser keeps one draft per origin. Refresh context is explicit. First delivery
-freezes report, repository and screenshot list. Upload/paste up to four valid
-PNG/JPEG/WebP images, 5 MiB each. Storage failure warns that only the current tab
-retains the draft. Failure never discards it. Convert Kanban draft preserves a
-browser backup and allocates a new ID; previous Kanban delivery may already exist.
-Old Kanban files are not read, edited, deleted or automatically republished.
+Dashboard issue capture, screenshots, task buttons, GitHub queue links and status
+polling were removed in issue #298. Users file and review issues directly on GitHub.
+To Do reminders remain a local dashboard workflow.
 
-## Services, publication and configuration
-[TaskService](../zet/services/task_service.py) uses the authenticated server-side
-[gh adapter](../zet/services/github_client.py); credentials stay out of browsers.
-[TaskWorkflowRepository](../zet/repositories/task_workflow_repository.py) owns
-task-workflow.sqlite3 outside Git/library. `[GitHub]` settings: Repository (owner/name
-or empty), TimeoutSeconds (20), StatePath, UsageReservePercent (10), TrustedUsers
-(Joebok). Empty repository disables delivery without blocking startup. Config
-readiness does not imply authentication/reachability. GitHubByPlatform and
-RuntimeByPlatform apply host-specific paths, like existing BaseFoldersByPlatform;
-other hosts retain normal startup without a Windows runtime path.
+The server-side GitHub adapter and machine-local workflow repository remain for the
+scheduled issue worker, board synchronization and release recovery. The worker
+bridge uses the private loopback route /api/tasks/worker/{action}. Its bearer
+credential remains in machine-local state and never enters the browser. It permits
+scoped issue reads, claimed-issue labels/comments, pinned evidence and validated
+draft/ready delivery. It does not expose issue creation.
 
-- `GET /api/tasks/config`: local repository/issues URL/readiness/context version/revision.
-- `POST /api/tasks/preview`: the issue formatter used for publication.
-- `POST /api/tasks/attachments`: validated, content-addressed screenshot receipts;
-  URLs pin commits on codex/issue-evidence, which is never merged/deployed/pruned automatically.
-- `POST /api/tasks`: frozen report; returns repository, issue_number, issue_url, created.
-  HTTP 201 is creation and 200 is replay. Readiness follows complete evidence/issue publication.
-- `GET /api/tasks/status`: cached attention, worker freshness, usage and deployment.
-
-Request IDs bind repository and canonical report hash. An uncertain receipt is
-committed BEFORE GitHub creation. Retry reconciles the unique issue-body marker;
-unresolved delivery never blindly creates again. Edited recovered issues require
-inspection. Changed content/repository under the same ID is a conflict. Explicit
-rejection can be retried after correcting host setup. Screenshot links preserve
-original bytes and SHA-256; no silent resizing occurs.
+GitHub configures the worker repository, timeout, state path, usage reserve and
+trusted reply authors. Runtime and GitHub state path precedence remains unchanged.
+Existing capture receipts, evidence and browser drafts are retained on disk. This
+change does not migrate or delete them.
 
 ## Pickup, limits and attention
 [CODEX_WORKFLOW](../.github/CODEX_WORKFLOW.md) owns authorization, states, selection,
@@ -118,12 +92,9 @@ account access; native tasks can import the app usage-limits tool reading rather
 than bypass quota. Retained usage-wait work resumes when fresh capacity permits. No automatic purchases
 or earned-reset consumption occurs.
 
-[TaskStatusService](../zet/services/task_status_service.py) polls GitHub on status
-requests and has a five-minute fallback; quota refresh remains rate-limited to five
-minutes. Tasks shows questions, ready PRs, failures, unavailable worker, quota waits
-and merged updates. Questions/reviews link to GitHub; v1 has no reply/merge UI.
-Worker freshness is stale after 70 minutes; a claim without heartbeat for an hour
-needs inspection. Unchanged polls do not produce repeated notifications.
+Quota is refreshed on worker demand. The dashboard does not poll GitHub or
+render issue/PR attention. Local release status and template recovery remain on
+the Restart workflow.
 
 Worker mode rejects non-development configurations. Development library/queue paths
 must be inside their fixture config directory; external candidate documents are

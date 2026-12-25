@@ -5,7 +5,7 @@ render/review pipeline are retired. The dashboard Stories workspace mounts
 [Narrative](NARRATIVE.md); `/narrative` redirects there. Legacy authoring/execution
 APIs return retirement responses and do not dispatch work.
 
-Dedicated 3D models/services/browser code, compilers and historical integration
+Dedicated 3D models/services/browser code, compilers and non-Git historical integration
 fragments are preserved outside runtime in the [offline archive](../../Archive/scene-builder/README.md).
 The archive owns restoration instructions, original units/grouping rules and dependency
 metadata. Existing V4 JSON, Markdown, images, saved layouts and other stories remain

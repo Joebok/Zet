@@ -258,7 +258,7 @@ pipeline page offers Run front and Run available, and the Batches page labels
 and links each actionable render mode. Pause batch pauses slot collection;
 already submitted renders can finish at the proxy and are collected after Resume.
 Batches cards reuse the pipeline canvas colors for Draft and Final, with outlined
-Mode pills alongside the pipeline pills. Cards have no individual Create task button.
+Mode pills alongside the pipeline pills. Candidate review actions include selection, protection and recovery. Dashboard task capture was retired in issue #298.
 
 The summary carries compact progress for both modes. A view request contains one
 mode and one view; navigation and request generations prevent older responses from
@@ -629,16 +629,14 @@ An `onInventory` adapter uses the shared Inventory picker; `inventoryButton`
 moves an existing workflow picker button into the toolbar, preserving its ID,
 explicit accessible label and handlers. Narrative retains its current-costume reference
 picker, and Minor Character sources retain their existing binding behavior.
-Reconstruction uses the same toolbar. Inventory ingestion and task evidence
-offer only Paste and Choose.
+Reconstruction uses the same toolbar. Inventory ingestion offers Paste and Choose.
 
 Adapters cover Head source input, Image Generation references/reconstruction,
 Inventory import/add/replacement, Minor Character references, costume references,
-and task screenshots. Both dashboard templates hosting task capture load the
-helper before consumers. Page/universe/character/phase changes during a pending
-read discard its result. Disabled inputs/targets disable both buttons. Unsupported,
-denied, or non-image reads offer a file-picker alternative. Existing server
-type/size validation remains authoritative.
+Page/universe/character/phase changes during a pending read discard its result.
+Disabled inputs/targets disable both buttons. Unsupported, denied, or non-image
+reads offer a file-picker alternative. Existing server type/size validation remains
+authoritative.
 
 Image Generation's `image_generation.js:renderReferences` restores thumbnail
 sources and labels from the asset's ordered reference inputs on entry and tab

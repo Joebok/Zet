@@ -237,3 +237,5 @@ explicitly authored body landmark, with frozen requests preserved.
 [0090 - Ask workspace context and conversation history](0090-ask-workspace-context.md) records workspace scope, provider history and image admission.
 
 [0091 - Idle collection and storage health](0091-idle-collection-and-storage-health.md) records the pending-work cadence, discovery fallback and healthy storage probe policy.
+
+[0092 - Remove dashboard issue capture and attention](0092-remove-dashboard-issue-capture.md) records direct GitHub issue ownership and retained worker/release boundaries.

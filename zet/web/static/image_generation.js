@@ -190,8 +190,7 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
         }, actions:[
           ...(image || selected ? [{key:selected ? "unselect" : "select"}] : []),
           ...(image ? [{key:"inventory-add", label:"Add to Inventory", compactInventory:"add", role:"image-card-text-control"},
-            {key:"inventory-update", label:"Replace Inventory image", compactInventory:"replace", role:"image-card-text-control"},
-            {key:"capture", label:"Create task", placement:["review"]}] : []),
+            {key:"inventory-update", label:"Replace Inventory image", compactInventory:"replace", role:"image-card-text-control"}] : []),
           ...(!image && !running && job?.retryable ? [{key:"retry"}] : []),
           {key:"clear", disabledReason:running ? "Wait for the render to finish." : selected ? "Deselect this candidate first." : ""},
         ]};
@@ -411,10 +410,6 @@ export function setup({fetchJson, universe, style, confirmProtectedEffects, open
       const metadata = await post(fetchJson, imageUrl(endpoint("inventory-metadata")), slot);
       if (!live(token)) return {status:"cancelled"};
       openGeneratedInventory({...entry, inventory:metadata}, {url:endpoint(intent.key) + "?universe_id=" + encodeURIComponent(owner), payload:slot});
-      return {status:"cancelled"};
-    }
-    if (intent.key === "capture") {
-      void window.ZetTaskCapture.open();
       return {status:"cancelled"};
     }
     if (intent.key === "references") { showPanel("references"); return {status:"cancelled"}; }

@@ -215,12 +215,10 @@ Minor Characters use fresh named universe-local workspaces with one current boar
 
 Restarting a view removes only that view's current working membership and selection, then creates a fresh alignment from the selected style image. Restarting STYLE resets all stage boards and analysis-derived inputs, while retaining original references and immutable Inventory locks. When any view work exists, the STYLE restart API requires explicit confirmation. Every reset increments board revisions; late results from discarded candidates cannot restore membership.
 
-## GitHub capture and production promotion
+## GitHub issue worker and production promotion
 
-Frozen reports bind request IDs to repository/content hashes. Uncertain creation
-is reconciled without blind reposting. Screenshot bytes are validated and links
-pin evidence commits. Worker ownership is token fenced and never automatically
-stolen; original report/images remain acceptance inputs. Unknown quota pauses work.
+Worker ownership is token fenced and never automatically stolen. Existing report
+records and evidence remain in machine-local state. Unknown quota pauses work.
 Production process/config identity and new-boot/revision health fence promotion.
 Authored-data migration gates differ from code rollback; no library/queue/catalog
 reset is implied. [GitHub task workflow](GitHub_Task_Workflow.md) owns details.

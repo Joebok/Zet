@@ -20,7 +20,6 @@ from zet.models.story import (
     SceneDocument,
     SceneRecord,
     StoryDocument,
-    StoryGitResult,
     StoryRecord,
     StoryRenderTask,
 )
@@ -292,70 +291,6 @@ class StoryService:
                 resolved[str(element.get("id") or "")] = sections
         return resolved
 
-    def _git_repo_path(self) -> Path:
-        """Return the library git repository path."""
-        return Path(self.path_service.config.base_library_path)
-
-    def _run_git(self, args: list[str]) -> subprocess.CompletedProcess:
-        """Run one git command in the library repository."""
-        return subprocess.run(
-            ["git", "-C", str(self._git_repo_path()), *args],
-            capture_output=True,
-            encoding="utf-8",
-            errors="replace",
-            text=True,
-            timeout=120,
-        )
-
-    def _git_output(self, label: str, result: subprocess.CompletedProcess) -> str:
-        """Format one git command result for dashboard display."""
-        output = "\n".join(part for part in [result.stdout.strip(), result.stderr.strip()] if part)
-        if not output:
-            output = "(no output)"
-        return f"$ git {label}\n{output}"
-
-    def _story_git_conflict(self, output: str) -> bool:
-        """Return whether git output appears to report conflicts."""
-        text = str(output or "").lower()
-        return any(term in text for term in ("conflict", "unmerged", "merge failed", "fix conflicts"))
-
-    def story_git_has_changes(self) -> bool:
-        """Return whether the Stories folder has uncommitted changes."""
-        result = self._run_git(["status", "--porcelain", "--", "Stories"])
-        return bool(result.stdout.strip())
-
-    def story_git_status(self) -> StoryGitResult:
-        """Fetch and return story git status."""
-        fetch = self._run_git(["fetch"])
-        status = self._run_git(["status", "--short", "--", "Stories"])
-        output = "\n\n".join([self._git_output("fetch", fetch), self._git_output("status --short -- Stories", status)])
-        conflict = self._story_git_conflict(output)
-        return StoryGitResult(output=output, has_story_changes=bool(status.stdout.strip()), conflict=conflict)
-
-    def story_git_pull(self) -> StoryGitResult:
-        """Pull library changes and return git output."""
-        pull = self._run_git(["pull"])
-        output = self._git_output("pull", pull)
-        return StoryGitResult(output=output, has_story_changes=self.story_git_has_changes(), conflict=self._story_git_conflict(output))
-
-    def story_git_commit(self) -> StoryGitResult:
-        """Commit and push all Stories folder changes."""
-        add = self._run_git(["add", "Stories"])
-        staged = self._run_git(["diff", "--cached", "--quiet", "--", "Stories"])
-        outputs = [self._git_output("add Stories", add)]
-        if staged.returncode == 0:
-            outputs.append("No story changes to commit.")
-            output = "\n\n".join(outputs)
-            return StoryGitResult(output=output, has_story_changes=self.story_git_has_changes(), conflict=False)
-        message = f"Zet Story Edits {datetime.now().strftime('%m/%d/%Y %H:%M')}"
-        commit = self._run_git(["commit", "-m", message])
-        push = self._run_git(["push"]) if commit.returncode == 0 else None
-        outputs.append(self._git_output(f'commit -m "{message}"', commit))
-        if push:
-            outputs.append(self._git_output("push", push))
-        output = "\n\n".join(outputs)
-        return StoryGitResult(output=output, has_story_changes=self.story_git_has_changes(), conflict=self._story_git_conflict(output))
-
     def _replace_metadata_field(self, text: str, label: str, value: str) -> str:
         """Replace or insert one markdown metadata field."""
         replacement = f"{label}: `[{value}]`"
@@ -590,19 +525,6 @@ class StoryService:
             raise
         return self.load_story(safe_slug)
 
-    def delete_story(self, story_slug: str) -> StoryGitResult:
-        """Commit the current story state, then delete one story folder."""
-        safe_slug = self.safe_slug(story_slug)
-        folder_path = self.path_service.story_folder_path(safe_slug)
-        if not folder_path.exists() or not folder_path.is_dir():
-            raise StoryServiceError(f"Story folder not found: {folder_path}")
-        commit = self.story_git_commit()
-        if commit.conflict or commit.has_story_changes:
-            raise StoryServiceError(f"Story delete aborted; commit current story changes first.\n\n{commit.output}")
-        shutil.rmtree(folder_path)
-        self._save_story_order([record.slug for record in self.list_stories()])
-        return commit
-
     def list_scenes(self, story_slug: str) -> list[SceneRecord]:
         """List all scene markdown files for one story."""
         safe_slug = self.safe_slug(story_slug)
@@ -712,40 +634,6 @@ class StoryService:
             self._restore_files(originals)
             raise
         return self.load_scene(safe_story_slug, safe_scene_slug)
-
-    def delete_scene(self, story_slug: str, scene_slug: str) -> StoryGitResult:
-        """Commit the current story state, then delete one scene markdown and image."""
-        safe_story_slug = self.safe_slug(story_slug)
-        safe_scene_slug = self.safe_slug(scene_slug)
-        scene_path = self.path_service.scene_file_path(safe_story_slug, safe_scene_slug)
-        image_path = self.scene_image_path(safe_story_slug, safe_scene_slug)
-        builder_path = self.scene_builder_json_path(safe_story_slug, safe_scene_slug)
-        legacy_builder_path = self.path_service.scene_file_path(safe_story_slug, safe_scene_slug).with_suffix(".json")
-        if not scene_path.exists():
-            raise StoryServiceError(f"Scene file not found: {scene_path}")
-        commit = self.story_git_commit()
-        if commit.conflict or commit.has_story_changes:
-            raise StoryServiceError(f"Scene delete aborted; commit current story changes first.\n\n{commit.output}")
-        scene_path.unlink()
-        if image_path.exists():
-            image_path.unlink()
-        if builder_path.exists():
-            builder_path.unlink()
-        if legacy_builder_path.exists():
-            legacy_builder_path.unlink()
-        subscene_render_path = self.path_service.story_folder_path(safe_story_slug) / "_Subscene_Renders" / safe_scene_slug
-        if subscene_render_path.exists():
-            shutil.rmtree(subscene_render_path)
-        candidate_path = self.path_service.scene_candidate_image_path(safe_story_slug, safe_scene_slug)
-        candidate_path.unlink(missing_ok=True)
-        self.path_service.scene_render_review_comment_path(safe_story_slug, safe_scene_slug).unlink(missing_ok=True)
-        if candidate_path.parent.exists():
-            try:
-                candidate_path.parent.rmdir()
-            except OSError:
-                pass
-        self._save_scene_order(safe_story_slug, [record.slug for record in self.list_scenes(safe_story_slug)])
-        return commit
 
     @staticmethod
     def _restore_files(originals: dict[Path, bytes | None]) -> None:

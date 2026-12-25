@@ -15,7 +15,6 @@ from zet.models.story import (
     SceneDocument,
     SceneRecord,
     StoryDocument,
-    StoryGitResult,
     StoryRecord,
     StoryRenderTask,
 )
@@ -32,7 +31,6 @@ __all__ = [
     "SceneDocument",
     "SceneRecord",
     "StoryDocument",
-    "StoryGitResult",
     "StoryRecord",
     "StoryRenderTask",
 ]

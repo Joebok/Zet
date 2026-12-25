@@ -120,11 +120,3 @@ class SceneImageReviewStatus:
     render_target_label: str = "Full Scene"
     locked_current: bool = True
     stale_reason: str = ""
-
-
-@dataclass(frozen=True)
-class StoryGitResult:
-    """Describe one story git operation result."""
-    output: str
-    has_story_changes: bool
-    conflict: bool = False

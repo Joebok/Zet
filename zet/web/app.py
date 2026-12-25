@@ -46,7 +46,7 @@ from zet.web.ad_hoc_image_generation_router import create_ad_hoc_image_generatio
 from zet.web.minor_character_router import create_minor_character_router
 from zet.web.narrative_router import create_narrative_router
 from zet.web.todo_router import create_todo_router
-from zet.web.task_router import create_task_router, render_task_capture_page
+from zet.web.worker_router import create_worker_router
 from zet.services.source_editor_service import SourceEditorService
 from zet.web.pipeline_controls_router import create_pipeline_controls_router
 from zet.web.pipeline_inspection_router import create_pipeline_inspection_router
@@ -412,15 +412,6 @@ def _story_render_task_payload(task) -> dict[str, Any]:
         "reference_files": _jsonable(task.reference_files),
         "render_target_id": task.render_target_id,
         "warning": task.warning,
-    }
-
-
-def _story_git_payload(result) -> dict[str, Any]:
-    """Serialize one story git operation result."""
-    return {
-        "output": result.output,
-        "has_story_changes": result.has_story_changes,
-        "conflict": result.conflict,
     }
 
 
@@ -960,9 +951,14 @@ def _create_available_app(
         try:
             application.state.ollama_catalog_refresh_thread.start()
             application.state.image_generation_service.start()
-            application.state.task_status_service.start()
             if config.github_repository and config.runtime_role != "development":
                 import os
+                app.state.zet_app.task_service.store.put(
+                    "settings",
+                    config.github_repository,
+                    {"reserve_percent": config.codex_usage_reserve_percent,
+                     "trusted_users": list(config.codex_trusted_users)},
+                )
                 application.state.worker_bridge_service.publish(os.environ.get("ZET_WEB_PORT", "8081"), app.state.boot_id)
             for zet_app in application.state.universe_apps.values():
                 zet_app.image_catalog_service.repository.load()
@@ -977,7 +973,6 @@ def _create_available_app(
             application.state.video_downtime.stop()
             application.state.ai_job_coordinator.stop()
             application.state.image_generation_service.stop()
-            application.state.task_status_service.stop()
             if config.github_repository and config.runtime_role != "development":
                 application.state.worker_bridge_service.close()
             for zet_app in application.state.universe_apps.values():
@@ -992,7 +987,6 @@ def _create_available_app(
         cache_path=config.state_file(config_path.resolve().parent, "ollama-models-cache.json"),
         proxy_path_service=app.state.zet_app.ai_proxy_service.ai_proxy_path_service,
     )
-    app.state.task_status_service = app.state.zet_app.task_status_service
     app.state.worker_bridge_service = app.state.zet_app.worker_bridge_service
     app.state.startup_universe_id = app.state.zet_app.universe_id
     app.state.universe_apps = {app.state.zet_app.universe_id: app.state.zet_app}
@@ -1166,7 +1160,6 @@ def _create_available_app(
                 replacements[universe_id] = replacement
             app.state.universe_apps = replacements
             app.state.zet_app = replacements[app.state.startup_universe_id]
-            app.state.task_status_service = app.state.zet_app.task_status_service
             app.state.worker_bridge_service = app.state.zet_app.worker_bridge_service
             return replacements[selected]
 
@@ -1282,6 +1275,7 @@ def _create_available_app(
     app.include_router(create_minor_character_router(lambda: _app(app.state.config_path).minor_character_service))
     app.include_router(create_narrative_router(lambda: _app(app.state.config_path)))
     app.include_router(create_todo_router(lambda: _app(app.state.config_path)))
+    app.include_router(create_worker_router(lambda: app.state.worker_bridge_service))
     from zet.web.narrative_study_router import create_narrative_study_router
     app.include_router(create_narrative_study_router(lambda: _app(app.state.config_path)))
     from zet.web.downtime_render_router import create_downtime_render_router
@@ -1289,9 +1283,6 @@ def _create_available_app(
         lambda: _app(app.state.config_path), resolve_job_app, app.state.ai_job_coordinator))
     from zet.web.general_chat_router import create_general_chat_router
     app.include_router(create_general_chat_router(lambda: _app(app.state.config_path)))
-    # A captured report belongs to its frozen universe, not the current UI selection.
-    app.include_router(create_task_router(lambda: app.state.zet_app, lambda: app.state.worker_bridge_service))
-
     @app.get("/narrative", response_class=HTMLResponse)
     def narrative_page(request: Request):
         from fastapi.responses import RedirectResponse
@@ -1304,7 +1295,7 @@ def _create_available_app(
         return {
             "ready": True,
             "boot_id": app.state.boot_id,
-            "revision": app.state.zet_app.task_service.zet_revision,
+            "revision": app.state.zet_app.runtime_identity_service.revision,
             "instance": config.runtime_role + ":" + str(config_path.resolve()),
             "catalog_reconciliation": app.state.zet_app.library_index_reconciler.status(),
             "recovery": _recovery_status(current_universe.get()),
@@ -1315,16 +1306,16 @@ def _create_available_app(
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:
-        page = render_task_capture_page(PACKAGE_ROOT / "templates" / "index.html")
-        runtime = app.state.zet_app.task_service
-        if runtime.zet_revision and runtime.zet_revision_at:
-            committed_at = datetime.fromisoformat(runtime.zet_revision_at)
+        page = (PACKAGE_ROOT / "templates" / "index.html").read_text(encoding="utf-8")
+        runtime = app.state.zet_app.runtime_identity_service
+        if runtime.revision and runtime.revision_at:
+            committed_at = datetime.fromisoformat(runtime.revision_at)
             local_time = committed_at.astimezone()
             version = (
-                f'<time class="runtime-version" datetime="{runtime.zet_revision_at}" '
-                f'title="Commit {runtime.zet_revision} · {runtime.zet_revision_at}">'
+                f'<time class="runtime-version" datetime="{runtime.revision_at}" '
+                f'title="Commit {runtime.revision} · {runtime.revision_at}">'
                 f'Updated {local_time:%Y-%m-%d}<br>'
-                f'{local_time:%H:%M} · {runtime.zet_revision[:8]}</time>'
+                f'{local_time:%H:%M} · {runtime.revision[:8]}</time>'
             )
             page = page.replace("<!-- ZET_RUNTIME_VERSION -->", version)
         else:
@@ -1642,7 +1633,6 @@ def _create_available_app(
         try:
             return {
                 "stories": [_story_record_payload(item) for item in zet_app.list_stories()],
-                "has_story_changes": zet_app.story_git_has_changes(),
             }
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -3527,7 +3517,7 @@ def _create_available_app(
             return {
                 "message": "Restarting Zet.",
                 "previous_boot": app.state.boot_id,
-                "expected_revision": app.state.zet_app.task_service.zet_revision,
+                "expected_revision": app.state.zet_app.runtime_identity_service.revision,
                 "auto_harvest_stopped": harvester_stopped,
                 "dashboard_stopped": dashboard_stopped,
             }

@@ -30,7 +30,7 @@ The V5 history recovery on 2026-10-11 restored the approved fast E2E suite and r
 | Plan a substantial change/refactor | [Plan convention](../plans/README.md) | Architecture, relevant invariants, [decisions](DECISIONS/README.md) |
 | Select an assistance, narrative study or story wizard milestone | [Assistance master roadmap](../plans/active/zet-assistance-roadmap.md) | Linked milestone issues, the [story wizard guide](STORY_WIZARD_GUIDE.md), LLM roles, Narrative, and the roadmap discovery log |
 | Select validation, debug E2E, or inspect the seed | [Testing](Testing.md) | [Development](DEVELOPMENT.md), code-map scenario/gap references |
-| Report a dashboard task or restore captured context | [GitHub task workflow](GitHub_Task_Workflow.md) | Code-map task forwarding entry, config definitions |
+| Maintain scheduled issue worker or release recovery | [GitHub task workflow](GitHub_Task_Workflow.md) | Worker bridge, project board synchronization, deployment |
 | Design or align dashboard visuals and interaction behavior | [UI style guide](UI_STYLE_GUIDE.md) | [Dashboard UI](COMPONENTS/DASHBOARD_UI.md), relevant controller and shared CSS |
 
 ## Document ownership

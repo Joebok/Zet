@@ -228,7 +228,7 @@ class AIQueueQueryService:
     @staticmethod
     def workflow_url(row, owner):
         from urllib.parse import urlencode
-        params = {"task_universe": row.get("universe_id", "")}
+        params = {"universe_id": row.get("universe_id", "")}
         if owner.get("character_refinement_session_id"):
             return "/local-character-refinement?" + urlencode({"universe_id": row.get("universe_id", ""),
                 "pipeline": owner.get("character_refinement_pipeline_id", ""), "run_id": owner.get("run_id", ""),
@@ -248,12 +248,12 @@ class AIQueueQueryService:
             else:
                 page = "local-costume-dressing" if "dressing" in pipeline else "local-character-assembly"
                 batch = owner["local_character_asset_run_id"]
-            params.update(page=page, local_batch=batch, task_context="1")
+            params.update(page=page, local_batch=batch)
             if owner.get("costume"):
                 params["local_costume"] = owner["costume"]
             for key in ("character", "phase"):
                 if owner.get(key):
-                    params["task_" + key] = owner[key]
+                    params[key] = owner[key]
         else:
             return ""
         return "/?" + urlencode(params)

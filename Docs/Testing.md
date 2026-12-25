@@ -2812,3 +2812,8 @@ canonical tags, costume scope partitioning and malformed/control guards. No new
 permanent tests, live inference/render or deployment was used. Complete Fitting
 Room promotion and artistic image quality were not exercised. See the
 [completed plan](../plans/completed/issue-288-template-improvement.md).
+
+
+## Dashboard issue capture removal (issue #298)
+
+The approved 20-scenario E2E baseline passed after removing dashboard task capture and issue attention polling. The baseline still exercises Narrative, character review, Image Generation and Zines. It does not cover the retained loopback worker protocol or production release recovery. Browser scripts passed Node syntax checks. Python compile checks passed for active changed modules. The archived Scene Builder integration excerpts are historical snippets and are not standalone runnable modules.

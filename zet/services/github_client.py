@@ -14,6 +14,17 @@ class TaskServiceError(ValueError):
         self.status_code = status_code
 
 
+def validate_repository(value: str) -> str:
+    if not isinstance(value, str) or (
+        value and (
+            not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]+", value)
+            or value.split("/")[1] in {".", ".."}
+        )
+    ):
+        raise TaskServiceError("GitHub.Repository must be owner/name or empty.", 422)
+    return value
+
+
 class GitHubClient:
     def __init__(self, repository: str, timeout: float = 20, *, token: str | None = None):
         self.repository = repository

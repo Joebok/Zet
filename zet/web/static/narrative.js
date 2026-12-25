@@ -54,7 +54,6 @@ let sourcePicker = null;
 let revisionDispose = null;
 let contextState = 'loading';
 let contextLabels = {};
-let candidateRestorePending = params.get('task_context') === '1';
 const visualFields = ['setting', 'camera', 'perspective', 'lighting', 'style'];
 const targetFields = ['universe_style_variant', 'title', 'narrative', 'staging', 'physical_context', 'use_transparent_background', 'framing', 'aspect_ratio', 'prompt', 'interview_model', 'prompt_model', 'assembly_mode'];
 const assemblyModeName = mode => ({assemble_references:'Assemble from references', harmonize_composite:'Harmonize placed composite'}[mode] || 'Finish placed composite');
@@ -299,10 +298,6 @@ async function boardAction(intent) {
   const success = {status: 'success'};
   if (busy || intent.scopeKey !== boardModel().scope.key || intent.revision !== revision) return cancelled;
   const current = () => !disposed && boardEpoch === epoch;
-  if (key === 'capture-task') {
-    void window.ZetTaskCapture.open();
-    return success;
-  }
   if (key === 'explain-prompt') {
     window.ZetNarrativeDiagnosticCandidate = '';
     openWorkspaceAsk('diagnostic');
@@ -453,23 +448,9 @@ async function loadPage() {
     contextState = 'selected';
     askToolbar.hidden = !route.story || Boolean(studiesMount || wizardMount);
     askToolbar.firstElementChild.disabled = !route.scene;
-    const recorded = new URLSearchParams(location.search).get('task_candidate');
-    if (candidateRestorePending && recorded && route.target) {
-      candidateRestorePending = false;
-      if (detail?.candidates?.[recorded]?.image) {
-        await board?.openReview(recorded);
-      } else window.ZetTaskCapture.notice(`Recorded candidate "${recorded}" is unavailable. The target is open.`);
-    }
   } catch (error) {
     contextState = 'unavailable';
-    if (new URLSearchParams(location.search).get('task_context') !== '1') throw error;
-    root.innerHTML = '<h1>Narrative selection unavailable</h1><p>Open the parent workspace to choose an available selection.</p>';
-    host.querySelector('#narrative-breadcrumb').innerHTML = link('Stories',{})
-      + (route.story ? ' / '+link('Story',{story:route.story}) : '')
-      + (route.scene ? ' / '+link('Scene',{story:route.story,scene:route.scene}) : '');
-    window.ZetTaskCapture.notice('The recorded narrative selection could not be restored. '+error.message);
-    status(error.message,true);
-    document.body.dataset.narrativeReady = 'true';
+    throw error;
   }
 }
 
@@ -1983,8 +1964,7 @@ listen(host.querySelector('#narrative-universe'),'change',event=>action(async()=
 listen(window,'beforeunload',event=>{ if(dirty.size) {event.preventDefault(); event.returnValue='';} });
 
 async function initialize() {
-  const recordedUniverse = params.get('task_universe');
-  const universes = await window.ZetUniverseVisibility.load(recordedUniverse || universe);
+  const universes = await window.ZetUniverseVisibility.load(universe);
   universe = universes.selected_universe_id;
   if (universes.fallback) {
     route = {};
@@ -2002,33 +1982,6 @@ async function initialize() {
   await loadPage();
   pollTimer = setInterval(poll,2000);
 }
-restoreProvider = window.ZetTaskCapture.registerProvider(() => {
-  const selections = {};
-  const source = new URL('/?page=narrative&workspace=story',location.origin);
-  source.searchParams.set('task_context','1');
-  if (universe) source.searchParams.set('task_universe',universe);
-  for (const name of ['story','scene']) {
-    if (route[name]) {
-      selections[name] = {state:contextState,id:route[name],label:contextLabels[name] || route[name]};
-      source.searchParams.set(name,route[name]);
-    }
-  }
-  if (route.target) {
-    selections.render_target = {state:contextState,id:route.target,label:contextLabels.render_target || route.target};
-    if (detail?.kind==='subscene') selections.subscene = {...selections.render_target};
-    source.searchParams.set('target',route.target);
-    const id = reviewCandidate || modeSelected()
-      || new URLSearchParams(location.search).get('task_candidate');
-    if (id) {
-      const candidate = detail?.candidates?.[id];
-      selections.candidate = {state:contextState==='selected' ? candidate ? 'selected' : 'unavailable' : contextState,
-        id,label:candidate ? `Slot ${candidate.slot}` : id};
-      source.searchParams.set('task_candidate',id);
-    }
-  }
-  return {page_id:'narrative',page_name:'Narrative Scenes',source_url:source.href,universe_id:universe || null,selections,
-    workflow_status: contextState==='selected' ? Object.values(detail?.jobs || {}).slice(-4).map(job=>`${job.kind}: ${job.status}`).join(' · ') || 'Ready' : contextState};
-});
 function openWorkspaceAsk(mode, invoker) {
   const capture = window.ZetNarrativeAskContext;
   const fixed = mode === "diagnostic" ? capture(mode, universe) : null;

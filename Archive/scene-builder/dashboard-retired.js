@@ -232,13 +232,9 @@ const storySettingsJson = document.querySelector("#story-settings-json");
 
 const storySettingsFields = document.querySelector("#story-settings-fields");
 
-const storyGitStatus = document.querySelector("#story-git-status");
 
-const storyGitPull = document.querySelector("#story-git-pull");
 
-const storyGitCommit = document.querySelector("#story-git-commit");
 
-const storyGitOutput = document.querySelector("#story-git-output");
 
 const sceneStatus = document.querySelector("#scene-status");
 
@@ -578,7 +574,6 @@ async function saveSceneBeforeNavigation() {
       body: sceneText.value || "",
     });
     setCanonicalSceneCollection(state.selectedStorySlug, payload.scenes || state.scenes);
-    updateStoryGitWarning(payload.has_story_changes);
     state.sceneDetail = payload.document || null;
     state.selectedSceneSlug = state.sceneDetail?.scene?.slug || state.selectedSceneSlug;
     sceneEditorTitle.textContent = state.sceneDetail?.scene?.title || "Scene";
@@ -668,7 +663,6 @@ async function reorderStory(index, offset) {
       body: JSON.stringify({ slugs }),
     });
     state.stories = payload.stories || state.stories;
-    updateStoryGitWarning(payload.has_story_changes);
     renderStoryTable();
     renderSceneStoryOptions();
     renderZineStoryOptions();
@@ -788,7 +782,6 @@ async function createStory() {
   try {
     const payload = await fetchJson(`/api/stories?${new URLSearchParams({ title }).toString()}`, { method: "POST" });
     state.stories = payload.stories || state.stories;
-    updateStoryGitWarning(payload.has_story_changes);
     state.storyDetail = payload.document || null;
     state.selectedStorySlug = state.storyDetail?.story?.slug || state.selectedStorySlug;
     storyNewTitle.value = "";
@@ -834,7 +827,6 @@ async function renameStory() {
     });
     state.stories = payload.stories || state.stories;
     state.storyDetail = payload.document || state.storyDetail;
-    updateStoryGitWarning(payload.has_story_changes);
     storyEditorTitle.textContent = state.storyDetail?.story?.title || title;
     storyRenameTitle.value = state.storyDetail?.story?.title || title;
     storyText.value = state.storyDetail?.text || storyText.value;
@@ -868,7 +860,6 @@ async function saveStory() {
       body: storyText.value || "",
     });
     state.stories = payload.stories || state.stories;
-    updateStoryGitWarning(payload.has_story_changes);
     state.storyDetail = payload.document || null;
     state.selectedStorySlug = state.storyDetail?.story?.slug || state.selectedStorySlug;
     storyEditorTitle.textContent = state.storyDetail?.story?.title || "Story";
@@ -905,11 +896,9 @@ async function deleteStory() {
     state.selectedStorySlug = state.stories[0]?.slug || null;
     state.selectedSceneSlug = null;
     state.scenes = [];
-    updateStoryGitWarning(payload.has_story_changes);
     renderStoryTable();
     renderSceneStoryOptions();
     clearStoryEditor();
-    if (storyGitOutput && payload.git) {
       applyStoryGitPayload(payload.git);
     }
     showStoryMessage(payload.message || "Story deleted.");
@@ -1026,7 +1015,6 @@ async function reorderScene(index, offset) {
       body: JSON.stringify({ slugs }),
     });
     setCanonicalSceneCollection(state.selectedStorySlug, payload.scenes || state.scenes);
-    updateStoryGitWarning(payload.has_story_changes);
     renderSceneTable();
     showSceneMessage(payload.message || "Scene order saved.");
   } catch (error) {
@@ -1053,7 +1041,6 @@ async function createScene() {
       { method: "POST" },
     );
     setCanonicalSceneCollection(state.selectedStorySlug, payload.scenes || state.scenes);
-    updateStoryGitWarning(payload.has_story_changes);
     state.sceneDetail = payload.document || null;
     state.selectedSceneSlug = state.sceneDetail?.scene?.slug || state.selectedSceneSlug;
     state.requestedSceneContext = {
@@ -1105,7 +1092,6 @@ async function renameScene() {
     );
     setCanonicalSceneCollection(state.selectedStorySlug, payload.scenes || state.scenes);
     state.sceneDetail = payload.document || state.sceneDetail;
-    updateStoryGitWarning(payload.has_story_changes);
     sceneEditorTitle.textContent = state.sceneDetail?.scene?.title || title;
     sceneRenameTitle.value = state.sceneDetail?.scene?.title || title;
     sceneText.value = state.sceneDetail?.text || sceneText.value;
@@ -1141,7 +1127,6 @@ async function moveScene() {
     state.selectedSceneSlug = sceneSlug;
     setCanonicalSceneCollection(targetStorySlug, payload.target_scenes || []);
     state.sceneDetail = payload.document || null;
-    updateStoryGitWarning(payload.has_story_changes);
     renderSceneStoryOptions();
     renderSceneTable();
     await loadSceneDetail(targetStorySlug, sceneSlug);
@@ -1169,7 +1154,6 @@ async function saveScene() {
       body: sceneText.value || "",
     });
     setCanonicalSceneCollection(state.selectedStorySlug, payload.scenes || state.scenes);
-    updateStoryGitWarning(payload.has_story_changes);
     state.sceneDetail = payload.document || null;
     state.selectedSceneSlug = state.sceneDetail?.scene?.slug || state.selectedSceneSlug;
     sceneEditorTitle.textContent = state.sceneDetail?.scene?.title || "Scene";
@@ -1208,7 +1192,6 @@ async function deleteScene() {
     setCanonicalSceneCollection(state.selectedStorySlug, payload.scenes || []);
     state.selectedSceneSlug = canonicalSceneCollection()[0]?.slug || null;
     state.sceneDetail = null;
-    updateStoryGitWarning(payload.has_story_changes);
     renderSceneTable();
     if (payload.git) {
       applyStoryGitPayload(payload.git);
@@ -2418,14 +2401,12 @@ async function openSceneBuilder(preferredRenderTargetId = "main") {
       : "main";
     const restoringTask = builderTaskRestorePending && taskStoryRoute.get("story_slug") === storySlug && taskStoryRoute.get("scene_slug") === sceneSlug;
     if (restoringTask && preferredRenderTargetId !== state.activeBuilderRenderTarget) {
-      window.ZetTaskCapture.notice(`Recorded render target "${preferredRenderTargetId}" is unavailable. Showing the main scene.`);
     }
     state.selectedBuilderPlacementId = state.sceneBuilder.placements?.[0]?.id || null;
     state.selectedBuilderElementId = state.sceneBuilder.placements?.[0]?.scene_element_id || state.sceneBuilder.scene_elements?.[0]?.id || null;
     const recordedElement = taskStoryRoute.get("task_element");
     if (restoringTask && recordedElement) {
       if (state.sceneBuilder.scene_elements?.some((item) => item.id === recordedElement)) state.selectedBuilderElementId = recordedElement;
-      else window.ZetTaskCapture.notice(`Recorded editor element "${recordedElement}" is unavailable.`);
     }
     if (restoringTask) builderTaskRestorePending = false;
     state.builderResponsiveSection = "elements";
@@ -2513,7 +2494,6 @@ async function saveSceneBuilder({ fullScene = false } = {}) {
     state.sceneBuilderRenderTargets = payload.document?.render_targets || state.sceneBuilderRenderTargets;
     state.sceneBuilderReadiness = payload.document?.readiness || null;
     state.sceneBuilder._validation_warnings = payload.document?.validation_warnings || state.sceneBuilder._validation_warnings || [];
-    updateStoryGitWarning(payload.has_story_changes);
     renderSceneBuilder();
     updateDirtyIndicators();
     showSceneBuilderMessage(payload.message || `${activeSubscene ? "Subscene" : "Scene Builder"} saved.`, "success");
@@ -2559,7 +2539,6 @@ async function continueSceneBuilderFrom() {
     const payload = await fetchJson(`/api/stories/${encodeURIComponent(state.selectedStorySlug)}/scenes/${encodeURIComponent(state.selectedSceneSlug)}/builder/continue-from?${params.toString()}`, {
       method: "POST",
     });
-    updateStoryGitWarning(payload.has_story_changes);
     closeBuilderContinueDialog();
     await openSceneBuilder();
     showSceneBuilderMessage(payload.message || "Continued from selected scene.", "success");
@@ -2578,7 +2557,6 @@ async function disableSceneSubscene(targetId) {
     state.activeBuilderRenderTarget = builderTargetParentId((state.sceneBuilder.subscenes || []).find((item) => item.id === targetId)) || "main";
     state.selectedBuilderElementId = state.sceneBuilder.scene_elements?.find((item) => !item.subscene_id || item.subscene_id === state.activeBuilderRenderTarget)?.id || null;
     state.selectedBuilderPlacementId = builderPlacementForElement(state.selectedBuilderElementId)?.id || null;
-    updateStoryGitWarning(payload.has_story_changes);
     renderSceneBuilder();
     state.savedBaselines.sceneBuilder = sceneBuilderSnapshot();
     updateDirtyIndicators();
@@ -3115,11 +3093,8 @@ storyRename.addEventListener("click", renameStory);
 
 storyDelete.addEventListener("click", deleteStory);
 
-storyGitStatus.addEventListener("click", () => runStoryGitAction("status"));
 
-storyGitPull.addEventListener("click", () => runStoryGitAction("pull"));
 
-storyGitCommit.addEventListener("click", () => runStoryGitAction("commit"));
 
 sceneStorySelect.addEventListener("change", async () => {
   const requestedStory = sceneStorySelect.value || null;
@@ -3608,90 +3583,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-window.ZetTaskCapture.registerProvider(() => {
-  const page = activePageName() || "onboarding";
-  const selections = {};
-  const source = new URL("/", window.location.origin);
-  source.searchParams.set("page", page);
-  source.searchParams.set("task_context", "1");
-  if (state.universeId) source.searchParams.set("task_universe", state.universeId);
-  if (CHARACTER_PAGES.has(page) || LOCAL_ASSET_PAGES.has(page)) {
-    const selection = (id, available, select) => {
-      if (!id) return { state: document.body.dataset.dashboardReady === "true" ? "absent" : "loading" };
-      return { state: available ? "selected" : "unavailable", id,
-        label: select.value === id ? select.selectedOptions[0]?.textContent || id : id };
-    };
-    selections.character = selection(state.character, state.characters.includes(state.character), characterSelect);
-    selections.phase = selection(state.phase, (state.phasesByCharacter[state.character] || []).includes(state.phase), phaseSelect);
-    if (state.character) source.searchParams.set("character", state.character);
-    if (state.phase) source.searchParams.set("phase", state.phase);
-  }
-  const local = LOCAL_ASSET_PAGES.has(page) ? window.ZetLocalAssetPipeline?.taskContext(page)
-    : page === "local-batch-status" ? window.ZetLocalBatchStatus?.taskContext() : null;
-  if (local) {
-    Object.assign(selections, local.selections);
-    for (const [key, value] of Object.entries(local.parameters)) source.searchParams.set(key, value);
-  }
-  if (STORY_PAGES.has(page) || PRODUCTION_PAGES.has(page)) {
-    const storyId = page === "scene-candidates" ? state.selectedSceneCandidateStorySlug || state.selectedStorySlug
-      : page === "zine" ? state.zineStorySlug : state.selectedStorySlug;
-    const story = state.stories.find((item) => item.slug === storyId);
-    selections.story = storyId ? {state:story ? "selected" : "unavailable",id:storyId,label:story?.title || storyId} : {state:"absent"};
-    if (storyId) source.searchParams.set("story_slug",storyId);
-    if (page === "zine" && state.selectedZineSlug) {
-      const id = state.selectedZineSlug;
-      selections.zine = {state:state.zineLoadState,id,label:state.zineDocument?.zine?.slug === id ? state.zineDocument.metadata?.zine_name || id : id};
-      source.searchParams.set("task_zine",id);
-    }
-    if (["scenes", "scene-builder", "scene-batches", "prompt-review"].includes(page)) {
-      const id = state.selectedSceneSlug;
-      const scene = canonicalSceneCollection(storyId).find((item) => item.slug === id);
-      selections.scene = id ? {state:scene ? "selected" : "unavailable",id,label:scene?.title || id} : {state:"absent"};
-      if (id) source.searchParams.set("scene_slug",id);
-    }
-    if (page === "scene-builder") {
-      const ready = state.sceneBuilderLoadState === "selected" && state.loadedBuilderContext.storySlug === storyId && state.loadedBuilderContext.sceneSlug === state.selectedSceneSlug;
-      const id = ready ? state.activeBuilderRenderTarget : state.requestedBuilderTargetId;
-      const target = ready ? state.sceneBuilder?.subscenes?.find((item) => item.id === id) : null;
-      selections.render_target = {state:ready ? id === "main" || target ? "selected" : "unavailable" : state.sceneBuilderLoadState === "unavailable" ? "unavailable" : "loading",id,label:target?.name || target?.title || id};
-      if (target) selections.subscene = {...selections.render_target};
-      source.searchParams.set("render_target_id",id);
-      const element = ready ? state.sceneBuilder?.scene_elements?.find((item) => item.id === state.selectedBuilderElementId) : null;
-      if (element) { selections.editor_element = {state:"selected",id:element.id,label:element.name || element.id}; source.searchParams.set("task_element",element.id); }
-      if (element) {
-        for (const name of ["character","phase","costume"]) {
-          if (typeof element[name] === "string" && element[name]) selections[name] = {state:"selected",id:element[name],label:element[name]};
-        }
-      }
-    }
-    if (page === "scene-candidates") {
-      const id = state.selectedSceneCandidateId || (sceneCandidateRestorePending ? taskStoryRoute.get("task_candidate") : null);
-      const candidate = state.sceneCandidates.find((item) => item.candidate_id === id);
-      if (id) {
-        selections.candidate = {state:state.sceneCandidatesLoadState === "selected" ? candidate ? "selected" : "unavailable" : state.sceneCandidatesLoadState,id,label:candidate?.title || id};
-        source.searchParams.set("task_candidate",id);
-      }
-      if (state.selectedSceneCandidateSource) source.searchParams.set("task_source",state.selectedSceneCandidateSource);
-    }
-    if (page === "scene-batches") {
-      const batch = window.SceneBatches?.taskContext();
-      if (batch) { Object.assign(selections,batch.selections); for (const [key,value] of Object.entries(batch.parameters)) source.searchParams.set(key,value); }
-    }
-  }
-  if (page === "image-generation") {
-    const slotIndex = imageGenerationReview.open ? imageGenerationReviewIndex : imageGenerationSelectedSlot;
-    const result = imageGenerationResult(slotIndex);
-    if (result) {
-      const requestId = result.assignment.requestId;
-      selections.run = {state:"selected",id:requestId,label:requestId};
-      selections.candidate = {state:"selected",id:`${requestId}:${result.assignment.index}`,label:`Result ${result.assignment.index + 1} · slot ${slotIndex + 1}`};
-    }
-  }
-  return { page_id: page,
-    page_name: LOCAL_ASSET_PAGES.has(page) ? document.querySelector("#local-pipeline-title").textContent.trim()
-      : document.querySelector(`#${page}-page h1`)?.textContent?.trim() || page,
-    source_url: source.href, universe_id: state.universeId || null, selections };
-});
+
 
 window.zetSceneLayout = {
   drafts: new Map(),

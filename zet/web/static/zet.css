@@ -164,16 +164,6 @@ body:has(.page.active[data-render-mode="final"], .page.active [data-render-mode=
   width: auto;
 }
 
-.story-git-warning {
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  border-radius: 4px;
-  color: #ffffff;
-  font-size: 12px;
-  margin-right: 12px;
-  padding: 4px 8px;
-}
-
 #startup-recovery-status {
   color: #ffffff;
   font-size: 12px;
@@ -2369,16 +2359,6 @@ dl {
 .order-controls button {
   min-width: 34px;
   padding: 4px 8px;
-}
-
-.story-git-panel {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.story-git-output {
-  min-height: 120px;
 }
 
 #story-text,

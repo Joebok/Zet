@@ -29,8 +29,8 @@ flowchart TD
     Characters --> Prompts[Shared compilers and prompt contracts]
     Characters --> Queue[File Proxy / manual queues]
     Narrative --> Queue
-    App --> Tasks[TaskService: frozen dashboard reports]
-    Tasks --> Kanban[External Zet Kanban intake]
+    App --> Tasks[Scheduled issue worker bridge]
+    Tasks --> Kanban[GitHub issue queue and board]
     Queue <--> Proxy[External AI Proxy workers]
     App --> Stores[Universe files and catalog.sqlite3]
     App --> Index[Machine-local derived index]
@@ -79,7 +79,7 @@ remain their owners' responsibility. Construction details are owned by
 - **Narrative:** dashboard-mounted story/scene/target records → prose interview/synthesis → frozen references/assembly snapshot → durable image jobs → candidate slots and selection. This subsystem does not route through Scene Builder or its pipeline state. See [NARRATIVE](COMPONENTS/NARRATIVE.md).
 - **Library/discovery:** approved image bytes and entity/reference metadata are authoritative; the separate local index scans authored sources and queue summaries into published generations for dashboard queries. See [LIBRARY](COMPONENTS/LIBRARY.md).
 - **Zines:** [ZineService](../zet/services/zine_service.py) uses selected Narrative final assemblies to compose print layouts; it is not the Narrative scene assembler.
-- **Dashboard task capture:** browser context providers freeze a report/draft and Return to Zet location → [task router](../zet/web/task_router.py) → `ZetApp.create_task`/`upload_task_attachment` → [TaskService](../zet/services/task_service.py) → GitHub issues through server-side gh. A machine-local repository owns capture receipts and worker checkpoints; GitHub owns task state. [GitHub task workflow](GitHub_Task_Workflow.md) owns publication, quota/attention and deployment. Metadata reads do not contact GitHub. Scheduled Codex performs coding in isolated worktrees; services coordinate it without a separate execution engine.
+- **Scheduled issue worker:** [worker router](../zet/web/worker_router.py) exposes the authenticated loopback protocol to the issue helper. The workflow repository retains claims and delivery checkpoints. GitHub issues remain the external work queue and board synchronization target. The dashboard has no issue capture or queue polling.
 
 ## Persistence, integrations, and constraints
 

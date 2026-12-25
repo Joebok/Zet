@@ -52,7 +52,7 @@ from zet.services.scene_appearance_service import (
     SceneAppearanceService,
     SceneAppearanceUpdateResult,
 )
-from zet.services.story_service import ImageReferenceRow, SceneBuilderDocument, SceneDocument, SceneRecord, StoryDocument, StoryGitResult, StoryRecord, StoryRenderTask, StoryService
+from zet.services.story_service import ImageReferenceRow, SceneBuilderDocument, SceneDocument, SceneRecord, StoryDocument, StoryRecord, StoryRenderTask, StoryService
 from zet.services.state_machine import StateMachine
 from zet.services.turnaround_service import TurnaroundRow, TurnaroundService
 from zet.services.template_manual_service import TemplateManualService
@@ -178,11 +178,11 @@ class ZetApp:
         self.config_path = Path(config_path)
         from zet.services.runtime_state_service import workflow_root
         self.task_service = TaskService(config.github_repository, config.github_timeout_seconds,
-                                        project_root=Path(__file__).resolve().parents[1], state_root=workflow_root(config))
+                                        state_root=workflow_root(config))
+        from zet.services.runtime_identity_service import RuntimeIdentityService
+        self.runtime_identity_service = RuntimeIdentityService(Path(__file__).resolve().parents[1])
         from zet.services.codex_usage_service import CodexUsageService
-        from zet.services.task_status_service import TaskStatusService
         self.codex_usage_service = CodexUsageService(self.task_service.store, config.codex_usage_reserve_percent)
-        self.task_status_service = TaskStatusService(self.task_service, self.codex_usage_service, config.codex_trusted_users)
         from zet.services.worker_bridge_service import WorkerBridgeService
         self.worker_bridge_service = WorkerBridgeService(self.task_service, self.codex_usage_service)
         self.asset_repository = asset_repository
@@ -292,12 +292,6 @@ class ZetApp:
             path_service,
             library_root=config.base_library_path,
         )
-
-    def create_task(self, payload: dict) -> dict:
-        return self.task_service.create_task(payload)
-
-    def upload_task_attachment(self, payload: dict) -> dict:
-        return self.task_service.upload_task_attachment(payload)
 
     def list_pipeline_inspections(self) -> list[dict]:
         return self.pipeline_inspection_service.list_pipelines()
@@ -756,10 +750,6 @@ class ZetApp:
 
 
 
-
-
-    def story_git_has_changes(self) -> bool:
-        return False
 
 
 

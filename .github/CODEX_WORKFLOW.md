@@ -1,8 +1,7 @@
 # Codex issue workflow
 
-GitHub is the task queue. Zet's Create task publishes the original report, frozen
-navigation context and selected public screenshots. Start Codex work adds
-`codex-ready`; unchecking it saves an issue for later.
+GitHub is the issue queue. Users create and review issues directly on GitHub.
+The board Action synchronizes issue lifecycle labels and project fields.
 
 ## Authority
 

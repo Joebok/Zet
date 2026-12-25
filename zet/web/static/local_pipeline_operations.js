@@ -37,7 +37,7 @@
   function batchLink(request) {
     const params = new URLSearchParams({page: pages[request.pipeline] || "local-batch-status",
       character: request.character || "", phase: request.phase || "", local_batch: request.run_id,
-      render_mode: request.render_mode || "draft", task_universe: request.universe_id});
+      render_mode: request.render_mode || "draft", universe_id: request.universe_id});
     if (request.costume) params.set("local_costume", request.costume);
     if (request.view) params.set("local_view", request.view);
     return `${location.pathname}?${params}`;

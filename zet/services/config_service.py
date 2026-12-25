@@ -6,8 +6,7 @@ from pathlib import Path
 import re
 import tomllib
 from zet.services.local_render_policy import configured_qwen_profile, configured_qwen_checkpoint, SCENE_PROFILE
-from zet.services.task_report_service import validate_repository
-from zet.services.github_client import TaskServiceError
+from zet.services.github_client import TaskServiceError, validate_repository
 from zet.services.runtime_state_service import state_file
 
 
