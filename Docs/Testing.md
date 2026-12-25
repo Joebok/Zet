@@ -52,7 +52,9 @@ deadline rather than waiting for its five-minute fallback.
 Disposable workflow recovery fixtures selected queue-backed and local-only
 continuations while ignoring settled, foreign-universe and cancelled records. A
 saved RUNNING Fitting Room attempt was selected for resume, while a settled fit
-was ignored. These fixtures stubbed continuation execution and provider work.
+was ignored. Another disposable record had FRONT in `completed_views` and BACK
+still pending. Restart discovery requeued that attempt without changing its
+checkpoint. These fixtures stubbed continuation execution and provider work.
 Two separate processes calling `AIJobCoordinator.sweep()` against one temporary
 queue root confirmed that the first holds the lease and the overlapping second
 returns without entering its sweep. A disposable coordinator loop check confirmed
