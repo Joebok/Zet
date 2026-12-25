@@ -102,6 +102,11 @@ Twelve warmed direct HTTP reads per route on the same staged copy measured
 13.1/16.8 ms and 2.9/5.2 ms, respectively. These short sequential samples include
 local HTTP/client overhead, show no reliable material difference, and do not
 measure route-owner work separately.
+An isolated post-change Dev session was run from the generated Moonsea config and
+then stopped. Fifteen sequential requests per route returned HTTP 200 with medians
+of 16.16 ms for `/api/ai/jobs`, 15.82 ms for `/api/storage/status`, and 62.29 ms
+for `/api/context`. The first request was included. These are post-change
+references without a matched baseline and do not isolate route-owner work.
 After these polling and report changes, `npm.cmd run test:e2e` passed all 20
 scenarios. A matched passive 15-minute run on the same Moonsea Dev copy recorded
 18,522 MiB Zet logical reads before and 456 MiB after (97.5% lower).
