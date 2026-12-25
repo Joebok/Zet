@@ -54,6 +54,9 @@ checks on separate monitors for the same temporary queue root shared one success
 probe and one injected failed probe. Replacing the root invalidated the shared
 result and performed a fresh probe. Shared results expire after 250 ms, preserving
 the five-second interval between distinct recovery successes.
+A simulated stalled directory probe marked its resource paused after the timeout
+threshold without spawning another probe. Releasing the original call let it
+settle. This exercised the timeout path without waiting five real seconds.
 Two read-only Library Index snapshots of the same staged Moonsea universe
 returned identical 62 source fingerprints and identical story, scene, target,
 catalog, relationship, work and history rows. Both reused 61 parsed source
