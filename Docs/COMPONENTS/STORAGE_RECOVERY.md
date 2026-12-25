@@ -104,7 +104,9 @@ backend. During outages, compact local activity is explicitly stale and counts a
 unknown, not zero. The dashboard displays a storage banner and retains known work.
 Storage-dependent API actions return HTTP 503 with `Retry-After: 10`, including
 temporary exceptions during render-status reads. Active Image Generation and local
-character pages poll every five seconds; the storage banner polls every ten seconds.
+character pages poll every five seconds. The global storage banner checks on page
+entry and return, then retries every thirty seconds only while storage is known
+unavailable.
 
 [storage_bootstrap_service.py](../../zet/services/storage_bootstrap_service.py)
 provides a waiting dashboard if initialization cannot access storage. It initializes

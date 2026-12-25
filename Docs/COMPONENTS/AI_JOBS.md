@@ -290,9 +290,11 @@ change. Active work is ordered before terminal history. All local-producer unive
 are included by default. Workflow links use the recorded universe and target
 identifiers. Manual tasks are labeled separately.
 
-[ai_queue.js](../../zet/web/static/ai_queue.js) loads on page activation and polls
-every two seconds while visible; navigation stops its timer and aborts its request.
-Errors preserve previous rows and display an unavailable message. Queue counters
+[ai_queue.js](../../zet/web/static/ai_queue.js) loads on page activation, uses a
+short two-second entry window, and polls settled activity every thirty seconds.
+Visible queued or collecting work returns to two-second updates. Hidden pages stop
+the timer, and return or navigation triggers a refresh. Errors preserve previous rows
+and display an unavailable message. Queue counters
 and recent harvests use the same durable feed, independent of index reconciliation.
 The legacy queue/history fetch and renderers are removed from this page; process
 controls remain on their existing endpoint. During startup the UI distinguishes a

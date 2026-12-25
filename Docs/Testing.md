@@ -13,14 +13,28 @@ without creating another writable probe. The maintained suite does not verify
 five-minute wall-clock fallback, cross-process discovery, the legacy session
 cache's late-answer cases, a fifteen-minute disk baseline, or the offline library
 capacity report's full-drive performance. A disposable tree verified parent and
-child logical totals. A matched passive 15-minute run on the same Moonsea Dev copy
+child logical totals. A disposable browser check confirmed healthy storage status
+does not poll after its initial read, known outage retries continue until recovery,
+and task attention polls only while its dialog is open. A second disposable browser
+check confirmed the AI Queue keeps its short entry window for newly published
+jobs, settles to a 30-second cadence while idle, and returns to fast status polling
+for pending work. The maintained suite was not
+expanded. Disposable service checks confirmed an inventory-journal-only change
+and atomic session replacement invalidate cached records, routine healthy storage
+checks avoid probes, injected storage loss enters pause and two spaced successful
+probes recover it, and coordinator start after stop restores its wake registration.
+Additional disposable storage fault checks verified that replacing a previously
+verified library root is paused and a corrupt SQLite catalog requires recovery.
+After these client changes, `npm.cmd run test:e2e` passed all 20 scenarios. A
+matched passive 15-minute run on the same Moonsea Dev copy
 recorded 18,522 MiB Zet logical reads before and 456 MiB after (97.5% lower).
 Average E: active time was 28.7% before and 5.6% after, with large unrelated
 whole-drive bursts in both runs. Post-change reads advanced about 152 MiB at each
 five-minute fallback. A cold browser shell load recorded 134 ms load and 2.05 MB
 transferred, and warm cached shell loads recorded 55-64 ms and about 7.8 KB. These
-browser values lack a pre-change comparison and exclude SPA readiness. No new
-maintained scenario, live render, or deployment was added.
+browser values lack a pre-change comparison and exclude SPA readiness. The corrected
+release was deployed before Joe stopped production for this test window. No live
+render or permanent test scenario was added during follow-up.
 See the [active plan](../plans/active/294-disk-efficiency.md) for remaining work.
 
 ## Fitting Room run recovery and Stop (issue #265)

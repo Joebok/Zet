@@ -19,6 +19,7 @@
   document.body.append(panel);
   let lastSignature = null;
   let refreshing = false;
+  let timer = null;
   function render(value) {
     const items = [...(value.items || [])];
     const deploy = value.deployment;
@@ -65,7 +66,24 @@
     } catch { button.textContent = "Tasks · unavailable"; }
     finally { refreshing = false; }
   }
-  button.addEventListener("click", () => { void refresh(); panel.showModal(); });
-  setInterval(() => { if (!document.hidden) void refresh(); }, 30000);
+  function stopPolling() { clearTimeout(timer); timer = null; }
+  function schedulePolling() {
+    stopPolling();
+    if (!panel.open || document.hidden) return;
+    timer = setTimeout(async () => {
+      timer = null;
+      await refresh();
+      schedulePolling();
+    }, 30000);
+  }
+  button.addEventListener("click", () => {
+    panel.showModal();
+    void refresh().finally(schedulePolling);
+  });
+  panel.addEventListener("close", stopPolling);
+  document.addEventListener("visibilitychange", () => {
+    stopPolling();
+    if (panel.open && !document.hidden) void refresh().finally(schedulePolling);
+  });
   void refresh();
 })();

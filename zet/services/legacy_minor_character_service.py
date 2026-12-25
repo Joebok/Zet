@@ -71,7 +71,15 @@ class MinorCharacterService(MinorCharacterWorkflow, QuickCharacterWizardService)
             present.add(path)
             try:
                 info = path.stat()
-                signature = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+                journal = path.with_suffix(".inventory-journal")
+                try:
+                    journal_info = journal.stat()
+                    journal_signature = (journal_info.st_dev, journal_info.st_ino, journal_info.st_size,
+                                         journal_info.st_mtime_ns, journal_info.st_ctime_ns)
+                except FileNotFoundError:
+                    journal_signature = None
+                signature = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns,
+                             journal_signature)
                 cached = cache.get(path)
                 if cached is None or cached[0] != signature:
                     cached = (signature, self._read(path.parent.name))

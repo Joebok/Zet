@@ -1,6 +1,8 @@
 /* Storage recovery continues independently of the currently selected workspace. */
 (() => {
   let pending = false;
+  let retryTimer = null;
+  let unavailable = false;
   const banner = document.createElement("div");
   banner.setAttribute("role", "status");
   banner.hidden = true;
@@ -13,6 +15,7 @@
       const response = await fetch("/api/storage/status");
       if (!response.ok) return;
       const status = await response.json();
+      unavailable = !status.available;
       banner.hidden = status.available;
       if (!status.available) {
         const attention = Object.values(status.resources || {}).find(resource => resource.status === "RECOVERY_REQUIRED");
@@ -21,11 +24,16 @@
           "Paused — storage unavailable. Unfinished work will resume automatically. Reconnect the drive if needed.";
       }
     } catch (_) { /* Existing connection indicators own server connectivity. */ }
-    finally { pending = false; }
+    finally {
+      pending = false;
+      clearTimeout(retryTimer);
+      retryTimer = unavailable && !document.hidden ? setTimeout(() => void poll(), 30000) : null;
+    }
   }
   void poll();
-  setInterval(poll, 10000);
   document.addEventListener("visibilitychange", () => {
+    clearTimeout(retryTimer);
+    retryTimer = null;
     if (!document.hidden) void poll();
   });
 })();

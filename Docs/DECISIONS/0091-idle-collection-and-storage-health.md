@@ -22,6 +22,15 @@ existing two-success recovery rule. Authoritative catalog checks remain
 read/write-existing when SQLite reports a hot rollback journal and never create
 a missing catalog.
 
+The dashboard storage banner checks on entry and tab return, then retries every
+30 seconds only after it has observed unavailable storage. Task attention loads on
+entry and user open, and refreshes every 30 seconds only while its dialog is open.
+The AI Queue view uses a short two-second entry window so recently published
+jobs can appear after the coordinator adopts their durable records. Settled
+activity then checks every 30 seconds and returns to its two-second cadence while
+a visible job is queued, running, or being collected. Pending route-specific
+workflow status keeps its existing fast cadence.
+
 Unregistered cross-process queue publication may take one five-minute fallback
 to discover while the coordinator is settled. This trades prompt discovery of
 unregistered external work for less idle polling. Registered active jobs keep
