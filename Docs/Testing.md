@@ -69,6 +69,15 @@ hash-based analysis. The scan also reported 12.97 GB in `_state`, 12.33 GB in
 `PipelineCandidates`, 9.67 GB in `NarrativeStories`, and 3.24 GB in
 `NarrativeBoardBackups`. These logical totals overlap with the containing
 universe total.
+Another read-only report completed over 31,358 files in 5.8 seconds with no
+errors, truncation or hard-linked identities. A separate directory-stat summary
+of the staged `_state` tree attributed 7.20 GB to Image Generation, 2.58 GB to
+Character Asset Containers, 1.87 GB to Fitting Rooms, 0.62 GB to Quick Character
+Wizard, 0.43 GB to Image Reconstruction, and 0.17 GB to Minor Character
+Collections. These are logical sizes of staged workflow-owned data. Each has a
+domain owner. Some have explicit cleanup or publication paths, while some retain
+immutable source evidence. No blanket retention rule was identified, and the
+report does not establish deletion safety.
 Matched 35-second idle-page traces against baseline `9f6b4556` and the final
 follow-up used the same staged copy with no active jobs. API requests fell from
 31 to 20 overall. AI Queue fell from 16 to 9, storage status from 4 to 1, and
