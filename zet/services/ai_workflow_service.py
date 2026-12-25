@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import threading
 from datetime import datetime, timezone
+from pathlib import Path
 from uuid import uuid4, uuid5, NAMESPACE_URL
 
 from zet.services.atomic_file_service import write_json_atomic
@@ -285,16 +286,31 @@ class AIWorkflowService:
         except (TimeoutError, OSError):
             return
 
+    def resume_task(self, task_id):
+        """Resume one known continuation without enumerating workflow history."""
+        task_id = str(task_id or "")
+        if not task_id or Path(task_id).name != task_id or task_id in {".", ".."}:
+            return False
+        path = self.root / (task_id + ".json")
+        local = self.local_root / path.name
+        if not path.is_file() and not local.is_file():
+            return False
+        try:
+            record = self._read(path)
+            if (record["id"] != task_id or record["universe_id"] != self.app.universe_id
+                    or self._cancelled(task_id)
+                    or record["status"] not in {"WAITING", "RUNNING", "PAUSED_STORAGE", "RECOVERING"}):
+                return False
+            return self._enqueue(task_id)
+        except (OSError, ValueError, KeyError):
+            import logging
+            logging.getLogger(__name__).exception("Unable to resume AI workflow %s", path)
+            return False
+
     def resume(self):
         if self.root.is_dir() or self.local_root.is_dir():
             for path in self._paths():
-                try:
-                    record = self._read(path)
-                    if record["universe_id"] == self.app.universe_id and not self._cancelled(record["id"]) and record["status"] in {"WAITING", "RUNNING", "PAUSED_STORAGE", "RECOVERING"}:
-                        self._enqueue(record["id"])
-                except (OSError, ValueError, KeyError):
-                    import logging
-                    logging.getLogger(__name__).exception("Unable to resume AI workflow %s", path)
+                self.resume_task(path.stem)
 
     def pending(self, session_id):
         if self.root.is_dir() or self.local_root.is_dir():

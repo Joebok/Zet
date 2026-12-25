@@ -18,6 +18,12 @@ class StorageUnavailable(OSError):
     """A configured resource is temporarily unavailable, not empty."""
 
 
+_RESOURCE_PROBE_GUARD = threading.RLock()
+_RESOURCE_PROBE_LOCKS = {}
+_RESOURCE_PROBE_RESULTS = {}
+_RESOURCE_PROBE_TTL = 0.25
+
+
 def stamp():
     return datetime.now(timezone.utc).isoformat()
 
@@ -119,11 +125,7 @@ class StorageHealth:
                 failure = None
                 corrupt = False
                 try:
-                    if name.startswith("catalog:"):
-                        path.stat()
-                        self._probe_catalog(path)
-                    else:
-                        self._probe_directory(name, path, row)
+                    self._probe_resource(name, path, row)
                 except (OSError, sqlite3.DatabaseError) as exc:
                     corrupt = ((getattr(exc, "sqlite_errorcode", 0) or 0) & 0xff) in {sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB}
                     detail = getattr(exc, "strerror", None) or str(exc)
@@ -164,6 +166,58 @@ class StorageHealth:
                 self._probe_timed_out = False
             event.set()
 
+    def _probe_resource(self, name, path, row):
+        """Share a fresh result with another monitor checking the same root."""
+        key = os.path.normcase(str(Path(path).resolve()))
+        with _RESOURCE_PROBE_GUARD:
+            lock = _RESOURCE_PROBE_LOCKS.setdefault(key, threading.Lock())
+        with lock:
+            now = time.monotonic()
+            with _RESOURCE_PROBE_GUARD:
+                result = _RESOURCE_PROBE_RESULTS.get(key)
+            if result is not None and now - result[0] <= _RESOURCE_PROBE_TTL:
+                _, failure, signature, identity = result
+                try:
+                    target = self._probe_target(name, path, row) if not name.startswith("catalog:") else path
+                    current = target.stat()
+                    current_signature = (os.path.normcase(str(target)), current.st_dev, current.st_ino,
+                                         current.st_size, current.st_mtime_ns)
+                except OSError:
+                    current_signature = None
+                if current_signature == signature:
+                    if failure is not None:
+                        raise failure
+                    if identity is not None:
+                        if row.get("identity") and row["identity"] != identity:
+                            raise OSError(f"Storage identity changed: {path}")
+                        self._learn_identity(name, identity)
+                        row["identity"] = identity
+                    return
+
+            failure = None
+            signature = None
+            try:
+                target = self._probe_target(name, path, row) if not name.startswith("catalog:") else path
+                current = target.stat()
+                signature = (os.path.normcase(str(target)), current.st_dev, current.st_ino,
+                             current.st_size, current.st_mtime_ns)
+                if name.startswith("catalog:"):
+                    self._probe_catalog(path)
+                else:
+                    self._probe_directory(name, path, row)
+                target = self._probe_target(name, path, row) if not name.startswith("catalog:") else path
+                current = target.stat()
+                signature = (os.path.normcase(str(target)), current.st_dev, current.st_ino,
+                             current.st_size, current.st_mtime_ns)
+                identity = row.get("identity")
+            except (OSError, sqlite3.DatabaseError) as exc:
+                failure = exc
+                identity = None
+            with _RESOURCE_PROBE_GUARD:
+                _RESOURCE_PROBE_RESULTS[key] = (time.monotonic(), failure, signature, identity)
+            if failure is not None:
+                raise failure
+
     def _probe_catalog(self, path):
         for mode in ("ro", "rw"):
             try:
@@ -179,9 +233,7 @@ class StorageHealth:
     def _probe_directory(self, name, path, row):
         # A not-yet-created application/queue root can be initialized only
         # before its first successful observation, on an accessible volume.
-        target = path
-        while name != "library" and not target.exists() and target.parent != target and not row.get("identity"):
-            target = target.parent
+        target = self._probe_target(name, path, row)
         stat = target.stat()
         if not target.is_dir():
             raise OSError(f"Storage root is not a directory: {path}")
@@ -202,6 +254,13 @@ class StorageHealth:
         if target == path:
             self._learn_identity(name, identity)
             row["identity"] = identity
+
+    @staticmethod
+    def _probe_target(name, path, row):
+        target = path
+        while name != "library" and not target.exists() and target.parent != target and not row.get("identity"):
+            target = target.parent
+        return target
 
     def _learn_identity(self, name, identity):
         # First observation is exclusive across dashboard/harvester processes.

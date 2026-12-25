@@ -149,10 +149,13 @@ a private loopback HTTP listener; copied chat state is held during Dev staging.
   request identities under configured `[Storage].Root/AI_Queue/<queue-hash>/<producer>/Jobs/`.
   The shared queue owns execution state. Durable local records/receipts own Zet
   application state; the library index is not required to display activity.
-- [AIJobCoordinator](../../zet/services/ai_job_coordinator.py) owns the two-second
-  background sweep and registered consumer handlers. An OS-backed lease serializes
-  sweeps across dashboard and standalone hosts. Recorded universe ownership
-  determines the bound app, including universes without an open browser page.
+- [AIJobCoordinator](../../zet/services/ai_job_coordinator.py) owns two-second
+  checks for registered pending work and a five-minute full-discovery fallback for
+  external queue publication and saved recovery records. Full discovery also runs
+  at startup. Known result records and workflow IDs receive targeted service reads
+  between discovery cycles. An OS-backed lease serializes sweeps across dashboard
+  and standalone hosts. Recorded universe ownership determines the bound app,
+  including universes without an open browser page.
 - [AIWorkflowService](../../zet/services/ai_workflow_service.py) stores registered
   continuation methods/arguments in `Workflows/`. Text requests yield `AIPending`;
   resume reuses a stable task/request identity and compact `StructuredResults/`.
@@ -265,6 +268,11 @@ IDs reuse published work after interrupted state commits. See
 Known queued/running/uncollected jobs outlive subscriber wait deadlines; AI_Proxy
 owns execution deadlines. A caller stopping its wait does not create a new attempt.
 Collection isolates legacy/run failures from other consumers and bound universes.
+Legacy Minor Character collection eligibility reuses decoded records by file
+identity, revision, and Inventory journal signature. Unsupported retired-workflow
+records and structurally invalid records are negatively cached for five minutes. A changed
+or atomically replaced file bypasses that cache immediately, while transient I/O
+errors remain eligible for the next sweep.
 
 `AIJobRecoveryService` reports retained answers without application changes.
 Its explicit per-job retry invokes the owning registered handler only for verified
@@ -290,10 +298,16 @@ change. Active work is ordered before terminal history. All local-producer unive
 are included by default. Workflow links use the recorded universe and target
 identifiers. Manual tasks are labeled separately.
 
-[ai_queue.js](../../zet/web/static/ai_queue.js) loads on page activation and polls
-every two seconds while visible; navigation stops its timer and aborts its request.
-Errors preserve previous rows and display an unavailable message. Queue counters
+[ai_queue.js](../../zet/web/static/ai_queue.js) loads on page activation, uses a
+short two-second entry window, and polls settled activity every ten seconds.
+Visible queued or collecting work returns to two-second updates. Hidden pages stop
+the timer, and return or navigation triggers a refresh. Errors preserve previous rows
+and display an unavailable message. Queue counters
 and recent harvests use the same durable feed, independent of index reconciliation.
+The process-local queue activity projection wakes on each query and otherwise waits
+five minutes between refreshes, preserving bounded discovery of externally published
+work when no queue page is open. When a visible query finds stale projection data,
+the page briefly returns to two-second reads until the projection catches up.
 The legacy queue/history fetch and renderers are removed from this page; process
 controls remain on their existing endpoint. During startup the UI distinguishes a
 refresh in progress from storage being unavailable.

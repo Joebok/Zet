@@ -12,9 +12,11 @@ from zet.repositories.ai_job_repository import AIJobRepository
 
 class AIQueueQueryService:
     TERMINAL = {"APPLIED", "COMPLETE", "FAILED", "SUPERSEDED"}
+    IDLE_REFRESH_SECONDS = 300
     _snapshot_lock = threading.RLock()
     _snapshots: dict[str, dict] = {}
     _refreshers: dict[str, threading.Event] = {}
+    _refresh_wakes: dict[str, threading.Event] = {}
     _deleted_ids: set[tuple[str, str]] = set()
 
     def __init__(self, paths):
@@ -263,17 +265,25 @@ class AIQueueQueryService:
             snapshot = self._snapshots.get(key)
             if key not in self._refreshers:
                 stop = threading.Event()
+                wake = threading.Event()
                 self._refreshers[key] = stop
-                threading.Thread(target=self._refresh_loop, args=(key, stop), name="ai-queue-activity-refresh", daemon=True).start()
+                self._refresh_wakes[key] = wake
+                threading.Thread(target=self._refresh_loop, args=(key, stop, wake),
+                                 name="ai-queue-activity-refresh", daemon=True).start()
             if snapshot is None:
                 try:
                     payload = json.loads(self.cache_path(self.paths.config).read_text(encoding="utf-8"))
                     snapshot = {"items": [row for row in payload.get("items", [])
                                           if not self.repository.is_deleted(row.get("ask_id", ""))],
-                                "updated_at": payload.get("updated_at", ""), "error": ""}
+                                "updated_at": payload.get("updated_at", ""), "error": "", "refreshed_at": 0}
                     self._snapshots[key] = snapshot
                 except (OSError, ValueError):
-                    snapshot = {"items": [], "updated_at": "", "error": ""}
+                    snapshot = {"items": [], "updated_at": "", "error": "", "refreshed_at": 0}
+                    self._snapshots[key] = snapshot
+            refreshing = (not snapshot.get("refreshed_at")
+                          or time.time() - snapshot.get("refreshed_at", 0) > 3
+                          or not snapshot.get("updated_at"))
+            self._refresh_wakes[key].set()
         all_rows = [row for row in snapshot["items"] if row.get("universe_id") not in hidden_universe_ids]
         rows = [row for row in all_rows if (not universe or row.get("universe_id") == universe)
                 and (not provider or row.get("provider") == provider)
@@ -292,7 +302,8 @@ class AIQueueQueryService:
                            {row["status"] for row in all_rows}},
                 "facets": {"universes": sorted({row.get("universe_id", "") for row in all_rows} - {""}),
                            "workflows": sorted({row.get("workflow", "") for row in all_rows} - {""})},
-                "refreshing": not bool(snapshot.get("updated_at")), "updated_at": snapshot.get("updated_at", ""),
+                "refreshing": refreshing,
+                "updated_at": snapshot.get("updated_at", ""),
                 "refresh_error": ("Activity refresh failed. Refresh to retry." if hidden_universe_ids and snapshot.get("error")
                                   else snapshot.get("error", "")),
                 "stale": any(row.get("status") == "PAUSED_STORAGE" for row in all_rows)}
@@ -307,7 +318,7 @@ class AIQueueQueryService:
                 snapshot["items"] = [row for row in snapshot["items"] if row.get("ask_id") != job_id]
                 snapshot["updated_at"] = datetime.now(timezone.utc).isoformat()
 
-    def _refresh_loop(self, key: str, stop: threading.Event) -> None:
+    def _refresh_loop(self, key: str, stop: threading.Event, wake: threading.Event) -> None:
         while not stop.is_set():
             try:
                 rows = self.rows()
@@ -317,12 +328,16 @@ class AIQueueQueryService:
                     updated_at = previous.get("updated_at") or datetime.now(timezone.utc).isoformat()
                     if previous.get("items") != rows:
                         updated_at = datetime.now(timezone.utc).isoformat()
-                    self._snapshots[key] = {"items": rows, "updated_at": updated_at, "error": ""}
+                    self._snapshots[key] = {"items": rows, "updated_at": updated_at,
+                                            "error": "", "refreshed_at": time.time()}
             except Exception as exc:
                 with self._snapshot_lock:
                     previous = self._snapshots.get(key, {"items": [], "updated_at": ""})
-                    self._snapshots[key] = {**previous, "error": str(exc)}
-            stop.wait(2.0)
+                    self._snapshots[key] = {**previous, "error": str(exc),
+                                            "refreshed_at": time.time()}
+            wake.clear()
+            if not stop.is_set():
+                wake.wait(self.IDLE_REFRESH_SECONDS)
 
     def snapshot(self):
         rows = self.rows()

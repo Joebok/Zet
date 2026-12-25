@@ -1,6 +1,8 @@
 /* Live activity is read from the durable job feed, never inferred from an empty table. */
 (() => {
   let timer = null, request = null, cursor = null, rows = [], generation = 0;
+  let pollInterval = 10000;
+  let initialProbeUntil = 0;
   let deletingJobId = "", actionError = "", renderPending = false;
   const filters = { universe_filter: "ai-filter-universe", provider: "ai-filter-provider", workflow: "ai-filter-workflow", status: "ai-filter-status" };
   const active = () => document.querySelector("#ai-controls-page")?.classList.contains("active");
@@ -148,6 +150,13 @@
       const payload = await response.json();
       if (version !== generation || !active()) return;
       rows = more ? [...rows, ...payload.items.filter(item => !rows.some(old => old.ask_id === item.ask_id))] : payload.items;
+      const pending = payload.items.some(item => ["QUEUED", "RUNNING", "AWAITING_HARVEST", "HARVESTING",
+        "TRANSFERRING", "RECONCILING", "RECOVERING", "PAUSED_STORAGE"].includes(item.status));
+      const nextPollInterval = pending || payload.refreshing || Date.now() < initialProbeUntil ? 2000 : 10000;
+      if (nextPollInterval !== pollInterval) {
+        pollInterval = nextPollInterval;
+        schedule();
+      }
       cursor = payload.next_cursor;
       for (const [name, id] of [["universes", "ai-filter-universe"], ["workflows", "ai-filter-workflow"]]) {
         const select = document.getElementById(id), previous = select.value;
@@ -175,10 +184,24 @@
       status.textContent = actionError || payload.refresh_error || (payload.refreshing ? "Refreshing activity…" : rows.length ? `${payload.total} job(s) · ${refreshed}` : `No AI jobs match these filters. ${refreshed}`);
     } catch (error) {
       if (error.name !== "AbortError") status.textContent = `${rows.length ? "Showing previous activity. " : ""}Queue unavailable: ${error.message}`;
-    } finally { if (request === controller) request = null; }
+    } finally {
+      if (request === controller) request = null;
+      if (!timer) schedule();
+    }
   }
-  function stop() { generation++; clearInterval(timer); timer = null; request?.abort(); request = null; }
-  function start() { stop(); void load(); timer = setInterval(() => { if (!document.hidden) void load(false, true); }, 2000); }
+  function schedule() {
+    clearInterval(timer);
+    timer = null;
+    if (active() && !document.hidden) timer = setInterval(() => void load(false, true), pollInterval);
+  }
+  function stop() {
+    generation++; clearInterval(timer); timer = null; pollInterval = 10000; initialProbeUntil = 0;
+    request?.abort(); request = null;
+  }
+  function start() {
+    stop(); initialProbeUntil = Date.now() + 10000; pollInterval = 2000;
+    void load(); schedule();
+  }
   window.addEventListener("zet-universe-visibility", () => {
     stop(); cursor = null; rows = []; actionError = "";
     for (const id of Object.values(filters)) document.getElementById(id).value = "";
@@ -193,7 +216,10 @@
     render();
     if (active()) start();
   });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && active()) void load(false, true); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { clearInterval(timer); timer = null; }
+    else if (active()) { void load(false, true); schedule(); }
+  });
   for (const id of Object.values(filters)) document.getElementById(id)?.addEventListener("change", () => { generation++; request?.abort(); request = null; cursor = null; void load(); });
   document.querySelector("#ai-jobs-more")?.addEventListener("click", () => void load(true));
   document.querySelector("#refresh-ai-controls")?.addEventListener("click", () => void load());

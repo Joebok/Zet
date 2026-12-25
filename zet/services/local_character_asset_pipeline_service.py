@@ -728,9 +728,12 @@ class LocalCharacterAssetPipelineService:
         profile = LocalRenderBackendService(self.app.config.state_file(self.project_root, "Local_Render_Presets.json"), config=self.app.config).preset(preset_name)
         profile = saved_input.get("render_profile") or profile
         ask_id = f"LocalCharacterAsset_{run_id}_{candidate_id}_{candidate.get('retry_count', 0)}"
+        from zet.services.ai_workflow_service import current_workflow
+        workflow_context = current_workflow.get()
         manifest = {"ask_id": ask_id, "character": run["character"], "phase": run["phase"],
                     "pipeline": f"Local-{self.definition['label'].removeprefix('Local ')}", "pipeline_stage": "LOCAL_CHARACTER_RENDER",
-                    "render_sizing": saved_input.get("render_sizing")}
+                    "render_sizing": saved_input.get("render_sizing"),
+                    **({"workflow_id": workflow_context["id"]} if workflow_context else {})}
         render_references = saved_input["references"]
         overrides = dict(saved_input.get("render_profile") or {})
         if saved_input.get("render_sizing"):

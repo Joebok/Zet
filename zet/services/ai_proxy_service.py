@@ -697,6 +697,8 @@ class AIProxyService:
                 reference_files if reference_files is not None else manifest.get("reference_files") or []
             ),
         }
+        if manifest.get("workflow_id"):
+            ask_manifest["workflow_id"] = str(manifest["workflow_id"])
         ask_manifest["checkpoint"] = checkpoint if checkpoint is not None else str(
             getattr(
                 self.path_service.config,

@@ -10,18 +10,169 @@ The approved E2E suite passed all 20 scenarios after changing collection wake an
 idle cadence, healthy storage polling, and library reconciliation. A disposable
 temporary-root check verified routine health reads reuse verified availability
 without creating another writable probe. The maintained suite does not verify
-five-minute wall-clock fallback, cross-process discovery, the legacy session
-cache's late-answer cases, a fifteen-minute disk baseline, or the offline library
-capacity report's full-drive performance. A disposable tree verified parent and
-child logical totals. A matched passive 15-minute run on the same Moonsea Dev copy
-recorded 18,522 MiB Zet logical reads before and 456 MiB after (97.5% lower).
+five-minute wall-clock fallback, cross-process discovery, a fifteen-minute disk
+baseline, or the offline library capacity report's full-drive performance. A disposable tree verified parent and
+child logical totals. A disposable browser check confirmed healthy storage status
+does not poll after its initial read, known outage retries continue until recovery,
+and task attention polls only while its dialog is open. A second disposable browser
+check confirmed the AI Queue keeps its short entry window for newly published
+jobs, settles to a 10-second cadence while idle, and returns to fast status polling
+while a server-side activity refresh is in progress or pending work is visible. The maintained suite was not
+expanded. A disposable service check verified the server-side queue activity
+projection wakes on endpoint queries and remains asleep between them; a separate
+temporary-process check verified cross-process coordinator lease exclusion and
+release. A disposable Task Status service check verified status requests wake the
+GitHub refresher and it remains asleep between requests. Disposable service checks
+confirmed an inventory-journal-only change
+and atomic session replacement invalidate cached records, routine healthy storage
+checks avoid probes, injected storage loss enters pause and two spaced successful
+probes recover it, and coordinator start after stop restores its wake registration.
+Additional disposable storage fault checks verified that replacing a previously
+verified library root is paused and a corrupt SQLite catalog requires recovery.
+The isolated Moonsea Minor Character collection check read eight session records
+once, including 53,193,606 logical bytes. The prior cache reopened seven unchanged
+retired records on each following sweep. The revised cache read zero unchanged
+records across three subsequent sweeps. There were no eligible pending records. A
+disposable cross-process atomic-replacement check confirmed a changed session becomes pending
+immediately, remains visible on the following sweep, and is not reopened. Negative cache
+expiration was forced to verify a rejected record is retried after its bounded
+delay. The approved suite passed all 20 scenarios after this collection change.
+Separate temporary universe roots with the same session ID retained independent
+pending eligibility. A disposable queued render that completed after discovery
+was collected through `get_character()`, persisted through a stubbed review
+handoff, and removed from pending discovery. A receipt-backed Inventory journal
+changed the cached record during recovery and applied its committed contents.
+An isolated child process published a complete queue folder without the collector's
+process-local wake call; the sleeping collector adopted it on the next fallback
+sweep. A scaled 250 ms idle interval produced detection in 244 ms. This verifies
+the bounded fallback path without waiting five minutes or dispatching a provider.
+Disposable coordinator scheduling checks covered future collection-retry due
+times, a retry already due, and manual retry. The idle loop woke at a scaled retry
+deadline rather than waiting for its five-minute fallback.
+Disposable workflow recovery fixtures selected queue-backed and local-only
+continuations while ignoring settled, foreign-universe and cancelled records. A
+saved RUNNING Fitting Room attempt was selected for resume, while a settled fit
+was ignored. Another disposable record had FRONT in `completed_views` and BACK
+still pending. Restart discovery requeued that attempt without changing its
+checkpoint. These fixtures stubbed continuation execution and provider work.
+An isolated coordinator collection check confirmed a receipt-backed pending
+Character-container application still reaches its registered domain handler.
+After full discovery was separated from routine collection, a disposable sweep
+counter confirmed the known-job path skips receipt-wide enumeration, workflow
+directory scans, and all-universe discovery. A targeted continuation fixture
+resumed only the named active workflow and rejected settled and unsafe IDs.
+An isolated coordinator-loop check confirmed full discovery repeats at five
+minutes while known work continues to hold the two-second cadence.
+The Costume Wizard E2E scenario passed after a workflow-owned local render ask
+began carrying its continuation ID through the render manifest.
+An isolated usage fixture replayed a pending consumer marker, verified the
+authoritative Entity Library usage row, and confirmed that the full filesystem
+index snapshot and its source fingerprints remained identical.
+Two separate processes calling `AIJobCoordinator.sweep()` against one temporary
+queue root confirmed that the first holds the lease and the overlapping second
+returns without entering its sweep. A disposable coordinator loop check confirmed
+a wake raised during an idle sweep schedules the next sweep immediately. Forced
+checks on separate monitors for the same temporary queue root shared one successful
+probe and one injected failed probe. Replacing the root invalidated the shared
+result and performed a fresh probe. Shared results expire after 250 ms, preserving
+the five-second interval between distinct recovery successes.
+A same-root overlapping fixture comparison observed two independent probes in the
+reference path and one in the coalesced path.
+A simulated stalled directory probe marked its resource paused after the timeout
+threshold without spawning another probe. Releasing the original call let it
+settle. An injected read-only probe write failure paused the affected resource
+and left no partial probe file. These checks used temporary roots and did not
+wait five real seconds for the simulated stall.
+Two read-only Library Index snapshots of the same staged Moonsea universe
+returned identical 62 source fingerprints and identical story, scene, target,
+catalog, relationship, work and history rows. Both reused 61 parsed source
+payloads and parsed none. They took 1.73 and 2.29 seconds. This checks unchanged
+single-universe equivalence only. Changed-input, multi-universe and mid-scan
+equivalence remain open.
+Disposable index fixtures verified unchanged snapshots across two universes,
+isolated atomic Narrative changes, missing-scene reporting and restoration, and a
+write during reconciliation followed by the requested immediate rescan. A catalog
+record and a queue answer-history manifest were also changed independently, and
+the next snapshots reflected the new label and answer status. A simulated
+unavailable library rejected reconciliation and preserved the last good
+generation. An empty image-usage drain read no consumer rows and wrote no state.
+A disposable usage repository retained a failed synchronization marker, then
+replayed the consumer update and cleared the marker after recovery. Usage-to-index
+equivalence and broader changed-input cases remain open.
+Disposable lock-publication checks confirmed a successful catalog/container
+transaction requests an immediate coalesced index refresh. A temporary Entity
+Library/index fixture confirmed the published lock changes the indexed Inventory
+list projection and dashboard source fingerprint. The approved focused
+character-source-consumption scenario passed after this refresh hook was added.
+The read-only library breakdown also passed disposable checks for parent/child
+totals, modification-age band totals, same-tree hard-link identity accounting,
+and bounded truncation. On the isolated Moonsea copy it completed in 4.3 seconds
+over 31,358 files with no errors or truncation. The Moonsea child contained
+31,357 files and 39,249,224,145 logical bytes. It reported 7,492 files under 30
+days, 23,542 from 30 to 90 days, and 323 from 90 to 365 days. No hard-linked
+identities were found in the scanned copy. These staged-copy timestamps are not
+production retention signals, and equal-content frozen references are a separate
+hash-based analysis. The scan also reported 12.97 GB in `_state`, 12.33 GB in
+`PipelineCandidates`, 9.67 GB in `NarrativeStories`, and 3.24 GB in
+`NarrativeBoardBackups`. These logical totals overlap with the containing
+universe total.
+Another read-only report completed over 31,358 files in 5.8 seconds with no
+errors, truncation or hard-linked identities. A separate directory-stat summary
+of the staged `_state` tree attributed 7.20 GB to Image Generation, 2.58 GB to
+Character Asset Containers, 1.87 GB to Fitting Rooms, 0.62 GB to Quick Character
+Wizard, 0.43 GB to Image Reconstruction, and 0.17 GB to Minor Character
+Collections. These are logical sizes of staged workflow-owned data. Each has a
+domain owner. Some have explicit cleanup or publication paths, while some retain
+immutable source evidence. No blanket retention rule was identified, and the
+report does not establish deletion safety.
+Matched 35-second idle-page traces against baseline `9f6b4556` and the final
+follow-up used the same staged copy with no active jobs. API requests fell from
+31 to 20 overall. AI Queue fell from 16 to 9, storage status from 4 to 1, and
+Task Status from 2 to 1. In a disposable synthetic-job check after the queue
+page settled, detection and collection took 10.2 and 3.0 seconds on the follow-up,
+compared with 4.0 and 2.5 seconds on baseline. These are single short samples,
+not route response timing or a representative real-provider job benchmark.
+One instrumented idle coordinator sweep with no pending jobs took 1.35 seconds
+at baseline and 1.36 seconds on the follow-up. Both collected zero results and
+reported no pending work. The sweep cost is effectively unchanged and was a
+single call per revision on the isolated staged copy.
+Twelve warmed direct HTTP reads per route on the same staged copy measured
+`/api/ai/jobs` at 3.5 ms baseline median and 4.9 ms follow-up median, and
+`/api/storage/status` at 2.4 ms and 3.3 ms. Baseline/follow-up p90 values were
+13.1/16.8 ms and 2.9/5.2 ms, respectively. These short sequential samples include
+local HTTP/client overhead, show no reliable material difference, and do not
+measure route-owner work separately.
+An isolated post-change Dev session was run from the generated Moonsea config and
+then stopped. Fifteen sequential requests per route returned HTTP 200 with medians
+of 16.16 ms for `/api/ai/jobs`, 15.82 ms for `/api/storage/status`, and 62.29 ms
+for `/api/context`. The first request was included. These are post-change
+references without a matched baseline and do not isolate route-owner work.
+After these polling and report changes, `npm.cmd run test:e2e` passed all 20
+scenarios. A matched passive 15-minute run on the same Moonsea Dev copy recorded
+18,522 MiB Zet logical reads before and 456 MiB after (97.5% lower).
 Average E: active time was 28.7% before and 5.6% after, with large unrelated
 whole-drive bursts in both runs. Post-change reads advanced about 152 MiB at each
 five-minute fallback. A cold browser shell load recorded 134 ms load and 2.05 MB
 transferred, and warm cached shell loads recorded 55-64 ms and about 7.8 KB. These
-browser values lack a pre-change comparison and exclude SPA readiness. No new
-maintained scenario, live render, or deployment was added.
-See the [active plan](../plans/active/294-disk-efficiency.md) for remaining work.
+browser values lack a pre-change comparison and exclude SPA readiness. The corrected
+release was deployed before Joe stopped production for this test window. No live
+render or permanent test scenario was added during follow-up.
+With production stopped, the existing isolated 31,357-file Moonsea Dev session was
+run against baseline `9f6b4556` and branch `63778d73` in two alternating rounds.
+Each round warmed five requests, then measured 15 sequential requests for each
+route. All returned 200. Baseline medians across rounds were 15.29-15.55 ms for
+`/api/ai/jobs`, 15.36-15.69 ms for `/api/storage/status`, and 78.39-78.68 ms for
+`/api/context`. Branch medians were 15.28-15.87 ms, 13.98-15.54 ms, and
+74.34-79.50 ms, respectively. The differences are small and inconsistent, so no
+material route-latency improvement is established. Valid targeted Windows process
+counters showed zero read bytes and read operations for both Zet and private proxy
+processes during separate 60-second idle windows. The branch index database
+modification time advanced near its five-minute fallback. Whole-drive counters
+were highly variable, including higher read bursts while Zet was stopped, so they
+do not isolate Zet's contribution. An initial `Get-Process` I/O sample was
+discarded because this runtime returned blank I/O fields. The Dev session was
+stopped after sampling, and its staged library and queue remain isolated.
+See the [completed plan](../plans/completed/294-disk-efficiency.md) for scope and recorded limits.
 
 ## Fitting Room run recovery and Stop (issue #265)
 

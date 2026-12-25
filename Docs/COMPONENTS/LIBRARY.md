@@ -19,10 +19,14 @@ roots or bound app configuration. No migration runs automatically. See
 [ADR 0066](../DECISIONS/0066-explicit-inventory-universe.md).
 
 `python3 -B -m zet.scripts.manage_storage --config <config.toml> --library-breakdown`
-prints a bounded read-only logical-size inventory of the configured library root
-and its direct child directories. Parent and child totals overlap. Truncated or
-inaccessible scans are marked incomplete, and linked roots are not followed.
-Logical lengths do not establish physical allocation or duplicate content.
+prints a bounded read-only inventory of the configured library root, its direct
+child directories and their immediate subdirectories. Parent and child totals
+overlap. It reports logical size,
+modification-age bands, inaccessible and linked paths, and hard-linked file
+identities found within the scanned tree. Truncated or inaccessible scans are
+marked incomplete, and linked roots are not followed. Logical lengths do not
+establish physical allocation. File identities detect hard links, not equal
+content, and the report does not identify files as safe to remove.
 
 Touch import/paste presentation follows [Dashboard UI](DASHBOARD_UI.md). Clipboard
 images use existing file-input handlers and server validation; catalog ownership
@@ -113,6 +117,7 @@ Library-owned typed JSON path fields are stored in portable format version 1 rel
 - Inventory text search selects the active preferred logical key first, then falls back to the first active key unless preference is explicitly empty. The SQL uses separate lookups because SQLite cannot resolve outer asset columns in a correlated subquery's `ORDER BY`.
 - Inventory result counts and active filter chips remain visible outside the collapsible filter controls. Search text can be removed directly from its chip; long tags and filter chips wrap on narrow screens.
 - Local publication chains stage image bytes, commit catalog metadata/classification/reference changes together with a receipt, and coordinate the local lock JSON through a recoverable journal. Reads recover pending journals before returning local lock state. New lock labels carry the batch label or a character/phase/pipeline/view fallback; existing catalog labels and publication identities are preserved.
+- Workflow lock and unlock publication requests the coalesced derived-index refresh after the catalog/container transaction and publication recovery complete, so Inventory list rows reflect the authoritative Entity Library change without waiting for the periodic fallback.
 - Phase/costume deletion confirms the affected images and recorded consumers, fences versions under the catalog transaction, then moves existing files to deleted storage. Authored references outside the removed scope remain available for repair.
 - Derived index corruption or stale generations can affect discovery while authored files remain intact. Inspect error/freshness reporting before choosing a rebuild; the machine-local index lives under configured `Storage.Root/Indexes`, outside Git/Dropbox and the authored library. The rebuild CLI uses the configured universe binding; indexes remain disposable and are not copied during storage cutover.
 - Add new reusable library actions in focused services and expose them through existing app/router patterns. Add indexed discovery kinds through source scanning and list providers; inspect pagination/freshness contracts in source and obtain approval for any new coverage. Do not make candidates searchable approved images merely by adding them to a folder scan.
@@ -189,14 +194,17 @@ Inventory Where used displays recorded observations; Check references is report-
 and Rebuild usage list updates only readable consumers. Audits do not change
 images, authored bindings, or archive decisions.
 
-Index refresh requests debounce for 250 ms on the existing reconciler, retaining
-its 60-second discovery cycle and last successfully published generation. Pending
-usage maintenance replays there, including after restart. Image dependencies use
+The reconciler runs at startup, on coalesced local refresh requests with a 250 ms
+debounce, and on a five-minute fallback for changes outside Zet. It keeps the
+last successfully published generation when a scan fails. Pending usage
+maintenance replays there, including after restart. Image dependencies use
 availability/catalog version metadata; text/JSON dependency fingerprints remain.
 Pending-marker replay takes the consumer lock derived from the marker filename
 before opening the file, preventing Windows sharing conflicts with writer cleanup.
 Primary saves return without synchronous index rebuilds. See
-[ADR 0023](../DECISIONS/0023-streamlined-image-integrity.md).
+[ADR 0023](../DECISIONS/0023-streamlined-image-integrity.md) for usage ownership
+and [ADR 0091](../DECISIONS/0091-idle-collection-and-storage-health.md#guidance-for-future-changes)
+for refresh and discovery guidance.
 
 ## Selective image copy
 

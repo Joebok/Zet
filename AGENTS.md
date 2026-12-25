@@ -57,6 +57,7 @@ Zet is a local creative-production dashboard for character references, illustrat
 - Preview every selected or locked image affected by a bulk destructive action. Require explicit approval for each effect and recheck the effects on the server before committing.
 - Poll compact progress only while visible work is active; refresh detail when it settles. Refresh idle views on entry, relevant actions, tab return, or explicit request. Avoid routine completed-image lineage scans and full-library checks.
 - When changing these paths, validate the transport boundary and one representative completed-image case with the smallest approved or disposable checks. Do not add recurring validation, polling, or permanent test scenarios by default. Follow [ADR 0045](Docs/DECISIONS/0045-finished-image-source-policy.md) where older lineage guidance conflicts.
+- Follow [ADR 0091](Docs/DECISIONS/0091-idle-collection-and-storage-health.md#guidance-for-future-changes) for monitoring, indexing, and background polling. Reuse the owning service's wake and recovery paths, and account for disk work when adding timers or status reads.
 
 ## Miscellaneous
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from pathlib import Path
 from uuid import uuid4, uuid5, NAMESPACE_URL
 
@@ -21,7 +22,12 @@ class MinorCharacterNotFound(QuickCharacterWizardError):
     pass
 
 
+class RetiredMinorCharacterWorkflowError(QuickCharacterWizardError):
+    pass
+
+
 class MinorCharacterService(MinorCharacterWorkflow, QuickCharacterWizardService):
+    COLLECTION_RETRY_SECONDS = 300.0
     INPUTS = ("references", "primary_reference_id", "universe_style_variant", "style_mode", "preserve", "changes", "model",
               "notes", "framing", "side", "description", "identity", "proposals", "answers",
               "reconstruction_id", "target_hash")
@@ -37,7 +43,8 @@ class MinorCharacterService(MinorCharacterWorkflow, QuickCharacterWizardService)
             recover(self._directory(sid) / "session.json", self.app.entity_library_service, super()._write)
             value = super()._read(sid)
         if value.get("workflow_version") != 1:
-            raise QuickCharacterWizardError("This workspace belongs to the retired workflow. Create a new Minor Character.")
+            raise RetiredMinorCharacterWorkflowError(
+                "This workspace belongs to the retired workflow. Create a new Minor Character.")
         for view in self._views(value):
             value["boards"].setdefault(view, self._empty_board(value, view))
             value.setdefault("final_boards", {}).setdefault(view, self._empty_board(value, view, "final"))
@@ -67,16 +74,41 @@ class MinorCharacterService(MinorCharacterWorkflow, QuickCharacterWizardService)
             cache = self._collection_record_cache = {}
         records = {}
         present = set()
+        now = time.monotonic()
         for path in self.root.glob("*/session.json"):
             present.add(path)
             try:
                 info = path.stat()
-                signature = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+                journal = path.with_suffix(".inventory-journal")
+                try:
+                    journal_info = journal.stat()
+                    journal_signature = (journal_info.st_dev, journal_info.st_ino, journal_info.st_size,
+                                         journal_info.st_mtime_ns, journal_info.st_ctime_ns)
+                except FileNotFoundError:
+                    journal_signature = None
+                signature = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns,
+                             journal_signature)
                 cached = cache.get(path)
-                if cached is None or cached[0] != signature:
-                    cached = (signature, self._read(path.parent.name))
+                if (cached is not None and cached[0] == signature
+                        and (cached[1] is not None or now < cached[2])):
+                    value = cached[1]
+                else:
+                    try:
+                        value = self._read(path.parent.name)
+                    except RetiredMinorCharacterWorkflowError:
+                        cache[path] = (signature, None, now + self.COLLECTION_RETRY_SECONDS)
+                        continue
+                    except QuickCharacterWizardError:
+                        continue
+                    except OSError:
+                        continue
+                    except (KeyError, TypeError):
+                        cache[path] = (signature, None, now + self.COLLECTION_RETRY_SECONDS)
+                        continue
+                    cached = (signature, value, 0.0)
                     cache[path] = cached
-                value = cached[1]
+                if value is None:
+                    continue
                 if (not value.get("deleted_at") and value.get("status") != "ABANDONED"
                         and any(candidate.get("status") in {"QUEUING", "QUEUED", "RUNNING", "REVIEWING"}
                                 for candidate in value.get("candidates", []))):
