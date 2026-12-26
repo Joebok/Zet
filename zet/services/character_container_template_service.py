@@ -53,7 +53,12 @@ class CharacterContainerTemplateService:
     @staticmethod
     def _public(record: dict) -> dict:
         public = {key: value for key, value in record.items()
-                  if key not in {"master_text", "proposed_text", "sources", "answer"}}
+                  if key not in {"master_text", "proposed_text", "sources", "answer", "design_references"}}
+        if record.get("design_references"):
+            public["design_references"] = [
+                {key: item[key] for key in ("id", "filename", "caption")}
+                for item in record["design_references"]
+            ]
         if record.get("schema_version") == 2:
             public["sources"] = [{k: v for k, v in source.items() if k not in {"text", "write_path"}}
                                  for source in record["sources"]]
@@ -356,6 +361,9 @@ class CharacterContainerTemplateService:
                     finding["alternative_label"] = f"Alternative {index} of {len(options)}"
         return {"summary": answer.get("summary", ""), "findings": findings, "rejected_findings": rejected}
 
+    def _design_references(self, scope, payload):
+        return []
+
     def start_review(self, character: str, phase: str, pipeline: str, costume: str,
                      payload: dict, *, outerwear: str = "") -> dict:
         container = self.containers.detail(character, phase, pipeline, costume, outerwear=outerwear)
@@ -393,16 +401,34 @@ class CharacterContainerTemplateService:
             verify_input({"references": request.get("inputs", [])})
         elif view or candidate_id:
             raise CharacterContainerTemplateError("Text analysis does not use candidate evidence.")
-        proposal_id = uuid4().hex
-        directory = self._proposal_path(scope, proposal_id).parent / proposal_id
-        directory.mkdir(parents=True, exist_ok=False)
-        if candidate:
-            evidence_copy = directory / f"evidence{evidence.suffix.lower()}"
-            shutil.copy2(evidence, evidence_copy)
-            evidence_path = str(evidence_copy)
+        design_references = self._design_references(scope, payload)
         from zet.services.llm_role_service import resolve_role_model
         model = str(resolve_role_model(self.app.config, "character_template_line_review",
                                        str(payload.get("model") or "")))
+        if design_references:
+            from zet.services.ai_model_catalog_service import AIModelCatalogService
+            catalog = AIModelCatalogService(self.app.config.base_ai_queue_path, config=self.app.config)
+            catalog.validate(model, required=["vision"])
+        proposal_id = uuid4().hex
+        directory = self._proposal_path(scope, proposal_id).parent / proposal_id
+        directory.mkdir(parents=True, exist_ok=False)
+        frozen_references = []
+        try:
+            if candidate:
+                evidence_copy = directory / f"evidence{evidence.suffix.lower()}"
+                shutil.copy2(evidence, evidence_copy)
+                evidence_path = str(evidence_copy)
+            for index, item in enumerate(design_references, 1):
+                filename = f"design-{index}{item['suffix']}"
+                snapshot = directory / filename
+                shutil.copy2(item["source"], snapshot)
+                if self._hash(snapshot.read_bytes()) != item["sha256"]:
+                    raise CharacterContainerTemplateError("A saved design reference changed. Replace it before analyzing.")
+                frozen_references.append({**{key: item[key] for key in ("id", "filename", "caption", "sha256")},
+                                          "snapshot": filename})
+        except (OSError, ValueError):
+            shutil.rmtree(directory, ignore_errors=True)
+            raise
         line_review = (mode == "text" and pipeline in {"head-image-edit", "body-reference"} and bool(direction.strip())
                        and not model.startswith("codex:"))
         record = {"schema_version": 2, "proposal_id": proposal_id, "container_id": container["container_id"],
@@ -416,11 +442,24 @@ class CharacterContainerTemplateService:
                   "evidence_path": evidence_path,
                   "evidence_sha256": self._hash(Path(evidence_path).read_bytes()) if evidence_path else "",
                   "status": "PROPOSING", "findings": [], "selected_ids": [], "created_at": datetime.now().astimezone().isoformat()}
+        if frozen_references:
+            record["design_references"] = frozen_references
         write_json_atomic(self._proposal_path(scope, proposal_id), record)
         from zet.services.ai_workflow_service import AIWorkflowService
         AIWorkflowService(self.app).submit(self._review_job, [scope, proposal_id], service="container_template_revision",
             key="container_template_" + proposal_id, owner={"container_id": container["container_id"], "proposal_id": proposal_id})
         return self._public(record)
+
+    def _prepare_review_inputs(self, scope, proposal_id, record):
+        path = self._proposal_path(scope, proposal_id)
+        if record["mode"] == "text":
+            from zet.services.character_container_text_preview_service import CharacterContainerTextPreviewService
+            preview = CharacterContainerTextPreviewService(self.app, self.project_root)
+            return preview.compile(scope, path.parent / proposal_id / "current", record["sources"]), []
+        request = record["candidate_request"]
+        prompts = [{"view": record["view"], "prompt": request.get("prompt", ""),
+                    "reference_inputs": request.get("inputs", [])}]
+        return prompts, [Path(record["evidence_path"])]
 
     def _review_job(self, scope: dict, proposal_id: str) -> None:
         path = self._proposal_path(scope, proposal_id)
@@ -430,16 +469,23 @@ class CharacterContainerTemplateService:
         stage = "compile prompts"
         try:
             from zet.services.llm_role_service import resolve_role_model
-            from zet.services.character_container_text_preview_service import CharacterContainerTextPreviewService
-            preview = CharacterContainerTextPreviewService(self.app, self.project_root)
-            if record["mode"] == "text":
-                prompts = preview.compile(scope, path.parent / proposal_id / "current", record["sources"])
-                images = []
-            else:
-                request = record["candidate_request"]
-                prompts = [{"view": record["view"], "prompt": request.get("prompt", ""),
-                            "reference_inputs": request.get("inputs", [])}]
-                images = [Path(record["evidence_path"])]
+            prompts, images = self._prepare_review_inputs(scope, proposal_id, record)
+            design_references = record.get("design_references", [])
+            design_context = []
+            if design_references:
+                stage = "verify design evidence"
+                if images and self._hash(images[0].read_bytes()) != record["evidence_sha256"]:
+                    raise CharacterContainerTemplateError("The captured fit candidate changed. Analyze again.")
+                snapshot_root = (path.parent / proposal_id).resolve()
+                if snapshot_root.parent != path.parent.resolve():
+                    raise CharacterContainerTemplateError("The design reference snapshot directory is invalid.")
+                for index, item in enumerate(design_references, 1):
+                    image = (snapshot_root / item["snapshot"]).resolve()
+                    if (image.parent != snapshot_root or not image.is_file()
+                            or self._hash(image.read_bytes()) != item["sha256"]):
+                        raise CharacterContainerTemplateError("A captured design reference is missing or changed. Analyze again.")
+                    images.append(image)
+                    design_context.append({"reference": index, "attachment": len(images), "caption": item["caption"]})
             line_review = record.get("line_review_version") in {1, 2, self.HEAD_EDIT_LINE_REVIEW_VERSION}
             layered_dressing = scope["pipeline"] == "costume-dressing" and bool(scope.get("outerwear"))
             source_labels = {f"Source {index}": source_id
@@ -527,6 +573,17 @@ class CharacterContainerTemplateService:
                 f"Editable sources: {list(source_labels)}\n"
                 f"Sources: {[(label, next(s['text'] for s in record['sources'] if s['source_id'] == source_id)) for label, source_id in source_labels.items()]}\n"
                 f"Compiled prompts: {prompt_views}")
+            if design_context:
+                prompt += (
+                    "\nCostume design evidence: " + json.dumps(design_context, ensure_ascii=False) + "\n"
+                    + ("Attachment 1 is the finished fit candidate and shows the actual result. "
+                       if record["mode"] == "candidate" else "No finished fit candidate is attached. ")
+                    + "Numbered design references show intended garments. Use each caption to identify relevant details. "
+                    "Explicit improvement direction resolves conflicts. Report uncertain or occluded details without guessing. "
+                    "For each edit, cite the supporting reference number or visible candidate discrepancy in the rationale. "
+                    "Distinguish a clear target missed by the render from wording that needs correction. "
+                    "In layered fits, revise only the supplied outerwear source for changes supported by its evidence."
+                )
             role_key = "character_template_line_review" if line_review else "character_prompt_review"
             model = str(resolve_role_model(self.app.config, role_key, record["model"]))
             stage = "model response"
@@ -597,12 +654,10 @@ class CharacterContainerTemplateService:
                     if section_errors else "All proposed corrections were rejected.", failure_stage=stage)
         except Exception as exc:
             record.update(status="FAILED", error=str(exc), failure_stage=stage)
-        if scope.get("fitting_room_id"):
-            try:
-                self._read(scope, proposal_id)
-            except (OSError, ValueError):
-                return
-        write_json_atomic(path, record)
+        self._save_review_result(scope, proposal_id, record)
+
+    def _save_review_result(self, scope, proposal_id, record):
+        write_json_atomic(self._proposal_path(scope, proposal_id), record)
 
     def propose(self, character: str, phase: str, pipeline: str, costume: str,
                 view: str, candidate_id: str, *, direction: str = "", model: str = "",

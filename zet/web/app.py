@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import argparse
-from email import policy
-from email.parser import BytesParser
 import json
 import time
 import threading
@@ -42,6 +40,7 @@ from zet.services.pipeline_retirement import require_active_pipeline
 from zet.services.local_character_overview_service import LocalCharacterOverviewService
 from zet.web.character_asset_container_router import create_character_asset_container_router
 from zet.web.fitting_room_router import create_fitting_room_router
+from zet.web.image_multipart import parse_image_multipart
 from zet.web.ad_hoc_image_generation_router import create_ad_hoc_image_generation_router
 from zet.web.minor_character_router import create_minor_character_router
 from zet.web.narrative_router import create_narrative_router
@@ -72,30 +71,6 @@ def _read_json_file(path: Path) -> dict[str, Any]:
     if not isinstance(data, dict):
         data = {}
     return data
-
-
-def _parse_wizard_multipart(content_type: str, body: bytes) -> dict[str, Any]:
-    """Read the wizard's small fixed multipart form without an optional parser package."""
-    if len(body) > 80 * 1024 * 1024:
-        raise ValueError("Wizard uploads must total less than 80 MB.")
-    message = BytesParser(policy=policy.default).parsebytes(
-        f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("ascii", "strict") + body
-    )
-    if not message.is_multipart() or message.get_content_type() != "multipart/form-data":
-        raise ValueError("Expected a multipart wizard form.")
-    fields: dict[str, Any] = {}
-    for part in message.iter_parts():
-        if part.get_content_disposition() != "form-data":
-            continue
-        name = part.get_param("name", header="content-disposition")
-        if not name:
-            continue
-        filename = part.get_filename()
-        if filename is not None:
-            fields[name] = {"filename": filename, "contents": part.get_payload(decode=True) or b""}
-        else:
-            fields[name] = part.get_content()
-    return fields
 
 
 def _render_console_asset_for_task(zet_app: ZetApp, task):
@@ -1514,7 +1489,7 @@ def _create_available_app(
     @app.post("/api/character-wizard")
     async def character_wizard_create(request: Request):
         try:
-            fields = _parse_wizard_multipart(request.headers.get("content-type", ""), await request.body())
+            fields = parse_image_multipart(request.headers.get("content-type", ""), await request.body())
             if any(isinstance(value, dict) and key not in {"image1", "image2", "image3"}
                    for key, value in fields.items()):
                 raise ValueError("Use reference image slots 1 through 3.")
@@ -2539,7 +2514,7 @@ def _create_available_app(
         try:
             body = await request.body()
             content_type = request.headers.get("content-type", "")
-            form = await run_in_threadpool(_parse_wizard_multipart, content_type, body)
+            form = await run_in_threadpool(parse_image_multipart, content_type, body)
             zet_app = await run_in_threadpool(_app, app.state.config_path)
             images = []
             for index in range(1, 4):

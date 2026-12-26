@@ -1015,6 +1015,13 @@ Reference visibility instruction ownership lives in
 Workflow callers select the profile explicitly. Fitting Room delegates to
 CharacterContainerTemplateService, including section-specific head requests.
 
+Issue 299: FittingRoomService owns saved design references and
+FittingRoomTemplateService admits them to private review. The shared
+CharacterContainerTemplateService snapshots the ordered evidence for
+AI_Proxy and reuses exact edits, compiled preview and explicit acceptance.
+The Fitting Room router serves fit-scoped authoring and previews.
+See [Fitting Room](COMPONENTS/LOCAL_CHARACTERS.md#fitting-room-test-fits-issue-225).
+
 Issue 288: `view_conditioning_service._expand` owns canonical/short view tokens.
 `CharacterContainerTemplateService` owns bounded prose-bullet replacements and
 rejected evidence. Container and Fitting Room controllers display the same review
