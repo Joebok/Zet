@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -12,7 +13,7 @@ from urllib.parse import quote
 from uuid import uuid4
 from functools import wraps
 
-from zet.services.atomic_file_service import read_json, write_json_atomic, write_text_atomic
+from zet.services.atomic_file_service import read_json, write_bytes_atomic, write_json_atomic, write_text_atomic
 from zet.services.workflow_storage import file_lock
 from zet.services.character_asset_container_service import CharacterAssetContainerService
 
@@ -223,6 +224,99 @@ class FittingRoomService:
         if record.get("scope") != scope or record.get("fit_id") != fit_id:
             raise FittingRoomError("The test fit belongs to a different Fitting Room.")
         return directory, record
+
+    def _reference_state(self, character, phase, costume, fit_id, outerwear):
+        directory, _ = self._read(self._scope(character, phase, costume, outerwear), fit_id)
+        manifest = directory / "references.json"
+        try:
+            state = read_json(manifest)
+        except FileNotFoundError:
+            state = {"schema_version": 1, "revision": "", "references": []}
+        if not isinstance(state, dict) or state.get("schema_version") != 1:
+            raise FittingRoomError("The saved design reference format is unavailable.")
+        return directory, state
+
+    @staticmethod
+    def _public_references(state):
+        return {"revision": state["revision"], "references": [
+            {key: item[key] for key in ("id", "filename", "caption")}
+            for item in state["references"]
+        ]}
+
+    @staticmethod
+    def _reference_file(directory, item):
+        root = (directory / "references").resolve()
+        path = (root / (item["id"] + item["suffix"])).resolve()
+        if not root.is_relative_to(directory.resolve()) or path.parent != root or not path.is_file():
+            raise FittingRoomError("A saved design reference is unavailable. Replace or remove it.")
+        return path
+
+    def references(self, character, phase, costume, fit_id, *, outerwear=""):
+        _, state = self._reference_state(character, phase, costume, fit_id, outerwear)
+        return self._public_references(state)
+
+    def reference_image(self, character, phase, costume, fit_id, reference_id, *, outerwear=""):
+        directory, state = self._reference_state(character, phase, costume, fit_id, outerwear)
+        item = next((item for item in state["references"] if item["id"] == reference_id), None)
+        if item is None:
+            raise FittingRoomError("The design reference is unavailable in this fit.")
+        return self._reference_file(directory, item)
+
+    @serialize_fitting_change
+    def save_references(self, character, phase, costume, fit_id, references, expected_revision, *, outerwear=""):
+        from zet.services.costume_reference_image import costume_reference_suffix
+
+        directory, state = self._reference_state(character, phase, costume, fit_id, outerwear)
+        if expected_revision != state["revision"]:
+            raise FittingRoomError("The saved design references changed. Reopen the review before saving.")
+        if not isinstance(references, list) or len(references) > 3:
+            raise FittingRoomError("Choose up to three design references.")
+        root = directory / "references"
+        if root.resolve() != directory.resolve() / "references":
+            raise FittingRoomError("The fit reference directory is invalid.")
+        current = {item["id"]: item for item in state["references"]}
+        updated, uploads, retained = [], [], set()
+        for index, item in enumerate(references, 1):
+            if not isinstance(item, dict):
+                raise FittingRoomError("Invalid design reference.")
+            caption = item.get("caption")
+            if not isinstance(caption, str) or not 1 <= len(caption.strip()) <= 500:
+                raise FittingRoomError(f"Add a caption of up to 500 characters for reference {index}.")
+            if "contents" in item:
+                data = item["contents"]
+                suffix = costume_reference_suffix(data, index)
+                ref_id = uuid4().hex
+                filename = str(item.get("filename") or "").replace("\\", "/").rsplit("/", 1)[-1]
+                reference = {"id": ref_id, "suffix": suffix, "filename": filename[:200] or f"reference{suffix}",
+                             "sha256": hashlib.sha256(data).hexdigest()}
+                uploads.append((root / (ref_id + suffix), data))
+            else:
+                ref_id = item.get("id")
+                if not isinstance(ref_id, str) or ref_id not in current or ref_id in retained:
+                    raise FittingRoomError("Choose unique saved design references from this fit.")
+                retained.add(ref_id)
+                reference = current[ref_id]
+                self._reference_file(directory, reference)
+            updated.append({**reference, "caption": caption.strip()})
+        replacement = {**state, "revision": uuid4().hex, "references": updated}
+        try:
+            for path, data in uploads:
+                write_bytes_atomic(path, data)
+            write_json_atomic(directory / "references.json", replacement)
+        except Exception:
+            self._clean_reference_files(path for path, _ in uploads)
+            raise
+        self._clean_reference_files(root / (item["id"] + item["suffix"])
+                                    for key, item in current.items() if key not in retained)
+        return self._public_references(replacement)
+
+    @staticmethod
+    def _clean_reference_files(paths):
+        for path in paths:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                logging.getLogger(__name__).warning("Could not clean up a fit design reference: %s", path)
 
     def detail(self, character: str, phase: str, costume: str, fit_id: str, *, outerwear: str = "") -> dict:
         scope = self._scope(character, phase, costume, outerwear)
@@ -1194,6 +1288,30 @@ class FittingRoomTemplateService:
                 self.app = app
                 self.project_root = Path(project_root).resolve()
                 self.containers = fitting_room.board_service(character, phase, costume, fit_id, outerwear=outerwear)
+
+            def start_review(self, character, phase, pipeline, costume, payload, *, outerwear=""):
+                with fitting_phase_lock(fitting_room.library_root, app.universe_id, character, phase):
+                    return super().start_review(character, phase, pipeline, costume, payload, outerwear=outerwear)
+
+            def _design_references(self, scope, payload):
+                directory, state = fitting_room._reference_state(character, phase, costume, fit_id, outerwear)
+                if payload.get("expected_reference_revision", "") != state["revision"]:
+                    raise FittingRoomError("The saved design references changed. Reopen the review before analyzing.")
+                return [{**item, "source": fitting_room._reference_file(directory, item)}
+                        for item in state["references"]]
+
+            def _prepare_review_inputs(self, scope, proposal_id, record):
+                with fitting_phase_lock(fitting_room.library_root, app.universe_id, character, phase):
+                    self._read(scope, proposal_id)
+                    return super()._prepare_review_inputs(scope, proposal_id, record)
+
+            def _save_review_result(self, scope, proposal_id, record):
+                with fitting_phase_lock(fitting_room.library_root, app.universe_id, character, phase):
+                    try:
+                        self._read(scope, proposal_id)
+                    except ValueError:
+                        return
+                    super()._save_review_result(scope, proposal_id, record)
 
             def _sources(self, scope):
                 source = fitting_room.source(character, phase, costume, fit_id, outerwear=outerwear)

@@ -1,6 +1,6 @@
 # Fitting Room design references for template improvement
 
-Status: active, awaiting plan approval
+Status: complete
 Related issue: [Zet #299](https://github.com/Joebok/Zet/issues/299)
 Planning baseline: `620e6dec` on `origin/main`
 
@@ -40,7 +40,7 @@ Let an operator attach up to three captioned costume design references to a name
 - **Work** Add GET and revision-checked multipart PUT under `/api/fitting-rooms/fits/{fit_id}/references`, plus keyed image preview. The PUT gives the complete ordered set of retained IDs or uploaded slots with captions. Resolve upload, retention and preview only within the supplied universe/character/phase/costume/outerwear/fit. Reuse the existing header/query agreement and preview helpers. Extract the established fixed multipart parser and Costume Wizard's image-format/size verification at their narrow common boundaries, preserving current wizard callers. Reject a fourth image, invalid or oversized bytes, empty or overlong captions, duplicate IDs and unknown or foreign IDs. Use bounded multipart input, capped captions and the Wizard's current per-image limit. Inventory selection supplies copied bytes through the browser's existing universe-bound client.
 - **Acceptance** A fit saves and reloads 0-3 correctly ordered images. Replacement, caption-only changes and removal work. Stale writes conflict. A failed update leaves prior references readable. Another fit or universe cannot fetch or retain the references.
 - **Validation** Run disposable FastAPI/service checks against the approved isolated fixture for save/read/remove, invalid input, stale revisions and foreign scope. Run `npm.cmd run test:e2e -- workflow-costume-wizard.spec.mjs` for the extracted upload path.
-- **Status** Pending.
+- **Status** Complete.
 
 ### WP2 - Use frozen design evidence in template review
 
@@ -49,7 +49,7 @@ Let an operator attach up to three captioned costume design references to a name
 - **Work** Add the expected reference revision to the fit review payload and admit it at the fit boundary under the lifecycle lock. Fail clearly if the set changed or its bytes cannot be verified. Use a fit-specific extension point for supplying references so the production review handler cannot admit client-supplied paths. Snapshot and label evidence as described above. Validate the effective vision model before starting a reference-led review. Teach the prompt to compare the template with visible, captioned garment details and, when supplied, distinguish the intended design from the candidate's visible outcome. Use candidate view and prompt provenance and preserve layered garment ownership. Carry the frozen reference manifest into the public result as safe metadata. Keep existing correction validation, compiled previews, private apply, and queue progress and recovery.
 - **Acceptance** Pre-render review with three references and candidate comparison with three references submit ordered evidence and return selectable edits. A change to the saved set during analysis leaves the submitted evidence intact. Missing or altered snapshot bytes fail explicitly. An old proposal and both zero-reference entry paths still work.
 - **Validation** Exercise the real review endpoint with disposable queue fixtures. Inspect request image order, hashes and caption labels, deliver a structured result through normal collection, preview and accept a correction, and verify Original and other fits by hash. Include a layered source check, a queued continuation resume, corrupt evidence and fit removal fencing.
-- **Status** Pending.
+- **Status** Complete.
 
 ### WP3 - Add reference controls to Improve Template
 
@@ -58,7 +58,7 @@ Let an operator attach up to three captioned costume design references to a name
 - **Work** Add a compact design-reference group in the existing dialog with numbered preview and caption slots, replace/remove controls, save feedback and a conditional vision model control. Keep the existing candidate selector, direction, proposal and confirmation flow. Require saving dirty references before Analyze so the reviewed set is visible and explicit. Show submitted captions on the proposal and indicate when they are from an earlier saved set. Bind async image reads, previews, saves and polls to the current dialog and fit generation. Dispose temporary preview URLs and ignore late responses after navigation.
 - **Acceptance** Both entry points show the correct saved set. The card still preselects its candidate. Choose, paste and Inventory share the slot workflow. Saved references survive a reload, and switching fits does not carry files or captions into a different fit. A reference review offers the same selection, compiled preview and explicit save as the current dialog.
 - **Validation** Run `node --check zet/web/static/fitting_room.js` and any touched shared scripts. Use disposable browser checks for upload, paste and Inventory selection, save/reload, cross-fit isolation, candidate entry, and late response handling on the isolated fixture.
-- **Status** Pending.
+- **Status** Complete.
 
 ### WP4 - Validate the full task and update owning docs
 
@@ -67,7 +67,7 @@ Let an operator attach up to three captioned costume design references to a name
 - **Work** Exercise the two reference-led review paths through the dashboard, with one accepted private edit. Document storage, evidence order, existing fit compatibility and the distinction between review evidence and Dressing inputs. Record actual validation and archive the plan once implemented.
 - **Acceptance** The approved baseline and the disposable issue checks pass, or any failure and its impact are recorded before handoff.
 - **Validation** Run `npm.cmd run test:e2e` with `ZET_WORKER_MODE=1` and `git diff --check`. Inspect the diff for accidental changes to candidate production and promotion. Keep feature-specific checks disposable under [the testing policy](../../Docs/Testing.md#maintained-e2e-baseline-2026-11-23).
-- **Status** Pending.
+- **Status** Complete.
 
 ## Risks and decisions
 
@@ -77,4 +77,17 @@ Let an operator attach up to three captioned costume design references to a name
 
 ## Progress and results
 
-Planning source trace completed against the fetched baseline. The implementation packets and their checks are pending approval.
+Implemented the approved fit-owned reference set, ordered review snapshots and
+Improve Template controls. Reference files and provider evidence use existing
+fit and proposal storage. Compilation and result writes share the fit lifecycle
+lock. The removal check exposed a Windows directory race during compilation
+and passed once preview preparation used that lock.
+
+The maintained npm E2E suite passed 20 scenarios. Two disposable Playwright
+checks passed against the isolated server and queue. They verified all three
+image input paths, reload, removal, stale writes, scope checks, ordered
+attachments and captions with and without a candidate, private base and
+outerwear edits, corrupt evidence rejection and late fit removal. The tests used
+prepared provider responses. Python and JavaScript syntax and Git whitespace
+checks passed. A live quality comparison and Test deployment remain available
+for the review handoff.

@@ -1,11 +1,15 @@
 """Universe-bound Fitting Room authoring and private candidate transport."""
+import json
 from pathlib import Path
 
 from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 
 from zet.services.fitting_room_service import FittingRoomError, FittingRoomPromotionConflict
 from zet.web.image_preview import preview_response
+from zet.web.image_multipart import MAX_IMAGE_FORM_BYTES, parse_image_multipart
+from zet.web.inventory_context import inventory_request_universe
 
 
 def create_fitting_room_router(resolve_app):
@@ -138,11 +142,65 @@ def create_fitting_room_router(resolve_app):
         except (FittingRoomError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @router.get("/api/fitting-rooms/fits/{fit_id}/references")
+    def references(fit_id: str, request: Request, character: str, phase: str, costume: str, outerwear: str = ""):
+        try:
+            universe_id = inventory_request_universe(request.headers, request.query_params)
+            return service(universe_id).references(character, phase, costume, fit_id, outerwear=outerwear)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.put("/api/fitting-rooms/fits/{fit_id}/references")
+    async def save_references(fit_id: str, request: Request, character: str, phase: str, costume: str, outerwear: str = ""):
+        try:
+            universe_id = inventory_request_universe(request.headers, request.query_params)
+            fitting = service(universe_id)
+            body = bytearray()
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > MAX_IMAGE_FORM_BYTES:
+                    raise HTTPException(413, "Image uploads exceed the total size limit.")
+                body.extend(chunk)
+            form = await run_in_threadpool(parse_image_multipart, request.headers.get("content-type", ""),
+                                           bytes(body), reject_duplicates=True)
+            entries = json.loads(form.get("references", "null"))
+            if not isinstance(entries, list) or len(entries) > 3:
+                raise ValueError("Choose up to three design references.")
+            references = []
+            for index, entry in enumerate(entries, 1):
+                if not isinstance(entry, dict):
+                    raise ValueError("Invalid design reference.")
+                upload = form.pop(f"image_{index}", None)
+                if upload is not None:
+                    if not isinstance(upload, dict) or "id" in entry:
+                        raise ValueError("Choose one upload or saved image per reference.")
+                    references.append({**upload, "caption": entry.get("caption")})
+                else:
+                    references.append({"id": entry.get("id"), "caption": entry.get("caption")})
+            if any(key.startswith("image_") for key in form):
+                raise ValueError("Choose up to three design references.")
+            return await run_in_threadpool(fitting.save_references, character, phase, costume, fit_id,
+                                           references, form.get("expected_revision"), outerwear=outerwear)
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.get("/api/fitting-rooms/fits/{fit_id}/references/{reference_id}")
+    def reference_image(fit_id: str, reference_id: str, request: Request,
+                        character: str, phase: str, costume: str, outerwear: str = ""):
+        try:
+            universe_id = inventory_request_universe(request.headers, request.query_params)
+            fitting = service(universe_id)
+            path = fitting.reference_image(character, phase, costume, fit_id, reference_id, outerwear=outerwear)
+            return preview_response(path, fitting.app.config, "card", request)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     @router.post("/api/fitting-rooms/fits/{fit_id}/template-reviews")
-    def start_template_review(fit_id: str, payload: dict = Body(...), character: str = Query(...),
+    def start_template_review(fit_id: str, request: Request, payload: dict = Body(...), character: str = Query(...),
                               phase: str = Query(...), costume: str = Query(...), outerwear: str = Query(""),
                               universe_id: str = Query("")):
         try:
+            if "expected_reference_revision" in payload:
+                universe_id = inventory_request_universe(request.headers, request.query_params)
             return template_service(universe_id, character, phase, costume, fit_id, outerwear).start_review(
                 character, phase, "costume-dressing", costume, payload, outerwear=outerwear)
         except (ValueError, KeyError) as exc:

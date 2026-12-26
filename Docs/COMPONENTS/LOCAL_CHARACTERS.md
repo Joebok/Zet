@@ -1334,12 +1334,20 @@ provenance requires a new Try it on. Promotion copies the fit's per-view Dressin
 to the owning Original combination along with the private template. Existing candidates
 retain their submitted prompts and captured inputs.
 
+In **Improve Template**, save up to three ordered, captioned design references for
+a named fit. Use Choose image, Paste image or Image Inventory. Saved references
+reopen with the fit and can guide analysis before rendering. Choose a finished fit
+candidate to compare the result with those same references. A review captures the
+submitted images and captions and shows them with its proposed corrections. Use a
+vision model for image-backed review. Select and preview corrections before saving
+them to the private fit. New fits start with empty reference slots.
+
 Template Editor and Template Improvement are restricted to the fit's private editable
 source. Template Improvement can analyze the template before any renders or use a
 finished candidate as evidence. Fit view cards offer Improve for each completed image,
 opening that image as the initial evidence while the dialog lets the operator choose
-any other eligible slot or template-only analysis. The overview entry point defaults to
-template-only analysis. Promotion targets the costume master for base fits and the
+any other eligible slot or review without a candidate. The overview entry point starts
+without a candidate. Promotion targets the costume master for base fits and the
 shared Outerwear master for layered fits. Optional original-board clearing previews
 and rechecks selected/locked effects and uses the normal Inventory unbind path. The
 preview includes only protected images the chosen clear options will remove. It binds

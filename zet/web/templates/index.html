@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon_io/favicon-16x16.png">
   <link rel="manifest" href="/img/favicon_io/site.webmanifest">
   <link rel="shortcut icon" href="/img/favicon_io/favicon.ico">
-  <link rel="stylesheet" href="/static/zet.css?v=todo-captions-284">
+  <link rel="stylesheet" href="/static/zet.css?v=issue-299-design-references">
   <link rel="stylesheet" href="/static/template_update.css?v=20261020-template-publication">
   <link rel="stylesheet" href="/static/narrative.css?v=issue177-authoring">
   <link rel="stylesheet" href="/static/image_editor.css?v=20261211-editor-1">
@@ -449,7 +449,16 @@
       <dialog id="fitting-room-improve-dialog" aria-labelledby="fitting-room-improve-title">
         <form method="dialog" id="fitting-room-improve-form">
           <h2 id="fitting-room-improve-title">Improve this fit's template</h2>
-          <label>Image evidence (optional)<select id="fitting-room-improve-candidate"></select></label>
+          <label>Fit candidate (optional)<select id="fitting-room-improve-candidate"></select></label>
+          <details id="fitting-room-design-references">
+            <summary>Design references <span id="fitting-room-design-count"></span></summary>
+            <fieldset id="fitting-room-design-slots" aria-label="Design references"></fieldset>
+            <div class="button-row compact">
+              <button id="fitting-room-design-save" type="button">Save references</button>
+              <button id="fitting-room-design-model" type="button" hidden>Choose vision model</button>
+            </div>
+            <p id="fitting-room-design-status" role="status"></p>
+          </details>
           <label>Improvement direction<textarea id="fitting-room-improve-direction" rows="3" maxlength="20000"></textarea></label>
           <button id="fitting-room-improve-analyze" type="button">Analyze template</button>
           <div id="fitting-room-improve-proposal" class="template-improvement-preview"></div>
@@ -2474,7 +2483,7 @@ Add prompt language here.
   <script src="/static/ai_queue.js?v=20261202-nsfw"></script>
   <script src="/static/template_editor.js?v=20261216-compact-editor"></script>
   <script src="/static/character_hub.js?v=271-contextual-ask"></script>
-  <script src="/static/fitting_room.js?v=20261218-fitting-room-updates"></script>
+  <script src="/static/fitting_room.js?v=issue-299-design-references"></script>
   <script src="/static/species_settings.js?v=1"></script>
   <script src="/static/character_wizard.js?v=20261203-inventory-universe"></script>
   <script src="/static/image_crop_editor.js?v=20261209-identity-1"></script>

@@ -1,3 +1,14 @@
+## Fitting Room design references (issue #299)
+
+The maintained fast suite passed all 20 scenarios. Two disposable Playwright
+checks used the isolated queue and prepared answers. They exercised file
+upload, paste, Inventory, save and reload, stale and foreign reference
+rejection, reference-only and candidate-backed attachment order, captured
+captions, compiled previews and private base and outerwear saves. They also
+covered corrupt snapshots and fit removal during a queued review. Python
+syntax, JavaScript syntax and the Git whitespace check passed. Live model
+quality was not evaluated.
+
 ## Fitting Room updates (issue #263)
 
 The approved E2E baseline passed all 20 scenarios. Planner checks covered reusable, regenerated, required and empty FRONT selections. Python compilation, Fitting Room JavaScript syntax and git diff --check passed. The maintained scenarios do not cover Fitting Room Try it on selection or promotion history. Disposable browser and promotion-service checks remain unverified. No live renders or Test deployment were run.

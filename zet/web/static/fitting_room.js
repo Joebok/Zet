@@ -71,6 +71,177 @@
     });
   }
 
+  function mountDesignReferences(context, fit, active, analyze) {
+    const detail = $("fitting-room-design-references");
+    const host = $("fitting-room-design-slots");
+    const status = $("fitting-room-design-status");
+    const save = $("fitting-room-design-save");
+    const modelButton = $("fitting-room-design-model");
+    const endpoint = "/api/fitting-rooms/fits/" + encodeURIComponent(fit.fit_id) + "/references";
+    const scope = query(context);
+    const slots = [];
+    let saved = null;
+    let dirty = false;
+    let busy = true;
+    let model = "";
+    let submittedReferences = null;
+    let submittedLabel = null;
+    detail.open = false;
+    host.replaceChildren();
+    status.textContent = "Loading saved references…";
+
+    function refreshControls() {
+      const count = slots.filter(slot => slot.item).length;
+      $("fitting-room-design-count").textContent = "(" + count + "/3)";
+      analyze.disabled = busy || !saved || dirty;
+      save.disabled = busy || !saved || !dirty;
+      host.disabled = busy || !saved;
+      modelButton.hidden = !count;
+      modelButton.disabled = busy || !saved;
+      if (submittedLabel && saved) {
+        const earlier = JSON.stringify(submittedReferences) !== JSON.stringify(saved.references);
+        submittedLabel.textContent = earlier ? "Design references from an earlier saved set" : "Design references used";
+      }
+    }
+
+    function replace(slot, item) {
+      if (slot.objectUrl) URL.revokeObjectURL(slot.objectUrl);
+      slot.objectUrl = item?.file ? URL.createObjectURL(item.file) : "";
+      slot.item = item;
+      slot.caption.value = item?.caption || "";
+      slot.caption.disabled = !item;
+      slot.remove.disabled = !item;
+      slot.preview.hidden = !item;
+      if (item) {
+        slot.preview.src = slot.objectUrl || endpoint + "/" + encodeURIComponent(item.id) + "?" + scope;
+      } else {
+        slot.preview.removeAttribute("src");
+      }
+    }
+
+    function changed() {
+      dirty = true;
+      status.textContent = "Save reference changes before analyzing.";
+      refreshControls();
+    }
+
+    for (let index = 1; index <= 3; index++) {
+      const row = document.createElement("section");
+      row.className = "fitting-room-design-slot";
+      const label = "Design reference " + index;
+      const zone = document.createElement("div");
+      zone.className = "wizard-image-input";
+      zone.setAttribute("aria-label", label);
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*";
+      input.setAttribute("aria-label", label);
+      const preview = document.createElement("img");
+      preview.alt = label + " preview";
+      const captionLabel = document.createElement("label");
+      captionLabel.textContent = label + " caption";
+      const caption = document.createElement("input");
+      caption.maxLength = 500;
+      captionLabel.append(caption);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", "Remove " + label.toLowerCase());
+      row.append(zone, input, preview, captionLabel, remove);
+      host.append(row);
+      const slot = {item: null, input, preview, caption, remove, objectUrl: ""};
+      slots.push(slot);
+      replace(slot, null);
+      const isCurrent = () => active() && zone.isConnected && !busy;
+      function choose(file, initialCaption = "") {
+        if (!file || !isCurrent()) return;
+        replace(slot, {file, caption: caption.value || initialCaption});
+        changed();
+      }
+      window.ZetImageInput.attach(zone, input, {
+        inventoryContext: () => ({universeId: context.universeId, isCurrent}),
+        onInventory: async item => {
+          const file = await window.ZetInventory.create(context.universeId, isCurrent).imageFile(item);
+          choose(file, String(item.label || item.tag || "").slice(0, 500));
+        }
+      });
+      input.onchange = () => {
+        choose(input.files?.[0]);
+        input.value = "";
+      };
+      caption.oninput = () => {
+        slot.item.caption = caption.value;
+        changed();
+      };
+      remove.onclick = () => { replace(slot, null); changed(); };
+    }
+
+    function load(value) {
+      saved = value;
+      dirty = false;
+      slots.forEach((slot, index) => replace(slot, value.references[index] ? {...value.references[index]} : null));
+      refreshControls();
+    }
+
+    save.onclick = async () => {
+      const items = slots.flatMap(slot => slot.item ? [slot.item] : []);
+      if (items.some(item => !item.caption.trim())) {
+        status.textContent = "Add a caption to each design reference.";
+        return;
+      }
+      const form = new FormData();
+      form.append("expected_revision", saved.revision);
+      form.append("references", JSON.stringify(items.map(({id, caption}) => ({id, caption}))));
+      items.forEach((item, index) => { if (item.file) form.append("image_" + (index + 1), item.file); });
+      busy = true;
+      refreshControls();
+      status.textContent = "Saving references…";
+      try {
+        const value = await context.fetchJson(endpoint + "?" + scope, {method: "PUT", body: form});
+        if (!active()) return;
+        load(value);
+        status.textContent = "Design references saved.";
+      } catch (error) {
+        if (active()) status.textContent = error.message;
+      } finally {
+        if (active()) { busy = false; refreshControls(); }
+      }
+    };
+
+    modelButton.textContent = "Choose vision model";
+    modelButton.onclick = async () => {
+      const selected = await window.ZetModelPicker.open({value: model, required: ["vision"]});
+      if (!active() || !selected) return;
+      model = selected;
+      modelButton.textContent = selected;
+    };
+
+    refreshControls();
+    void context.fetchJson(endpoint + "?" + scope).then(value => {
+      if (!active()) return;
+      load(value);
+      status.textContent = "";
+    }).catch(error => {
+      if (active()) { detail.open = true; status.textContent = error.message; }
+    }).finally(() => {
+      if (active()) { busy = false; refreshControls(); }
+    });
+
+    return {
+      payload: () => ({expected_reference_revision: saved.revision, ...(model && saved.references.length ? {model} : {})}),
+      showSubmitted: (label, items) => {
+        submittedLabel = label;
+        submittedReferences = items;
+        refreshControls();
+      },
+      lock: value => { busy = value; refreshControls(); },
+      dispose: () => {
+        slots.forEach(slot => { if (slot.objectUrl) URL.revokeObjectURL(slot.objectUrl); });
+        host.replaceChildren();
+      }
+    };
+  }
+
   function improveFit(context, fit, evidence = null) {
     const dialog = $("fitting-room-improve-dialog");
     const generation = ++state.improveGeneration;
@@ -84,22 +255,38 @@
     clearTimeout(state.improveTimer);
     const picker = $("fitting-room-improve-candidate");
     const choices = fitEvidenceChoices(fit);
-    picker.replaceChildren(new Option("Template only (no image)", ""),
+    picker.replaceChildren(new Option("No fit candidate", ""),
       ...choices.map((item, index) => new Option(item.label, String(index))));
-    const selectedEvidence = evidence && choices.findIndex(item =>
-      item.view === evidence.view && item.candidate.candidate_id === evidence.candidateId);
+    const selectedEvidence = evidence ? choices.findIndex(item =>
+      item.view === evidence.view && item.candidate.candidate_id === evidence.candidateId) : -1;
     picker.value = selectedEvidence >= 0 ? String(selectedEvidence) : "";
     $("fitting-room-improve-proposal").replaceChildren();
     const analyze = $("fitting-room-improve-analyze");
     analyze.disabled = false;
     $("fitting-room-improve-title").textContent = "Improve " + fit.name + " template";
     dialog.showModal();
-    dialog.onclose = () => clearTimeout(state.improveTimer);
+    const references = mountDesignReferences(context, fit, active, analyze);
+    dialog.onclose = () => {
+      clearTimeout(state.improveTimer);
+      references.dispose();
+    };
     const render = proposal => {
       if (!active()) return;
       const host = $("fitting-room-improve-proposal"); host.replaceChildren();
       const heading = document.createElement("h3"); heading.textContent = "Template review · " + proposal.status; host.append(heading);
       if (proposal.summary) { const p=document.createElement("p"); p.textContent=proposal.summary; host.append(p); }
+      if (proposal.design_references?.length) {
+        const label = document.createElement("p");
+        label.textContent = "Design references used";
+        references.showSubmitted(label, proposal.design_references);
+        const captions = document.createElement("ol");
+        for (const image of proposal.design_references) {
+          const caption = document.createElement("li");
+          caption.textContent = image.caption;
+          captions.append(caption);
+        }
+        host.append(label, captions);
+      }
       if (proposal.error) {
         const error = document.createElement("p");
         error.textContent = proposal.error;
@@ -207,6 +394,7 @@
         direction: $("fitting-room-improve-direction").value,
         source_ids: ["private-template.md"],
         expected_revision: fit.container.revision,
+        ...references.payload(),
       };
       if (selected) {
         payload.view = selected.view;
@@ -215,7 +403,7 @@
       started = true;
       requestVersion += 1;
       clearTimeout(state.improveTimer);
-      analyze.disabled = true;
+      references.lock(true);
       try {
         const current = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "?" + query(context));
         payload.expected_revision = current.container.revision;
@@ -226,7 +414,7 @@
       } catch (error) {
         if (active()) $("fitting-room-improve-proposal").textContent = error.message;
       } finally {
-        if (active()) analyze.disabled = false;
+        if (active()) references.lock(false);
       }
     };
     void context.fetchJson("/api/fitting-rooms/fits/"+fit.fit_id+"/template-proposals?"+query(context))
@@ -1095,5 +1283,5 @@
     }
   });
 
-  window.ZetFittingRoom = {activate, route, deactivate() { state.generation += 1; clearTimeout(state.timer); clearTimeout(state.improveTimer); }};
+  window.ZetFittingRoom = {activate, route, deactivate() { state.generation += 1; clearTimeout(state.timer); clearTimeout(state.improveTimer); $("fitting-room-improve-dialog").close(); }};
 })();

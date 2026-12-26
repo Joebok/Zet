@@ -849,6 +849,14 @@ candidates keep their original prompts and captured inputs. Listing a Fitting Ro
 does not create or change the production board. Promotion writes the selected private
 template to its governing master; optional clear is limited to the source combination
 and uses existing Inventory unlock semantics. See [ADR 0089](DECISIONS/0089-fitting-room-test-fits.md).
+A fit's versioned `references.json` stores an ordered set of up to three design
+references with a set revision, generated IDs, captions and byte digests. The
+`references/` directory owns the copied images. Missing manifests mean an empty
+set. The template proposal owns its frozen copy and ordered captions beneath
+`template-proposals/<proposal_id>/`. Reference revisions fence concurrent edits.
+Proposal and fit evidence follow the existing fit removal or archive lifecycle.
+Dressing candidate inputs continue to follow the saved render recipe.
+
 Costume removal archives matching room subtrees under the deleted archive's
 `FittingRooms` directory. Base removal includes its layered rooms, and outerwear
 removal includes rooms using that layer across bases in the same phase. Closet

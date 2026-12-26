@@ -4,7 +4,6 @@ from zet.services.llm_role_service import resolve_role_model
 
 import copy
 import hashlib
-import io
 import json
 from pathlib import Path
 import re
@@ -14,9 +13,8 @@ import threading
 from datetime import datetime
 from uuid import uuid4
 
-from PIL import Image
-
 from Scripts.Compile_Character_Template import load_template_sections_with_sources
+from zet.services.costume_reference_image import costume_reference_suffix
 from zet.services.atomic_file_service import write_json_atomic
 from zet.services.local_character_asset_pipeline_service import LocalCharacterAssetPipelineService
 from zet.services.view_conditioning_service import ViewContext, condition_sections
@@ -168,19 +166,13 @@ class CostumeWizardService:
         image_records = []
         for index, item in enumerate(images, 1):
             data = item.get("contents")
-            if not isinstance(data, bytes) or not data or len(data) > 25 * 1024 * 1024:
-                raise CostumeWizardError("Each image must be readable and smaller than 25 MB.")
             try:
-                with Image.open(io.BytesIO(data)) as image:
-                    image.verify()
-                    image_format = str(image.format or "").lower()
-            except Exception as exc:
-                from zet.services.storage_health_service import pause_on_storage_error
-                pause_on_storage_error(self.app.config, exc)
-                raise CostumeWizardError(f"Reference image {index} is not a valid image.") from exc
-            suffix = {"jpeg": ".jpg", "png": ".png", "webp": ".webp", "gif": ".gif", "bmp": ".bmp"}.get(image_format)
-            if not suffix:
-                raise CostumeWizardError(f"Reference image {index} must be JPEG, PNG, WEBP, GIF, or BMP.")
+                suffix = costume_reference_suffix(data, index)
+            except ValueError as exc:
+                if exc.__cause__ is not None:
+                    from zet.services.storage_health_service import pause_on_storage_error
+                    pause_on_storage_error(self.app.config, exc.__cause__)
+                raise CostumeWizardError(str(exc)) from exc
             path = root / "images" / f"reference-{index}{suffix}"
             path.write_bytes(data)
             image_paths.append(str(path))
