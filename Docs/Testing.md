@@ -6,8 +6,12 @@ upload, paste, Inventory, save and reload, stale and foreign reference
 rejection, reference-only and candidate-backed attachment order, captured
 captions, compiled previews and private base and outerwear saves. They also
 covered corrupt snapshots and fit removal during a queued review. Python
-syntax, JavaScript syntax and the Git whitespace check passed. Live model
-quality was not evaluated.
+syntax, JavaScript syntax and the Git whitespace check passed.
+
+Joe subsequently accepted the image-guided review on Test. A disposable
+follow-up check verified automatic saving for images, caption edits and
+removals. Analysis waits for overlapping saves, and closing the dialog
+persists a pending caption.
 
 ## Fitting Room updates (issue #263)
 

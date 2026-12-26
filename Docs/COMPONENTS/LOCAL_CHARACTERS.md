@@ -1334,8 +1334,10 @@ provenance requires a new Try it on. Promotion copies the fit's per-view Dressin
 to the owning Original combination along with the private template. Existing candidates
 retain their submitted prompts and captured inputs.
 
-In **Improve Template**, save up to three ordered, captioned design references for
-a named fit. Use Choose image, Paste image or Image Inventory. Saved references
+In **Improve Template**, add up to three design references to a named fit. Use
+Choose image, Paste image or Image Inventory. Images, caption edits and removals
+save automatically. Add a caption to explain what an image should guide. Analyze
+Template waits for pending reference changes before it starts. Saved references
 reopen with the fit and can guide analysis before rendering. Choose a finished fit
 candidate to compare the result with those same references. A review captures the
 submitted images and captions and shows them with its proposed corrections. Use a

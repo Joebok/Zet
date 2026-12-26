@@ -91,3 +91,13 @@ outerwear edits, corrupt evidence rejection and late fit removal. The tests used
 prepared provider responses. Python and JavaScript syntax and Git whitespace
 checks passed. A live quality comparison and Test deployment remain available
 for the review handoff.
+
+## Test acceptance follow-up
+
+Joe accepted the image-guided reviews on Test and asked to remove the separate
+reference save step. Images and removals save immediately. Caption edits save
+after a brief pause. Analyze Template and Close wait for pending changes. New
+images can be saved with a default caption, so caption entry is optional.
+Review snapshots retain the existing fit lifecycle. A disposable Playwright
+check verified serialized saves across overlapping edits, analysis during an
+upload, caption persistence on close and automatic removal.

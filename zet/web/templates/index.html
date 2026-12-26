@@ -454,7 +454,6 @@
             <summary>Design references <span id="fitting-room-design-count"></span></summary>
             <fieldset id="fitting-room-design-slots" aria-label="Design references"></fieldset>
             <div class="button-row compact">
-              <button id="fitting-room-design-save" type="button">Save references</button>
               <button id="fitting-room-design-model" type="button" hidden>Choose vision model</button>
             </div>
             <p id="fitting-room-design-status" role="status"></p>
@@ -462,7 +461,7 @@
           <label>Improvement direction<textarea id="fitting-room-improve-direction" rows="3" maxlength="20000"></textarea></label>
           <button id="fitting-room-improve-analyze" type="button">Analyze template</button>
           <div id="fitting-room-improve-proposal" class="template-improvement-preview"></div>
-          <div class="button-row compact"><button value="cancel">Close</button></div>
+          <div class="button-row compact"><button id="fitting-room-improve-close" type="button">Close</button></div>
         </form>
       </dialog>
       <dialog id="fitting-room-promote-dialog" class="fitting-room-promote-dialog" aria-labelledby="fitting-room-promote-title">
@@ -2483,7 +2482,7 @@ Add prompt language here.
   <script src="/static/ai_queue.js?v=20261202-nsfw"></script>
   <script src="/static/template_editor.js?v=20261216-compact-editor"></script>
   <script src="/static/character_hub.js?v=271-contextual-ask"></script>
-  <script src="/static/fitting_room.js?v=issue-299-design-references"></script>
+  <script src="/static/fitting_room.js?v=issue-299-autosave-references"></script>
   <script src="/static/species_settings.js?v=1"></script>
   <script src="/static/character_wizard.js?v=20261203-inventory-universe"></script>
   <script src="/static/image_crop_editor.js?v=20261209-identity-1"></script>

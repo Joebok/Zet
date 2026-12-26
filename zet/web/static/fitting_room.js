@@ -75,7 +75,6 @@
     const detail = $("fitting-room-design-references");
     const host = $("fitting-room-design-slots");
     const status = $("fitting-room-design-status");
-    const save = $("fitting-room-design-save");
     const modelButton = $("fitting-room-design-model");
     const endpoint = "/api/fitting-rooms/fits/" + encodeURIComponent(fit.fit_id) + "/references";
     const scope = query(context);
@@ -83,6 +82,9 @@
     let saved = null;
     let dirty = false;
     let busy = true;
+    let saveTimer;
+    let pendingSave = null;
+    let saveFailed = false;
     let model = "";
     let submittedReferences = null;
     let submittedLabel = null;
@@ -93,8 +95,7 @@
     function refreshControls() {
       const count = slots.filter(slot => slot.item).length;
       $("fitting-room-design-count").textContent = "(" + count + "/3)";
-      analyze.disabled = busy || !saved || dirty;
-      save.disabled = busy || !saved || !dirty;
+      analyze.disabled = busy || !saved;
       host.disabled = busy || !saved;
       modelButton.hidden = !count;
       modelButton.disabled = busy || !saved;
@@ -119,10 +120,14 @@
       }
     }
 
-    function changed() {
+    function changed({debounce = false} = {}) {
       dirty = true;
-      status.textContent = "Save reference changes before analyzing.";
+      saveFailed = false;
+      status.textContent = "Saving references…";
       refreshControls();
+      clearTimeout(saveTimer);
+      if (debounce) saveTimer = setTimeout(() => void saveChanges(), 350);
+      else void saveChanges();
     }
 
     for (let index = 1; index <= 3; index++) {
@@ -142,6 +147,7 @@
       captionLabel.textContent = label + " caption";
       const caption = document.createElement("input");
       caption.maxLength = 500;
+      caption.placeholder = "What should this image guide?";
       captionLabel.append(caption);
       const remove = document.createElement("button");
       remove.type = "button";
@@ -149,13 +155,13 @@
       remove.setAttribute("aria-label", "Remove " + label.toLowerCase());
       row.append(zone, input, preview, captionLabel, remove);
       host.append(row);
-      const slot = {item: null, input, preview, caption, remove, objectUrl: ""};
+      const slot = {item: null, label, preview, caption, remove, objectUrl: ""};
       slots.push(slot);
       replace(slot, null);
       const isCurrent = () => active() && zone.isConnected && !busy;
       function choose(file, initialCaption = "") {
         if (!file || !isCurrent()) return;
-        replace(slot, {file, caption: caption.value || initialCaption});
+        replace(slot, {file, caption: initialCaption});
         changed();
       }
       window.ZetImageInput.attach(zone, input, {
@@ -171,7 +177,7 @@
       };
       caption.oninput = () => {
         slot.item.caption = caption.value;
-        changed();
+        changed({debounce: true});
       };
       remove.onclick = () => { replace(slot, null); changed(); };
     }
@@ -183,30 +189,44 @@
       refreshControls();
     }
 
-    save.onclick = async () => {
-      const items = slots.flatMap(slot => slot.item ? [slot.item] : []);
-      if (items.some(item => !item.caption.trim())) {
-        status.textContent = "Add a caption to each design reference.";
-        return;
+    async function persistChanges() {
+      while (dirty && active()) {
+        dirty = false;
+        const entries = slots.filter(slot => slot.item).map(slot => ({item: slot.item, caption: slot.item.caption.trim() || slot.label}));
+        const form = new FormData();
+        form.append("expected_revision", saved.revision);
+        form.append("references", JSON.stringify(entries.map(({item, caption}) => ({id: item.id, caption}))));
+        entries.forEach(({item}, index) => { if (item.file) form.append("image_" + (index + 1), item.file); });
+        try {
+          saved = await context.fetchJson(endpoint + "?" + scope, {method: "PUT", body: form});
+        } catch (error) {
+          if (dirty && active()) continue;
+          dirty = true;
+          saveFailed = true;
+          if (active()) {
+            detail.open = true;
+            status.textContent = error.message;
+          }
+          return false;
+        }
+        entries.forEach(({item}, index) => {
+          item.id = saved.references[index].id;
+          delete item.file;
+        });
+        if (active()) refreshControls();
       }
-      const form = new FormData();
-      form.append("expected_revision", saved.revision);
-      form.append("references", JSON.stringify(items.map(({id, caption}) => ({id, caption}))));
-      items.forEach((item, index) => { if (item.file) form.append("image_" + (index + 1), item.file); });
-      busy = true;
-      refreshControls();
-      status.textContent = "Saving references…";
-      try {
-        const value = await context.fetchJson(endpoint + "?" + scope, {method: "PUT", body: form});
-        if (!active()) return;
-        load(value);
-        status.textContent = "Design references saved.";
-      } catch (error) {
-        if (active()) status.textContent = error.message;
-      } finally {
-        if (active()) { busy = false; refreshControls(); }
+      if (active() && !dirty) status.textContent = "Design references saved.";
+      return !dirty;
+    }
+
+    function saveChanges() {
+      clearTimeout(saveTimer);
+      if (!pendingSave && dirty) {
+        saveFailed = false;
+        pendingSave = persistChanges().finally(() => { pendingSave = null; });
       }
-    };
+      return pendingSave;
+    }
 
     modelButton.textContent = "Choose vision model";
     modelButton.onclick = async () => {
@@ -228,6 +248,8 @@
     });
 
     return {
+      flush: async () => (await saveChanges()) !== false,
+      saveFailed: () => saveFailed,
       payload: () => ({expected_reference_revision: saved.revision, ...(model && saved.references.length ? {model} : {})}),
       showSubmitted: (label, items) => {
         submittedLabel = label;
@@ -236,6 +258,7 @@
       },
       lock: value => { busy = value; refreshControls(); },
       dispose: () => {
+        clearTimeout(saveTimer);
         slots.forEach(slot => { if (slot.objectUrl) URL.revokeObjectURL(slot.objectUrl); });
         host.replaceChildren();
       }
@@ -266,6 +289,12 @@
     $("fitting-room-improve-title").textContent = "Improve " + fit.name + " template";
     dialog.showModal();
     const references = mountDesignReferences(context, fit, active, analyze);
+    async function closeImprove() {
+      if (!references.saveFailed() && !await references.flush()) return;
+      if (active()) dialog.close();
+    }
+    $("fitting-room-improve-close").onclick = closeImprove;
+    dialog.oncancel = event => { event.preventDefault(); void closeImprove(); };
     dialog.onclose = () => {
       clearTimeout(state.improveTimer);
       references.dispose();
@@ -394,7 +423,6 @@
         direction: $("fitting-room-improve-direction").value,
         source_ids: ["private-template.md"],
         expected_revision: fit.container.revision,
-        ...references.payload(),
       };
       if (selected) {
         payload.view = selected.view;
@@ -405,7 +433,10 @@
       clearTimeout(state.improveTimer);
       references.lock(true);
       try {
+        if (!await references.flush() || !active()) return;
+        Object.assign(payload, references.payload());
         const current = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "?" + query(context));
+        if (!active()) return;
         payload.expected_revision = current.container.revision;
         const proposal = await context.fetchJson("/api/fitting-rooms/fits/" + fit.fit_id + "/template-reviews?" + query(context), {
           method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
