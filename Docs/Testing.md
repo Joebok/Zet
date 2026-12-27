@@ -14,6 +14,10 @@ passed. Simulated capture interruption preserved the previous manifest, while
 simulated restore interruption left no published partial directory. Pipeline
 candidate and repository backup metadata exclusion passed a disposable fixture.
 An unselected Image Generation job's prompt and metadata subtree were omitted.
+Selected Image Generation request metadata is included only when its selected
+child has a completed image inside that request directory. A disposable fixture
+confirmed incomplete request metadata is omitted and request-path traversal is
+rejected.
 Drive-relative restore paths were rejected in a disposable manifest. Restore
 rebased registered selected-image paths while leaving matching prose unchanged,
 and rejected an unavailable arbitrary image field. Two restored universes kept
@@ -41,9 +45,10 @@ Character, Narrative target and Animation records, then checked selected image
 bytes after restore. A second fixture exercised Quick Character, Image Generation
 and Fitting Room projection, including removal of unselected child bytes and
 transient job state. The Quick Character check exposed an unrecognized top-level
-`history` field. Restore now omits it because the current Quick Character owner
-has no such field. These fixtures cover sampled current owner fields and do not
-prove arbitrary unknown fields in legacy records are free of AI history.
+`history` field. Restore now omits unsupported top-level and board-level
+`history` fields across projected owner workspaces. These fixtures cover sampled
+current owner fields and do not prove arbitrary unknown fields in legacy records
+are free of AI history.
 Source discovery omitted the Minor Character `interviews/` directory, including
 text and evidence files, while retaining a selected locked STYLE image.
 Narrative Study assistance requests, results and session archives were omitted

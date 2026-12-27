@@ -158,6 +158,9 @@ images are read-only throughout.
   restored, then reopened with its image bytes under the relocated session.
   Source discovery omitted the Minor Character `interviews/` directory while
   retaining the selected locked STYLE image.
+  Image Generation request metadata was retained only for a completed selected
+  child. A disposable fixture omitted incomplete request metadata and rejected
+  request-path traversal.
   Status is complete.
 
 ### WP3 - Narrative and animation records
@@ -297,8 +300,9 @@ Character, Image Generation, Fitting Room, Minor Character, Character, Narrative
 target and Animation records. Selected image bytes survived, unselected Quick
 Character and Image Generation bytes were omitted, and the injected job/history
 fields were cleared. The fixture exposed an unrecognized Quick Character
-top-level `history` field. The restore projection now drops it because it is not
-part of the current owner schema. Unknown legacy fields remain a review boundary.
+top-level `history` field. Restore now omits unsupported top-level and
+board-level `history` fields across projected owner workspaces. Unknown legacy
+fields remain a review boundary.
 A source-discovery fixture confirmed the Minor Character transient `interviews/`
 directory, including text and image evidence, is omitted while the selected
 locked STYLE candidate image is retained.

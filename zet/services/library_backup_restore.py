@@ -14,6 +14,7 @@ from zet.services.library_backup_sources import safe_relative, universes
 from zet.services.library_reference_service import migrate_library_document
 
 def keep_board_items(board: dict) -> None:
+    board.pop("history", None)
     selected = board.get("selected_id")
     candidates = board.get("candidates") or {}
     keep = {candidate_id for candidate_id, item in candidates.items()
@@ -37,7 +38,9 @@ def sanitize_restored_workspaces(root: Path) -> None:
     for path in root.rglob("container.json"):
         if "FittingRooms" in path.parts:
             value = json.loads(path.read_text(encoding="utf-8"))
+            value.pop("history", None)
             for board in (value.get("boards") or {}).values():
+                board.pop("history", None)
                 board["slots"] = [None] * len(board.get("slots") or [])
                 board["candidates"] = {}
                 board["selected_id"] = None
@@ -46,6 +49,7 @@ def sanitize_restored_workspaces(root: Path) -> None:
             path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
         elif "CharacterAssetContainers" in path.parts:
             value = json.loads(path.read_text(encoding="utf-8"))
+            value.pop("history", None)
             for board in (value.get("boards") or {}).values():
                 keep_board_items(board)
                 board.pop("luna_review", None)
@@ -95,6 +99,7 @@ def sanitize_restored_workspaces(root: Path) -> None:
         minor = universe / "_state" / "MinorCharacterCollections"
         for path in minor.glob("*/session.json") if minor.is_dir() else ():
             value = json.loads(path.read_text(encoding="utf-8"))
+            value.pop("history", None)
             value.pop("intake_job", None)
             value.pop("cleanup_pending", None)
             value.pop("queue_cleanup_pending", None)
@@ -107,6 +112,7 @@ def sanitize_restored_workspaces(root: Path) -> None:
         narrative = universe / "NarrativeStories"
         for path in narrative.glob("*/*/*/target.json") if narrative.is_dir() else ():
             value = json.loads(path.read_text(encoding="utf-8"))
+            value.pop("history", None)
             candidates = value.get("candidates") or {}
             selected = value.get("selected_id")
             keep = {candidate_id for candidate_id, item in candidates.items()
@@ -132,6 +138,7 @@ def sanitize_restored_workspaces(root: Path) -> None:
             path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
         for path in narrative.glob("*/animations/*/spec.json") if narrative.is_dir() else ():
             value = json.loads(path.read_text(encoding="utf-8"))
+            value.pop("history", None)
             value["interviews"] = []
             path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
         studies = universe / "NarrativeStudies"
@@ -148,9 +155,11 @@ def sanitize_restored_workspaces(root: Path) -> None:
             if not path.is_file():
                 continue
             value = json.loads(path.read_text(encoding="utf-8"))
+            value.pop("history", None)
             for board in (value, value.get("final_board")):
                 if not isinstance(board, dict):
                     continue
+                board.pop("history", None)
                 selected = board.get("selected_slot")
                 slots = board.get("slots") or []
                 if isinstance(selected, int) and 0 <= selected < len(slots) and slots[selected]:
@@ -204,6 +213,7 @@ def sanitize_restored_workspaces(root: Path) -> None:
             job["failures"] = 0
             job["count"] = len(children)
             job["render_payload"] = None
+            job.pop("history", None)
             job.pop("submission", None)
             job.pop("candidate_board", None)
             job.pop("upscale_source", None)
@@ -218,6 +228,7 @@ def sanitize_restored_workspaces(root: Path) -> None:
             continue
         value = json.loads(path.read_text(encoding="utf-8"))
         value["status"] = "NOT_STARTED"
+        value.pop("history", None)
         value["stage"] = ""
         value["attempt"] = None
         path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")

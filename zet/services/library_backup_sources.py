@@ -88,6 +88,51 @@ def ensure_no_pending_publications(source: Path) -> None:
                 raise ValueError(f"Inventory publication is pending recovery: {journal}")
 
 
+def selected_image_generation_outputs(universe: Path) -> dict[str, set[Path]]:
+    """Resolve completed selected Image Generation children owned by a request."""
+    image_generation = universe / "_state" / "ImageGeneration"
+    boards = [image_generation / "workspace.json",
+              *(image_generation.glob("assets/*.json") if image_generation.is_dir() else ())]
+    outputs = {}
+    for record_path in boards:
+        if not record_path.is_file():
+            continue
+        value = json.loads(record_path.read_text(encoding="utf-8"))
+        for board in (value, value.get("final_board")):
+            if not isinstance(board, dict):
+                continue
+            selected = board.get("selected_slot")
+            slots = board.get("slots") or []
+            if not isinstance(selected, int) or not 0 <= selected < len(slots) or not slots[selected]:
+                continue
+            assignment = slots[selected]
+            request_id = assignment.get("requestId")
+            index = assignment.get("index")
+            if not isinstance(request_id, str) or not request_id or type(index) is not int or index < 0:
+                continue
+            request_root = (image_generation / request_id).resolve()
+            if request_root.parent != image_generation.resolve():
+                raise ValueError(f"Selected Image Generation request escapes its workspace: {request_id}")
+            job_path = request_root / "job.json"
+            if not job_path.is_file():
+                continue
+            job = json.loads(job_path.read_text(encoding="utf-8"))
+            images = job.get("images") or []
+            if index >= len(images) or not isinstance(images[index], dict):
+                continue
+            filename = images[index].get("filename")
+            if not isinstance(filename, str) or not filename:
+                continue
+            request_root = job_path.parent.resolve()
+            output = (request_root / filename).resolve()
+            if not output.is_relative_to(request_root):
+                raise ValueError(f"Selected Image Generation output escapes its request: {output}")
+            if not output.is_file():
+                raise FileNotFoundError(f"Selected Image Generation output is missing: {output}")
+            outputs.setdefault(request_id, set()).add(output)
+    return outputs
+
+
 def selected_workspace_images(source: Path) -> set[Path]:
     """Resolve completed selected and locked images from current workspace records."""
     images = set()
@@ -217,16 +262,8 @@ def selected_workspace_images(source: Path) -> set[Path]:
                 if isinstance(index, int) and 0 <= index < len(slots):
                     item = slots[index] or {}
                     add(item.get("image_path") or item.get("image"), record_path.parent)
-                    request_id = item.get("requestId")
-                    job_path = jobs / str(request_id) / "job.json"
-                    if request_id and job_path.is_file():
-                        job = json.loads(job_path.read_text(encoding="utf-8"))
-                        job_images = job.get("images") or []
-                        result_index = item.get("index")
-                        if isinstance(result_index, int) and 0 <= result_index < len(job_images):
-                            image = job_images[result_index]
-                            if image:
-                                add(image.get("filename"), job_path.parent)
+        for outputs in selected_image_generation_outputs(universe).values():
+            images.update(outputs)
     return images
 
 
@@ -236,20 +273,8 @@ def source_files(source: Path) -> list[Path]:
     selected_requests = set()
     retained_quick_sessions = set()
     for root in roots:
-        image_generation = root / "_state" / "ImageGeneration"
-        assets = [image_generation / "workspace.json",
-                  *(image_generation.glob("assets/*.json") if image_generation.is_dir() else ())]
-        for path in assets:
-            if not path.is_file():
-                continue
-            value = json.loads(path.read_text(encoding="utf-8"))
-            for board in (value, value.get("final_board")):
-                if not isinstance(board, dict):
-                    continue
-                index = board.get("selected_slot")
-                slots = board.get("slots") or []
-                if isinstance(index, int) and 0 <= index < len(slots) and slots[index]:
-                    selected_requests.add(slots[index].get("requestId"))
+        selected_requests.update((root, request_id)
+                                 for request_id in selected_image_generation_outputs(root))
         quick_root = root / "_state" / "QuickCharacterWizard"
         for path in quick_root.glob("*/session.json") if quick_root.is_dir() else ():
             value = json.loads(path.read_text(encoding="utf-8"))
@@ -279,7 +304,7 @@ def source_files(source: Path) -> list[Path]:
                 is_workspace_record = request_or_asset.casefold() == "workspace.json"
                 is_asset_record = request_or_asset.casefold() == "assets"
                 if (not is_workspace_record and not is_asset_record
-                        and request_or_asset not in selected_requests):
+                        and (root, request_or_asset) not in selected_requests):
                     continue
             quick_index = next((index for index, part in enumerate(relative_parts)
                                 if part.casefold() == "quickcharacterwizard"), None)
