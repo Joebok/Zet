@@ -59,9 +59,13 @@ the restored library until the restore has been inspected.
 
 ## Current coverage boundary
 
-The command preserves broad metadata records, so embedded AI or retry history
-can remain in documents outside the explicitly excluded stores and owner
-projections. It does not yet validate every owner's authored dependencies or
-restored workflow behavior.
-It is not yet suitable as the sole disaster-recovery copy. See the
-[active implementation plan](../plans/active/issue-300-library-backup.md).
+Restore projects Character containers, Minor Character, Quick Character,
+Narrative story/scene/target/study, Image Generation, Fitting Room, and Animation
+records through their current owner schemas. Unsupported legacy fields are
+dropped while current authored content and retained selection metadata remain.
+This policy may remove data written by older workflow versions. The disposable
+restore drill and existing E2E baseline validate representative owners, but do
+not cover every owner's authored dependency or every saved record shape. Treat
+the snapshot as an additional recovery copy until the documented restore drill
+has been run against the intended library and destination. See the
+[completed implementation plan](../plans/completed/issue-300-library-backup.md).

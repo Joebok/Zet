@@ -68,10 +68,10 @@ An earlier approved E2E run passed all twenty scenarios using temporary port
 8775 because 8765 was occupied. The isolated server logged one transient
 storage-maintenance lock warning during startup. A later run after the current
 owner-projection and source-discovery updates also passed all twenty scenarios.
-Workflow-record sanitization beyond the sampled projections, complete
-owner-specific authored-dependency coverage and production recovery remain
-unverified. See the
-[active plan](../plans/active/issue-300-library-backup.md).
+Owner-schema projections and authored-dependency retention were exercised with
+disposable restore fixtures and the existing E2E baseline. Every saved record
+shape and production recovery remain unverified. See the
+[completed plan](../plans/completed/issue-300-library-backup.md).
 
 ## Fitting Room design references (issue #299)
 

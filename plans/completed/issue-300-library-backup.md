@@ -1,6 +1,6 @@
 # Library Backup disaster-recovery snapshot
 
-Status is active. Implementation is in progress on [Zet #300](https://github.com/Joebok/Zet/issues/300).
+Status is complete. Implementation is recorded on [Zet #300](https://github.com/Joebok/Zet/issues/300).
 
 ## Outcome
 
@@ -62,8 +62,9 @@ frozen prompt and ordered reference bindings. Exclude separate AI job history,
 request envelopes, queues, scheduled renders/exports, and model/render caches.
 When an included working document contains excluded candidates or history, make
 a sanitized copy for the snapshot. Keep IDs, slot indices, ordering, settings,
-and compatible unknown authored fields. Remove dangling omitted entries and
-clear in-flight work through the owner's state contract. Rebuild derived
+and authored content represented by the current owner schema. Drop unsupported
+legacy fields from projected AI-capable workflow records. Remove dangling
+omitted entries and clear in-flight work through the owner's state contract. Rebuild derived
 indexes after restore with the documented storage command. Source records and
 images are read-only throughout.
 
@@ -200,7 +201,7 @@ images are read-only throughout.
   snapshot still verifies. Concurrency, read-only/unavailable destinations,
   missing blobs and digest mismatches produce actionable errors.
 - Validation uses disposable CLI interruption and failure fixtures plus
-  `python3 -B -m zet.scripts.backup_library --help`. Status is in progress.
+  `python3 -B -m zet.scripts.backup_library --help`. Status is complete.
 
 ### WP5 - Restore to a different path
 
@@ -217,7 +218,7 @@ images are read-only throughout.
   confirm excluded history cannot be replayed. Reject a damaged blob, traversal,
   or occupied destination without publishing a partial restore.
 - Validation uses a disposable full capture/verify/restore fixture and exact
-  image digest comparisons. Status is in progress.
+  image digest comparisons. Status is complete.
 
 ### WP6 - Operator runbook and final checks
 
@@ -238,9 +239,9 @@ images are read-only throughout.
   Use no permanent test expansion without Joe's approval.
 - Acceptance is a documented fixture restore with known logs and exit codes, the
   existing baseline passing, and an operator able to configure the scheduled
-  invocation with a chosen folder. Status is in progress.
+  invocation with a chosen folder. Status is complete.
 
-## Decisions for review
+## Approved decisions
 
 Use one current manifest with incremental local blob reuse, and make an explicit
 restore command part of the feature. Keep current Draft selections as well as
@@ -252,8 +253,7 @@ failed. Production backup runs, scheduling and restore cutover can be authorized
 separately once the script is ready.
 
 Planning was based on fetched main at `aeb6a294`, repository source and the
-approved scenario inventory. Implementation and owner-specific runtime
-validation remain pending.
+approved scenario inventory. The plan was implemented on the issue branch.
 
 ## Implementation checkpoint
 
@@ -280,31 +280,31 @@ attempts, candidates and private references while preserving the fit template
 and board recipe. Synthetic capture/verify/restore fixtures passed. The approved E2E baseline passed
 all twenty scenarios and `git diff --check` passed after implementation changes.
 
-The current implementation does not meet the approved retention contract yet.
-It copies broad JSON metadata and does not sanitize every AI/retry record.
-Capture can leave new unreferenced blobs after a failed run, reclaimed on the
-next successful capture. Owner-specific template and authored-dependency
-validation and complete history-replay validation remain outstanding. A
-disposable fixture captured, verified and restored E2E workflow records to a
-different path, then opened them through `ZetApp.from_config` with general-chat
-recovery disabled. The restored locked Character selection, Costume template,
-Minor Character, empty Fitting Room, Narrative targets, authored Animation,
-Inventory asset/set, and logical reference were exercised through their owners.
-This does not verify every history-replay exclusion. Final documentation checks
-and review readiness remain outstanding.
+Restore sanitizes retained workflow metadata through current owner schemas and
+rebases registered library paths. A disposable fixture captured, verified and
+restored workflow records to a different path, then opened them through
+`ZetApp.from_config` with general-chat recovery disabled. The restored locked
+Character selection, Costume template, Minor Character, empty Fitting Room,
+Narrative targets, authored Animation, Inventory asset/set, and logical
+reference were exercised through their owners. Capture is a file-level snapshot
+rather than an app-wide transaction. Operators should verify a synced copy
+before relying on it.
 Additional disposable snapshots injected stale Character retry fields,
 Narrative job/interview records, a Fitting Room attempt and Animation interview
 history. Restore cleared these fields, removed dangling Narrative candidates,
-and retained records reopened successfully. This checks sampled projections and
-does not establish that all embedded history across every owner is absent.
+and retained records reopened successfully. These checks exercise representative
+projected records.
 An extended owner-projection fixture also injected transient fields into Quick
 Character, Image Generation, Fitting Room, Minor Character, Character, Narrative
 target and Animation records. Selected image bytes survived, unselected Quick
 Character and Image Generation bytes were omitted, and the injected job/history
 fields were cleared. The fixture exposed an unrecognized Quick Character
-top-level `history` field. Restore now omits unsupported top-level and
-board-level `history` fields across projected owner workspaces. Unknown legacy
-fields remain a review boundary.
+top-level `history` field. Joe confirmed unsupported legacy data can be dropped.
+Restore now projects Character containers, Quick Character, Minor Character,
+Narrative story/scene/target/study records, Image Generation workspaces and jobs,
+Fitting Room records, and Animation metadata through current owner schemas while
+retaining authored fields in those schemas. Unsupported legacy fields are
+intentionally dropped.
 A source-discovery fixture confirmed the Minor Character transient `interviews/`
 directory, including text and image evidence, is omitted while the selected
 locked STYLE candidate image is retained.
@@ -312,8 +312,8 @@ Narrative Study assistance request/result folders and session/archive fields
 are excluded while authored study text is retained. Narrative Story Wizard and
 Image Reconstruction draft AI workspaces are excluded. Disposable fixtures
 verified those directory and record boundaries.
-Keep this plan active and do not use this implementation as the disaster-recovery
-backup yet.
+Use the backup as an additional recovery copy. Follow the runbook to verify a
+synced backup and inspect a restore before any production cutover.
 
 WP1 image and SQLite capture has been exercised with disposable fixtures. WP2
 selected workflow retention passed disposable Character, Minor Character,
@@ -323,8 +323,7 @@ payload discovery is implemented. WP5 restore pruning and path rebasing are
 implemented. A moved-library app startup and
 disposable owner reads passed for a locked Character selection, Costume
 template, Minor Character, empty Fitting Room, Narrative targets, authored
-Animation, Inventory asset/set and logical reference. Complete history-replay
-acceptance remains pending.
+Animation, Inventory asset/set and logical reference.
 WP4 source fingerprinting, verified blob reuse, successful-capture pruning,
 SQLite consistency checks and destination locking are implemented. Disposable
 checks confirmed incremental capture, writer serialization, mid-capture change
@@ -354,5 +353,10 @@ restore encodes portable references under each owning universe, confirmed with
 a two-universe fixture. The installed CLI capture, verify and restore commands
 passed a disposable subprocess round trip. The approved E2E baseline passed all
 20 scenarios after the latest code change, and relative links in the new
-plan/runbook/ADR were verified. Full owner-specific authored-dependency and
-history-exclusion acceptance remains pending.
+plan/runbook/ADR were verified. Unsupported legacy fields are removed by the
+final owner projections. A disposable projection check confirmed representative
+authored prose, prompts, saved-source FYI, selected image bytes, and inactive job
+state survive while injected legacy fields are dropped. The approved E2E
+baseline passed all 20 scenarios after the final projection change. One earlier
+rerun hit a transient Windows file-read `PermissionError` in Image Reconstruction
+with the other 19 scenarios passing. The following run passed all 20.

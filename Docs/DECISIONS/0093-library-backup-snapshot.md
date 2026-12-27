@@ -18,5 +18,5 @@ service at restore time. A failed capture leaves the prior manifest usable.
 Derived machine-local indexes are rebuilt after restore. The backup is not a
 history archive and is stored separately from its source library.
 
-The current validation boundary and remaining coverage work are tracked in the
-[active issue plan](../../plans/active/issue-300-library-backup.md).
+The recorded validation boundary is in the
+[completed issue plan](../../plans/completed/issue-300-library-backup.md).
