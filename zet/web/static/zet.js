@@ -3785,6 +3785,7 @@ async function activatePage(page, options = {}) {
   document.querySelector("#onboarding-page").classList.toggle("active", page === "onboarding");
   document.querySelector("#universes-page").classList.toggle("active", page === "universes");
   document.querySelector("#universe-create-page").classList.toggle("active", page === "universe-create");
+  if (page !== "universe-settings" && document.querySelector("#universe-settings-page").classList.contains("active")) clearUniverseStyleReview();
   document.querySelector("#universe-settings-page").classList.toggle("active", page === "universe-settings");
   document.querySelector("#assets-page").classList.toggle("active", false);
   document.querySelector("#manifest-page").classList.toggle("active", page === "manifest");
@@ -12887,15 +12888,145 @@ async function loadUniverseList() {
 const loadSpeciesSettings = window.mountSpeciesSettings();
 let universeSettingsGeneration = 0;
 let savedUniverseRoleModels = "{}";
+let universeSettingsBusy = false;
+
+const universeStyleFields = {
+  canonical: universeSettingsArtStyle,
+  environmental: universeSettingsEnvironmentStyle,
+};
+const universeStyleLabels = { canonical: "Canonical style", environmental: "Environmental style" };
+const universeStyleButtons = [...document.querySelectorAll("[data-universe-style-focus]")];
+const universeStyleModelButton = document.querySelector("#universe-style-model");
+const universeStyleReview = document.querySelector("#universe-style-review");
+let universeStyleRole;
+let universeStyleModel = "";
+let universeStyleToken = 0;
+let universeStylePending = false;
+
+function syncUniverseStyleControls() {
+  const disabled = universeSettingsBusy || !universeStyleRole;
+  universeStyleModelButton.disabled = disabled;
+  universeStyleModelButton.textContent = universeStyleModel
+    ? `Suggestion model: ${universeStyleModel}`
+    : `Suggestion model: ${universeStyleRole?.model || "default"} (default)`;
+  for (const button of universeStyleButtons) button.disabled = disabled || universeStylePending;
+}
+
+function clearUniverseStyleReview() {
+  universeStyleToken++;
+  universeStylePending = false;
+  universeStyleReview.replaceChildren();
+  universeStyleReview.hidden = true;
+  setUniverseMessage("universe-style-message", "");
+  syncUniverseStyleControls();
+}
+
+function universeStyleDrafts() {
+  return Object.fromEntries(Object.entries(universeStyleFields).map(([key, field]) => [key, field.value]));
+}
+
+function showUniverseStyleReview(reply, focus, canApply, snapshot) {
+  const explanation = document.createElement("p");
+  explanation.textContent = reply.question || reply.rationale;
+  universeStyleReview.append(explanation);
+  if (!reply.question) {
+    for (const key of [focus, focus === "canonical" ? "environmental" : "canonical"]) {
+      const heading = document.createElement("h3");
+      heading.textContent = universeStyleLabels[key];
+      const proposal = document.createElement("p");
+      proposal.textContent = reply[key];
+      const apply = document.createElement("button");
+      apply.type = "button";
+      apply.textContent = `Apply ${universeStyleLabels[key].toLowerCase()}`;
+      apply.addEventListener("click", () => {
+        if (!canApply()) return;
+        universeStyleFields[key].value = reply[key];
+        snapshot[key] = universeStyleFields[key].value;
+        universeStyleFields[key].focus();
+        apply.textContent = "Applied to draft";
+        apply.disabled = true;
+      });
+      universeStyleReview.append(heading, proposal, apply);
+    }
+  }
+  const dismiss = document.createElement("button");
+  dismiss.type = "button";
+  dismiss.textContent = "Dismiss suggestions";
+  dismiss.addEventListener("click", () => {
+    clearUniverseStyleReview();
+    universeStyleButtons.find(button => button.dataset.universeStyleFocus === focus)?.focus();
+  });
+  universeStyleReview.append(dismiss);
+  universeStyleReview.hidden = false;
+  setUniverseMessage("universe-style-message", reply.question ? "The model has a question." : "Style suggestions ready to review.");
+}
+
+async function requestUniverseStyleSuggestion(focus) {
+  if (universeStylePending || universeSettingsBusy || !universeStyleRole) return;
+  clearUniverseStyleReview();
+  const snapshot = universeStyleDrafts();
+  if (!snapshot.canonical.trim() && !snapshot.environmental.trim()) {
+    setUniverseMessage("universe-style-message", "Add a starting cue, such as a medium or finish, to either style field.");
+    universeStyleFields[focus].focus();
+    return;
+  }
+
+  const token = universeStyleToken;
+  const generation = universeSettingsGeneration;
+  const universeId = state.universeSettingsId;
+  const isCurrent = () => token === universeStyleToken && generation === universeSettingsGeneration
+    && universeId === state.universeSettingsId && activePageName() === "universe-settings"
+    && Object.keys(snapshot).every(key => snapshot[key] === universeStyleFields[key].value);
+
+  universeStylePending = true;
+  syncUniverseStyleControls();
+  setUniverseMessage("universe-style-message", "Reviewing style drafts…");
+  try {
+    const response = await fetch(`/api/universes/${encodeURIComponent(universeId)}/style-suggestion`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...snapshot, focus, model: universeStyleModel }),
+    });
+    const reply = await response.json();
+    if (!response.ok) throw new Error(reply.detail || "Unable to suggest a style.");
+    if (isCurrent()) showUniverseStyleReview(reply, focus, isCurrent, snapshot);
+  } catch (error) {
+    if (isCurrent()) setUniverseMessage("universe-style-message", error.message, "error");
+  } finally {
+    if (token === universeStyleToken) {
+      universeStylePending = false;
+      syncUniverseStyleControls();
+    }
+  }
+}
+
+for (const field of Object.values(universeStyleFields)) field.addEventListener("input", clearUniverseStyleReview);
+for (const button of universeStyleButtons) {
+  button.addEventListener("click", () => requestUniverseStyleSuggestion(button.dataset.universeStyleFocus));
+}
+universeStyleModelButton.addEventListener("click", async () => {
+  const role = universeStyleRole;
+  const value = await window.ZetModelPicker.open({
+    value: universeStyleModel, providers: role.providers, required: role.required, allowDefault: true,
+  });
+  if (value === null || value === universeStyleModel || role !== universeStyleRole) return;
+  universeStyleModel = value;
+  clearUniverseStyleReview();
+});
 
 function setUniverseSettingsBusy(busy) {
+  universeSettingsBusy = busy;
   for (const control of universeSettingsForm.elements) control.disabled = busy;
   for (const control of document.querySelectorAll('[data-llm-role-scope="universe"]')) control.disabled = busy;
+  syncUniverseStyleControls();
 }
 
 async function loadUniverseSettings(universeId) {
   const token = ++universeSettingsGeneration;
+  universeStyleRole = undefined;
+  universeStyleModel = "";
   setUniverseSettingsBusy(true);
+  clearUniverseStyleReview();
   setUniverseMessage("universe-settings-message", "Loading universe settings…", "info");
   try {
     const response = await fetch(`/api/universes/${encodeURIComponent(universeId)}`);
@@ -12905,6 +13036,7 @@ async function loadUniverseSettings(universeId) {
     const universe = payload.universe;
     state.universeSettingsId = universe.universe_id;
     renderManagedLlmRoles(payload.managed_llm_roles || [], "universe");
+    universeStyleRole = payload.managed_llm_roles?.find(role => role.key === "universe_style_suggestion");
     for (const control of document.querySelectorAll('[data-llm-role-scope="universe"]')) control.disabled = false;
     savedUniverseRoleModels = canonicalRoleModelSnapshot(universe.llm_role_models || {});
     state.savedUniverseNsfw = Boolean(universe.nsfw);
@@ -12932,6 +13064,7 @@ async function saveUniverseSettings() {
   if (!universeId) return false;
   const token = ++universeSettingsGeneration;
   setUniverseSettingsBusy(true);
+  clearUniverseStyleReview();
   setUniverseMessage("universe-settings-message", "Saving settings…", "info");
   try {
     const response = await fetch(`/api/universes/${encodeURIComponent(universeId)}`, {
@@ -12946,6 +13079,7 @@ async function saveUniverseSettings() {
     state.savedUniverseEnvironmentStyle = payload.universe.environmental_art_style || "";
     state.savedUniverseNsfw = Boolean(payload.universe.nsfw);
     renderManagedLlmRoles(payload.managed_llm_roles || [], "universe");
+    universeStyleRole = payload.managed_llm_roles?.find(role => role.key === "universe_style_suggestion");
     for (const control of document.querySelectorAll('[data-llm-role-scope="universe"]')) control.disabled = false;
     savedUniverseRoleModels = currentUniverseRoleModelSnapshot();
     window.dispatchEvent(new Event("zet-universe-visibility"));

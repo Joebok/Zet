@@ -1208,6 +1208,20 @@ def _create_available_app(
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @app.post("/api/universes/{universe_id}/style-suggestion")
+    def suggest_universe_style(universe_id: str, data: dict = Body(...)) -> dict[str, Any]:
+        from zet.services.universe_style_suggestion_service import suggest_universe_styles
+
+        try:
+            universe = app.state.zet_app.universe_service.get_universe(universe_id)
+            return suggest_universe_styles(
+                resolve_job_app(universe["universe_id"]), focus=data.get("focus"),
+                canonical=data.get("canonical"), environmental=data.get("environmental"),
+                model=data.get("model", ""),
+            )
+        except (ValueError, RuntimeError, OSError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.post("/api/universes/select")
     def select_universe(data: dict = Body(...)) -> dict[str, Any]:
         try:

@@ -755,7 +755,7 @@ Narrative places source linking before authoring. Linking mode selectively expos
 
 ## Environmental universe style (2026-10-30)
 
-Universe settings and creation expose Environmental style. Image Generation persists a canonical/environmental choice with its form; Add Universe art style uses that choice. Minor Characters and character batch creation expose independent universe-style selectors.
+Universe settings and creation expose Environmental style. In Universe Settings, Style help opens alongside the two drafts and stacks on narrow screens. Each Suggest button reviews both drafts with the shared task model picker and puts the requested field first. Apply either proposed style to its draft, then use Save Settings to persist it. Image Generation persists a canonical/environmental choice with its form; Add Universe art style uses that choice. Minor Characters and character batch creation expose independent universe-style selectors.
 
 Character and Narrative Candidate Boards share review position, candidate actions,
 and captured input links. The current Character review offers selected view

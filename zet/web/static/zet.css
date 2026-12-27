@@ -6827,3 +6827,41 @@ button.fitting-room-primary:not(:disabled):hover {
   align-self: start;
   width: 100%;
 }
+
+/* Universe Settings style editor */
+.universe-style-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 1rem;
+}
+.universe-style-editor label {
+  display: block;
+  margin-block: 0.75rem 0.35rem;
+}
+.universe-style-editor textarea {
+  display: block;
+  width: 100%;
+}
+.universe-style-help {
+  padding: 0.75rem;
+}
+.universe-style-review {
+  margin-block: 1rem;
+}
+.universe-style-review p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#universe-style-model {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .universe-style-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .universe-style-help {
+    grid-row: 1;
+  }
+}
