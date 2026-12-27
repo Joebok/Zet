@@ -389,6 +389,12 @@ costume or costume-plus-outerwear combination. Each named fit has a distinct bou
 panel with status, actions, and eight selected-image cards. Workspace controls,
 per-fit actions, private-board return controls, and candidate actions align left. The
 workspace omits its duplicate Character Overview link because the shell provides it.
+The room overview's **Outfit** selector lists each phase costume alone and with
+available outerwear templates, including combinations with no existing fit. Changing
+the outfit opens that room, and browser navigation restores the prior selection. A
+named fit's private view board offers its private costume or outerwear template editor
+and **Improve Template** alongside its board controls. Candidate-level **Improve**
+continues to open the same dialog with that finished image selected.
 Try it on uses four rows of two view tiles on desktop and one column on narrow screens,
 with vertical scrolling instead of overlapping controls. View titles open the fit's
 private Candidate Board. Thumbnails open full-size images in the shared fullscreen
