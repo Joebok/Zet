@@ -326,5 +326,5 @@ restore encodes portable references under each owning universe, confirmed with
 a two-universe fixture. The installed CLI capture, verify and restore commands
 passed a disposable subprocess round trip. The approved E2E baseline passed all
 20 scenarios after the latest code change, and relative links in the new
-plan/runbook/ADR were verified. Full owner-specific acceptance checks remain
-pending.
+plan/runbook/ADR were verified. Full owner-specific authored-dependency and
+history-exclusion acceptance remains pending.
