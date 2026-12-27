@@ -26,7 +26,10 @@ reference files while clearing queue-attempt metadata.
 Narrative selected-record projection retained its render input and removed
 interview/job/review data and dangling candidate slots.
 The installed CLI capture, verify and restore commands passed a disposable
-subprocess round trip.
+subprocess round trip. An E2E workflow fixture snapshot was restored to a
+different path and opened through `ZetApp.from_config` with general-chat
+recovery disabled. A locked Character selection, Narrative targets and
+Inventory entity/set readers were exercised from the restored universe.
 `npm.cmd run test:e2e` passed all twenty
 approved scenarios after the latest backup changes. Workflow-record
 sanitization beyond the selected Image Generation job, full owner acceptance

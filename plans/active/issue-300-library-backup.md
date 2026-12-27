@@ -235,8 +235,8 @@ failed. Production backup runs, scheduling and restore cutover can be authorized
 separately once the script is ready.
 
 Planning was based on fetched main at `aeb6a294`, repository source and the
-approved scenario inventory. Implementation and runtime validation remain
-pending.
+approved scenario inventory. Implementation and owner-specific runtime
+validation remain pending.
 
 ## Implementation checkpoint
 
@@ -258,16 +258,24 @@ The current implementation does not meet the approved retention contract yet.
 It copies broad JSON metadata and does not sanitize every AI/retry record.
 Capture can leave new unreferenced blobs after a failed run, reclaimed on the
 next successful capture. Owner-specific template and authored-dependency
-validation, restored workflow validation, interruption recovery, and final
-documentation checks remain outstanding.
+validation and restored workflow validation remain outstanding. A disposable
+fixture captured, verified and restored the E2E workflow fixture library to a
+different path, then opened it through `ZetApp.from_config` with general-chat
+recovery disabled. The restored locked Character selection, Narrative targets,
+and Inventory entity/set readers were exercised. This does not cover the full
+owner-specific reopen acceptance below. Final documentation checks and review
+readiness remain outstanding.
 Keep this plan active and do not use this implementation as the disaster-recovery
 backup yet.
 
 WP1 image and SQLite capture has been exercised with disposable fixtures. WP2 is
 in progress for selected workflow image retention. WP3 animation payload
 discovery is implemented, with broader Narrative validation pending. WP5 restore
-pruning and path rebasing are implemented, with moved-library runtime validation
-pending.
+pruning and path rebasing are implemented. A moved-library app startup and
+disposable reads of a locked Character selection, Narrative targets and
+Inventory entity/set stores passed with isolated fixture settings. The full
+Costume, Minor Character, Fitting Room, Animation and history-replay acceptance
+remains pending.
 WP4 source fingerprinting, verified blob reuse, successful-capture pruning,
 SQLite consistency checks and destination locking are implemented. Disposable
 checks confirmed incremental capture, writer serialization, mid-capture change
