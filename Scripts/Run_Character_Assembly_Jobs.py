@@ -145,6 +145,7 @@ Reviewed At:
 def compile_character_assembly_job(
     job: dict, project_root: Path = PROJECT_ROOT, *, prompt_variant: str = "generation",
     pipeline_mode: str = "traditional", universe_root: str | Path | None = None,
+    resolve_local_inventory_references: bool = False,
 ) -> dict:
     job_id = require_job_field(job, "Job", "job_id", "Job ID")
     task = require_job_field(job, "Task", "task")
@@ -224,17 +225,37 @@ def compile_character_assembly_job(
         body_view=body_view_token, head_view=head_view_token,
     )
     if pipeline_mode == "local":
-        # These sources have already been rendered. Embedded reference tags must
-        # neither add images nor leave unresolved citations in this two-image task.
+        # Body and Head sources have already been rendered. Resolve explicit
+        # Inventory tags only for the active container compiler caller.
         for name, text in selection.sections.items():
-            for pattern in (AUXILIARY_RESOURCE_TAG_RE, IMAGE_TAG_RE, LIB_REFERENCE_TAG_RE):
+            patterns = (AUXILIARY_RESOURCE_TAG_RE, IMAGE_TAG_RE)
+            if not resolve_local_inventory_references:
+                patterns += (LIB_REFERENCE_TAG_RE,)
+            for pattern in patterns:
                 text = pattern.sub("", text)
             selection.sections[name] = text
+        if resolve_local_inventory_references:
+            references = auxiliary_references_for_texts(
+                project_root, ["\n".join(selection.sections.values())], references,
+                universe_root=universe_root,
+            )
     else:
         references = auxiliary_references_for_texts(
             project_root, ["\n".join(selection.sections.values())], references,
             universe_root=universe_root,
         )
+    if pipeline_mode == "local" and resolve_local_inventory_references:
+        references = [
+            {**reference, "prompt_marker": f"<image{index}>"}
+            if prompt_variant == "generation" and index > 2 else reference
+            for index, reference in enumerate(references, start=1)
+        ]
+        if len(references) > 10:
+            raise TemplateCompileError(
+                "TOO_MANY_REFERENCES",
+                f"Character Assembly supports at most ten image inputs, including Body and Head. "
+                f"The applicable template references require {len(references)}.",
+            )
     references, image_inputs, contract_values, contract_manifest = prepare_chatgpt_prompt_contract(
         references, render_mode="composite"
     )
@@ -277,7 +298,8 @@ def compile_character_assembly_job(
             "ASSEMBLY_STYLE_MODE": assembly_style_mode,
             "ASSEMBLY_STYLE_INSTRUCTION": character_assembly_style_instruction(assembly_style_mode),
             "LOCAL_CHARACTER_ASSEMBLY_REFERENCE_GUIDANCE": (
-                "Image 1 is the supplied body. Image 2 is the supplied head. Use only these two images."
+                "Image 1 is the supplied body. Image 2 is the supplied head. "
+                "Use each additional image only for the specific detail cited in Subject Details."
                 if pipeline_mode == "local" else ""
             ),
             **contract_values,

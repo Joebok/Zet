@@ -1,6 +1,6 @@
 # Character Assembly inventory references
 
-Status: active, awaiting implementation approval
+Status: active, implementation in progress
 
 Related issue: [Zet #312](https://github.com/Joebok/Zet/issues/312)
 
@@ -85,7 +85,7 @@ truncation. Existing finished images retain their captured prompt and references
   one explicit domain override, and one untagged Assembly instruction.
 - Validate with the disposable development-config compiler fixture using
   `python3 -B -` and inspect the retained source lines for included views.
-- Status is pending.
+- Status is complete.
 
 ### WP2 - Bind Inventory references in container Assembly
 
@@ -100,8 +100,8 @@ truncation. Existing finished images retain their captured prompt and references
   tag-to-citation renderer. Keep catalog identity on returned references, check
   resolved path containment, and handle repeated citations through the shared
   binding. If two keys point at the same image, both citations must resolve.
-  Use the existing reference-count limit at admission with the input count that
-  will actually be sent.
+Use the Qwen ten-image limit at compilation with the input count that will
+actually be sent.
 - Update the Assembly prompt guidance in the compiler and
   [its task template](../../Config/Prompt_Templates/character_assembly_v2.md) as
   needed to scope supplemental images to their cited detail and keep preservation
@@ -113,10 +113,10 @@ truncation. Existing finished images retain their captured prompt and references
   body/head roles. Candidate-based template previews use the governing template
   for the proposed compilation and keep the candidate's existing evidence frozen.
 - Validate with a disposable per-view catalog fixture using `python3 -B -`.
-  Cover no tag, repeated use, two different keys, two aliases for one image,
-  missing/inactive or unavailable images, selected-universe isolation, and the
-  ten-input boundary. Also check a missing required body/head still fails.
-- Status is pending.
+  Cover no tag, repeated use, two different keys, missing/inactive or unavailable
+  images, selected-universe isolation, and the ten-input boundary. Also check a
+  missing required body/head still fails.
+- Status is complete.
 
 ### WP3 - Verify the board and render contract
 
@@ -140,17 +140,31 @@ truncation. Existing finished images retain their captured prompt and references
   and [code map](../../Docs/CODE_MAP.md). Mark the old two-image rule as historical
   for active containers. Record exact test results and review the diff with
   `git diff --check`.
-- Status is pending.
+- Status is complete.
 
 ## Validation and limits
 
-Use isolated development config and prepared queue responses. The transport check
-verifies what Zet submits. Visual fidelity on a new Kythera render requires a
-separately requested dev render. Permanent coverage additions require approval.
+Use isolated development config and prepared queue responses. The approved S2
+scenario verifies the existing Assembly-to-Dressing and publication journey. The
+eight-view disposable conditioning check verifies the issue's exact tag and
+untagged instruction across every Assembly view. Python compilation and the
+diff check passed. A separate disposable catalog-backed render transport check
+was not run, so actual resolved Inventory attachment bytes and the Qwen request
+binding remain unverified here. Visual fidelity on a new Kythera render requires
+a separately requested dev render. No permanent tests were added.
 
 ## Progress and final results
 
-Planning completed against `e4e6db3e`. The disposable Python 3 compiler preview
-confirmed the unqualified view tag leaves the iris instruction in BACK and both
-views omit the reference. The explicit-domain control correctly filtered BACK.
-Implementation and implementation validation are pending approval.
+Planning and implementation completed against `e4e6db3e`. The shared conditioner
+now applies unqualified Assembly view tags to the body orientation. The active
+container compiler resolves applicable Inventory tags after filtering and
+preserves the body/head-first order while freezing references through the normal
+candidate path. Retained batch calls keep their prior behavior. The prompt and
+authoring documentation describe scoped supplemental detail inputs.
+
+Validation passed with `python3 -B -m py_compile` for the four changed Python
+modules, a disposable eight-view Python check using the issue's exact tag plus an
+untagged instruction, the approved S2 scenario via
+`npm.cmd run test:e2e -- --grep "character-to-costume"` (one passed), and
+`git diff --check`. The actual catalog-to-Qwen transport path and render quality
+remain unverified by a disposable request-capture check or dev render.

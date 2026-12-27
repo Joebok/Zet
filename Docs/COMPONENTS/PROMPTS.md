@@ -47,7 +47,7 @@ background prose and reference backgrounds. Reference-based compiler guidance
 preserves subject identity and style while leaving the background to this final
 constraint. Analysis prompts and previously frozen render requests are unchanged.
 
-Character Assembly accepts optional `CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS` and `CHARACTER_ASSEMBLY_VIEW_INSTRUCTIONS` in `Character.md`. The latter uses body-view tags. Both compile under Subject Details after legacy assembly requirements; blank sections add no prose. Youth Tsaeytte uses these for the lower-hair silhouette, leaving head and body images authoritative for the rest of assembly.
+Character Assembly accepts optional `CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS` and `CHARACTER_ASSEMBLY_VIEW_INSTRUCTIONS` in `Character.md`. Assembly requirements, general instructions and view notes use the body orientation for unqualified view tags, with explicit head/body domains available. Both optional sections compile under Subject Details after legacy assembly requirements; blank sections add no prose. Active Character Asset Container Assembly resolves applicable `LIB:REF` tags from its selected universe and appends their approved Inventory images after the matching Body and Head sources. Repeated citations share an input. Local generation prompts identify supplemental image numbers in the cited prose, and submitted requests freeze the ordered bytes for Retry. Dedicated text previews declare prerequisite inputs and remain non-renderable. Existing completed images and retained legacy batches keep their recorded inputs.
 
 ## Head Image Edit framing and Assembly source roles (2026-12-19)
 

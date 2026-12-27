@@ -130,7 +130,7 @@ Used by character-assembly. Include only character-specific join or preservation
 
   ### `CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS` and `CHARACTER_ASSEMBLY_VIEW_INSTRUCTIONS` — optional
 
-  Use these only for assembly changes extending beyond the head reference, especially long hair. Keep general instructions limited to the authored lower-hair silhouette and body landmark. In view instructions use `<!-- ZET:VIEW_DOMAIN body -->` and tagged bullets such as `[f]`, `[fl,fr]`, `[pl,pr]`, `[bl,br]`, and `[b]`. State visible results directly. The head image supplies face and hairstyle identity; the body image supplies pose, anatomy, and clothing.
+  Use these for assembly changes extending beyond the head reference, including long hair and cited detail images. Keep general instructions limited to the authored change and its visual landmark. In view instructions use `<!-- ZET:VIEW_DOMAIN body -->` and tagged bullets such as `[f]`, `[fl,fr]`, `[pl,pr]`, `[bl,br]`, and `[b]`. State visible results directly. An applicable `{{LIB:REF:key}}` supplies detail for that cited instruction in active Character Asset Container Assembly. The matching head supplies face and hairstyle identity; the body supplies pose, anatomy, and clothing.
 
   ### `NEGATIVE_GUIDANCE_EXPRESSION` - optional for starter templates
 

@@ -30,9 +30,10 @@ Judge the candidate image against the visible requirements below and the supplie
 {{LOCAL_CHARACTER_ASSEMBLY_REFERENCE_GUIDANCE}}
 <!-- ZET:END LOCAL_PIPELINE_ONLY -->
 
-Put the head in Image 2 on the body in Image 1.
+Put the head in Image 2 on the body in Image 1. Additional images guide only the specific details that cite them in Subject Details.
 - Image 1 alone determines shoulder placement, torso orientation, pose, clothing and body geometry. Use Image 2 for the head and hairstyle; ignore incidental shoulders, torso and clothing in Image 2.
 - Keep the supplied face, ears, apparent age, expression, and gaze unchanged. Preserve the hairstyle's color, texture, parting, volume and asymmetry.
+- Apply any explicitly cited detail reference only to the detail named beside its image citation. Do not transfer its other appearance, background, pose, or framing.
 - Keep the body's proportions, pose, stance, clothing design, framing, background, and orientation unchanged.
 - Preserve the head's identity and natural scale relative to the body.
 - Join the head and neck naturally, with local blending at the junction. Follow the lower-hair silhouette and endpoint authored in Subject Details while preserving the supplied hairstyle above it.

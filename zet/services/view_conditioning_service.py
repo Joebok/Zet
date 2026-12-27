@@ -205,6 +205,8 @@ def _expand(expression: str, *, path: str, section: str, line: int) -> tuple[str
 
 def _inferred_domain(section: str) -> str | None:
     name = section.upper()
+    if name.startswith("CHARACTER_ASSEMBLY_"):
+        return "body"
     if name.startswith(("HEAD_", "HAIR_", "EXPRESSION_")) or name in {
         "IDENTITY_PRESERVATION_FACE", "IDENTITY_PRESERVATION_EYES", "IDENTITY_PRESERVATION_HAIR", "IDENTITY_PRESERVATION_EARS",
     }:
