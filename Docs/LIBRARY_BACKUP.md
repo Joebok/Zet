@@ -1,0 +1,54 @@
+# Library backup
+
+`python3 -B -m zet.scripts.backup_library capture --source <library-or-container> --destination <backup-folder>`
+creates a marked `ZetLibraryBackup` directory in the chosen destination.
+Keep the destination outside the source library. The command rejects overlapping
+paths to prevent the backup from being captured into itself.
+`verify --backup <destination>/ZetLibraryBackup` verifies each content-addressed
+file. `restore --backup <destination>/ZetLibraryBackup --destination <new-empty-folder>`
+restores the snapshot into a new directory. Use an installed Python 3 interpreter.
+
+The capture command copies authored JSON, Markdown, text and SQLite records,
+Inventory images, locked Final images recognized by the legacy image manifest,
+and image paths selected by current Character, Minor Character, Narrative and
+Image Generation workspace records. On restore it retains selected and locked
+Character, Minor Character and Narrative board candidates, removes other
+candidate references, rebases library-rooted absolute paths, and clears
+Fitting Room image references while preserving the fit template and recipe.
+Bound animation artwork, lettering layers and soundtrack files are included
+from the saved animation specification. Image Generation jobs without a selected
+result are excluded. A selected job is projected to its selected child results
+and frozen prompts/seeds, with submission payloads and other child images
+removed. The restored board keeps its selected slot.
+Pipeline candidate runs, attempt/history folders and repository `_backup`
+directories are excluded. Unselected Image Generation job subtrees, including
+their prompt documents, are omitted.
+SQLite catalogs are captured through the
+SQLite backup API and checked for integrity and foreign-key violations. Existing
+verified content-addressed files can be reused across captures when their source
+fingerprint is unchanged. Changed content is staged and hashed. The manifest is
+published only after the required source files have passed change checks. A later
+successful capture reclaims unreferenced blobs.
+
+Configure Windows Task Scheduler to run `python.exe` with `-B -m
+zet.scripts.backup_library capture --source <library-or-container> --destination
+<backup-folder>` as arguments. Use absolute paths, select a quiet period when
+possible, and set Task Scheduler's **Start in** directory to the Zet checkout
+so the module resolves. Check the process exit code and `backup-errors.log`
+after each run. Destination storage must have room for the snapshot and newly changed
+files. Keep Dropbox synchronization enabled and wait for sync to settle before
+using a remote copy. Run `verify` after synchronization.
+
+Restore to a new, empty destination and verify that directory before pointing
+Zet at it. Rebuild derived machine-local indexes using the storage maintenance
+commands in [Development](DEVELOPMENT.md). Do not point a production runtime at
+the restored library until the restore has been inspected.
+
+## Current coverage boundary
+
+The command preserves broad metadata records, so embedded AI or retry history
+can remain in documents outside the explicitly excluded candidate, attempt and
+history directories and selected Image Generation job projection. It does not
+yet validate every owner's authored dependencies or restored workflow behavior.
+It is not yet suitable as the sole disaster-recovery copy. See the
+[active implementation plan](../plans/active/issue-300-library-backup.md).

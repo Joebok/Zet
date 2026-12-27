@@ -208,6 +208,10 @@ for refresh and discovery guidance.
 
 ## Selective image copy
 
+The scheduler-oriented snapshot and restore CLI is documented in
+[Library backup](../LIBRARY_BACKUP.md). It uses the same image manifest and
+adds content-addressed metadata capture and restore into a new folder.
+
 `Backup-Images.ps1` copies Markdown and text as before and obtains image paths
 from `backup_image_manifest.py`. The manifest reads the authoritative Inventory
 catalog and workflow locks: all Inventory images and locked Final character,

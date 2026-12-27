@@ -34,7 +34,9 @@ def eligible_images(source: Path) -> list[Path]:
             columns = {row[1] for row in db.execute("PRAGMA table_info(assets)")}
             symbolic = "lock_owner" in columns
             fields = "asset_id,file_name,lock_owner,lock_path" if symbolic else "asset_id,file_name,NULL,NULL"
-            for asset_id, file_name, owner, lock_path in db.execute(f"SELECT {fields} FROM assets"):
+            has_status = "status" in columns
+            status = "WHERE status<>'archived'" if has_status else ""
+            for asset_id, file_name, owner, lock_path in db.execute(f"SELECT {fields} FROM assets {status}"):
                 if owner:
                     if lock_path:
                         add(lock_path, root)

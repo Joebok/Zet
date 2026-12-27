@@ -1,3 +1,26 @@
+## Library backup checks (issue #300)
+
+Disposable fixtures verified selection-based image inclusion, SQLite snapshot
+integrity, capture/verify/restore, failure preservation of the prior manifest,
+rejection of a corrupted blob, selected-candidate pruning and path rebasing,
+empty Fitting Room restore state with template retention, selected Image
+Generation job filtering, and animation artwork/lettering/soundtrack retention.
+Saved Identity Key and locked Turnaround image inclusion was checked with a
+disposable fixture. Unchanged-file reuse, changed-file recapture and concurrent
+destination locking passed disposable checks. Auxiliary resource image
+inclusion, eligible-file-set race rejection and selected Image Generation child
+projection passed disposable fixtures. A two-universe selected-image round trip
+passed. Simulated capture interruption preserved the previous manifest, while
+simulated restore interruption left no published partial directory. Pipeline
+candidate and repository backup metadata exclusion passed a disposable fixture.
+An unselected Image Generation job's prompt and metadata subtree were omitted.
+Drive-relative restore paths were rejected in a disposable manifest.
+`npm.cmd run test:e2e` passed all twenty
+approved scenarios after the latest backup changes. Workflow-record
+sanitization beyond the selected Image Generation job, full owner acceptance
+checks and production recovery remain unverified. See the
+[active plan](../plans/active/issue-300-library-backup.md).
+
 ## Fitting Room design references (issue #299)
 
 The maintained fast suite passed all 20 scenarios. Two disposable Playwright
