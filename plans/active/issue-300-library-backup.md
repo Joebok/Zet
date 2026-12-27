@@ -124,15 +124,17 @@ images are read-only throughout.
 - Discover single-universe and container layouts. Resolve safe paths and load
   approved catalog versions with SQLite backup, change detection and integrity
   checks. Enumerate non-archived Inventory blobs using the catalog owner’s
-  filename and symbolic lock rules. Check catalog receipts against pending
-  Character, Minor Character and Narrative publication boundaries before
-  accepting the candidate snapshot.
+  filename and symbolic lock rules. Reject any pending workflow lock journal
+  before and during capture so an unresolved catalog receipt cannot be paired
+  with an older owner record.
 - Acceptance is a disposable mixed-layout fixture with a committed WAL row,
   standalone, symbolic and archived entries, archived-looking folders, and an
   out-of-root reference. Compare the copied database to the expected transaction
   and show that an invalid path or an unsettled publication has a scoped error.
-- Validation uses a disposable Python 3 fixture and `git diff --check`.
-  Status is in progress.
+- Validation uses disposable Python 3 fixtures and `git diff --check`. A
+  committed WAL row and eligible Inventory image survived capture/restore, and
+  a pending lock journal blocked capture while preserving the prior manifest.
+  Status is complete.
 
 ### WP2 - Character, Minor Character and Image Generation records
 

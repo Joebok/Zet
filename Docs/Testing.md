@@ -41,6 +41,8 @@ while authored study notes/questions remained. Narrative Story Wizard and Image
 Reconstruction draft AI folders were omitted from a disposable fixture.
 An outstanding `.inventory-journal` blocked capture and left the prior manifest
 verifiable.
+An Inventory row committed in WAL mode remained in the restored catalog with
+its eligible image.
 Another relocated fixture reopened a selected subscene and locked lettered
 assembly, verified original and finished image files, retained a pinned
 soundtrack, compiled the animation HTML and resolved the zine source.
