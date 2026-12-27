@@ -44,6 +44,8 @@ transient job state. The Quick Character check exposed an unrecognized top-level
 `history` field. Restore now omits it because the current Quick Character owner
 has no such field. These fixtures cover sampled current owner fields and do not
 prove arbitrary unknown fields in legacy records are free of AI history.
+Source discovery omitted the Minor Character `interviews/` directory, including
+text and evidence files, while retaining a selected locked STYLE image.
 Narrative Study assistance requests, results and session archives were omitted
 while authored study notes/questions remained. Narrative Story Wizard and Image
 Reconstruction draft AI folders were omitted from a disposable fixture.

@@ -15,6 +15,7 @@ OMIT_DIRS = {"Archived", "Archive", "ArchivedImages", "OrphanedImages", "Trash",
              "history", "exports", "video-export-work", "refinements",
              "PipelineCandidates", "_backup", "backups", "Locked_Backups",
              "CharacterWizard", "CostumeWizard", "RecentRenders",
+             "interviews",
              "NarrativeRevisions", "NarrativeStoryboards", "NarrativeStoryWizards",
              "ImageReconstruction", "PromptRewriteJobs",
              "ImagePromptJobs", "GeneralChat"}

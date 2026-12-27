@@ -156,6 +156,8 @@ images are read-only throughout.
   Minor Character and Image Generation journeys during WP6. A selected locked
   STYLE candidate with a session-relative image path was captured, verified and
   restored, then reopened with its image bytes under the relocated session.
+  Source discovery omitted the Minor Character `interviews/` directory while
+  retaining the selected locked STYLE image.
   Status is complete.
 
 ### WP3 - Narrative and animation records
@@ -297,6 +299,9 @@ Character and Image Generation bytes were omitted, and the injected job/history
 fields were cleared. The fixture exposed an unrecognized Quick Character
 top-level `history` field. The restore projection now drops it because it is not
 part of the current owner schema. Unknown legacy fields remain a review boundary.
+A source-discovery fixture confirmed the Minor Character transient `interviews/`
+directory, including text and image evidence, is omitted while the selected
+locked STYLE candidate image is retained.
 Narrative Study assistance request/result folders and session/archive fields
 are excluded while authored study text is retained. Narrative Story Wizard and
 Image Reconstruction draft AI workspaces are excluded. Disposable fixtures
