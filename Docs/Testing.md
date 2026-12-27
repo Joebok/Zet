@@ -1,5 +1,10 @@
 ## Library backup checks (issue #300)
 
+The sharing error follow-up used disposable fixtures to verify universe-relative
+Narrative render inputs, omission of `NarrativeBoardBackups`, retry after a
+temporary blob-install sharing violation, and verify/files-only restore. The
+approved fast E2E baseline passed 20/20. No permanent scenario was added.
+
 The live backup follow-up used disposable Python 3 fixtures to reproduce the
 extensionless PNG failure, verify partial capture and the issue log, recover
 verified files from an interrupted first run, and capture a catalog while a WAL

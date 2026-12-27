@@ -36,12 +36,20 @@ omitted.
 Animation interview history is cleared. Narrative Study assistance requests,
 results and session archives are omitted while authored study content remains.
 Narrative Story Wizard and Image Reconstruction draft AI workspaces are omitted.
+Historical `NarrativeBoardBackups` migration snapshots are omitted.
 SQLite catalogs are captured through the
 SQLite backup API and checked for structural integrity. Existing
 verified content-addressed files can be reused across captures when their source
-fingerprint is unchanged. Changed content is staged and hashed. Each verified
-copy is recorded in `ZetLibraryBackup/progress.jsonl` during capture. A completed
-run publishes `manifest.json` and removes that progress file. Missing or changing
+fingerprint is unchanged. Changed content is staged and hashed. Windows sharing
+violations on the destination are retried up to three times with increasing
+delays. Logs identify the operation and whether blob bytes
+were saved. A cleanup lock after verified blob installation leaves the blob
+available and is logged as a saved copy. Each verified copy is recorded in
+`ZetLibraryBackup/progress.jsonl` during capture. Progress appends are retried
+too, and a persistent append failure is logged while capture continues with its
+in-memory entry. A completed run publishes `manifest.json` and removes that
+progress file. Temporary-file and stale-blob cleanup failures after publication
+are logged without invalidating the published manifest. Missing or changing
 files are reported in `backup-errors.log` while other files continue copying.
 Exit code 0 means a clean capture, 2 means a usable partial capture, and 1 means
 the capture could not publish a usable manifest. An extensionless referenced PNG

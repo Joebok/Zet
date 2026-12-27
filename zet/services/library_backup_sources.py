@@ -17,7 +17,7 @@ OMIT_DIRS = {"Archived", "Archive", "ArchivedImages", "OrphanedImages", "Trash",
              "PipelineCandidates", "_backup", "backups", "Locked_Backups",
              "CharacterWizard", "CostumeWizard", "RecentRenders",
              "interviews",
-             "NarrativeRevisions", "NarrativeStoryboards", "NarrativeStoryWizards",
+             "NarrativeRevisions", "NarrativeStoryboards", "NarrativeBoardBackups", "NarrativeStoryWizards",
              "ImageReconstruction", "PromptRewriteJobs",
              "ImagePromptJobs", "GeneralChat"}
 OMIT_DIR_NAMES = {name.casefold() for name in OMIT_DIRS}
@@ -171,12 +171,21 @@ def selected_workspace_images(source: Path, report=None) -> set[Path]:
         except (OSError, ValueError) as exc:
             report(str(raw), str(exc))
 
-    def add_render_inputs(candidate: dict, base: Path) -> None:
+    def add_render_inputs(candidate: dict, base: Path, universe: Path) -> None:
         for key in ("render_request", "completed_upscale_request"):
             request = candidate.get(key) or {}
             for reference in request.get("inputs", []):
                 if isinstance(reference, dict):
-                    add(reference.get("path"), base)
+                    raw = reference.get("path")
+                    if isinstance(raw, str) and raw:
+                        candidate_path = Path(raw)
+                        if not candidate_path.is_absolute():
+                            preferred = (base / candidate_path).resolve()
+                            if not preferred.is_file():
+                                fallback = (universe / candidate_path).resolve()
+                                if fallback.is_file():
+                                    raw = str(fallback)
+                        add(raw, base)
 
     for universe in universes(source):
         auxiliary = universe / "_state" / "AuxiliaryResourceIndex.json"
@@ -241,7 +250,7 @@ def selected_workspace_images(source: Path, report=None) -> set[Path]:
                         add(item.get("image_path"), universe)
                         if item.get("locked"):
                             add(item.get("locked_image_path"), universe)
-                        add_render_inputs(item, universe)
+                        add_render_inputs(item, universe, universe)
         minor = universe / "_state" / "MinorCharacterCollections"
         for record_path in minor.glob("*/session.json") if minor.is_dir() else ():
             value = read_record(record_path)
@@ -252,7 +261,7 @@ def selected_workspace_images(source: Path, report=None) -> set[Path]:
                         # Minor Character candidate paths are owned by the session
                         # directory. Runtime resolves relative image paths there.
                         add(item.get("image_path") or item.get("image"), record_path.parent)
-                        add_render_inputs(item, record_path.parent)
+                        add_render_inputs(item, record_path.parent, universe)
         narrative = universe / "NarrativeStories"
         for record_path in narrative.glob("*/*/*/target.json") if narrative.is_dir() else ():
             value = read_record(record_path)
@@ -262,7 +271,7 @@ def selected_workspace_images(source: Path, report=None) -> set[Path]:
                     add(item.get("image"), record_path.parent)
                     final = item.get("scene_text_final") or {}
                     add(final.get("image"), record_path.parent)
-                    add_render_inputs(item, record_path.parent)
+                    add_render_inputs(item, record_path.parent, universe)
         for spec_path in narrative.glob("*/animations/*/spec.json") if narrative.is_dir() else ():
             value = read_record(spec_path)
             for asset in (value.get("assets") or {}).values():
