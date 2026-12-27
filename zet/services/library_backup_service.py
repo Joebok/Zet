@@ -12,6 +12,7 @@ import re
 import shutil
 import sqlite3
 import tempfile
+import sys
 
 from zet.services.library_backup_sources import (
     digest, safe_relative, source_files, source_fingerprint, stage_file,
@@ -20,6 +21,28 @@ from zet.services.library_backup_sources import (
 FORMAT_VERSION = 1
 MARKER = ".zet-library-backup.json"
 MANIFEST = "manifest.json"
+PROGRESS = "progress.jsonl"
+
+
+def progress_manifest(root: Path) -> dict:
+    if not (root / MARKER).is_file():
+        raise ValueError(f"Backup marker not found in {root}")
+    path = root / PROGRESS
+    with path.open("r", encoding="utf-8") as stream:
+        header = json.loads(stream.readline())
+        if header.get("format_version") != FORMAT_VERSION or not header.get("source_root"):
+            raise ValueError("Invalid backup progress header")
+        entries = {}
+        for line in stream:
+            try:
+                item = json.loads(line)
+            except json.JSONDecodeError:
+                break
+            relative = safe_relative(item["path"])
+            if not re.fullmatch(r"[0-9a-f]{64}", item["sha256"]):
+                raise ValueError(f"Invalid progress blob identity: {relative}")
+            entries[item["path"]] = item
+    return {**header, "files": list(entries.values()), "complete": False}
 
 @contextmanager
 def destination_lock(root: Path):
@@ -75,10 +98,10 @@ def validate_backup(root: Path) -> dict:
 
 def capture(source: Path, destination: Path) -> dict:
     source = source.resolve(strict=True)
-    destination.mkdir(parents=True, exist_ok=True)
     root = (destination / "ZetLibraryBackup").resolve()
     if source == root or source in root.parents or root in source.parents:
         raise ValueError("Source and backup destination must not overlap")
+    destination.mkdir(parents=True, exist_ok=True)
     if root.exists() and not (root / MARKER).is_file():
         raise ValueError(f"Refusing to use unmarked backup directory {root}")
     root.mkdir(parents=True, exist_ok=True)
@@ -96,27 +119,52 @@ def capture(source: Path, destination: Path) -> dict:
                 previous = {}
         entries = []
         errors = []
-        initial_fingerprints = {}
-        planned_sources = source_files(source)
-        planned_paths = set(planned_sources)
-        for path in planned_sources:
+        counts = {"copied": 0, "reused": 0, "retained": 0}
+        def report(scope, reason):
+            issue = f"{scope}: {reason}"
+            errors.append(issue)
+            try:
+                with (destination / "backup-errors.log").open("a", encoding="utf-8") as log:
+                    log.write(f"{datetime.now(timezone.utc).isoformat()} {issue}\n")
+            except OSError as log_error:
+                print(f"Could not write backup issue log: {log_error}", file=sys.stderr)
+        progress_path = root / PROGRESS
+        if progress_path.is_file():
+            data = progress_path.read_bytes()
+            if not data.endswith(b"\n"):
+                progress_path.write_bytes(data[:data.rfind(b"\n") + 1])
+            with progress_path.open("r", encoding="utf-8") as stream:
+                header = json.loads(stream.readline())
+            if header.get("source_root") != str(source):
+                raise ValueError("Progress manifest belongs to another source library")
+        else:
+            with progress_path.open("w", encoding="utf-8") as stream:
+                stream.write(json.dumps({"format_version": FORMAT_VERSION, "source_root": str(source)}) + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+        def copy_path(path: Path) -> None:
             relative = path.relative_to(source).as_posix()
             try:
                 fingerprint = source_fingerprint(path)
-                initial_fingerprints[path] = fingerprint
                 prior = previous.get(relative)
                 if prior and prior.get("source_fingerprint") == fingerprint:
                     blob = root / "blobs" / prior["sha256"]
                     if blob.is_file() and digest(blob) == (prior["sha256"], prior["size"]):
-                        entries.append({"path": relative, "sha256": prior["sha256"],
-                                        "size": prior["size"], "source_fingerprint": fingerprint})
-                        continue
+                        entries.append(prior)
+                        counts["reused"] += 1
+                        return
                 blob_directory = root / "blobs"
                 blob_directory.mkdir(parents=True, exist_ok=True)
                 with tempfile.NamedTemporaryFile(dir=blob_directory, delete=False) as staged:
                     temp = Path(staged.name)
                 try:
-                    sha, size = stage_file(path, temp)
+                    for attempt in range(2):
+                        try:
+                            sha, size = stage_file(path, temp)
+                            break
+                        except OSError:
+                            if attempt:
+                                raise
                     blob = blob_directory / sha
                     if not blob.is_file() or digest(blob) != (sha, size):
                         os.replace(temp, blob)
@@ -124,27 +172,36 @@ def capture(source: Path, destination: Path) -> dict:
                     temp.unlink(missing_ok=True)
                 entries.append({"path": relative, "sha256": sha, "size": size,
                                 "source_fingerprint": fingerprint})
+                counts["copied"] += 1
             except (OSError, ValueError, sqlite3.Error) as exc:
-                errors.append(f"{relative}: {exc}")
-        for path, fingerprint in initial_fingerprints.items():
-            try:
-                if source_fingerprint(path) != fingerprint:
-                    errors.append(f"{path.relative_to(source)}: source changed during capture")
-            except OSError as exc:
-                errors.append(f"{path.relative_to(source)}: {exc}")
-        try:
-            current_paths = set(source_files(source))
-            if current_paths != planned_paths:
-                added = sorted(str(path.relative_to(source)) for path in current_paths - planned_paths)
-                removed = sorted(str(path.relative_to(source)) for path in planned_paths - current_paths)
-                errors.append(f"source eligibility changed during capture (added={added}, removed={removed})")
-        except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as exc:
-            errors.append(f"source eligibility could not be rechecked: {exc}")
+                report(relative, str(exc))
+                prior = previous.get(relative)
+                if prior:
+                    blob = root / "blobs" / prior["sha256"]
+                    if blob.is_file() and digest(blob) == (prior["sha256"], prior["size"]):
+                        entries.append(prior)
+                        counts["retained"] += 1
+            if entries and entries[-1]["path"] == relative:
+                with progress_path.open("a", encoding="utf-8", newline="\n") as stream:
+                    stream.write(json.dumps(entries[-1]) + "\n")
+                    stream.flush()
+                    os.fsync(stream.fileno())
+        source_files(source, report, copy_path)
         if errors:
-            raise OSError("Backup incomplete; previous manifest retained. " + " | ".join(errors))
+            captured_paths = {item["path"] for item in entries}
+            for relative, prior in previous.items():
+                if relative in captured_paths:
+                    continue
+                blob = root / "blobs" / prior["sha256"]
+                if blob.is_file() and digest(blob) == (prior["sha256"], prior["size"]):
+                    entries.append(prior)
+                    counts["retained"] += 1
+        if not entries:
+            raise OSError("Backup captured no usable files: " + " | ".join(errors))
         manifest = {"format_version": FORMAT_VERSION,
                     "captured_at": datetime.now(timezone.utc).isoformat(),
-                    "source_name": source.name, "source_root": str(source), "files": entries}
+                    "source_name": source.name, "source_root": str(source), "files": entries,
+                    "issues": errors, "complete": not errors, "counts": counts}
         fd, temporary = tempfile.mkstemp(dir=root, prefix="manifest-", suffix=".tmp")
         try:
             with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
@@ -155,8 +212,10 @@ def capture(source: Path, destination: Path) -> dict:
             os.replace(temporary, root / MANIFEST)
         finally:
             Path(temporary).unlink(missing_ok=True)
-        retained = {item["sha256"] for item in entries}
-        for blob in (root / "blobs").glob("*"):
-            if blob.is_file() and blob.name not in retained:
-                blob.unlink()
+        progress_path.unlink(missing_ok=True)
+        if not errors:
+            retained = {item["sha256"] for item in entries}
+            for blob in (root / "blobs").glob("*"):
+                if blob.is_file() and blob.name not in retained:
+                    blob.unlink()
         return manifest

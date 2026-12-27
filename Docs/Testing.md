@@ -1,5 +1,11 @@
 ## Library backup checks (issue #300)
 
+The live backup follow-up used disposable Python 3 fixtures to reproduce the
+extensionless PNG failure, verify partial capture and the issue log, recover
+verified files from an interrupted first run, and capture a catalog while a WAL
+writer committed rows. The approved fast E2E baseline passed 20/20 during this
+work. These checks use temporary libraries and destinations.
+
 Disposable fixtures verified selection-based image inclusion, SQLite snapshot
 integrity, capture/verify/restore, failure preservation of the prior manifest,
 rejection of a corrupted blob, selected-candidate pruning and path rebasing,

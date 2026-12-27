@@ -9,8 +9,9 @@ import os
 import shutil
 import sqlite3
 import tempfile
+import sys
 
-from zet.services.library_backup_service import destination_lock, validate_backup
+from zet.services.library_backup_service import destination_lock, validate_backup, progress_manifest, digest
 from zet.services.library_backup_sources import safe_relative, universes
 from zet.services.library_reference_service import migrate_library_document
 from zet.models.narrative import NarrativeElement, NarrativeScene, NarrativeStory, NarrativeTarget
@@ -330,23 +331,37 @@ def sanitize_restored_workspaces(root: Path) -> None:
                             encoding="utf-8")
 
 
-def restore(backup: Path, destination: Path) -> None:
+def restore(backup: Path, destination: Path, *, files_only: bool = False,
+            checkpoint: bool = False) -> int | None:
+    if checkpoint and not files_only:
+        raise ValueError("Checkpoint recovery requires files-only restore")
     backup = backup.resolve(strict=True)
     destination = destination.resolve()
     if destination.exists() and any(destination.iterdir()):
         raise ValueError("Restore destination must be empty")
     with destination_lock(backup):
-        manifest = validate_backup(backup)
+        manifest = progress_manifest(backup) if checkpoint else validate_backup(backup)
         destination.parent.mkdir(parents=True, exist_ok=True)
         staging = Path(tempfile.mkdtemp(prefix=f".{destination.name}-restore-", dir=destination.parent))
         try:
+            skipped = []
             for item in manifest["files"]:
                 relative = safe_relative(item["path"])
                 target = (staging / relative).resolve()
                 if not target.is_relative_to(staging.resolve()):
                     raise ValueError(f"Restore path escapes destination: {relative}")
                 target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(backup / "blobs" / item["sha256"], target)
+                blob = backup / "blobs" / item["sha256"]
+                if checkpoint and (not blob.is_file() or digest(blob) != (item["sha256"], item["size"])):
+                    print(f"Skipped unavailable checkpoint blob for {relative}", file=sys.stderr)
+                    skipped.append(relative)
+                    continue
+                shutil.copyfile(blob, target)
+            if files_only:
+                if destination.exists():
+                    destination.rmdir()
+                os.replace(staging, destination)
+                return len(skipped)
             sanitize_restored_workspaces(staging)
             source_root = Path(manifest["source_root"])
             restored_universes = universes(staging)
