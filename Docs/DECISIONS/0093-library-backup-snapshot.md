@@ -9,6 +9,9 @@ isolated destination, validates Inventory catalogs, and only then publishes the
 restored directory. SQLite catalogs use SQLite's backup API. Current board
 selections and locks determine retained image payloads, while restore removes
 candidate references to omitted images and clears private Fitting Room images.
+Workflow projections retain selected/locked records and their image dependencies
+while clearing retry state. Restore uses Zet's registered path migration within
+each universe and rejects unresolved retained references.
 
 This keeps one recoverable snapshot without requiring a database or runtime
 service at restore time. A failed capture leaves the prior manifest usable.

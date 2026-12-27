@@ -18,6 +18,15 @@ Drive-relative restore paths were rejected in a disposable manifest. Restore
 rebased registered selected-image paths while leaving matching prose unchanged,
 and rejected an unavailable arbitrary image field. Two restored universes kept
 their path fields scoped to their own root.
+Quick Character sessions retained selected candidate images and inputs while
+dropping unselected candidates and interview history. Character/Costume Wizard
+sessions, Image Catalog AI drafts and Recent Renders history were excluded.
+Selected Character and Minor Character render requests retained their required
+reference files while clearing queue-attempt metadata.
+Narrative selected-record projection retained its render input and removed
+interview/job/review data and dangling candidate slots.
+The installed CLI capture, verify and restore commands passed a disposable
+subprocess round trip.
 `npm.cmd run test:e2e` passed all twenty
 approved scenarios after the latest backup changes. Workflow-record
 sanitization beyond the selected Image Generation job, full owner acceptance
