@@ -283,5 +283,10 @@ simulated restore interruption left no published partial directory. A
 two-universe selected-image round trip passed. Pipeline candidate runs and
 repository `_backup` metadata are now excluded, confirmed by a disposable
 fixture. Unselected Image Generation job subtrees, including prompts, are also
-omitted. Owner-specific acceptance checks and final documentation checks remain
-pending.
+omitted. Restore now uses `migrate_library_document` for registered library
+paths, rejects unresolved retained references and leaves untyped prose intact.
+A disposable selected-board fixture verified the relocation boundary. Container
+restore encodes portable references under each owning universe, confirmed with
+a two-universe fixture. The approved E2E baseline passed all 20 scenarios after
+the latest code change, and relative links in the new plan/runbook/ADR were
+verified. Full owner-specific acceptance checks remain pending.

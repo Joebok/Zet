@@ -14,7 +14,10 @@ passed. Simulated capture interruption preserved the previous manifest, while
 simulated restore interruption left no published partial directory. Pipeline
 candidate and repository backup metadata exclusion passed a disposable fixture.
 An unselected Image Generation job's prompt and metadata subtree were omitted.
-Drive-relative restore paths were rejected in a disposable manifest.
+Drive-relative restore paths were rejected in a disposable manifest. Restore
+rebased registered selected-image paths while leaving matching prose unchanged,
+and rejected an unavailable arbitrary image field. Two restored universes kept
+their path fields scoped to their own root.
 `npm.cmd run test:e2e` passed all twenty
 approved scenarios after the latest backup changes. Workflow-record
 sanitization beyond the selected Image Generation job, full owner acceptance

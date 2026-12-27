@@ -16,6 +16,7 @@ import sys
 import tempfile
 
 from zet.scripts.backup_image_manifest import eligible_images
+from zet.services.library_reference_service import migrate_library_document
 
 
 FORMAT_VERSION = 1
@@ -304,23 +305,6 @@ def validate_backup(root: Path) -> dict:
     return manifest
 
 
-def rebase_library_paths(value, source: Path, destination: Path):
-    if isinstance(value, dict):
-        return {key: rebase_library_paths(item, source, destination)
-                for key, item in value.items()}
-    if isinstance(value, list):
-        return [rebase_library_paths(item, source, destination) for item in value]
-    if isinstance(value, str):
-        candidate = Path(value)
-        if candidate.is_absolute():
-            try:
-                relative = candidate.resolve().relative_to(source)
-            except (ValueError, OSError):
-                return value
-            return str(destination / relative)
-    return value
-
-
 def keep_board_items(board: dict) -> None:
     selected = board.get("selected_id")
     candidates = board.get("candidates") or {}
@@ -438,8 +422,9 @@ def sanitize_restored_workspaces(root: Path) -> None:
             job.pop("upscale_source", None)
             job.pop("reconstruction", None)
             job.pop("earlier_prompts", None)
-            job["workspace"] = str(job_path.parent)
-            job["prompt_path"] = str(job_path.parent / "Final_Image_Prompt.md")
+            job_relative = job_path.relative_to(root).as_posix()
+            job["workspace"] = Path(job_relative).parent.as_posix()
+            job["prompt_path"] = job_relative
             job_path.write_text(json.dumps(job, indent=2) + "\n", encoding="utf-8")
     for path in root.rglob("fit.json"):
         if "FittingRooms" not in path.parts:
@@ -561,14 +546,28 @@ def restore(backup: Path, destination: Path) -> None:
                     raise ValueError(f"Restore path escapes destination: {relative}")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(backup / "blobs" / item["sha256"], target)
-                if target.suffix.casefold() == ".json":
-                    try:
-                        document = json.loads(target.read_text(encoding="utf-8"))
-                    except (UnicodeDecodeError, json.JSONDecodeError):
-                        continue
-                    document = rebase_library_paths(document, Path(manifest["source_root"]), destination)
-                    target.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             sanitize_restored_workspaces(staging)
+            source_root = Path(manifest["source_root"])
+            restored_universes = universes(staging)
+            for path in staging.rglob("*.json"):
+                try:
+                    document = json.loads(path.read_text(encoding="utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    continue
+                if isinstance(document, dict):
+                    payload = document
+                    wrapped = False
+                else:
+                    payload = {"_backup_payload": document}
+                    wrapped = True
+                owner = next((universe for universe in restored_universes
+                              if path.is_relative_to(universe)), staging)
+                payload, _, unresolved = migrate_library_document(payload, owner, (source_root,))
+                if unresolved:
+                    details = "; ".join(unresolved[:5])
+                    raise ValueError(f"Restored path validation failed in {path}: {details}")
+                document = payload["_backup_payload"] if wrapped else payload
+                path.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             for catalog in staging.rglob("catalog.sqlite3"):
                 with closing(sqlite3.connect(catalog)) as db:
                     if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":

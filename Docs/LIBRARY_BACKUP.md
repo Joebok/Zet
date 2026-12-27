@@ -15,6 +15,9 @@ Image Generation workspace records. On restore it retains selected and locked
 Character, Minor Character and Narrative board candidates, removes other
 candidate references, rebases library-rooted absolute paths, and clears
 Fitting Room image references while preserving the fit template and recipe.
+Restore uses Zet's registered library path fields within each owning universe
+and fails if an included record points to an unavailable library dependency
+after pruning.
 Bound animation artwork, lettering layers and soundtrack files are included
 from the saved animation specification. Image Generation jobs without a selected
 result are excluded. A selected job is projected to its selected child results
