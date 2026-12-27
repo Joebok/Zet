@@ -15,3 +15,7 @@ continues to validate and project workspace records before publishing a library.
 This supersedes ADR 0093's requirement that every source be unchanged before
 publishing a manifest. The selected image and authored file scope remains the
 same. A later capture can include work published while the earlier run was active.
+
+The backup service retries Windows sharing violations on destination operations
+for a short bounded interval. It keeps the existing Dropbox staging location and
+records whether a failure occurred before or after blob bytes were saved.

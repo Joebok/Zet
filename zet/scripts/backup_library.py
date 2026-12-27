@@ -34,7 +34,8 @@ def main() -> int:
                   f"({counts['copied']} copied, {counts['reused']} reused, "
                   f"{counts['retained']} retained from an earlier capture)")
             if result.get("issues"):
-                print(f"Backup completed with {len(result['issues'])} issues", file=sys.stderr)
+                print(f"Backup completed with {len(result['issues'])} issues. "
+                      "See backup-errors.log for operation and saved-byte status.", file=sys.stderr)
                 return 2
         elif args.command == "verify":
             with destination_lock(args.backup):

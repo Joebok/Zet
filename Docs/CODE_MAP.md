@@ -815,9 +815,10 @@ Inventory and legacy/Narrative locked Final image paths from metadata;
 `Backup-Images.ps1` copies those paths and existing Markdown/text scope.
 `zet/scripts/backup_library.py` provides the capture, verify and restore CLI.
 `zet/services/library_backup_sources.py` owns read-only discovery and file
-primitives, `library_backup_service.py` owns incremental capture, progress records
-and manifest verification, and `library_backup_restore.py` owns staged restore and record
-projection. See [Library backup](LIBRARY_BACKUP.md) and
+primitives, `library_backup_service.py` owns incremental capture, progress records,
+sharing violation retries and manifest verification, and
+`library_backup_restore.py` owns staged restore and record projection. See
+[Library backup](LIBRARY_BACKUP.md) and
 [Library](COMPONENTS/LIBRARY.md).
 
 Draft cleanup: `CharacterRenderSlots.delete_draft_images`,

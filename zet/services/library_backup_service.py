@@ -13,6 +13,7 @@ import shutil
 import sqlite3
 import tempfile
 import sys
+import time
 
 from zet.services.library_backup_sources import (
     digest, safe_relative, source_files, source_fingerprint, stage_file,
@@ -22,6 +23,25 @@ FORMAT_VERSION = 1
 MARKER = ".zet-library-backup.json"
 MANIFEST = "manifest.json"
 PROGRESS = "progress.jsonl"
+SHARING_RETRIES = 3
+SHARING_RETRY_DELAY_SECONDS = 0.2
+
+
+def retry_sharing_violation(operation, action):
+    for attempt in range(SHARING_RETRIES + 1):
+        try:
+            return action()
+        except OSError as exc:
+            if getattr(exc, "winerror", None) != 32 or attempt == SHARING_RETRIES:
+                if getattr(exc, "winerror", None) == 32:
+                    exc.backup_operation = operation
+                raise
+            time.sleep(SHARING_RETRY_DELAY_SECONDS * (attempt + 1))
+
+
+def _create_stage_file(directory: Path) -> Path:
+    with tempfile.NamedTemporaryFile(dir=directory, delete=False) as staged:
+        return Path(staged.name)
 
 
 def progress_manifest(root: Path) -> dict:
@@ -120,9 +140,11 @@ def capture(source: Path, destination: Path) -> dict:
         entries = []
         errors = []
         counts = {"copied": 0, "reused": 0, "retained": 0}
-        def report(scope, reason):
-            issue = f"{scope}: {reason}"
-            errors.append(issue)
+        def report(scope, reason, *, operation="discovery", saved=False,
+                   affects_manifest=True):
+            issue = f"{scope}: operation={operation} saved_bytes={str(saved).lower()}: {reason}"
+            if affects_manifest:
+                errors.append(issue)
             try:
                 with (destination / "backup-errors.log").open("a", encoding="utf-8") as log:
                     log.write(f"{datetime.now(timezone.utc).isoformat()} {issue}\n")
@@ -155,26 +177,30 @@ def capture(source: Path, destination: Path) -> dict:
                         return
                 blob_directory = root / "blobs"
                 blob_directory.mkdir(parents=True, exist_ok=True)
-                with tempfile.NamedTemporaryFile(dir=blob_directory, delete=False) as staged:
-                    temp = Path(staged.name)
+                temp = retry_sharing_violation(
+                    "temporary-create",
+                    lambda: _create_stage_file(blob_directory),
+                )
                 try:
-                    for attempt in range(2):
-                        try:
-                            sha, size = stage_file(path, temp)
-                            break
-                        except OSError:
-                            if attempt:
-                                raise
+                    sha, size = stage_file(path, temp)
                     blob = blob_directory / sha
                     if not blob.is_file() or digest(blob) != (sha, size):
-                        os.replace(temp, blob)
+                        retry_sharing_violation(
+                            "blob-install", lambda: os.replace(temp, blob),
+                        )
                 finally:
-                    temp.unlink(missing_ok=True)
+                    try:
+                        retry_sharing_violation(
+                            "temporary-cleanup", lambda: temp.unlink(missing_ok=True),
+                        )
+                    except OSError as exc:
+                        report(relative, str(exc), operation="temporary-cleanup", saved=True)
                 entries.append({"path": relative, "sha256": sha, "size": size,
                                 "source_fingerprint": fingerprint})
                 counts["copied"] += 1
             except (OSError, ValueError, sqlite3.Error) as exc:
-                report(relative, str(exc))
+                operation = getattr(exc, "backup_operation", "stage-or-install")
+                report(relative, str(exc), operation=operation, saved=False)
                 prior = previous.get(relative)
                 if prior:
                     blob = root / "blobs" / prior["sha256"]
@@ -182,10 +208,17 @@ def capture(source: Path, destination: Path) -> dict:
                         entries.append(prior)
                         counts["retained"] += 1
             if entries and entries[-1]["path"] == relative:
-                with progress_path.open("a", encoding="utf-8", newline="\n") as stream:
-                    stream.write(json.dumps(entries[-1]) + "\n")
-                    stream.flush()
-                    os.fsync(stream.fileno())
+                def append_progress():
+                    with progress_path.open("a", encoding="utf-8", newline="\n") as stream:
+                        stream.write(json.dumps(entries[-1]) + "\n")
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                try:
+                    retry_sharing_violation("progress-append", append_progress)
+                except OSError as exc:
+                    report(relative, str(exc),
+                           operation=getattr(exc, "backup_operation", "progress-append"),
+                           saved=True)
         source_files(source, report, copy_path)
         if errors:
             captured_paths = {item["path"] for item in entries}
@@ -209,13 +242,37 @@ def capture(source: Path, destination: Path) -> dict:
                 stream.write("\n")
                 stream.flush()
                 os.fsync(stream.fileno())
-            os.replace(temporary, root / MANIFEST)
+            retry_sharing_violation(
+                "manifest-publish", lambda: os.replace(temporary, root / MANIFEST),
+            )
         finally:
-            Path(temporary).unlink(missing_ok=True)
-        progress_path.unlink(missing_ok=True)
+            try:
+                retry_sharing_violation(
+                    "manifest-temp-cleanup",
+                    lambda: Path(temporary).unlink(missing_ok=True),
+                )
+            except OSError as exc:
+                report("manifest temporary", str(exc),
+                       operation=getattr(exc, "backup_operation", "manifest-temp-cleanup"),
+                       saved=(root / MANIFEST).is_file(), affects_manifest=False)
+        try:
+            retry_sharing_violation(
+                "progress-cleanup", lambda: progress_path.unlink(missing_ok=True),
+            )
+        except OSError as exc:
+            report("progress manifest", str(exc),
+                   operation=getattr(exc, "backup_operation", "progress-cleanup"),
+                   saved=True, affects_manifest=False)
         if not errors:
             retained = {item["sha256"] for item in entries}
             for blob in (root / "blobs").glob("*"):
                 if blob.is_file() and blob.name not in retained:
-                    blob.unlink()
+                    try:
+                        retry_sharing_violation(
+                            "blob-garbage-collection", lambda: blob.unlink(),
+                        )
+                    except OSError as exc:
+                        report(blob.name, str(exc),
+                               operation=getattr(exc, "backup_operation", "blob-garbage-collection"),
+                               saved=False, affects_manifest=False)
         return manifest
