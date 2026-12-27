@@ -16,6 +16,10 @@ If a section shows **Needs attention**, read its notice. For ordinary authoring 
 
 To remove an unfinished interview from **Resume draft**, select it and click **Abandon draft**. Older interviews that use retired Head Image Construct sections are labeled **Retired template** and can be cleared the same way. Abandoning retains private interview records and any Character.md already published, including after an interrupted save. Closing with unsaved review edits saves those edits first; closing unsubmitted intake edits asks before discarding them.
 
+## Create a character manually
+
+Choose **Manual setup** from the Character Wizard intake when you want to author Character.md yourself. Enter the character name, phase, species and gender presentation, then edit the shared Character.md starter or load a UTF-8 Markdown file. The form values replace the corresponding template metadata when saved. Review the full template and choose **Create character** to validate and publish it. Leaving the dialog before creation discards its in-memory draft. Invalid or duplicate entries stay in the form so you can correct them. The new character opens in Character Overview after publication.
+
 ## Run Body Reference FRONT
 
 1. Confirm the new character and phase are still selected. Choose **Assets > Body-Reference**.
