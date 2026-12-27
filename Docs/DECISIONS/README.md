@@ -1,5 +1,8 @@
 # Architectural decision records
 
+[0094 - Live library backup progress](0094-live-library-backup-progress.md)
+records partial capture and interrupted-run file recovery.
+
 [0093 - Selective library backup snapshot](0093-library-backup-snapshot.md)
 records the single-manifest format, verified restore staging and owner-selected
 image retention.

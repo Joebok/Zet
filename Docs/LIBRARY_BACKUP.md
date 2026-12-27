@@ -37,11 +37,25 @@ Animation interview history is cleared. Narrative Study assistance requests,
 results and session archives are omitted while authored study content remains.
 Narrative Story Wizard and Image Reconstruction draft AI workspaces are omitted.
 SQLite catalogs are captured through the
-SQLite backup API and checked for integrity and foreign-key violations. Existing
+SQLite backup API and checked for structural integrity. Existing
 verified content-addressed files can be reused across captures when their source
-fingerprint is unchanged. Changed content is staged and hashed. The manifest is
-published only after the required source files have passed change checks. A later
-successful capture reclaims unreferenced blobs.
+fingerprint is unchanged. Changed content is staged and hashed. Each verified
+copy is recorded in `ZetLibraryBackup/progress.jsonl` during capture. A completed
+run publishes `manifest.json` and removes that progress file. Missing or changing
+files are reported in `backup-errors.log` while other files continue copying.
+Exit code 0 means a clean capture, 2 means a usable partial capture, and 1 means
+the capture could not publish a usable manifest. An extensionless referenced PNG
+is eligible. Captures can run while Zet is active. Files published after their
+owner is scanned can appear in a later capture.
+
+If a first capture stops before publication, use `verify --backup
+<destination>/ZetLibraryBackup --checkpoint` to inspect its recorded files.
+Use `restore --backup <destination>/ZetLibraryBackup --destination
+<new-empty-folder> --files-only --checkpoint` to extract them. For a published
+backup whose workspace records need repair, `restore --files-only` extracts the
+verified files for manual recovery.
+Checkpoint file recovery reports any unavailable blobs and exits with code 2 when
+it skips them.
 
 Configure Windows Task Scheduler to run `python.exe` with `-B -m
 zet.scripts.backup_library capture --source <library-or-container> --destination
