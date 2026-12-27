@@ -168,7 +168,10 @@ images are read-only throughout.
   A disposable restore can read the restored workspace, compile animation HTML,
   and resolve the saved zine source after relocating the library.
 - Validation uses the disposable fixture and the existing Narrative finishing,
-  animation and zine journeys during WP6. Status is in progress.
+  animation and zine journeys during WP6. A moved-library fixture reopened a
+  selected subscene and locked lettered assembly, verified original/finished
+  image bytes, pinned a soundtrack, compiled animation HTML and resolved the
+  zine source. Status is complete.
 
 ### WP4 - Publish and verify the snapshot
 

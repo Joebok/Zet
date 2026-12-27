@@ -41,12 +41,15 @@ while authored study notes/questions remained. Narrative Story Wizard and Image
 Reconstruction draft AI folders were omitted from a disposable fixture.
 An outstanding `.inventory-journal` blocked capture and left the prior manifest
 verifiable.
+Another relocated fixture reopened a selected subscene and locked lettered
+assembly, verified original and finished image files, retained a pinned
+soundtrack, compiled the animation HTML and resolved the zine source.
 `npm.cmd run test:e2e` passed all twenty approved scenarios after the latest
 backup changes using temporary port 8775 because 8765 was occupied. The isolated
 server logged one transient storage-maintenance lock warning during startup.
-Workflow-record
-sanitization beyond the selected Image Generation job, full owner acceptance
-checks and production recovery remain unverified. See the
+Workflow-record sanitization beyond the sampled projections, complete
+owner-specific authored-dependency coverage and production recovery remain
+unverified. See the
 [active plan](../plans/active/issue-300-library-backup.md).
 
 ## Fitting Room design references (issue #299)
