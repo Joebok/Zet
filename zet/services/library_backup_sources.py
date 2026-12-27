@@ -180,8 +180,10 @@ def selected_workspace_images(source: Path) -> set[Path]:
                 selected = board.get("selected_id")
                 for candidate_id, item in (board.get("candidates") or {}).items():
                     if candidate_id == selected or item.get("locked"):
-                        add(item.get("image_path") or item.get("image"), universe)
-                        add_render_inputs(item, universe)
+                        # Minor Character candidate paths are owned by the session
+                        # directory. Runtime resolves relative image paths there.
+                        add(item.get("image_path") or item.get("image"), record_path.parent)
+                        add_render_inputs(item, record_path.parent)
         narrative = universe / "NarrativeStories"
         for record_path in narrative.glob("*/*/*/target.json") if narrative.is_dir() else ():
             value = json.loads(record_path.read_text(encoding="utf-8"))

@@ -153,7 +153,10 @@ images are read-only throughout.
   child in a multi-child Image Generation job, and a named fit with no retained
   image. Compare bytes and assert omitted records cannot appear as live slots.
 - Validation uses the disposable owner fixture plus the existing fast Character,
-  Minor Character and Image Generation journeys during WP6. Status is in progress.
+  Minor Character and Image Generation journeys during WP6. A selected locked
+  STYLE candidate with a session-relative image path was captured, verified and
+  restored, then reopened with its image bytes under the relocated session.
+  Status is complete.
 
 ### WP3 - Narrative and animation records
 
@@ -294,9 +297,11 @@ verified those directory and record boundaries.
 Keep this plan active and do not use this implementation as the disaster-recovery
 backup yet.
 
-WP1 image and SQLite capture has been exercised with disposable fixtures. WP2 is
-in progress for selected workflow image retention. WP3 animation payload
-discovery is implemented, with broader Narrative validation pending. WP5 restore
+WP1 image and SQLite capture has been exercised with disposable fixtures. WP2
+selected workflow retention passed disposable Character, Minor Character,
+Identity Key, Turnaround, Fitting Room and Image Generation checks, including a
+session-relative locked Minor Character STYLE image round trip. WP3 animation
+payload discovery is implemented, with broader Narrative validation pending. WP5 restore
 pruning and path rebasing are implemented. A moved-library app startup and
 disposable owner reads passed for a locked Character selection, Costume
 template, Minor Character, empty Fitting Room, Narrative targets, authored
