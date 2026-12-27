@@ -246,8 +246,18 @@ def selected_workspace_images(source: Path) -> set[Path]:
                 add(asset.get("artwork"), spec_path.parent)
                 for image in (asset.get("text_layers") or {}).values():
                     add(image, spec_path.parent)
-            for asset in (value.get("audio_assets") or {}).values():
-                add(asset.get("file"), spec_path.parent)
+            audio_id = ((value.get("spec") or {}).get("audio") or {}).get("asset_id")
+            if audio_id:
+                audio_asset = (value.get("audio_assets") or {}).get(audio_id)
+                if not audio_asset:
+                    raise ValueError(f"Animation soundtrack is missing from its asset index: {spec_path}")
+                audio_file = audio_asset.get("file")
+                if not isinstance(audio_file, str) or not audio_file:
+                    raise ValueError(f"Animation soundtrack has no file path: {spec_path}")
+                audio_path = (spec_path.parent / audio_file).resolve()
+                if not audio_path.is_relative_to(spec_path.parent.resolve()):
+                    raise ValueError(f"Animation soundtrack escapes its workspace: {audio_path}")
+                add(audio_file, spec_path.parent)
         jobs = universe / "_state" / "ImageGeneration"
         image_boards = [jobs / "workspace.json", *(jobs.glob("assets/*.json") if jobs.is_dir() else ())]
         for record_path in image_boards:

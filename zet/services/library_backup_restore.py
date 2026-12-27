@@ -140,6 +140,11 @@ def sanitize_restored_workspaces(root: Path) -> None:
             value = json.loads(path.read_text(encoding="utf-8"))
             value.pop("history", None)
             value["interviews"] = []
+            audio_id = ((value.get("spec") or {}).get("audio") or {}).get("asset_id")
+            audio_assets = value.get("audio_assets") or {}
+            if audio_id and audio_id not in audio_assets:
+                raise ValueError(f"Animation soundtrack is missing from its asset index: {path}")
+            value["audio_assets"] = {audio_id: audio_assets[audio_id]} if audio_id else {}
             path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
         studies = universe / "NarrativeStudies"
         for path in studies.glob("*/study.json") if studies.is_dir() else ():

@@ -181,7 +181,9 @@ images are read-only throughout.
   animation and zine journeys during WP6. A moved-library fixture reopened a
   selected subscene and locked lettered assembly, verified original/finished
   image bytes, pinned a soundtrack, compiled animation HTML and resolved the
-  zine source. Status is complete.
+  zine source. A separate animation fixture retained only the active soundtrack
+  and removed an obsolete unreferenced audio asset on restore. Status is
+  complete.
 
 ### WP4 - Publish and verify the snapshot
 

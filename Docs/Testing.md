@@ -61,9 +61,13 @@ its eligible image.
 Another relocated fixture reopened a selected subscene and locked lettered
 assembly, verified original and finished image files, retained a pinned
 soundtrack, compiled the animation HTML and resolved the zine source.
-`npm.cmd run test:e2e` passed all twenty approved scenarios after the latest
-backup changes using temporary port 8775 because 8765 was occupied. The isolated
-server logged one transient storage-maintenance lock warning during startup.
+A disposable animation fixture retained only the soundtrack bound by the saved
+spec and removed an obsolete unreferenced audio asset and index entry after
+relocated restore.
+An earlier approved E2E run passed all twenty scenarios using temporary port
+8775 because 8765 was occupied. The isolated server logged one transient
+storage-maintenance lock warning during startup. A later run after the current
+owner-projection and source-discovery updates also passed all twenty scenarios.
 Workflow-record sanitization beyond the sampled projections, complete
 owner-specific authored-dependency coverage and production recovery remain
 unverified. See the
