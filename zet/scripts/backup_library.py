@@ -27,7 +27,8 @@ OMIT_DIRS = {"Archived", "Archive", "ArchivedImages", "OrphanedImages", "Trash",
              "history", "exports", "video-export-work", "refinements",
              "PipelineCandidates", "_backup", "backups", "Locked_Backups",
              "CharacterWizard", "CostumeWizard", "RecentRenders",
-             "NarrativeRevisions", "NarrativeStoryboards", "PromptRewriteJobs",
+             "NarrativeRevisions", "NarrativeStoryboards", "NarrativeStoryWizards",
+             "ImageReconstruction", "PromptRewriteJobs",
              "ImagePromptJobs", "GeneralChat"}
 OMIT_DIR_NAMES = {name.casefold() for name in OMIT_DIRS}
 KEEP_SUFFIXES = {".json", ".md", ".txt", ".sqlite3", ".db"}
@@ -264,6 +265,11 @@ def source_files(source: Path) -> list[Path]:
                                           for part in relative_parts):
                 continue
             folded_parts = tuple(part.casefold() for part in relative_parts)
+            study_index = next((index for index, part in enumerate(folded_parts)
+                                if part == "narrativestudies"), None)
+            if (study_index is not None and study_index + 2 < len(folded_parts)
+                    and folded_parts[study_index + 2] == "assistance"):
+                continue
             if any(folded_parts[index:index + 2] == ("imagecatalog", "drafts")
                    for index in range(len(folded_parts) - 1)):
                 continue
@@ -471,6 +477,16 @@ def sanitize_restored_workspaces(root: Path) -> None:
             value.pop("queue_cleanup_pending", None)
             if selected not in keep:
                 value["selected_id"] = None
+            path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+        for path in narrative.glob("*/animations/*/spec.json") if narrative.is_dir() else ():
+            value = json.loads(path.read_text(encoding="utf-8"))
+            value["interviews"] = []
+            path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+        studies = universe / "NarrativeStudies"
+        for path in studies.glob("*/study.json") if studies.is_dir() else ():
+            value = json.loads(path.read_text(encoding="utf-8"))
+            value.pop("assistance", None)
+            value.pop("assistance_archive", None)
             path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
         image_generation = universe / "_state" / "ImageGeneration"
         boards = [image_generation / "workspace.json",

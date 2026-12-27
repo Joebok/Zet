@@ -31,12 +31,18 @@ different path and opened through `ZetApp.from_config` with general-chat
 recovery disabled. Owner reads exercised a locked Character selection, Costume
 template, Minor Character, empty Fitting Room, Narrative targets, authored
 Animation, and Inventory asset, set and logical reference. Complete
-history-replay exclusions remain unverified. A second disposable restore
-injected stale Character retry fields, Narrative job/interview records and a
-Fitting Room attempt. Restore cleared the sampled fields and dangling Narrative
-candidates, and the retained records reopened through Zet services.
-`npm.cmd run test:e2e` passed all twenty
-approved scenarios after the latest backup changes. Workflow-record
+history-replay exclusions remain unverified. Disposable restores injected
+stale Character retry fields, Narrative job/interview records, a Fitting Room
+attempt and Animation interview history. Restore cleared the sampled fields
+and dangling Narrative candidates, and retained records reopened through Zet
+services.
+Narrative Study assistance requests, results and session archives were omitted
+while authored study notes/questions remained. Narrative Story Wizard and Image
+Reconstruction draft AI folders were omitted from a disposable fixture.
+`npm.cmd run test:e2e` passed all twenty approved scenarios after the latest
+backup changes using temporary port 8775 because 8765 was occupied. The isolated
+server logged one transient storage-maintenance lock warning during startup.
+Workflow-record
 sanitization beyond the selected Image Generation job, full owner acceptance
 checks and production recovery remain unverified. See the
 [active plan](../plans/active/issue-300-library-backup.md).

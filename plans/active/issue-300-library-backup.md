@@ -266,11 +266,15 @@ Minor Character, empty Fitting Room, Narrative targets, authored Animation,
 Inventory asset/set, and logical reference were exercised through their owners.
 This does not verify every history-replay exclusion. Final documentation checks
 and review readiness remain outstanding.
-An additional disposable snapshot injected stale Character retry fields,
-Narrative job/interview records and a Fitting Room attempt. After restore, these
-fields were cleared, dangling Narrative candidates were removed, and Zet
-reopened the retained records successfully. This checks the sampled projections
-and does not establish that all embedded history across every owner is absent.
+Additional disposable snapshots injected stale Character retry fields,
+Narrative job/interview records, a Fitting Room attempt and Animation interview
+history. Restore cleared these fields, removed dangling Narrative candidates,
+and retained records reopened successfully. This checks sampled projections and
+does not establish that all embedded history across every owner is absent.
+Narrative Study assistance request/result folders and session/archive fields
+are excluded while authored study text is retained. Narrative Story Wizard and
+Image Reconstruction draft AI workspaces are excluded. Disposable fixtures
+verified those directory and record boundaries.
 Keep this plan active and do not use this implementation as the disaster-recovery
 backup yet.
 
