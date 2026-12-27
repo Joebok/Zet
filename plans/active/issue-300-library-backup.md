@@ -258,13 +258,19 @@ The current implementation does not meet the approved retention contract yet.
 It copies broad JSON metadata and does not sanitize every AI/retry record.
 Capture can leave new unreferenced blobs after a failed run, reclaimed on the
 next successful capture. Owner-specific template and authored-dependency
-validation and restored workflow validation remain outstanding. A disposable
-fixture captured, verified and restored the E2E workflow fixture library to a
-different path, then opened it through `ZetApp.from_config` with general-chat
-recovery disabled. The restored locked Character selection, Narrative targets,
-and Inventory entity/set readers were exercised. This does not cover the full
-owner-specific reopen acceptance below. Final documentation checks and review
-readiness remain outstanding.
+validation and complete history-replay validation remain outstanding. A
+disposable fixture captured, verified and restored E2E workflow records to a
+different path, then opened them through `ZetApp.from_config` with general-chat
+recovery disabled. The restored locked Character selection, Costume template,
+Minor Character, empty Fitting Room, Narrative targets, authored Animation,
+Inventory asset/set, and logical reference were exercised through their owners.
+This does not verify every history-replay exclusion. Final documentation checks
+and review readiness remain outstanding.
+An additional disposable snapshot injected stale Character retry fields,
+Narrative job/interview records and a Fitting Room attempt. After restore, these
+fields were cleared, dangling Narrative candidates were removed, and Zet
+reopened the retained records successfully. This checks the sampled projections
+and does not establish that all embedded history across every owner is absent.
 Keep this plan active and do not use this implementation as the disaster-recovery
 backup yet.
 
@@ -272,10 +278,10 @@ WP1 image and SQLite capture has been exercised with disposable fixtures. WP2 is
 in progress for selected workflow image retention. WP3 animation payload
 discovery is implemented, with broader Narrative validation pending. WP5 restore
 pruning and path rebasing are implemented. A moved-library app startup and
-disposable reads of a locked Character selection, Narrative targets and
-Inventory entity/set stores passed with isolated fixture settings. The full
-Costume, Minor Character, Fitting Room, Animation and history-replay acceptance
-remains pending.
+disposable owner reads passed for a locked Character selection, Costume
+template, Minor Character, empty Fitting Room, Narrative targets, authored
+Animation, Inventory asset/set and logical reference. Complete history-replay
+acceptance remains pending.
 WP4 source fingerprinting, verified blob reuse, successful-capture pruning,
 SQLite consistency checks and destination locking are implemented. Disposable
 checks confirmed incremental capture, writer serialization, mid-capture change
