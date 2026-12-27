@@ -51,8 +51,11 @@ class CharacterContainerTextPreviewService:
                         layer = next(item for item in self.app.costume_service.list_costumes(
                             scope["character"], scope["phase"]) if item.slug == scope["outerwear"])
                         job["Outerwear Path"] = layer.path
-                compiled = compiler(job, self.project_root, pipeline_mode="local",
-                    universe_root=self.app.config.base_library_path, text_preview=True)
+                compile_options = {"pipeline_mode": "local",
+                    "universe_root": self.app.config.base_library_path, "text_preview": True}
+                if pipeline == "character-assembly":
+                    compile_options["resolve_local_inventory_references"] = True
+                compiled = compiler(job, self.project_root, **compile_options)
                 prompt = Path(compiled["final_prompt"]).read_text(encoding="utf-8")
                 review_path = compiled.get("image_review")
                 review = Path(review_path).read_text(encoding="utf-8") if review_path else ""

@@ -97,6 +97,8 @@ class CharacterContainerPromptService:
                 anchor_view=normalized_references[0]["view"] if normalized_references else "FRONT")
         else:
             compile_options = {"pipeline_mode": "local", "universe_root": self.app.config.base_library_path}
+            if pipeline == "character-assembly":
+                compile_options["resolve_local_inventory_references"] = True
             if pipeline == "costume-dressing":
                 compile_options["render_mode"] = job["Rendering Mode"]
                 compile_options["rotation"] = job["Rendering Mode"] == "rotate"
