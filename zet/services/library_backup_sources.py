@@ -1,0 +1,305 @@
+"""Read-only discovery and file primitives for selective library backups."""
+from __future__ import annotations
+
+from contextlib import closing
+import hashlib
+import json
+import sqlite3
+from pathlib import Path
+import shutil
+
+from zet.scripts.backup_image_manifest import eligible_images
+
+OMIT_DIRS = {"Archived", "Archive", "ArchivedImages", "OrphanedImages", "Trash",
+             "AI_Queue", "Zet_File_Proxy_State", "__pycache__", "attempts",
+             "history", "exports", "video-export-work", "refinements",
+             "PipelineCandidates", "_backup", "backups", "Locked_Backups",
+             "CharacterWizard", "CostumeWizard", "RecentRenders",
+             "NarrativeRevisions", "NarrativeStoryboards", "NarrativeStoryWizards",
+             "ImageReconstruction", "PromptRewriteJobs",
+             "ImagePromptJobs", "GeneralChat"}
+OMIT_DIR_NAMES = {name.casefold() for name in OMIT_DIRS}
+KEEP_SUFFIXES = {".json", ".md", ".txt", ".sqlite3", ".db"}
+
+def digest(path: Path) -> tuple[str, int]:
+    sha = hashlib.sha256()
+    size = 0
+    with path.open("rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            sha.update(chunk)
+            size += len(chunk)
+    return sha.hexdigest(), size
+
+
+def source_fingerprint(path: Path) -> dict:
+    stat = path.stat()
+    result = {"size": stat.st_size, "mtime_ns": stat.st_mtime_ns,
+              "device": stat.st_dev, "file_id": stat.st_ino}
+    if path.name == "catalog.sqlite3":
+        wal = path.with_name(path.name + "-wal")
+        if wal.exists():
+            wal_stat = wal.stat()
+            result["wal"] = [wal_stat.st_size, wal_stat.st_mtime_ns,
+                             wal_stat.st_dev, wal_stat.st_ino]
+    return result
+
+
+def stage_file(source: Path, target: Path) -> tuple[str, int]:
+    before = source.stat()
+    if source.name != "catalog.sqlite3":
+        shutil.copyfile(source, target)
+        after = source.stat()
+        if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+            raise OSError(f"Source changed while copying: {source}")
+        return digest(target)
+    with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)) as original:
+        version = original.execute("PRAGMA data_version").fetchone()[0]
+        with closing(sqlite3.connect(target)) as snapshot:
+            original.backup(snapshot)
+            result = snapshot.execute("PRAGMA integrity_check").fetchone()[0]
+            if result != "ok":
+                raise sqlite3.DatabaseError(f"Catalog snapshot failed integrity_check: {result}")
+            if snapshot.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                raise sqlite3.DatabaseError("Catalog snapshot contains foreign-key violations")
+        if original.execute("PRAGMA data_version").fetchone()[0] != version:
+            raise OSError(f"Catalog changed while capturing: {source}")
+    return digest(target)
+
+
+def universes(source: Path) -> list[Path]:
+    if (source / "universe.json").is_file():
+        return [source]
+    found = sorted((path for path in source.iterdir()
+                    if path.is_dir() and (path / "universe.json").is_file()),
+                   key=lambda path: path.name.casefold())
+    if not found and any((source / name).is_dir()
+                         for name in ("Characters", "Assets", "Stories", "images")):
+        return [source]
+    if not found:
+        raise ValueError(f"No Zet universe found under {source}")
+    return found
+
+
+def ensure_no_pending_publications(source: Path) -> None:
+    for universe in universes(source):
+        for journal in universe.rglob("*.inventory-journal"):
+            if journal.is_file():
+                raise ValueError(f"Inventory publication is pending recovery: {journal}")
+
+
+def selected_workspace_images(source: Path) -> set[Path]:
+    """Resolve completed selected and locked images from current workspace records."""
+    images = set()
+
+    def add(raw, base: Path) -> None:
+        if not isinstance(raw, str) or not raw:
+            return
+        candidate = Path(raw)
+        path = (candidate if candidate.is_absolute() else base / candidate).resolve()
+        if not path.is_relative_to(source):
+            raise ValueError(f"Selected workspace image is outside the source library: {path}")
+        if not path.is_file():
+            raise FileNotFoundError(f"Selected workspace image is missing: {path}")
+        if path.suffix.casefold() not in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp",
+                                         ".flac", ".mp3", ".wav"}:
+            raise ValueError(f"Unsupported selected workspace image type: {path}")
+        images.add(path)
+
+    def add_render_inputs(candidate: dict, base: Path) -> None:
+        for key in ("render_request", "completed_upscale_request"):
+            request = candidate.get(key) or {}
+            for reference in request.get("inputs", []):
+                if isinstance(reference, dict):
+                    add(reference.get("path"), base)
+
+    for universe in universes(source):
+        auxiliary = universe / "_state" / "AuxiliaryResourceIndex.json"
+        if auxiliary.is_file():
+            value = json.loads(auxiliary.read_text(encoding="utf-8"))
+            for resource in value.get("resources", []):
+                if not isinstance(resource, dict):
+                    continue
+                for item in resource.get("images", []):
+                    if isinstance(item, dict):
+                        add(item.get("image_path"), universe)
+        quick_root = universe / "_state" / "QuickCharacterWizard"
+        for record_path in quick_root.glob("*/session.json") if quick_root.is_dir() else ():
+            value = json.loads(record_path.read_text(encoding="utf-8"))
+            selected_ids = set((value.get("selected") or {}).values())
+            candidates = {item.get("candidate_id"): item for item in value.get("candidates", [])
+                          if isinstance(item, dict)}
+            for candidate_id in selected_ids:
+                candidate = candidates.get(candidate_id)
+                if not candidate:
+                    raise ValueError(f"Selected Quick Character candidate is missing: {record_path}")
+                if not candidate.get("filename"):
+                    raise FileNotFoundError(f"Selected Quick Character candidate has no image: {record_path}")
+                add(candidate["filename"], record_path.parent)
+            if selected_ids:
+                for item in value.get("references", []):
+                    if isinstance(item, dict):
+                        if not item.get("filename"):
+                            raise FileNotFoundError(f"Quick Character reference has no image: {record_path}")
+                        add(item["filename"], record_path.parent)
+            for item in (value.get("final_locked") or {}).values():
+                if isinstance(item, dict):
+                    add(item.get("snapshot"), record_path.parent)
+        for record_path in universe.rglob("IdentityKeys.json"):
+            if any(part.casefold() in OMIT_DIR_NAMES for part in record_path.relative_to(universe).parts):
+                continue
+            value = json.loads(record_path.read_text(encoding="utf-8"))
+            for item in value.get("identity_keys", []):
+                add(item.get("image_path"), universe)
+        for record_path in universe.rglob("TurnaroundSheets.json"):
+            if any(part.casefold() in OMIT_DIR_NAMES for part in record_path.relative_to(universe).parts):
+                continue
+            value = json.loads(record_path.read_text(encoding="utf-8"))
+            for item in value.get("turnarounds", []):
+                if item.get("status") == "LOCKED":
+                    add(item.get("locked_image_path"), universe)
+        containers = universe / "_state" / "CharacterAssetContainers"
+        for record_path in containers.rglob("container.json") if containers.is_dir() else ():
+            value = json.loads(record_path.read_text(encoding="utf-8"))
+            for board in (value.get("boards") or {}).values():
+                selected = board.get("selected_id")
+                for candidate_id in set(board.get("slots") or ()) | {
+                        item_id for item_id, candidate in (board.get("candidates") or {}).items()
+                        if candidate.get("locked")}:
+                    if not candidate_id:
+                        continue
+                    item = (board.get("candidates") or {}).get(candidate_id) or {}
+                    if candidate_id == selected or item.get("locked"):
+                        add(item.get("image_path"), universe)
+                        if item.get("locked"):
+                            add(item.get("locked_image_path"), universe)
+                        add_render_inputs(item, universe)
+        minor = universe / "_state" / "MinorCharacterCollections"
+        for record_path in minor.glob("*/session.json") if minor.is_dir() else ():
+            value = json.loads(record_path.read_text(encoding="utf-8"))
+            for board in (value.get("boards") or {}).values():
+                selected = board.get("selected_id")
+                for candidate_id, item in (board.get("candidates") or {}).items():
+                    if candidate_id == selected or item.get("locked"):
+                        add(item.get("image_path") or item.get("image"), universe)
+                        add_render_inputs(item, universe)
+        narrative = universe / "NarrativeStories"
+        for record_path in narrative.glob("*/*/*/target.json") if narrative.is_dir() else ():
+            value = json.loads(record_path.read_text(encoding="utf-8"))
+            selected = value.get("selected_id")
+            for candidate_id, item in (value.get("candidates") or {}).items():
+                if candidate_id == selected or item.get("locked"):
+                    add(item.get("image"), record_path.parent)
+                    final = item.get("scene_text_final") or {}
+                    add(final.get("image"), record_path.parent)
+                    add_render_inputs(item, record_path.parent)
+        for spec_path in narrative.glob("*/animations/*/spec.json") if narrative.is_dir() else ():
+            value = json.loads(spec_path.read_text(encoding="utf-8"))
+            for asset in (value.get("assets") or {}).values():
+                add(asset.get("artwork"), spec_path.parent)
+                for image in (asset.get("text_layers") or {}).values():
+                    add(image, spec_path.parent)
+            for asset in (value.get("audio_assets") or {}).values():
+                add(asset.get("file"), spec_path.parent)
+        jobs = universe / "_state" / "ImageGeneration"
+        image_boards = [jobs / "workspace.json", *(jobs.glob("assets/*.json") if jobs.is_dir() else ())]
+        for record_path in image_boards:
+            if not record_path.is_file():
+                continue
+            value = json.loads(record_path.read_text(encoding="utf-8"))
+            for board in (value, value.get("final_board")):
+                if not isinstance(board, dict):
+                    continue
+                index = board.get("selected_slot")
+                slots = board.get("slots") or []
+                if isinstance(index, int) and 0 <= index < len(slots):
+                    item = slots[index] or {}
+                    add(item.get("image_path") or item.get("image"), record_path.parent)
+                    request_id = item.get("requestId")
+                    job_path = jobs / str(request_id) / "job.json"
+                    if request_id and job_path.is_file():
+                        job = json.loads(job_path.read_text(encoding="utf-8"))
+                        job_images = job.get("images") or []
+                        result_index = item.get("index")
+                        if isinstance(result_index, int) and 0 <= result_index < len(job_images):
+                            image = job_images[result_index]
+                            if image:
+                                add(image.get("filename"), job_path.parent)
+    return images
+
+
+def source_files(source: Path) -> list[Path]:
+    roots = universes(source)
+    ensure_no_pending_publications(source)
+    selected_requests = set()
+    retained_quick_sessions = set()
+    for root in roots:
+        image_generation = root / "_state" / "ImageGeneration"
+        assets = [image_generation / "workspace.json",
+                  *(image_generation.glob("assets/*.json") if image_generation.is_dir() else ())]
+        for path in assets:
+            if not path.is_file():
+                continue
+            value = json.loads(path.read_text(encoding="utf-8"))
+            for board in (value, value.get("final_board")):
+                if not isinstance(board, dict):
+                    continue
+                index = board.get("selected_slot")
+                slots = board.get("slots") or []
+                if isinstance(index, int) and 0 <= index < len(slots) and slots[index]:
+                    selected_requests.add(slots[index].get("requestId"))
+        quick_root = root / "_state" / "QuickCharacterWizard"
+        for path in quick_root.glob("*/session.json") if quick_root.is_dir() else ():
+            value = json.loads(path.read_text(encoding="utf-8"))
+            if (value.get("selected") or value.get("final_locked")):
+                retained_quick_sessions.add((root, path.parent.name))
+    files = set()
+    for root in roots:
+        for path in root.rglob("*"):
+            relative_parts = path.relative_to(root).parts
+            if not path.is_file() or any(part.casefold() in OMIT_DIR_NAMES
+                                          for part in relative_parts):
+                continue
+            folded_parts = tuple(part.casefold() for part in relative_parts)
+            study_index = next((index for index, part in enumerate(folded_parts)
+                                if part == "narrativestudies"), None)
+            if (study_index is not None and study_index + 2 < len(folded_parts)
+                    and folded_parts[study_index + 2] == "assistance"):
+                continue
+            if any(folded_parts[index:index + 2] == ("imagecatalog", "drafts")
+                   for index in range(len(folded_parts) - 1)):
+                continue
+            image_generation_index = next((index for index, part in enumerate(relative_parts)
+                                           if part.casefold() == "imagegeneration"), None)
+            if (image_generation_index is not None
+                    and image_generation_index + 1 < len(relative_parts)):
+                request_or_asset = relative_parts[image_generation_index + 1]
+                is_workspace_record = request_or_asset.casefold() == "workspace.json"
+                is_asset_record = request_or_asset.casefold() == "assets"
+                if (not is_workspace_record and not is_asset_record
+                        and request_or_asset not in selected_requests):
+                    continue
+            quick_index = next((index for index, part in enumerate(relative_parts)
+                                if part.casefold() == "quickcharacterwizard"), None)
+            if quick_index is not None and quick_index + 1 < len(relative_parts):
+                session_id = relative_parts[quick_index + 1]
+                if (root, session_id) not in retained_quick_sessions:
+                    continue
+                if len(relative_parts) > quick_index + 3 or relative_parts[-1] != "session.json":
+                    continue
+            if path.suffix.casefold() in KEEP_SUFFIXES:
+                files.add(path.resolve())
+    try:
+        files.update(path.resolve() for path in eligible_images(source))
+        files.update(selected_workspace_images(source))
+    except sqlite3.Error as exc:
+        raise ValueError(f"Cannot read authoritative Inventory catalog: {exc}") from exc
+    if not files:
+        raise ValueError("No library files were eligible for backup")
+    return sorted(files, key=lambda path: path.relative_to(source).as_posix().casefold())
+
+
+def safe_relative(value: str) -> Path:
+    path = Path(value)
+    if path.is_absolute() or path.anchor or path.drive or not path.parts or ".." in path.parts:
+        raise ValueError(f"Unsafe relative backup path: {value}")
+    return path

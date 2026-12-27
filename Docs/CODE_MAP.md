@@ -813,8 +813,11 @@ trials retain their session mode and frozen sizing. See the
 Selective copy: `zet/scripts/backup_image_manifest.py` enumerates non-archived
 Inventory and legacy/Narrative locked Final image paths from metadata;
 `Backup-Images.ps1` copies those paths and existing Markdown/text scope.
-`zet/scripts/backup_library.py` provides a separate marked snapshot, integrity
-verification, and restore CLI using the same manifest. See
+`zet/scripts/backup_library.py` provides the capture, verify and restore CLI.
+`zet/services/library_backup_sources.py` owns read-only discovery and file
+primitives, `library_backup_service.py` owns consistent capture and manifest
+verification, and `library_backup_restore.py` owns staged restore and record
+projection. See [Library backup](LIBRARY_BACKUP.md) and
 [Library](COMPONENTS/LIBRARY.md).
 
 Draft cleanup: `CharacterRenderSlots.delete_draft_images`,

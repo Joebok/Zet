@@ -33,6 +33,9 @@ excluded, along with Recent Renders history. Selected Quick Character candidates
 retain only their selected image, frozen prompt, and required references.
 Unselected Image Generation job subtrees, including their prompt documents, are
 omitted.
+Animation interview history is cleared. Narrative Study assistance requests,
+results and session archives are omitted while authored study content remains.
+Narrative Story Wizard and Image Reconstruction draft AI workspaces are omitted.
 SQLite catalogs are captured through the
 SQLite backup API and checked for integrity and foreign-key violations. Existing
 verified content-addressed files can be reused across captures when their source

@@ -136,10 +136,11 @@ images are read-only throughout.
 
 ### WP2 - Character, Minor Character and Image Generation records
 
-- Depends on WP1's shared source and plan-entry contract. Own a backup adapter in
-  `zet/services/library_backup_character.py`. Use the Character, legacy local
-  asset, Minor Character, Identity Key, Turnaround, Fitting Room and Image
-  Generation owners in the retention table for path and state reference.
+- Depends on WP1's shared source and plan-entry contract. Use the Character,
+  legacy local asset, Minor Character, Identity Key, Turnaround, Fitting Room
+  and Image Generation owners in the retention table for path and state
+  reference. Keep restore-only projections in the shared restore service because
+  they have no live callers and must run together on staging copies.
 - Select images by ownership and board membership, project only the retained
   records and add authored masters and required inputs to the plan. Fit entries
   project a usable empty private board. Freeze prompts, child indices and
@@ -154,9 +155,10 @@ images are read-only throughout.
 
 ### WP3 - Narrative and animation records
 
-- Depends on WP1's shared source and plan-entry contract. Own a backup adapter in
-  `zet/services/library_backup_narrative.py`. Use the current Narrative
-  repository, generation, scene-text and animation services for saved bindings.
+- Depends on WP1's shared source and plan-entry contract. Use the current
+  Narrative repository, generation, scene-text and animation services for saved
+  bindings. Keep restore-only projections in the shared restore service because
+  they have no live callers and must run together on staging copies.
 - Capture authored story/scene/subscene and study metadata and the selected,
   locked and pinned images on which it depends. Project candidates, zine
   layouts, and animation specs and referenced assets with their original IDs,
@@ -240,9 +242,18 @@ validation remain pending.
 
 ## Implementation checkpoint
 
-The implementation adds `zet/scripts/backup_library.py` with marked
-destination setup, blob reuse by content hash, an atomically published manifest,
-locked capture/verify/restore operations, integrity checks for restored Inventory
+The implementation keeps the approved service/CLI boundary. Owner projections
+remain together in `library_backup_restore.py` rather than in separate
+Character and Narrative adapters. No live workflow calls them and all are
+applied to one staged restore tree, so splitting them further would add service
+interfaces without independent ownership or callers.
+
+The implementation adds `zet/services/library_backup_sources.py` for discovery
+and file primitives, `zet/services/library_backup_service.py` for marked
+destination setup, blob reuse by content hash, atomically published manifests,
+locked capture and verification, and `zet/services/library_backup_restore.py`
+for staged restore and workspace projection. `zet/scripts/backup_library.py`
+is the command-line entry point. The services check integrity of restored Inventory
 catalogs via the SQLite backup API, scoped restore paths, an empty-destination
 check and bounded failure logging. The existing image manifest now omits archived
 Inventory blobs. Selected and locked image discovery covers current Character

@@ -39,6 +39,8 @@ services.
 Narrative Study assistance requests, results and session archives were omitted
 while authored study notes/questions remained. Narrative Story Wizard and Image
 Reconstruction draft AI folders were omitted from a disposable fixture.
+An outstanding `.inventory-journal` blocked capture and left the prior manifest
+verifiable.
 `npm.cmd run test:e2e` passed all twenty approved scenarios after the latest
 backup changes using temporary port 8775 because 8765 was occupied. The isolated
 server logged one transient storage-maintenance lock warning during startup.
