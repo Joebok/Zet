@@ -290,6 +290,13 @@ Narrative job/interview records, a Fitting Room attempt and Animation interview
 history. Restore cleared these fields, removed dangling Narrative candidates,
 and retained records reopened successfully. This checks sampled projections and
 does not establish that all embedded history across every owner is absent.
+An extended owner-projection fixture also injected transient fields into Quick
+Character, Image Generation, Fitting Room, Minor Character, Character, Narrative
+target and Animation records. Selected image bytes survived, unselected Quick
+Character and Image Generation bytes were omitted, and the injected job/history
+fields were cleared. The fixture exposed an unrecognized Quick Character
+top-level `history` field. The restore projection now drops it because it is not
+part of the current owner schema. Unknown legacy fields remain a review boundary.
 Narrative Study assistance request/result folders and session/archive fields
 are excluded while authored study text is retained. Narrative Story Wizard and
 Image Reconstruction draft AI workspaces are excluded. Disposable fixtures
@@ -301,8 +308,8 @@ WP1 image and SQLite capture has been exercised with disposable fixtures. WP2
 selected workflow retention passed disposable Character, Minor Character,
 Identity Key, Turnaround, Fitting Room and Image Generation checks, including a
 session-relative locked Minor Character STYLE image round trip. WP3 animation
-payload discovery is implemented, with broader Narrative validation pending. WP5 restore
-pruning and path rebasing are implemented. A moved-library app startup and
+payload discovery is implemented. WP5 restore pruning and path rebasing are
+implemented. A moved-library app startup and
 disposable owner reads passed for a locked Character selection, Costume
 template, Minor Character, empty Fitting Room, Narrative targets, authored
 Animation, Inventory asset/set and logical reference. Complete history-replay

@@ -79,6 +79,7 @@ def sanitize_restored_workspaces(root: Path) -> None:
                 value[key] = []
             value.pop("analysis_inputs", None)
             value.pop("reconstruction_id", None)
+            value.pop("history", None)
             value["job"] = {"kind": "restore", "status": "COMPLETE", "error": ""}
             if value.get("status") not in {"ACCEPTED", "ABANDONED"}:
                 value["status"] = "READY_TO_SAVE" if len(selected_ids) >= 3 else "REVIEW_READY"

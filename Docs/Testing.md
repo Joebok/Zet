@@ -36,6 +36,14 @@ stale Character retry fields, Narrative job/interview records, a Fitting Room
 attempt and Animation interview history. Restore cleared the sampled fields
 and dangling Narrative candidates, and retained records reopened through Zet
 services.
+An owner-projection fixture injected stale history fields into Character, Minor
+Character, Narrative target and Animation records, then checked selected image
+bytes after restore. A second fixture exercised Quick Character, Image Generation
+and Fitting Room projection, including removal of unselected child bytes and
+transient job state. The Quick Character check exposed an unrecognized top-level
+`history` field. Restore now omits it because the current Quick Character owner
+has no such field. These fixtures cover sampled current owner fields and do not
+prove arbitrary unknown fields in legacy records are free of AI history.
 Narrative Study assistance requests, results and session archives were omitted
 while authored study notes/questions remained. Narrative Story Wizard and Image
 Reconstruction draft AI folders were omitted from a disposable fixture.
