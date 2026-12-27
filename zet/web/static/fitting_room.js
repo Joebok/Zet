@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = {context: null, scopeKey: "", generation: 0, improveGeneration: 0, details: new Map(), improvementDirections: new Map(), detail: null, original: null, timer: null, improveTimer: null, selected: new Set(), compareIndex: 0, compareSides: []};
+  const state = {context: null, scopeKey: "", generation: 0, outfitScopeKey: "", outfitGeneration: 0, improveGeneration: 0, details: new Map(), improvementDirections: new Map(), detail: null, original: null, timer: null, improveTimer: null, selected: new Set(), compareIndex: 0, compareSides: []};
   const views = ["FRONT", "FRONT_LEFT_3_4", "FRONT_RIGHT_3_4", "LEFT_PROFILE", "RIGHT_PROFILE", "BACK_LEFT_3_4", "BACK_RIGHT_3_4", "BACK"];
   const dressingModes = [["doll-dressing-ref", "Doll-dressing with reference"],
     ["doll-dressing-no-ref", "Doll-dressing without reference"], ["rotate", "Rotate"]];
@@ -42,6 +42,65 @@
     if (view) params.set("view", view);
     return `/?${params}`;
   }
+
+  function outfitValue(costume, outerwear = "") {
+    return JSON.stringify([costume, outerwear]);
+  }
+
+  async function loadOutfitChoices(context) {
+    const key = JSON.stringify([context.universeId, context.character, context.phase]);
+    if (state.outfitScopeKey === key) return;
+    state.outfitScopeKey = key;
+    const generation = ++state.outfitGeneration;
+    const select = $("fitting-room-outfit");
+    const status = $("fitting-room-outfit-status");
+    select.disabled = true;
+    status.textContent = "Loading outfits…";
+    try {
+      const params = new URLSearchParams({character: context.character, phase: context.phase,
+        universe_id: context.universeId, choices_only: "true"});
+      const data = await context.fetchJson(`/api/costumes?${params}`);
+      if (generation !== state.outfitGeneration || state.context !== context) return;
+      const bases = data.costumes.filter(item => item.costume_type !== "outerwear");
+      const layers = data.costumes.filter(item => item.costume_type === "outerwear");
+      const options = [new Option("Choose an outfit", "")];
+      for (const base of bases) {
+        const group = document.createElement("optgroup");
+        group.label = base.name;
+        group.append(new Option(base.name, outfitValue(base.slug)));
+        for (const layer of layers) {
+          group.append(new Option(`${base.name} + ${layer.name}`, outfitValue(base.slug, layer.slug)));
+        }
+        options.push(group);
+      }
+      const current = outfitValue(context.costume, context.outerwear);
+      if (!options.some(option => option.value === current || [...(option.children || [])].some(child => child.value === current))) {
+        options.push(new Option(`${context.costume}${context.outerwear ? ` + ${context.outerwear}` : ""} (current)`, current));
+      }
+      select.replaceChildren(...options);
+      select.value = current;
+      select.disabled = false;
+      status.textContent = bases.length ? "" : "No costume templates found for this phase.";
+    } catch (error) {
+      if (generation !== state.outfitGeneration) return;
+      select.replaceChildren(new Option("Retry loading outfits", "__retry__"));
+      select.disabled = false;
+      status.textContent = error.message;
+    }
+  }
+
+  $("fitting-room-outfit").addEventListener("change", event => {
+    if (!state.context) return;
+    if (event.target.value === "__retry__") {
+      state.outfitScopeKey = "";
+      void loadOutfitChoices(state.context);
+      return;
+    }
+    if (!event.target.value) return;
+    const [costume, outerwear] = JSON.parse(event.target.value);
+    if (!costume) return;
+    location.assign(route({...state.context, costume, outerwear}, "", ""));
+  });
 
   function selectedImages(context, fit) {
     return views.flatMap(view => {
@@ -472,6 +531,21 @@
       .catch(error=>{if(active() && !started)$("fitting-room-improve-proposal").textContent=error.message;});
   }
 
+  function fitTemplateActions(context, fit) {
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = context.outerwear ? "Edit outerwear template" : "Edit costume template";
+    edit.addEventListener("click", () => window.ZetSourceEditor?.open({
+      source_path: fit.template_path, source_label: `${fit.name} template`, editable: true,
+      fitting_room: {name: fit.name, outerwear: Boolean(context.outerwear), href: route(context, fit.fit_id)},
+    }, message => { $("fitting-room-status").textContent = message; }));
+    const improve = document.createElement("button");
+    improve.type = "button";
+    improve.textContent = "Improve Template";
+    improve.addEventListener("click", () => improveFit(context, fit));
+    return [edit, improve];
+  }
+
   function renderFit(context, fit) {
     const panel = document.createElement("section");
     panel.className = "fitting-room-fit character-hub-group";
@@ -504,15 +578,9 @@
       $("fitting-room-status").textContent = "";
     });
     title.append(compareChoice);
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.textContent = context.outerwear ? "Edit outerwear template" : "Edit costume template";
-    edit.addEventListener("click", () => window.ZetSourceEditor?.open({
-      source_path: fit.template_path, source_label: `${fit.name} template`, editable: true,
-      fitting_room: { name: fit.name, outerwear: Boolean(context.outerwear), href: route(context, fit.fit_id) },
-    }, (message) => { $("fitting-room-status").textContent = message; }));
     const actions = document.createElement("div");
     actions.className = "fitting-room-fit-actions";
+    actions.append(...fitTemplateActions(context, fit));
     const tryOn = document.createElement("button");
     tryOn.type = "button";
     tryOn.textContent = "Try it on";
@@ -966,6 +1034,7 @@
     $("fitting-room-return").href = route(context, context.fitId);
     try {
       if (context.fitId && context.view) {
+        $("fitting-room-outfit-control").hidden = true;
         $("fitting-room-return").hidden = false;
         $("fitting-room-create-controls").hidden = true;
         $("fitting-room-workspace-controls").hidden = true;
@@ -979,6 +1048,9 @@
         const cards = Object.entries(board.candidates).filter(([, candidate]) => board.slots.includes(candidate.candidate_id));
         const grid = document.createElement("div");
         grid.className = "character-hub-grid";
+        const fitActions = document.createElement("div");
+        fitActions.className = "fitting-room-fit-actions";
+        fitActions.append(...fitTemplateActions(context, detail));
         const images = cards.filter(([, candidate])=>candidate.image_path).map(([id,candidate])=>({
           id,
           src:`/api/fitting-rooms/fits/${encodeURIComponent(context.fitId)}/candidates/${encodeURIComponent(id)}/image?view=${encodeURIComponent(context.view)}&${query(context)}`,
@@ -1156,7 +1228,7 @@
           finally { resume.disabled = false; }
         });
         runControls.append(resume, stop);
-        host.replaceChildren(runControls, settingsPanel, grid, promptSection);
+        host.replaceChildren(fitActions, runControls, settingsPanel, grid, promptSection);
         if (detail.status === "RUNNING" && !document.hidden) {
           clearTimeout(state.timer);
           state.timer = setTimeout(() => void activate(context), 2500);
@@ -1164,6 +1236,9 @@
         return;
       }
       $("fitting-room-return").hidden = true;
+      $("fitting-room-outfit-control").hidden = false;
+      await loadOutfitChoices(context);
+      if (generation !== state.generation) return;
       $("fitting-room-create-controls").hidden = false;
       $("fitting-room-workspace-controls").hidden = false;
       $("fitting-room-title").textContent = "Fitting Room";

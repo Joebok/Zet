@@ -427,6 +427,11 @@
     <section id="fitting-room-page" class="page">
       <div class="page-title-row fitting-room-title-row"><h1 id="fitting-room-title">Fitting Room</h1><a id="fitting-room-return" class="button-link fitting-room-navigation" href="/?page=fitting-room" hidden>Return to Fitting Room</a></div>
       <p id="fitting-room-context" class="status-text"></p>
+      <div id="fitting-room-outfit-control" class="fitting-room-control-row">
+        <label for="fitting-room-outfit">Outfit</label>
+        <select id="fitting-room-outfit" aria-describedby="fitting-room-outfit-status"></select>
+        <span id="fitting-room-outfit-status" class="muted" role="status" aria-live="polite"></span>
+      </div>
       <div id="fitting-room-create-controls" class="fitting-room-control-row"><label>New test fit <input id="fitting-room-new-name" maxlength="100"></label><label>Start from <select id="fitting-room-parent"><option value="">Original</option></select></label><button id="fitting-room-create" type="button">Create</button></div>
       <p id="fitting-room-status" role="status" aria-live="polite"></p>
       <div id="fitting-room-workspace-controls" class="fitting-room-control-row"><button id="fitting-room-compare" type="button">Compare selected</button></div>
