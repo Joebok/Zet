@@ -616,9 +616,7 @@
         await activate(context);
       } catch (error) { $("fitting-room-status").textContent = error.message; }
     });
-    const template = edit;
-    const improve = document.createElement("button"); improve.type="button"; improve.textContent="Improve Template";
-    improve.addEventListener("click",()=>improveFit(context,fit));
+    const [template, improve] = fitTemplateActions(context, fit);
     const promote = document.createElement("button"); promote.type = "button"; promote.textContent = "Promote template";
     promote.addEventListener("click", async () => {
       const dialog = $("fitting-room-promote-dialog");
