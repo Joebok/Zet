@@ -580,7 +580,6 @@
     title.append(compareChoice);
     const actions = document.createElement("div");
     actions.className = "fitting-room-fit-actions";
-    actions.append(...fitTemplateActions(context, fit));
     const tryOn = document.createElement("button");
     tryOn.type = "button";
     tryOn.textContent = "Try it on";
