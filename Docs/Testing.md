@@ -1,3 +1,78 @@
+## Library backup checks (issue #300)
+
+Disposable fixtures verified selection-based image inclusion, SQLite snapshot
+integrity, capture/verify/restore, failure preservation of the prior manifest,
+rejection of a corrupted blob, selected-candidate pruning and path rebasing,
+empty Fitting Room restore state with template retention, selected Image
+Generation job filtering, and animation artwork/lettering/soundtrack retention.
+Saved Identity Key and locked Turnaround image inclusion was checked with a
+disposable fixture. Unchanged-file reuse, changed-file recapture and concurrent
+destination locking passed disposable checks. Auxiliary resource image
+inclusion, eligible-file-set race rejection and selected Image Generation child
+projection passed disposable fixtures. A two-universe selected-image round trip
+passed. Simulated capture interruption preserved the previous manifest, while
+simulated restore interruption left no published partial directory. Pipeline
+candidate and repository backup metadata exclusion passed a disposable fixture.
+An unselected Image Generation job's prompt and metadata subtree were omitted.
+Selected Image Generation request metadata is included only when its selected
+child has a completed image inside that request directory. A disposable fixture
+confirmed incomplete request metadata is omitted and request-path traversal is
+rejected.
+Drive-relative restore paths were rejected in a disposable manifest. Restore
+rebased registered selected-image paths while leaving matching prose unchanged,
+and rejected an unavailable arbitrary image field. Two restored universes kept
+their path fields scoped to their own root.
+Quick Character sessions retained selected candidate images and inputs while
+dropping unselected candidates and interview history. Character/Costume Wizard
+sessions, Image Catalog AI drafts and Recent Renders history were excluded.
+Selected Character and Minor Character render requests retained their required
+reference files while clearing queue-attempt metadata.
+Narrative selected-record projection retained its render input and removed
+interview/job/review data and dangling candidate slots.
+The installed CLI capture, verify and restore commands passed a disposable
+subprocess round trip. E2E workflow records were captured, restored to a
+different path and opened through `ZetApp.from_config` with general-chat
+recovery disabled. Owner reads exercised a locked Character selection, Costume
+template, Minor Character, empty Fitting Room, Narrative targets, authored
+Animation, and Inventory asset, set and logical reference. Complete
+history-replay exclusions remain unverified. Disposable restores injected
+stale Character retry fields, Narrative job/interview records, a Fitting Room
+attempt and Animation interview history. Restore cleared the sampled fields
+and dangling Narrative candidates, and retained records reopened through Zet
+services.
+An owner-projection fixture injected stale history fields into Character, Minor
+Character, Narrative target and Animation records, then checked selected image
+bytes after restore. A second fixture exercised Quick Character, Image Generation
+and Fitting Room projection, including removal of unselected child bytes and
+transient job state. The Quick Character check exposed an unrecognized top-level
+`history` field. Restore now omits unsupported top-level and board-level
+`history` fields across projected owner workspaces. These fixtures cover sampled
+current owner fields and do not prove arbitrary unknown fields in legacy records
+are free of AI history.
+Source discovery omitted the Minor Character `interviews/` directory, including
+text and evidence files, while retaining a selected locked STYLE image.
+Narrative Study assistance requests, results and session archives were omitted
+while authored study notes/questions remained. Narrative Story Wizard and Image
+Reconstruction draft AI folders were omitted from a disposable fixture.
+An outstanding `.inventory-journal` blocked capture and left the prior manifest
+verifiable.
+An Inventory row committed in WAL mode remained in the restored catalog with
+its eligible image.
+Another relocated fixture reopened a selected subscene and locked lettered
+assembly, verified original and finished image files, retained a pinned
+soundtrack, compiled the animation HTML and resolved the zine source.
+A disposable animation fixture retained only the soundtrack bound by the saved
+spec and removed an obsolete unreferenced audio asset and index entry after
+relocated restore.
+An earlier approved E2E run passed all twenty scenarios using temporary port
+8775 because 8765 was occupied. The isolated server logged one transient
+storage-maintenance lock warning during startup. A later run after the current
+owner-projection and source-discovery updates also passed all twenty scenarios.
+Owner-schema projections and authored-dependency retention were exercised with
+disposable restore fixtures and the existing E2E baseline. Every saved record
+shape and production recovery remain unverified. See the
+[completed plan](../plans/completed/issue-300-library-backup.md).
+
 ## Fitting Room design references (issue #299)
 
 The maintained fast suite passed all 20 scenarios. Two disposable Playwright

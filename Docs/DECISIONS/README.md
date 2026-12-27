@@ -1,5 +1,9 @@
 # Architectural decision records
 
+[0093 - Selective library backup snapshot](0093-library-backup-snapshot.md)
+records the single-manifest format, verified restore staging and owner-selected
+image retention.
+
 [0089 - Fitting Room test fits](0089-fitting-room-test-fits.md) records private
 universe-bound fit boards, shared Dressing pipeline reuse, and guarded promotion.
 

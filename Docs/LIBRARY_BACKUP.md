@@ -1,0 +1,71 @@
+# Library backup
+
+`python3 -B -m zet.scripts.backup_library capture --source <library-or-container> --destination <backup-folder>`
+creates a marked `ZetLibraryBackup` directory in the chosen destination.
+Keep the destination outside the source library. The command rejects overlapping
+paths to prevent the backup from being captured into itself.
+`verify --backup <destination>/ZetLibraryBackup` verifies each content-addressed
+file. `restore --backup <destination>/ZetLibraryBackup --destination <new-empty-folder>`
+restores the snapshot into a new directory. Use an installed Python 3 interpreter.
+
+The capture command copies authored JSON, Markdown, text and SQLite records,
+Inventory images, locked Final images recognized by the legacy image manifest,
+and image paths selected by current Character, Minor Character, Narrative and
+Image Generation workspace records. On restore it retains selected and locked
+Character, Minor Character and Narrative board candidates, removes other
+candidate references, rebases library-rooted absolute paths, and clears
+Fitting Room image references while preserving the fit template and recipe.
+Character and Minor Character selected work keeps its frozen request bindings
+and required reference images while clearing retry/queue state.
+Narrative targets retain selected/locked candidates and required render inputs,
+while removing interview, LLM job and review history and dangling slots.
+Restore uses Zet's registered library path fields within each owning universe
+and fails if an included record points to an unavailable library dependency
+after pruning.
+Bound animation artwork, lettering layers and soundtrack files are included
+from the saved animation specification. Image Generation jobs without a selected
+result are excluded. A selected job is projected to its selected child results
+and frozen prompts/seeds, with submission payloads and other child images
+removed. The restored board keeps its selected slot.
+Pipeline candidate runs, attempt/history folders and repository `_backup`
+directories, Character/Costume Wizard sessions, and Image Catalog AI drafts are
+excluded, along with Recent Renders history. Selected Quick Character candidates
+retain only their selected image, frozen prompt, and required references.
+Unselected Image Generation job subtrees, including their prompt documents, are
+omitted.
+Animation interview history is cleared. Narrative Study assistance requests,
+results and session archives are omitted while authored study content remains.
+Narrative Story Wizard and Image Reconstruction draft AI workspaces are omitted.
+SQLite catalogs are captured through the
+SQLite backup API and checked for integrity and foreign-key violations. Existing
+verified content-addressed files can be reused across captures when their source
+fingerprint is unchanged. Changed content is staged and hashed. The manifest is
+published only after the required source files have passed change checks. A later
+successful capture reclaims unreferenced blobs.
+
+Configure Windows Task Scheduler to run `python.exe` with `-B -m
+zet.scripts.backup_library capture --source <library-or-container> --destination
+<backup-folder>` as arguments. Use absolute paths, select a quiet period when
+possible, and set Task Scheduler's **Start in** directory to the Zet checkout
+so the module resolves. Check the process exit code and `backup-errors.log`
+after each run. Destination storage must have room for the snapshot and newly changed
+files. Keep Dropbox synchronization enabled and wait for sync to settle before
+using a remote copy. Run `verify` after synchronization.
+
+Restore to a new, empty destination and verify that directory before pointing
+Zet at it. Rebuild derived machine-local indexes using the storage maintenance
+commands in [Development](DEVELOPMENT.md). Do not point a production runtime at
+the restored library until the restore has been inspected.
+
+## Current coverage boundary
+
+Restore projects Character containers, Minor Character, Quick Character,
+Narrative story/scene/target/study, Image Generation, Fitting Room, and Animation
+records through their current owner schemas. Unsupported legacy fields are
+dropped while current authored content and retained selection metadata remain.
+This policy may remove data written by older workflow versions. The disposable
+restore drill and existing E2E baseline validate representative owners, but do
+not cover every owner's authored dependency or every saved record shape. Treat
+the snapshot as an additional recovery copy until the documented restore drill
+has been run against the intended library and destination. See the
+[completed implementation plan](../plans/completed/issue-300-library-backup.md).

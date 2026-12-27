@@ -810,9 +810,15 @@ independently of the destination board. Refinement and private post-render
 trials retain their session mode and frozen sizing. See the
 [completed plan](../plans/completed/draft-final-rendering.md) for validation.
 
-Selective copy: `zet/scripts/backup_image_manifest.py` enumerates Inventory and
-locked Final image paths from metadata; `Backup-Images.ps1` copies those paths
-and existing Markdown/text scope. See [Library](COMPONENTS/LIBRARY.md).
+Selective copy: `zet/scripts/backup_image_manifest.py` enumerates non-archived
+Inventory and legacy/Narrative locked Final image paths from metadata;
+`Backup-Images.ps1` copies those paths and existing Markdown/text scope.
+`zet/scripts/backup_library.py` provides the capture, verify and restore CLI.
+`zet/services/library_backup_sources.py` owns read-only discovery and file
+primitives, `library_backup_service.py` owns consistent capture and manifest
+verification, and `library_backup_restore.py` owns staged restore and record
+projection. See [Library backup](LIBRARY_BACKUP.md) and
+[Library](COMPONENTS/LIBRARY.md).
 
 Draft cleanup: `CharacterRenderSlots.delete_draft_images`,
 `MinorCharacterService.delete_draft_images`, `NarrativeGenerationService.delete_draft_images`

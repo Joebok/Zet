@@ -26,6 +26,7 @@ The V5 history recovery on 2026-10-11 restored the approved fast E2E suite and r
 | Draft a costume and run a private FRONT test | [Costume Wizard guide](COSTUME_WIZARD_GUIDE.md) | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) |
 | Change local character generation/review | [Local characters](COMPONENTS/LOCAL_CHARACTERS.md) | [Queues](COMPONENTS/QUEUES.md), invariants |
 | Debug jobs, restart recovery, or missing images | [Queues](COMPONENTS/QUEUES.md) | [Development](DEVELOPMENT.md), owning workflow |
+| Capture and restore a selective Zet library backup | [Library backup](LIBRARY_BACKUP.md) | [Library](COMPONENTS/LIBRARY.md), active issue #300 plan |
 | Troubleshoot LAN/Tailscale HTTPS, DNS, certificates, or Caddy | [HTTPS troubleshooting](LAN_HTTPS.md) | [Development](DEVELOPMENT.md), deployment plans |
 | Plan a substantial change/refactor | [Plan convention](../plans/README.md) | Architecture, relevant invariants, [decisions](DECISIONS/README.md) |
 | Select an assistance, narrative study or story wizard milestone | [Assistance master roadmap](../plans/active/zet-assistance-roadmap.md) | Linked milestone issues, the [story wizard guide](STORY_WIZARD_GUIDE.md), LLM roles, Narrative, and the roadmap discovery log |
