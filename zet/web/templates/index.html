@@ -253,9 +253,25 @@
       <div id="universe-settings-message" class="action-message" role="status" aria-live="polite" hidden></div>
       <form id="universe-settings-form" class="control-panel"><p id="universe-settings-identity"></p>
         <label class="checkbox-field"><input id="universe-settings-nsfw" name="nsfw" type="checkbox">NSFW</label><h2>Art style</h2>
-        <label>Canonical art style<textarea id="universe-settings-art-style" name="canonical_art_style" rows="5"></textarea></label>
-        <p>Describe the shared finish: linework, shading, color, and material treatment. Set proportions and facial features in the character template and garment design in the costume template.</p>
-        <label>Environmental style for environments and other non-character images<textarea id="universe-settings-environment-style" name="environmental_art_style" rows="5"></textarea></label>
+        <div class="universe-style-editor">
+          <div>
+            <label>Canonical art style<textarea id="universe-settings-art-style" name="canonical_art_style" rows="5"></textarea></label>
+            <button type="button" data-universe-style-focus="canonical" disabled>Suggest canonical style</button>
+            <label>Environmental style<textarea id="universe-settings-environment-style" name="environmental_art_style" rows="5"></textarea></label>
+            <button type="button" data-universe-style-focus="environmental" disabled>Suggest environmental style</button>
+            <div class="button-row compact">
+              <button type="button" id="universe-style-model" disabled>Suggestion model</button>
+            </div>
+          </div>
+          <details class="universe-style-help">
+            <summary>Style help</summary>
+            <p><strong>Describe the shared finish.</strong> Specify medium, strokes, shading, edges, color, highlights, and texture. Pair period cues like 1980s paperback art with concrete techniques. Carry that finish into Environmental style and add recurring techniques, such as fine gradation to express depth.</p>
+            <p><strong>Test the wording.</strong> Picture a head close-up, costume detail, empty room, and wide exterior. Put anatomy and expression in character templates, garment design and material choices in costume templates, and objects, lighting, and framing in image direction.</p>
+            <p><strong>Try a fresh request.</strong> A head request without a base image can use the universe style. Head edits preserve the base style and existing batches may use a saved style. In Narrative, check for a target override and use Write Prompt to refresh an inheriting target.</p>
+          </details>
+        </div>
+        <div id="universe-style-message" class="action-message" role="status" aria-live="polite" hidden></div>
+        <section id="universe-style-review" class="universe-style-review" aria-label="Style suggestions" hidden></section>
         <h2>Managed LLM Roles</h2><p>Choose defaults for this Universe. Empty values use the global Config default. Explicit task and session choices take priority.</p>
         <h3>Active roles</h3><div id="universe-llm-active" class="managed-llm-grid"></div>
         <details><summary>Compatibility and retired roles</summary><div id="universe-llm-compatibility" class="managed-llm-grid"></div></details>

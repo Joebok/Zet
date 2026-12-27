@@ -1,6 +1,6 @@
 # Universe style guidance and suggestions
 
-Active plan for [Zet #291](https://github.com/Joebok/Zet/issues/291). Based on c6c73b78. Awaiting approval.
+Completed plan for [Zet #291](https://github.com/Joebok/Zet/issues/291). Based on c6c73b78. Implementation approved and validated.
 
 ## Outcome and review decision
 
@@ -17,7 +17,7 @@ Approve two field-specific Suggest buttons with one shared task model picker. Ea
 
 ## Luna work packets
 
-### WP1 - In-place help | Pending | Independent
+### WP1 - In-place help | Complete | Independent
 
 Edit zet/web/templates/index.html and zet/web/static/zet.css. Replace the hint with a keyboard-operable Style help disclosure beside the grouped textareas. Keep it open while typing. Stack at narrow widths without horizontal scrolling. Preserve labels, IDs and form controls.
 
@@ -29,9 +29,9 @@ Draft concise copy in three parts:
 
 Verify the workflow wording against current consumers before publishing. Inspect desktop and narrow isolated fixture layouts, tab order, toggle and draft retention. Run git diff --check.
 
-### WP2 - Paired suggestion contract | Pending | Independent
+### WP2 - Paired suggestion contract | Complete | Independent
 
-In zet/services/llm_role_service.py register universe_style_suggestion with text capability, configured Codex default and supported Codex/Ollama choices. Use task-specific editorial guidance without render prompt boilerplate. In zet/services/universe_style_service.py implement one app-bound suggestion operation. Use existing role resolution and structured inference, passing explicit role and model metadata. Respect task choice, saved universe override then global default. Reject unsupported choices before dispatch.
+In zet/services/llm_role_service.py register universe_style_suggestion with text capability, configured Codex default and supported Codex/Ollama choices. Use task-specific editorial guidance without render prompt boilerplate. In zet/services/universe_style_suggestion_service.py implement one app-bound suggestion operation. Use existing role resolution and structured inference, passing explicit role and model metadata. Respect task choice, saved universe override then global default. Reject unsupported choices before dispatch.
 
 Accept focus (canonical or environmental), both draft strings and optional model. Treat drafts as data. With neither draft, ask for a starting cue locally. With one, use its finish as the foundation. Require either two nonblank plain-text replacements and a brief rationale, or a clarification question with no applicable edits. Validate the decoded response before returning it.
 
@@ -39,13 +39,13 @@ Encode the issue's review rubric once. Keep identity, separate material treatmen
 
 Validate with a disposable Python 3 fake job probe inspecting role, model precedence, focus and exact drafts. Exercise one blank field, ambiguous direction, malformed output and unsupported model. Confirm no settings writes.
 
-### WP3 - Universe-scoped transport | Pending | Depends on WP2
+### WP3 - Universe-scoped transport | Complete | Depends on WP2
 
 Add POST /api/universes/{universe_id}/style-suggestion beside detail in zet/web/app.py. Delegate to WP2 on the validated bound app. Use a synchronous FastAPI handler off the event loop and the shared job timeout/error handling. Return only validated advice or an actionable error. Do not PATCH, select a universe or retry automatically.
 
 Use a disposable isolated FastAPI probe with fake inference. Select A, edit B, verify B's model and submitted drafts, and compare both settings files and selection before and after. Check unknown ID, invalid focus, provider failure and successful clarification. Verify ordinary settings reads remain responsive during a delayed call.
 
-### WP4 - Review and apply | Pending | Depends on WP1 and WP3
+### WP4 - Review and apply | Complete | Depends on WP1 and WP3
 
 In zet/web/templates/index.html, zet/web/static/zet.js and zet/web/static/zet.css add non-submit buttons, a task-only picker using managed role choices and an inline review area. Keep the picker outside role override serialization and dirty tracking. Show the effective default. Explain that unsaved role changes need saving to become defaults.
 
@@ -53,7 +53,7 @@ Show local busy feedback and prevent duplicate requests. Account for setUniverse
 
 Run node --check zet/web/static/zet.js and a disposable browser check against isolated fixtures with intercepted replies. Exercise both buttons, edit during delay, switch universes, dismiss, apply one then both, discard, save and reload. Verify only Save sends PATCH and failures leave drafts editable.
 
-### WP5 - Integration and handoff | Pending | Depends on WP4
+### WP5 - Integration and handoff | Complete | Depends on WP4
 
 Update Docs/COMPONENTS/DASHBOARD_UI.md, Docs/COMPONENTS/LLM_ROLES.md, Docs/PIPELINE_LLM_REQUIREMENTS.md and Docs/CODE_MAP.md for the interaction, role, text-only payload and service entry point. Run npm run test:e2e and git diff --check. Inspect the final diff. Record actual results and archive this plan in plans/completed/ when complete.
 
@@ -63,4 +63,9 @@ Docs/Testing.md S4 exercises shared model selection and queue collection. S1 cov
 
 ## Progress and results
 
-Planning only. Inspected settings, binding, role inventory, structured inference and fast test coverage. Implementation and runtime checks pending approval.
+- Implemented the paired advice, in-place help, scoped endpoint and draft review in the issue worktree.
+- The first fast suite attempt exposed an existing module with the name originally proposed for the suggestion service. Restored the shared style resolver and placed editorial advice in its own module.
+- `npm run test:e2e` passed all 20 approved scenarios, including the existing Universe style and species settings scenario.
+- A disposable API probe with fake inference covered requested-universe binding, explicit and inherited model resolution, exact drafts, a blank companion field, unknown universe, invalid focus, clarification, malformed output, provider failure, unchanged settings and selection, and settings reads during delayed inference.
+- A disposable Chromium probe covered help at desktop and narrow widths, the model picker default, both Suggest buttons, dismiss, edits during a request, discard and universe switching, independent Apply buttons, Save, reload, and local provider error feedback.
+- `node --check zet/web/static/zet.js` and `git diff --check` passed. Live provider output quality remains unverified.

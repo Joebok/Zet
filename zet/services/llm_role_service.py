@@ -21,6 +21,8 @@ class LLMRole:
 
 
 ROLES = (
+    LLMRole("universe_style_suggestion", "Universe style suggestions",
+            "Reviews both Universe style drafts and proposes editable rendering guidance.", "codex_default_model"),
     LLMRole("general_chat", "General Question chat", "Answers one short user conversation; no prompt authoring guidance.", "codex_default_model", capabilities=("text",), providers=("codex", "ollama")),
     LLMRole("prompt_rewrite", "Prompt rewriting", "Rewrites an existing image prompt from operator instructions and active references.", "ai_image_prompt_generation_model", "authoring", ("vision",), prompt_fields=("prompt",)),
     LLMRole("character_wizard", "Character Wizard", "Drafts Body, Head, and Hair facts for review.", "ai_character_wizard_model", capabilities=("vision",), template_contract="facts"),
