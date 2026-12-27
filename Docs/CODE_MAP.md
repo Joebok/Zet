@@ -914,6 +914,13 @@ publication. The dashboard controller in character_wizard.js calls
 /api/character-wizard. CharacterOnboardingService owns first-phase scaffolding,
 and SourceEditorService fences existing-master writes.
 
+`/api/onboarding/manual-character` serves the first-character starter and
+species/presentation choices and publishes a validated authored template.
+CharacterOnboardingService owns this operation and the shared name collision
+guard. `manual_character_setup.js` owns the dialog draft; `character_wizard.js`
+passes create-intake values to it. Existing-phase setup and repair continue to
+use the onboarding draft and template endpoints.
+
 Directed text-only Head Image Edit reviews use `CharacterContainerTemplateService` line IDs. Ollama version 1 reviews retain unique-line mapping, while Codex version 2 reviews resolve exact source occurrences, including repeated bullets across sections. Both derive affected views from compiled prompts and review criteria before the existing selection and preview flow.
 
 Local batch status, run-all discovery, and preparation operation admission derive active pipelines from `LOCAL_IMAGE_PIPELINES` in `local_image_pipeline_policy.py`. Retired pipeline entries in saved campaigns are skipped during recovery.

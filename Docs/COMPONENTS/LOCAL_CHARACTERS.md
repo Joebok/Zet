@@ -1255,6 +1255,14 @@ sections directly. Camera-specific instructions can be added during post-render
 refinement. Existing edits preserve specialized sections and route facts containing
 view controls to Template Editor.
 
+Manual setup is available from the create intake without a vision model,
+reference images or interview. CharacterOnboardingService serves its
+universe-scoped starter and publishes the authored first-phase template after
+applying the selected species and gender, validating a private staged file and
+checking the character name under the shared creation lock. Character Wizard
+uses the same name guard while retaining its interview and interrupted-save
+state.
+
 Private universe state stores reference copies, the selected model, section
 attempts, and the review preview. Accept publishes a staged character and first
 phase, or saves an edit against the captured master revision. Unfinished saved

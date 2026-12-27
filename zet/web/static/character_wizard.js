@@ -516,8 +516,14 @@ window.mountCharacterWizard = function ({fetchJson, scope, manual, accepted, tem
     if (!name) return;
     if (name === "close") return closeSafely();
     if (name === "manual") {
+      const manualValues = {
+        character: intake.elements.character.value,
+        phase: intake.elements.phase.value,
+        species_id: intake.elements.species_id.value,
+        gender_presentation: intake.elements.gender.value,
+      };
       dialog.close();
-      return manual();
+      return manual(manualValues);
     }
     const token = generation;
     if (name === "model") {

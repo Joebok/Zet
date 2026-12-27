@@ -143,8 +143,7 @@ class CharacterWizardService(CharacterWizardSections):
         return names
 
     def _collision(self, character):
-        root = Path(self.app.config.base_character_path)
-        return root.is_dir() and any(p.name.casefold() == character.casefold() for p in root.iterdir())
+        return self.onboarding._character_name_exists(character)
 
     def options(self, mode, character="", phase=""):
         style = universe_style(self.app.config.base_library_path)["text"]

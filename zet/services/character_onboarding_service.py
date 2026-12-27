@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -160,6 +161,71 @@ class CharacterOnboardingService:
     def character_creation_lock(self):
         from zet.services.workflow_storage import file_lock
         return file_lock(self.path_service.state_path("CharacterWizard", "create.lock"))
+
+    def manual_character_options(self) -> dict[str, Any]:
+        """Return the current shared template and universe-scoped intake choices."""
+        from zet.services.character_wizard_sections import CharacterWizardSections
+
+        catalog, _, _ = self.species.load()
+        return {
+            "template": (self.path_service.shared_character_path() / "Character_Template.md").read_text(encoding="utf-8"),
+            "species": [{"id": sid, "label": entry["label"]} for sid, entry in catalog["species"].items()],
+            "gender_options": list(CharacterWizardSections.INTAKE_GENDERS),
+        }
+
+    def create_manual_character(self, payload: dict[str, Any]) -> CharacterOnboardingStatus:
+        """Validate and atomically publish a manually authored first character."""
+        from zet.services.character_wizard_service import set_metadata
+        from zet.services.atomic_file_service import write_text_atomic
+        from zet.services.species_service import set_species
+        from zet.services.template_formatting_service import format_template
+        from zet.services.image_usage_service import usage_mutation
+
+        character = self._clean_folder_name(payload.get("character"), "Character")
+        phase = self._clean_folder_name(payload.get("phase"), "Phase")
+        species_id = str(payload.get("species_id") or "")
+        gender = str(payload.get("gender_presentation") or "")
+        contents = payload.get("template")
+        if not character or not phase:
+            raise CharacterOnboardingError("Character and phase are required.")
+        if not isinstance(contents, str) or not contents.strip():
+            raise CharacterOnboardingError("Enter or upload a Character.md template.")
+        catalog, _, _ = self.species.load()
+        if species_id not in catalog["species"]:
+            raise CharacterOnboardingError("Choose a defined Species in this universe.")
+        from zet.services.character_wizard_sections import CharacterWizardSections
+        if gender not in CharacterWizardSections.INTAKE_GENDERS:
+            raise CharacterOnboardingError("Choose a Gender Presentation.")
+        markdown = set_species(format_template(contents), species_id)
+        markdown = set_metadata(markdown, "Character Name", character)
+        markdown = set_metadata(markdown, "Character Phase", phase)
+        markdown = set_metadata(markdown, "Gender Presentation", gender)
+        root = self.path_service.state_path("CharacterWizard", "manual-publish", uuid.uuid4().hex)
+        stage_character = root / character
+        stage_phase = stage_character / phase
+        stage_template = stage_phase / "Character.md"
+        with self.character_creation_lock():
+            if self._character_name_exists(character):
+                raise CharacterOnboardingError(f"Character '{character}' already exists.")
+            try:
+                stage_phase.mkdir(parents=True)
+                self.scaffold_phase_files(stage_phase)
+                write_text_atomic(stage_template, markdown)
+                errors = self.validate_template(stage_template)
+                if errors:
+                    raise CharacterOnboardingError("\n".join(errors))
+                self.ensure_support_folders(character, phase)
+                target = self.path_service.character_path(character, phase)
+                target.parent.parent.mkdir(parents=True, exist_ok=True)
+                with usage_mutation(self.path_service, target):
+                    stage_character.rename(target.parent)
+            finally:
+                shutil.rmtree(root, ignore_errors=True)
+        return self.status(character, phase)
+
+    def _character_name_exists(self, character: str) -> bool:
+        root = Path(self.path_service.config.base_character_path)
+        return root.is_dir() and any(path.name.casefold() == character.casefold() for path in root.iterdir())
 
     def _save_draft(self, payload: dict[str, Any]) -> CharacterOnboardingDraft:
         character = self._clean_folder_name(payload.get("character"), "Character")

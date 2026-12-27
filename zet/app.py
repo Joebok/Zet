@@ -1070,6 +1070,14 @@ class ZetApp:
         """Create or update a draft character phase template."""
         return self.character_onboarding_service.save_draft(payload)
 
+    def manual_character_options(self):
+        """Return the shared template and options for first-character setup."""
+        return self.character_onboarding_service.manual_character_options()
+
+    def create_manual_character(self, payload: dict):
+        """Validate and publish a manually authored first character."""
+        return self.character_onboarding_service.create_manual_character(payload)
+
     def upload_character_template(self, character: str, phase: str, contents: str, create_only: bool = False):
         """Install and validate an uploaded character image template."""
         return self.character_onboarding_service.upload_template(character, phase, contents, create_only=create_only)

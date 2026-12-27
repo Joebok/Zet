@@ -1538,6 +1538,21 @@ def _create_available_app(
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @app.get("/api/onboarding/manual-character")
+    def manual_character_options() -> dict[str, Any]:
+        try:
+            return _app(app.state.config_path).manual_character_options()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/onboarding/manual-character")
+    def manual_character_create(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        try:
+            status = _app(app.state.config_path).create_manual_character(payload)
+            return {"status": _onboarding_status_payload(status), "message": "Character created."}
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.post("/api/onboarding/draft")
     def onboarding_draft(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Create or update a draft character phase template."""

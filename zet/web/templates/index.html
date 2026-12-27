@@ -433,6 +433,20 @@
         </div>
         </div>
       </details>
+      <dialog id="manual-character-dialog" class="costume-wizard-dialog" aria-labelledby="manual-character-title">
+        <div class="page-title-row"><h2 id="manual-character-title">Manual character setup</h2><button type="button" data-manual-close>Close</button></div>
+        <p class="status-text">Name, phase, species and gender presentation below replace those values in Character.md.</p>
+        <form id="manual-character-form">
+          <label>Character Name<input name="character" required maxlength="80"></label>
+          <label>Character Phase<input name="phase" required maxlength="80"></label>
+          <label>Species<select name="species_id" required></select></label>
+          <label>Gender Presentation<select name="gender_presentation" required></select></label>
+          <label>Load Character.md<input name="file" type="file" accept=".md,text/markdown,text/plain"></label>
+          <label>Character.md<textarea name="template" rows="18" required></textarea></label>
+          <p data-manual-status role="status" aria-live="polite"></p>
+          <div class="button-row"><button type="button" data-manual-cancel>Cancel</button><button class="primary-action" type="submit">Create character</button></div>
+        </form>
+      </dialog>
       <details id="character-base-images" class="overview-details character-overview-section">
         <summary class="character-base-images-summary"><span>Base Images</span><button id="onboarding-edit-template" type="button" hidden>Edit character template</button></summary><div id="character-base-groups"></div>
       </details>
@@ -2506,6 +2520,7 @@ Add prompt language here.
   <script src="/static/fitting_room.js?v=issue-299-autosave-references"></script>
   <script src="/static/species_settings.js?v=1"></script>
   <script src="/static/character_wizard.js?v=20261203-inventory-universe"></script>
+  <script src="/static/manual_character_setup.js?v=309"></script>
   <script src="/static/image_crop_editor.js?v=20261209-identity-1"></script>
   <script src="/static/image_editor.js?v=20261211-editor-1"></script>
   <script src="/static/zet.js?v=todo-captions-284"></script>

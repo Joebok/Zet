@@ -12106,7 +12106,7 @@ newMenuButton.addEventListener("click", (event) => {
 const characterWizard = window.mountCharacterWizard({
   fetchJson,
   scope: () => ({universe: state.universeId, character: state.character, phase: state.phase}),
-  manual: startNewCharacter,
+  manual: (values) => manualCharacterSetup.open({...values, universe: state.universeId}),
   templateEditor: (path) => openSourceEditorForSource({source_path: path, source_label: "Character.md", editable: true}),
   accepted: async (session) => {
     state.character = session.character;
@@ -12115,6 +12115,16 @@ const characterWizard = window.mountCharacterWizard({
     await activatePage("onboarding", {skipAutosave: true});
     await refreshCurrentContext();
     showOnboardingMessage(session.mode === "create" ? "Character created." : "Character.md updated.");
+  },
+});
+const manualCharacterSetup = window.mountManualCharacterSetup({
+  fetchJson,
+  created: async (status) => {
+    state.character = status.character;
+    state.phase = status.phase;
+    state.onboardingMode = null;
+    await refreshCurrentContext();
+    showOnboardingMessage("Character created.");
   },
 });
 document.querySelector("#character-wizard-edit").addEventListener("click", () => characterWizard.open("edit"));
