@@ -1,6 +1,6 @@
 # Hair landmarks for Head Image Edit and Assembly
 
-Active | [Zet #315](https://github.com/Joebok/Zet/issues/315) | Planning baseline e0faf38f | Awaiting approval
+Active | [Zet #315](https://github.com/Joebok/Zet/issues/315) | Planning baseline e0faf38f | Implementation in progress
 
 ## Goal and evidence
 
@@ -21,23 +21,23 @@ One normalized Head value drives all eight views, framing, transparency and revi
 
 ## Luna-sized work packets
 
-### WP1 - Head authoring contract (pending, no dependencies)
+### WP1 - Head authoring contract (in progress, no dependencies)
 
 - In Config/Prompt_Section_Metadata.json, zet/services/character_template_layout_service.py and character_container_template_service.py register the optional section through existing layout and revision handling. Own normalization in the layout service. Keep legacy split descriptions and tagged conditioning intact. Keep structured values out of free-form line rewrites.
 - Verify with a disposable Python 3 round trip through existing template loading and editing for absent, blank, both landmarks and invalid input. Confirm unrelated edits preserve the value and legacy templates require no new section. Run git diff --check.
 
-### WP2 - Compile one framing instruction per view (pending, WP1)
+### WP2 - Compile one framing instruction per view (in progress, WP1)
 
 - In Scripts/Run_Head_Image_Edit_Jobs.py compile_head_image_edit_job and Config/Prompt_Templates/head_image_edit_v2.md separate the current conditional framing and transparent silhouette clauses from common identity rules. Select the existing wording unchanged when unset. For a landmark replace both clauses together. Retain source diagnostics and selected packet facts.
 - FRONT and front obliques establish shoulder scale without bringing hair forward to show a hidden hem. Profiles show the near shoulder and posterior contour down past the endpoint. Rear obliques and BACK show oriented shoulder outlines and enough upper back below the hem to locate it. Allow that context inside the alpha silhouette. Preserve usable face scale, natural ear coverage, and the source hairstyle without copying its crop.
 - Disposable preview and prepared-prompt comparison across all eight views with and without a value, including a phase reference. Check no contradictory short-crop fallback, no changed bindings and identical unset prompts. Run npm.cmd run test:e2e -- workflow-character-upstream-images.spec.mjs for upstream capture.
 
-### WP3 - Author matching Assembly details (pending, WP1)
+### WP3 - Author matching Assembly details (in progress, WP1)
 
 - Update zet/services/character_wizard_sections.py and character_wizard_service.py to propose the supported landmark only for an explicit or clearly visible endpoint, subject to existing acceptance. Use the same normalized landmark wording in the accepted Head field and the existing Assembly requirements when starting a new template. Preserve unknowns and manual requirements. Do not introduce automatic synchronization after creation.
 - Verify Scripts/Run_Character_Assembly_Jobs.py and Config/Prompt_Templates/character_assembly_v2.md still authorize only explicit lower-hair completion. Inspect disposable new, cropped, and manually authored previews for one consistent endpoint, unchanged pose and no extra references. Run npm.cmd run test:e2e -- workflow-character-wizard.spec.mjs for resume and acceptance.
 
-### WP4 - Make Luna distinguish evidence from inference (pending, WP2 and WP3)
+### WP4 - Make Luna distinguish evidence from inference (in progress, WP2 and WP3)
 
 - Trace zet/services/character_asset_container_service.py luna_review into local_image_ranking_service.py. Use captured candidate instructions for the applicable target. Keep review guidance aligned with the Head review variant in head_image_edit_v2.md. Avoid applying a current template target to older candidates. Preserve existing ranking and response schema.
 - Ask for visible landmark evidence and a verdict of matches, short, long or unverifiable in existing review prose. Penalize missing required framing in profile and rear views. Allow genuine frontal occlusion. Do not reward exposed ears. Keep Hub's unset rubric unchanged.
@@ -56,4 +56,6 @@ One normalized Head value drives all eight views, framing, transparency and revi
 
 ## Progress and results
 
-Investigation complete. No implementation, render submissions or library changes. Approval requested for the optional landmark contract and visual validation on Test/Hair copies. Visual effectiveness remains unverified.
+Implemented the optional validated endpoint value, view-specific prompt framing and wizard authoring guidance. Added initial Luna wording and documentation. `python3 -m compileall` and the endpoint normalization smoke check passed. `npm.cmd run test:e2e -- workflow-character-upstream-images.spec.mjs` passed (1 test). `git diff --check` passed.
+
+Remaining before handoff: complete captured-candidate Luna target handling and review checks; verify wizard composition and prompt previews; finish WP1-WP4 validation. Test/Hair visual validation, baseline-copy preservation check, exact visual gate results and direct dashboard links remain pending. Joe authorized Test deployment and merge on 2026-12-28. Do not merge until the Test comparison and the branch validation are complete. No render submissions or Test library changes have occurred.

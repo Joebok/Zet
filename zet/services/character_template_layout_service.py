@@ -13,6 +13,21 @@ GROUPS = {
 
 HEAD_EDIT_DESCRIPTION_KEYS = ("HEAD_EDIT_DESCRIPTION", "HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_VIEW_OVERRIDES")
 
+HEAD_EDIT_HAIR_ENDPOINTS = {
+    "shoulder blades": "shoulder blades",
+    "mid-back": "mid-back",
+}
+
+
+def normalize_head_edit_hair_endpoint(value):
+    """Normalize the optional structured hair-length landmark."""
+    text = str(value or "").strip().casefold()
+    if not text:
+        return ""
+    if text not in HEAD_EDIT_HAIR_ENDPOINTS:
+        raise ValueError("Head hair endpoint must be 'shoulder blades' or 'mid-back', or left empty.")
+    return HEAD_EDIT_HAIR_ENDPOINTS[text]
+
 
 def head_edit_description_sections(sections, sources):
     """Expose one logical description while retaining every physical legacy span."""

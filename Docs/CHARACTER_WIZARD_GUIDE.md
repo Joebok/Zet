@@ -35,3 +35,9 @@ Choose **Manual setup** from the Character Wizard intake when you want to author
 ## Confirm the result
 
 For a functional run, finish when the wizard has created the character and both FRONT boards have a completed image with no error. Leave ranking, selection and locking for a separate review. If a job fails or stops progressing, record the exact message and the character, phase, pipeline, view and slot. Include the job or candidate ID if available in the board or **AI Queue**, and the release revision shown in the dashboard. Check the existing job before clicking **Draft 1** again.
+# Optional Head hair endpoint
+
+For a clearly visible hair endpoint, the wizard may set `HEAD_EDIT_HAIR_ENDPOINT`
+to `shoulder blades` or `mid-back`. Leave it empty when the endpoint cannot be
+established. Keep Assembly requirements independently authored and repeat a hair
+endpoint there when lower-hair completion is wanted.

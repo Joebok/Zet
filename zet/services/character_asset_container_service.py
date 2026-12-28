@@ -359,6 +359,15 @@ class CharacterAssetContainerService:
         criteria = (f"Compare all completed {pipeline.replace('-', ' ')} images for {view}. Rank Draft and Final images together. "
                     "Assess requested view accuracy, source preservation, identity, anatomy, visible detail, and usefulness as a reference. "
                     "Give each image a concise but informative full assessment, noting visible strengths and defects.")
+        if pipeline == "head-image-edit":
+            endpoint = str(prompt_options.get("hair_endpoint") or "").strip()
+            if endpoint:
+                criteria += (f" The captured target specifies hair ending at {endpoint}. Assess whether the endpoint is visibly "
+                    "supported by enough correctly oriented shoulder or back context. In profile and rear views, rank "
+                    "images that clearly show the requested endpoint above images where it appears short or cannot be "
+                    "verified. In frontal views, allow natural occlusion when the endpoint is behind the shoulders. "
+                    "Report the endpoint as matching, short, long, or unverifiable in each assessment. Preserve natural "
+                    "ear occlusion and do not reward exposing ears to reveal hair length.")
         if pipeline == "body-reference":
             criteria += (
                 " Check the stance of each finished image: both heels and both forefeet should rest on the same floor plane."

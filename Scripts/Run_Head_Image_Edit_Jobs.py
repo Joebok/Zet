@@ -19,7 +19,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SECTIONS = (
     "HEAD_EDIT_DESCRIPTION", "HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_PRESERVE", "HEAD_EDIT_VIEW_OVERRIDES",
     "HEAD_EDIT_REFERENCE_GUIDANCE", "HEAD_EDIT_EXPRESSION_GUIDANCE", "HEAD_EDIT_PHASE_CHANGES",
-    "HEAD_EDIT_REVIEW_CRITERIA",
+    "HEAD_EDIT_REVIEW_CRITERIA", "HEAD_EDIT_HAIR_ENDPOINT",
 )
 REQUIRED = ("HEAD_EDIT_DESCRIPTION", "HEAD_EDIT_PRESERVE", "HEAD_EDIT_REVIEW_CRITERIA")
 RECIPE_VERSION = 1
@@ -51,8 +51,26 @@ def compile_head_image_edit_job(job, project_root=PROJECT_ROOT, *, prompt_varian
     path = template_path_for_job(project_root, job, character, phase, universe_root=universe_root)
     validate_authoring(path)
     sections, sources = load_body_reference_section_data(project_root, path)
+    from zet.services.character_template_layout_service import normalize_head_edit_hair_endpoint
+    try:
+        endpoint = normalize_head_edit_hair_endpoint(sections.get("HEAD_EDIT_HAIR_ENDPOINT", ""))
+    except ValueError as exc:
+        raise TemplateCompileError("INVALID_HEAD_HAIR_ENDPOINT", str(exc)) from exc
     # Never merge legacy head/hair/expression sections into this compiler.
     sections = {key: value for key, value in sections.items() if key in SECTIONS}
+    framing = {
+        "FRONT": "Show only enough shoulder context to establish the authored endpoint behind the shoulders. Keep hair from being draped forward solely to reveal its length.",
+        "FRONT_LEFT_3_4": "Show enough near-shoulder and back context to establish the authored endpoint behind the shoulders. Keep hair from being draped forward solely to reveal its length.",
+        "FRONT_RIGHT_3_4": "Show enough near-shoulder and back context to establish the authored endpoint behind the shoulders. Keep hair from being draped forward solely to reveal its length.",
+        "LEFT_PROFILE": "Show the near shoulder and posterior contour down to the authored endpoint, with enough shoulder context to locate it.",
+        "RIGHT_PROFILE": "Show the near shoulder and posterior contour down to the authored endpoint, with enough shoulder context to locate it.",
+        "BACK_LEFT_3_4": "Show the oriented shoulders and enough upper back below the hem to locate the authored endpoint.",
+        "BACK_RIGHT_3_4": "Show the oriented shoulders and enough upper back below the hem to locate the authored endpoint.",
+        "BACK": "Show the shoulders and enough upper back below the hem to locate the authored endpoint.",
+    }
+    sections["HEAD_EDIT_HAIR_ENDPOINT"] = (
+        f"Authored hair endpoint: {endpoint}. {framing[view]} Preserve usable head detail and natural proportions."
+        if endpoint else "")
     sources = {key: value for key, value in sources.items() if key in SECTIONS}
     refs = [dict(ref) for ref in reference_files_for_job(job)]
     bases = [ref for ref in refs if ref.get("role") == "head_image_source"]
