@@ -1,6 +1,8 @@
 # Hair landmarks for Head Image Edit and Assembly
 
-Active | [Zet #315](https://github.com/Joebok/Zet/issues/315) | Planning baseline e0faf38f | Awaiting visual acceptance decision
+Active | [Zet #315](https://github.com/Joebok/Zet/issues/315) | Planning baseline e0faf38f | Prior approach and Test evidence
+
+The proposed replacement path is in [Crop long hair in Head and finish it in Assembly](issue-315-cropped-head-assembly-hair.md). The trials below document the earlier approach.
 
 ## Goal and evidence
 
