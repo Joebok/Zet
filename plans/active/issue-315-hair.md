@@ -79,3 +79,14 @@ Test served 0ae79fa9 for these comparisons. Kyth315 and Hub315 have separate cha
 - Kyth315Front uses a copy of Kyth315 FRONT slot 3. Its shoulders gave the broadest readable contour among the fresh FRONT candidates. It keeps the same BACK and LEFT_PROFILE prompt and settings as Kyth315. Only the FRONT input changed. All six candidates completed. BACK slots 1-3 and LEFT_PROFILE slots 1-3 still crop the back at or above the hem. The broader FRONT anchor alone did not make the endpoint verifiable.
 
 The original Kyth and Hub files, including templates, saved boards, candidate images and published images, matched the pre-staging snapshot again after the comparisons were staged. The planned visual gate was missed. The comparison stopped before the remaining views and Kyth Assembly. The Test release and all comparison boards remain available. The PR stays draft and merge is deferred. A narrower follow-up would test whether explicitly requiring a visible strip of back between the hem and the bottom of the portrait improves these two views.
+
+### Wider crop follow-up
+
+Kyth315Wide uses a copy of Kyth315's published FRONT. Two view-scoped template instructions request a crop below the shoulder blades and a visible strip of upper back between the lowest hair point and the bottom of the subject crop. The four Draft candidates per view used the same ordered image digests and settings as Kyth315, with new seeds. The Test revision is still 0ae79fa9. The experiment changed only the new copy's template and boards.
+
+| View | Kyth315 slots 1-4 with a clear strip | Kyth315Wide slots 1-4 with a clear strip | Test board |
+| --- | --- | --- | --- |
+| BACK | 0/4 | 3/4. Slot 2 has a sliver. | [Kyth315Wide BACK](http://localhost:8082/?universe_id=Hair&character=Kyth315Wide&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=BACK) |
+| LEFT_PROFILE | 0/4 | 4/4. The head and face remain readable. | [Kyth315Wide LEFT_PROFILE](http://localhost:8082/?universe_id=Hair&character=Kyth315Wide&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=LEFT_PROFILE) |
+
+In BACK, slot 4 provides the strongest balance of readable back context and a plausible endpoint. Luna picked it first and judged the exact shoulder-blade placement uncertain. It found the first candidate likely long and the third likely short. Visible back makes the endpoint easier to assess. Hem position still varies, and this four-candidate screen does not establish the eight-candidate visual gate. Original Kyth and Hub files matched the pre-staging snapshot after all eight renders completed. The copy-only experiment is ready for Joe's comparison, with the PR still in draft.
