@@ -209,7 +209,8 @@ def rank_images_with_luna(
 def review_images_with_luna(*, criteria: str, candidates: list[dict], paths, owner=None,
                             comparisons: tuple[dict, ...] = (), current_prompt: str = "",
                             current_references: list[dict] | None = None,
-                            admission=None, visible_labels: bool = False) -> tuple[list[dict[str, str]], str, str]:
+                            admission=None, visible_labels: bool = False,
+                            candidate_requirements: dict[str, str] | None = None) -> tuple[list[dict[str, str]], str, str]:
     """Return a comparative rank and full per-image review from one Luna response."""
     candidate_ids = [item["candidate_id"] for item in candidates]
     if not candidate_ids:
@@ -231,7 +232,7 @@ def review_images_with_luna(*, criteria: str, candidates: list[dict], paths, own
         "batch_view_reference": "same-batch design reference for visible appearance only; do not copy its pose or camera angle",
     }
 
-    def reference_details(reference, candidate_requirements=None):
+    def reference_details(reference):
         if not visible_labels:
             details = []
             for key in ("role", "prompt_role", "view", "source_view", "body_view", "head_view", "label"):
