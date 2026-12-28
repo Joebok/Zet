@@ -1,6 +1,6 @@
 # Hair landmarks for Head Image Edit and Assembly
 
-Active | [Zet #315](https://github.com/Joebok/Zet/issues/315) | Planning baseline e0faf38f | Implementation in progress
+Active | [Zet #315](https://github.com/Joebok/Zet/issues/315) | Planning baseline e0faf38f | Awaiting visual acceptance decision
 
 ## Goal and evidence
 
@@ -21,29 +21,29 @@ One normalized Head value drives all eight views, framing, transparency and revi
 
 ## Luna-sized work packets
 
-### WP1 - Head authoring contract (in progress, no dependencies)
+### WP1 - Head authoring contract (implemented)
 
 - In Config/Prompt_Section_Metadata.json, zet/services/character_template_layout_service.py and character_container_template_service.py register the optional section through existing layout and revision handling. Own normalization in the layout service. Keep legacy split descriptions and tagged conditioning intact. Keep structured values out of free-form line rewrites.
 - Verify with a disposable Python 3 round trip through existing template loading and editing for absent, blank, both landmarks and invalid input. Confirm unrelated edits preserve the value and legacy templates require no new section. Run git diff --check.
 
-### WP2 - Compile one framing instruction per view (in progress, WP1)
+### WP2 - Compile one framing instruction per view (implemented)
 
 - In Scripts/Run_Head_Image_Edit_Jobs.py compile_head_image_edit_job and Config/Prompt_Templates/head_image_edit_v2.md separate the current conditional framing and transparent silhouette clauses from common identity rules. Select the existing wording unchanged when unset. For a landmark replace both clauses together. Retain source diagnostics and selected packet facts.
 - FRONT and front obliques establish shoulder scale without bringing hair forward to show a hidden hem. Profiles show the near shoulder and posterior contour down past the endpoint. Rear obliques and BACK show oriented shoulder outlines and enough upper back below the hem to locate it. Allow that context inside the alpha silhouette. Preserve usable face scale, natural ear coverage, and the source hairstyle without copying its crop.
 - Disposable preview and prepared-prompt comparison across all eight views with and without a value, including a phase reference. Check no contradictory short-crop fallback, no changed bindings and identical unset prompts. Run npm.cmd run test:e2e -- workflow-character-upstream-images.spec.mjs for upstream capture.
 
-### WP3 - Author matching Assembly details (in progress, WP1)
+### WP3 - Author matching Assembly details (implemented)
 
 - Update zet/services/character_wizard_sections.py and character_wizard_service.py to propose the supported landmark only for an explicit or clearly visible endpoint, subject to existing acceptance. Use the same normalized landmark wording in the accepted Head field and the existing Assembly requirements when starting a new template. Preserve unknowns and manual requirements. Do not introduce automatic synchronization after creation.
 - Verify Scripts/Run_Character_Assembly_Jobs.py and Config/Prompt_Templates/character_assembly_v2.md still authorize only explicit lower-hair completion. Inspect disposable new, cropped, and manually authored previews for one consistent endpoint, unchanged pose and no extra references. Run npm.cmd run test:e2e -- workflow-character-wizard.spec.mjs for resume and acceptance.
 
-### WP4 - Make Luna distinguish evidence from inference (in progress, WP2 and WP3)
+### WP4 - Make Luna distinguish evidence from inference (implemented)
 
 - Trace zet/services/character_asset_container_service.py luna_review into local_image_ranking_service.py. Use captured candidate instructions for the applicable target. Keep review guidance aligned with the Head review variant in head_image_edit_v2.md. Avoid applying a current template target to older candidates. Preserve existing ranking and response schema.
 - Ask for visible landmark evidence and a verdict of matches, short, long or unverifiable in existing review prose. Penalize missing required framing in profile and rear views. Allow genuine frontal occlusion. Do not reward exposed ears. Keep Hub's unset rubric unchanged.
 - Inspect disposable review payloads for a head-only BACK, naturally hidden FRONT and mixed-revision board. Run git diff --check. No additional live calls during fast checks.
 
-### WP5 - Visual acceptance and documentation (pending, WP2-4)
+### WP5 - Visual acceptance and documentation (gate missed)
 
 - Run visual acceptance in the Hair universe on Test (port 8082) so Joe can compare characters side by side. Confirm Test runs the candidate revision first. If deployment is needed, obtain explicit authorization and follow the [Test handoff](../../.github/CODEX_WORKFLOW.md#authorized-deployment-from-a-coding-shell).
 - Treat original Kyth and Hub as read-only baselines throughout. Record template and render hashes, board selections, locks and reviews before staging. Create distinct Adult copies named Kyth315 and Hub315 in Test/Hair. If a name is occupied, choose an unused suffix. Verify independent character, board, asset and output ownership before editing. Establish copy-owned published references equivalent to the originals and verify image content. Never redirect writes to original records or shared files.
@@ -56,10 +56,26 @@ One normalized Head value drives all eight views, framing, transparency and revi
 
 ## Progress and results
 
-Implemented the optional validated endpoint value, view-specific prompt framing and wizard authoring guidance. Added initial Luna wording and documentation. `python3 -m compileall` and the endpoint normalization smoke check passed. `npm.cmd run test:e2e -- workflow-character-upstream-images.spec.mjs` passed (1 test). `git diff --check` passed.
+The Head compiler validates the optional landmark and replaces the normal crop and alpha context together when set. The Character Wizard exposes the field in the existing starter review, where the operator can enter a supported value. A new template gets corresponding Assembly requirements if they are empty. Luna applies each saved Head candidate's endpoint separately on mixed-revision boards.
 
-Remaining before handoff: complete captured-candidate Luna target handling and review checks; verify wizard composition and prompt previews; finish WP1-WP4 validation. Test/Hair visual validation, baseline-copy preservation check, exact visual gate results and direct dashboard links remain pending. Joe authorized Test deployment and merge on 2026-12-28. Do not merge until the Test comparison and the branch validation are complete. No render submissions or Test library changes have occurred.
+The first full run passed 17 of 20 scenarios. Onboarding treated the new shared template section as compulsory and left existing characters in Setup incomplete. The optional section metadata resolved that compatibility issue. The Test updater passed all 20 E2E scenarios and its release whitespace check, then deployed 0ae79fa9. Twenty-four disposable previews passed across all eight Head views (unset, shoulder blades and mid-back). A mixed-revision Luna payload check also passed.
 
-The endpoint now replaces framing and alpha context together. Luna reads the captured Head endpoint per candidate, including mixed-revision boards. The wizard exposes an optional endpoint in the existing starter review and uses it to populate new Assembly requirements when that section is empty. Test acceptance remains pending.
+### Test/Hair evidence
 
-Twenty-four disposable Head previews passed across all eight views with either landmark and with the field absent. A mixed-revision Luna payload check passed. The first full suite passed 17 of 20 scenarios. The template editor exposed a compatibility error where onboarding treated the new shared section as mandatory. The missing section also left the character in Setup incomplete during both costume scenarios. Registered the field as optional in the existing metadata and prepared a fresh full validation through the Test updater. The first deployment attempt stopped during validation because the local E2E run occupied port 8765.
+Test served 0ae79fa9 for these comparisons. Kyth315 and Hub315 have separate character paths, board identities, rendered files and published assets. A snapshot of the originals matched after staging. Draft PR [#319](https://github.com/Joebok/Zet/pull/319) records the implementation.
+
+| Character | Head Image Edit | Assembly |
+| --- | --- | --- |
+| Kyth baseline | [BACK](http://localhost:8082/?universe_id=Hair&character=Kyth&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=BACK) / [LEFT_PROFILE](http://localhost:8082/?universe_id=Hair&character=Kyth&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=LEFT_PROFILE) | [BACK](http://localhost:8082/?universe_id=Hair&character=Kyth&phase=Adult&page=character-asset-container&pipeline=character-assembly&view=BACK) |
+| Kyth315 | [BACK](http://localhost:8082/?universe_id=Hair&character=Kyth315&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=BACK) / [LEFT_PROFILE](http://localhost:8082/?universe_id=Hair&character=Kyth315&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=LEFT_PROFILE) | [Assembly boards](http://localhost:8082/?universe_id=Hair&character=Kyth315&phase=Adult&page=character-asset-container&pipeline=character-assembly) |
+| Kyth315Front | [BACK](http://localhost:8082/?universe_id=Hair&character=Kyth315Front&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=BACK) / [LEFT_PROFILE](http://localhost:8082/?universe_id=Hair&character=Kyth315Front&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=LEFT_PROFILE) | |
+| Hub baseline | [BACK](http://localhost:8082/?universe_id=Hair&character=Hub&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=BACK) | [BACK](http://localhost:8082/?universe_id=Hair&character=Hub&phase=Adult&page=character-asset-container&pipeline=character-assembly&view=BACK) |
+| Hub315 | [BACK](http://localhost:8082/?universe_id=Hair&character=Hub315&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=BACK) | [BACK](http://localhost:8082/?universe_id=Hair&character=Hub315&phase=Adult&page=character-asset-container&pipeline=character-assembly&view=BACK) |
+
+- Kyth315 BACK and LEFT_PROFILE used eight 1024 x 1024 Draft candidates per view, Qwen Image 2.1 and 40 steps, with the same settings and identical ordered reference digests as their saved counterparts. The LEFT_PROFILE carries the same Iris supporting image. Each board retains the captured prompt and actual seed for every candidate.
+- Shoulder context in BACK increased from slivers in 1/8 baseline images to visible shoulders in 8/8. The hem still ends at or below the cropped bust boundary, or just above a narrow strip of skin. No candidate showed enough back below the hem to verify placement at the shoulder blades confidently. LEFT_PROFILE 1-8 also show more shoulder context, with the posterior contour ending around the hem. The target remained unverifiable. Natural ear coverage remains inconsistent.
+- Luna ranked BACK slot 6 first and called six BACK images matches, including images where the back crop made the endpoint ambiguous. It ranked LEFT_PROFILE slot 3 first and called its endpoint unverifiable, in agreement with visual inspection. It confused slot 8 with a frontal image in both reviews. The saved Luna rankings used the older rubric. The 6/8 gate is based on visual inspection.
+- Hub315 FRONT, LEFT_PROFILE and BACK Head prompts matched the saved Hub prompts exactly. The unchanged short style could be inspected using the published FRONT and saved profile and BACK outputs copied to Hub315. The sampled Assembly prompts differ from the older saved Assembly text in general handling of optional detail references. Three new Assembly samples (one per view) preserve the short bob.
+- Kyth315Front uses a copy of Kyth315 FRONT slot 3. Its shoulders gave the broadest readable contour among the fresh FRONT candidates. It keeps the same BACK and LEFT_PROFILE prompt and settings as Kyth315. Only the FRONT input changed. All six candidates completed. BACK slots 1-3 and LEFT_PROFILE slots 1-3 still crop the back at or above the hem. The broader FRONT anchor alone did not make the endpoint verifiable.
+
+The original Kyth and Hub files, including templates, saved boards, candidate images and published images, matched the pre-staging snapshot again after the comparisons were staged. The planned visual gate was missed. The comparison stopped before the remaining views and Kyth Assembly. The Test release and all comparison boards remain available. The PR stays draft and merge is deferred. A narrower follow-up would test whether explicitly requiring a visible strip of back between the hem and the bottom of the portrait improves these two views.
