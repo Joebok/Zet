@@ -361,17 +361,14 @@ class CharacterAssetContainerService:
                     "Give each image a concise but informative full assessment, noting visible strengths and defects.")
         candidate_requirements = {}
         if pipeline == "head-image-edit":
-            from zet.services.character_template_layout_service import (
-                captured_head_hair_endpoint, head_hair_review_guidance,
-            )
+            from zet.services.character_template_layout_service import captured_head_hair_requirement
+
             for candidate in candidates:
-                endpoint = captured_head_hair_endpoint(candidate.get("prompt") or "")
-                if endpoint:
-                    candidate_requirements[candidate["candidate_id"]] = (
-                        f"Hair endpoint: {endpoint}. {head_hair_review_guidance(view)}"
-                    )
+                requirement = captured_head_hair_requirement(candidate.get("prompt") or "", view)
+                if requirement:
+                    candidate_requirements[candidate["candidate_id"]] = requirement
             if candidate_requirements:
-                criteria += " Apply each captured hair endpoint only to its labeled output."
+                criteria += " Apply each captured hair requirement only to its labeled output."
         if pipeline == "body-reference":
             criteria += (
                 " Check the stance of each finished image: both heels and both forefeet should rest on the same floor plane."

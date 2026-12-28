@@ -1411,9 +1411,6 @@ marker, Zet places the tag after the marker before checking and compiling the ed
 ## Costume fidelity guidance (issue 274)
 
 Costume reviews prioritize visible layer coverage, wearer-side placement, separate garment edges, ease and continuity before aesthetic tie-breaks. A best available candidate can still miss the target. Its review explains the decisive visible miss. Selection behavior is unchanged. Costume drafting and improvement share the guidance documented in [Prompts](PROMPTS.md#costume-fidelity-guidance-issue-274).
-# Optional Head hair endpoint
+## Cropped Head references for long hair
 
-Head templates may include `HEAD_EDIT_HAIR_ENDPOINT` (`shoulder blades` or
-`mid-back`). It adds view-specific framing context to Head Image Edit. Empty
-values retain existing shared framing behavior. Assembly continues to use its
-own explicit requirements.
+Set `HEAD_EDIT_LONG_HAIR_CROP` to `yes` for hair that continues past the shoulders. The Wizard offers this choice in starter review. Enter the final endpoint and hem shape in Assembly Requirements. Those instructions apply when assembling the Head with its matching Body.

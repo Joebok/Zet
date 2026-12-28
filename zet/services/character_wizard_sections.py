@@ -13,11 +13,12 @@ from zet.services.workflow_storage import file_lock
 
 FACTS = {
     "BODY_DESCRIPTION_FACTS": ("Body", "Describe build and silhouette. Consider apparent stature, limb-to-torso proportions, shoulders, torso and waist, hips and legs, arms and hands, feet, skin tone when clear, and habitual posture where supported. Describe relative proportions without guessing measurements. Omit unclear or hidden details."),
-    "HEAD_EDIT_DESCRIPTION": ("Head and hair", "Describe recognizable facial features. Consider face shape, jaw and chin, cheekbones, nose, lips, eye size and shape relative to the face, eye color if clear, brows, skin tone when clear, ear shape, and neck. For hair, describe color, texture, volume, hairline, part, fringe, and overall shape. Describe length using a visible body landmark. Include supported anatomical asymmetry. Omit the endpoint if the reference crops it out."),
+    "HEAD_EDIT_DESCRIPTION": ("Head and hair", "Describe recognizable facial features. Consider face shape, jaw and chin, cheekbones, nose, lips, eye size and shape relative to the face, eye color if clear, brows, skin tone when clear, ear shape, and neck. For hair, describe color, texture, volume, hairline, part, fringe, and overall shape. Describe visible short-hair length using a body landmark. For hair that continues past the shoulders, describe the visible hairstyle and leave the lower length and shape to Assembly. Include supported anatomical asymmetry. Omit the endpoint if the reference crops it out."),
 }
 HEAD_SECTIONS = {
     "HEAD_EDIT_PRESERVE": "Head-Image Edit preservation",
-    "HEAD_EDIT_HAIR_ENDPOINT": "Hair endpoint (optional: shoulder blades or mid-back)",
+    "HEAD_EDIT_LONG_HAIR_CROP": "Crop hair that continues past the shoulders (yes or blank)",
+    "CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS": "Assembly requirements (long-hair endpoint, shape and placement)",
     "HEAD_EDIT_REVIEW_CRITERIA": "Head-Image Edit review criteria",
 }
 REVIEW = ("* Check visible likeness and eye geometry.\n"
@@ -279,7 +280,12 @@ class CharacterWizardSections:
         entries = session["entries"]
         facts = (entries.get("HEAD_EDIT_DESCRIPTION") or
                  entries.get("HEAD_EDIT_FRONT_DESCRIPTION", {"text": ""}))["text"].strip()
-        values = {"HEAD_EDIT_PRESERVE": facts, "HEAD_EDIT_HAIR_ENDPOINT": ""}
+        from Scripts.Compile_Character_Template import parse_template_sections_with_sources
+
+        baseline, _ = parse_template_sections_with_sources(session["baseline"], "Character.md")
+        assembly_requirements = baseline.get("CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS", "")
+        values = {"HEAD_EDIT_PRESERVE": facts, "HEAD_EDIT_LONG_HAIR_CROP": "",
+                  "CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS": re.sub(r"<!--.*?-->", "", assembly_requirements, flags=re.S).strip()}
         values["HEAD_EDIT_REVIEW_CRITERIA"] = REVIEW
         return {name: {"label": label, "text": session["overrides"].get(name, values[name])}
                 for name, label in HEAD_SECTIONS.items()}
@@ -292,7 +298,7 @@ class CharacterWizardSections:
         if creating:
             replacements.update({name: entry["text"] for name, entry in self._head_sections(session).items()})
         from Scripts.Compile_Character_Template import parse_template_sections_with_sources
-        from .character_template_layout_service import replace_roles, consolidate, normalize_head_edit_hair_endpoint
+        from .character_template_layout_service import replace_roles, consolidate
         baseline = session["baseline"]
         if not creating:
             original_sections, _ = parse_template_sections_with_sources(baseline, "Character.md")
@@ -306,17 +312,6 @@ class CharacterWizardSections:
             from .character_template_layout_service import migrate_head_edit_description
             baseline = migrate_head_edit_description(baseline)
         sections, _ = parse_template_sections_with_sources(baseline, "Character.md")
-        if creating:
-            endpoint = normalize_head_edit_hair_endpoint(replacements.get("HEAD_EDIT_HAIR_ENDPOINT"))
-            requirements = "CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS"
-            if endpoint and not re.sub(r"<!--.*?-->", "", sections.get(requirements, ""), flags=re.S).strip():
-                replacements[requirements] = (
-                    f"Complete the lower hair where visible to the {endpoint} while preserving natural occlusion."
-                    if endpoint == "shoulder blades" else
-                    "Complete the lower hair where visible to mid-back while preserving natural occlusion."
-                )
-            elif sections.get(requirements):
-                replacements[requirements] = sections[requirements]
         changes = {}
         for name, content in sections.items():
             if name not in replacements and not creating:
@@ -393,9 +388,9 @@ class CharacterWizardSections:
                 text = self._editor_text(value).strip()
                 if CONTROL.search(text):
                     raise ValueError("Remove template controls from the starter section.")
-                if name == "HEAD_EDIT_HAIR_ENDPOINT":
-                    from .character_template_layout_service import normalize_head_edit_hair_endpoint
-                    text = normalize_head_edit_hair_endpoint(text)
+                if name == "HEAD_EDIT_LONG_HAIR_CROP":
+                    from .character_template_layout_service import normalize_head_edit_long_hair_crop
+                    text = normalize_head_edit_long_hair_crop(text)
                 session["overrides"][name] = text
             if "species_id" in data:
                 value = data["species_id"]

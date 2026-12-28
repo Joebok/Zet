@@ -13,20 +13,26 @@ GROUPS = {
 
 HEAD_EDIT_DESCRIPTION_KEYS = ("HEAD_EDIT_DESCRIPTION", "HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_VIEW_OVERRIDES")
 
-HEAD_EDIT_HAIR_ENDPOINTS = {
-    "shoulder blades": "shoulder blades",
-    "mid-back": "mid-back",
-}
+HEAD_EDIT_LONG_HAIR_CROP = "HEAD_EDIT_LONG_HAIR_CROP"
+LONG_HAIR_CROP_INSTRUCTION = "Long hair continues past the shoulders."
 
 
-def normalize_head_edit_hair_endpoint(value):
-    """Normalize the optional structured hair-length landmark."""
+def normalize_head_edit_long_hair_crop(value):
     text = str(value or "").strip().casefold()
-    if not text:
-        return ""
-    if text not in HEAD_EDIT_HAIR_ENDPOINTS:
-        raise ValueError("Head hair endpoint must be 'shoulder blades' or 'mid-back', or left empty.")
-    return HEAD_EDIT_HAIR_ENDPOINTS[text]
+    if text not in {"", "yes"}:
+        raise ValueError("Enter yes to crop hair that continues past the shoulders, or leave the field empty.")
+    return text
+
+
+def captured_head_hair_requirement(prompt, view):
+    if LONG_HAIR_CROP_INSTRUCTION in prompt:
+        return (
+            "Check that the full head and only the shoulder tops are visible and share the requested view. "
+            "Visible long hair should continue through the bottom crop without a finished hem. "
+            "Allow hair naturally hidden behind the shoulders. Preserve natural ear occlusion."
+        )
+    endpoint = captured_head_hair_endpoint(prompt)
+    return f"Hair endpoint: {endpoint}. {head_hair_review_guidance(view)}" if endpoint else ""
 
 
 def head_hair_review_guidance(view):

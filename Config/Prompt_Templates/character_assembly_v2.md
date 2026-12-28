@@ -37,6 +37,7 @@ Put the head in Image 2 on the body in Image 1. Additional images guide only the
 - Keep the body's proportions, pose, stance, clothing design, framing, background, and orientation unchanged.
 - Preserve the head's identity and natural scale relative to the body.
 - Join the head and neck naturally, with local blending at the junction. Follow the lower-hair silhouette and endpoint authored in Subject Details while preserving the supplied hairstyle above it.
+- Where long hair runs through the lower edge of Image 2, treat that edge as the reference crop. Continue the visible strands seamlessly along the Body pose to the explicit endpoint and shape in Subject Details. Keep naturally hidden hair out of view.
 - Continue the established hairstyle naturally across the necessary shoulders, back and clothing, with correct overlap and perspective. Hair may cover those surfaces without changing underlying body geometry or clothing design. Preserve the supplied hair length outside the authored lower-hair completion. Keep short hairstyles short.
 - Preserve the supplied rendering style and detail; do not broadly repaint or reinterpret either source.
 

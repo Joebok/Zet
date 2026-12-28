@@ -13,15 +13,9 @@ Old marked sections remain readable. Brief editing guides are outside emitted se
 The full shared authoring manuals own detailed tag syntax. Generic view JSON, shared
 helpers, Head operation Markdown and the final Body wrapper keep their shared ownership.
 
-## Optional Head hair endpoint
+## Cropped Head references for long hair
 
-`HEAD_EDIT_HAIR_ENDPOINT` is an optional structured template value. The Head
-compiler accepts `shoulder blades` and `mid-back`. Empty values preserve shared
-legacy framing. A populated value adds view-specific framing guidance so the
-requested endpoint has enough oriented shoulder or back context to assess.
-Character description remains responsible for routing, texture, hem shape and
-occlusion. Assembly remains separately authored and may complete lower hair only
-to an explicit endpoint under [ADR 0036](../DECISIONS/0036-long-hair-head-and-assembly.md).
+For hair that extends past the shoulders, set `HEAD_EDIT_LONG_HAIR_CROP` to `yes`. Head Image Edit frames the head and shoulder tops and lets visible strands continue through the crop. Character Assembly uses its own Requirements for the final endpoint, shape, and overlap over the matching body.
 
 The same layout owner provides the shared AI authoring contract. The role registry
 selects an output contract; common AI_Proxy publication composes it once for Codex

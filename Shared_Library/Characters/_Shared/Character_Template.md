@@ -131,10 +131,10 @@ These sections are optional for existing pipelines. Author them before using Hea
 
 <!-- ZET:END HEAD_EDIT_PHASE_CHANGES -->
 
-## Hair Endpoint
+## Crop Hair That Continues Past the Shoulders
 
-<!-- ZET:BEGIN HEAD_EDIT_HAIR_ENDPOINT -->
-<!-- ZET:END HEAD_EDIT_HAIR_ENDPOINT -->
+<!-- ZET:BEGIN HEAD_EDIT_LONG_HAIR_CROP -->
+<!-- ZET:END HEAD_EDIT_LONG_HAIR_CROP -->
 
 ## Review Criteria
 

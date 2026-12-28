@@ -221,7 +221,7 @@ class CharacterContainerTemplateService:
             offsets.append(offset)
             offset += len(value)
         for section, body in sections.items():
-            editable = (section.startswith("HEAD_EDIT_") and section != "HEAD_EDIT_HAIR_ENDPOINT" if pipeline == "head-image-edit" else
+            editable = (section.startswith("HEAD_EDIT_") and section not in {"HEAD_EDIT_HAIR_ENDPOINT", "HEAD_EDIT_LONG_HAIR_CROP"} if pipeline == "head-image-edit" else
                 section in {"BODY_DESCRIPTION_FACTS", "BODY_DESCRIPTION_VIEW_OVERRIDES"})
             if not editable:
                 continue

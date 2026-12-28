@@ -9,10 +9,7 @@ specified shoulder-level hair, Head-Image Edit preserved framing and excluded th
 torso, and Assembly limited reconstruction to the immediate neck junction.
 
 ## Decision
-Head references show the complete hairstyle where practical, expanding the crop
-to establish its visible anatomical endpoint while retaining usable identity
-detail and natural proportions. Exceptionally long hair may continue off-frame
-without an invented shorter hem. Natural occlusion remains intentional.
+For hair explicitly marked as continuing beyond the shoulders, Head Image Edit frames the head and the tops of the shoulders. Visible long strands run out through the crop. Character Assembly owns the exact endpoint and lower silhouette. Existing default framing still applies when the crop option is absent.
 
 Assembly may complete cropped or prematurely terminated lower hair only to a body
 landmark explicitly authored in the existing

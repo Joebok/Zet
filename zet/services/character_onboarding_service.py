@@ -38,7 +38,7 @@ FOUNDATION_VIEWS = [
 # Older character files may still carry this scene-specific section.  The story
 # compiler continues to consume it, so it is compatible even though new files no
 # longer receive it from Character_Template.md.
-COMPATIBLE_CHARACTER_SECTIONS = {"SCENE_CHARACTER_ANCHORS"}
+COMPATIBLE_CHARACTER_SECTIONS = {"SCENE_CHARACTER_ANCHORS", "HEAD_EDIT_HAIR_ENDPOINT"}
 
 class CharacterOnboardingError(Exception):
     """Report invalid character onboarding actions."""
