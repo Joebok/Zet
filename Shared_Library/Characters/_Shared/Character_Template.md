@@ -131,6 +131,11 @@ These sections are optional for existing pipelines. Author them before using Hea
 
 <!-- ZET:END HEAD_EDIT_PHASE_CHANGES -->
 
+## Hair Endpoint
+
+<!-- ZET:BEGIN HEAD_EDIT_HAIR_ENDPOINT -->
+<!-- ZET:END HEAD_EDIT_HAIR_ENDPOINT -->
+
 ## Review Criteria
 
 <!-- ZET:BEGIN HEAD_EDIT_REVIEW_CRITERIA -->

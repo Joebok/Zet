@@ -29,6 +29,23 @@ def normalize_head_edit_hair_endpoint(value):
     return HEAD_EDIT_HAIR_ENDPOINTS[text]
 
 
+def head_hair_review_guidance(view):
+    evidence = (
+        "Allow natural occlusion behind the shoulders."
+        if view.startswith("FRONT") else
+        "Prefer enough oriented shoulder or back context to verify the endpoint."
+    )
+    return (
+        f"{evidence} Describe visible landmark evidence and report the endpoint as matching, "
+        "short, long, or unverifiable. Preserve natural ear occlusion."
+    )
+
+
+def captured_head_hair_endpoint(prompt):
+    match = re.search(r"Authored hair endpoint: (shoulder blades|mid-back)\.", prompt)
+    return match[1] if match else ""
+
+
 def head_edit_description_sections(sections, sources):
     """Expose one logical description while retaining every physical legacy span."""
     description = [name for name in HEAD_EDIT_DESCRIPTION_KEYS if sections.get(name, "").strip()]

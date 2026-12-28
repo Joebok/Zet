@@ -13,6 +13,7 @@ from zet.services.pipeline_compiler_support import (
     prompt_preview_compiler, reference_files_for_job, require_job_field,
     template_metadata, template_path_for_job, universe_art_style, validate_reference,
 )
+from zet.services.character_template_layout_service import head_hair_review_guidance, normalize_head_edit_hair_endpoint
 from zet.services.view_conditioning_service import ViewContext, condition_section
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -51,7 +52,6 @@ def compile_head_image_edit_job(job, project_root=PROJECT_ROOT, *, prompt_varian
     path = template_path_for_job(project_root, job, character, phase, universe_root=universe_root)
     validate_authoring(path)
     sections, sources = load_body_reference_section_data(project_root, path)
-    from zet.services.character_template_layout_service import normalize_head_edit_hair_endpoint
     try:
         endpoint = normalize_head_edit_hair_endpoint(sections.get("HEAD_EDIT_HAIR_ENDPOINT", ""))
     except ValueError as exc:
@@ -68,9 +68,17 @@ def compile_head_image_edit_job(job, project_root=PROJECT_ROOT, *, prompt_varian
         "BACK_RIGHT_3_4": "Show the oriented shoulders and enough upper back below the hem to locate the authored endpoint.",
         "BACK": "Show the shoulders and enough upper back below the hem to locate the authored endpoint.",
     }
-    sections["HEAD_EDIT_HAIR_ENDPOINT"] = (
-        f"Authored hair endpoint: {endpoint}. {framing[view]} Preserve usable head detail and natural proportions."
-        if endpoint else "")
+    crop = (
+        f"Authored hair endpoint: {endpoint}. {framing[view]} Do not shorten hair to fit the source crop."
+        if endpoint else
+        "Include only the neck and shoulder context needed to show a meaningful, explicitly authored hair endpoint. Show complete short hairstyles. When long hair has no specified endpoint, keep the head prominent and allow the hair to continue naturally beyond the lower frame rather than expanding the crop to show more torso. For an authored endpoint such as mid-back, include only enough back context to show it; do not shorten hair to fit the source crop. If exceptionally long hair cannot fit while retaining usable head detail, let it continue naturally beyond the lower frame without inventing a shorter hem."
+    )
+    alpha_context = (
+        "the oriented neck, shoulder and back context required to place the authored endpoint."
+        if endpoint else
+        "only the neck or shoulder context required above. Hair may continue beyond the lower image edge when its endpoint is unspecified."
+    )
+    hair_review = head_hair_review_guidance(view) if endpoint else ""
     sources = {key: value for key, value in sources.items() if key in SECTIONS}
     refs = [dict(ref) for ref in reference_files_for_job(job)]
     bases = [ref for ref in refs if ref.get("role") == "head_image_source"]
@@ -131,11 +139,16 @@ def compile_head_image_edit_job(job, project_root=PROJECT_ROOT, *, prompt_varian
                 "character": character, "phase": phase, "view_token": view, "recipe_version": RECIPE_VERSION}
     values = {**template_metadata(path), **contract, "HEAD_EDIT_OPERATION": operation,
               "HEAD_EDIT_INPUT_GUIDANCE": guidance,
+              "HEAD_EDIT_FRAMING": crop, "HEAD_EDIT_ALPHA_CONTEXT": alpha_context,
+              "HEAD_EDIT_HAIR_REVIEW": f"Hair endpoint: {endpoint}. {hair_review}" if endpoint else "",
               "HEAD_EDIT_STYLE": (style or template_metadata(path).get("CANONICAL_ART_STYLE", "")) if not bases else ""}
     prompt = render_static_prompt_artifacts(project_root=project_root, bundle=bundle,
         final_prompt_path=paths["final_prompt"], source_map_path=paths["source_map"],
         compiled_sections_path=paths["compiled_sections"], metadata=metadata, metadata_values=values,
-        metadata_sources={"HEAD_EDIT_STYLE": style_sources.get("CANONICAL_ART_STYLE", {}),
+        metadata_sources={**({key: sources.get("HEAD_EDIT_HAIR_ENDPOINT", {})
+                             for key in ("HEAD_EDIT_FRAMING", "HEAD_EDIT_ALPHA_CONTEXT", "HEAD_EDIT_HAIR_REVIEW")}
+                            if endpoint else {}),
+                          "HEAD_EDIT_STYLE": style_sources.get("CANONICAL_ART_STYLE", {}),
                           "HEAD_EDIT_OPERATION": operation_sources[operation_name]},
         selection=selection, required_section_names=[], view_token=view, prompt_variant=prompt_variant,
         pipeline_mode="local", image_inputs=inputs)
@@ -145,6 +158,8 @@ def compile_head_image_edit_job(job, project_root=PROJECT_ROOT, *, prompt_varian
         finalize_chatgpt_prompt(paths["diagnostics"], prompt, inputs, mode)
     review, _, _ = condition_section(sections.get("HEAD_EDIT_REVIEW_CRITERIA", ""),
         "HEAD_EDIT_REVIEW_CRITERIA", sources.get("HEAD_EDIT_REVIEW_CRITERIA", {}), ViewContext(head_view=view))
+    if endpoint:
+        review = f"{review}\n\nHair endpoint: {endpoint}. {hair_review}".strip()
     paths["image_review"].write_text("# Head-Image Edit review\n\n" + review, encoding="utf-8")
     return {"status": "READY_FOR_RENDER", "next_actor": "AI_AGENT", "view_token": view,
             "output_dir": str(output), "reference_files": refs, "recipe_version": RECIPE_VERSION,

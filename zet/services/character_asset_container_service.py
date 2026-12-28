@@ -359,15 +359,19 @@ class CharacterAssetContainerService:
         criteria = (f"Compare all completed {pipeline.replace('-', ' ')} images for {view}. Rank Draft and Final images together. "
                     "Assess requested view accuracy, source preservation, identity, anatomy, visible detail, and usefulness as a reference. "
                     "Give each image a concise but informative full assessment, noting visible strengths and defects.")
+        candidate_requirements = {}
         if pipeline == "head-image-edit":
-            endpoint = str(prompt_options.get("hair_endpoint") or "").strip()
-            if endpoint:
-                criteria += (f" The captured target specifies hair ending at {endpoint}. Assess whether the endpoint is visibly "
-                    "supported by enough correctly oriented shoulder or back context. In profile and rear views, rank "
-                    "images that clearly show the requested endpoint above images where it appears short or cannot be "
-                    "verified. In frontal views, allow natural occlusion when the endpoint is behind the shoulders. "
-                    "Report the endpoint as matching, short, long, or unverifiable in each assessment. Preserve natural "
-                    "ear occlusion and do not reward exposing ears to reveal hair length.")
+            from zet.services.character_template_layout_service import (
+                captured_head_hair_endpoint, head_hair_review_guidance,
+            )
+            for candidate in candidates:
+                endpoint = captured_head_hair_endpoint(candidate.get("prompt") or "")
+                if endpoint:
+                    candidate_requirements[candidate["candidate_id"]] = (
+                        f"Hair endpoint: {endpoint}. {head_hair_review_guidance(view)}"
+                    )
+            if candidate_requirements:
+                criteria += " Apply each captured hair endpoint only to its labeled output."
         if pipeline == "body-reference":
             criteria += (
                 " Check the stance of each finished image: both heels and both forefeet should rest on the same floor plane."
@@ -411,6 +415,9 @@ class CharacterAssetContainerService:
         except (OSError, ValueError, KeyError):
             current_prompt = ""
             current_references = []
+        if candidate_requirements:
+            current_prompt = ""
+            current_references = []
         if pipeline == "character-assembly" and view != "FRONT":
             front_board = value["boards"].get("FRONT", {})
             front = front_board.get("candidates", {}).get(front_board.get("selected_id") or "")
@@ -434,6 +441,7 @@ class CharacterAssetContainerService:
         try:
             entries, model, prompt = review_images_with_luna(criteria=criteria, candidates=candidates,
                 current_prompt=current_prompt, current_references=current_references,
+                candidate_requirements=candidate_requirements,
                 comparisons=comparisons, paths=self.app.ai_proxy_service.ai_proxy_path_service,
                 visible_labels=pipeline in {"character-assembly", "costume-dressing"},
                 owner={"container_id": value["container_id"], "pipeline": pipeline, "view": view,

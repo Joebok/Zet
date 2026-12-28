@@ -231,7 +231,7 @@ def review_images_with_luna(*, criteria: str, candidates: list[dict], paths, own
         "batch_view_reference": "same-batch design reference for visible appearance only; do not copy its pose or camera angle",
     }
 
-    def reference_details(reference):
+    def reference_details(reference, candidate_requirements=None):
         if not visible_labels:
             details = []
             for key in ("role", "prompt_role", "view", "source_view", "body_view", "head_view", "label"):
@@ -293,6 +293,9 @@ def review_images_with_luna(*, criteria: str, candidates: list[dict], paths, own
                  for label in output_labels)
     for label, item in zip(output_labels, candidates):
         request = item.get("render_request") or {}
+        requirement = (candidate_requirements or {}).get(item["candidate_id"])
+        if requirement:
+            lines.append(f"Captured visual requirements for {label}: {requirement}")
         lines.append(f"\nCaptured comparison inputs for {label}:")
         for number, reference in enumerate(request.get("inputs") or [], 1):
             details = reference_details(reference)
