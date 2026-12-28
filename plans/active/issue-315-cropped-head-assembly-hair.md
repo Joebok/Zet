@@ -46,4 +46,18 @@ Clip instructions and completion requirements apply to new prompts. Preserve sav
 
 ## Checkpoint
 
-Revised plan is ready for approval. Implementation, renders and deployment for this direction are pending.
+Implemented and deployed to Test at d0e93d11. The draft is awaiting visual review before merge.
+
+## Test/Hair comparison
+
+The Test updater passed all 20 approved E2E scenarios before starting d0e93d11. Sixteen disposable Head compiler previews covered all eight views with the crop choice on and off. The captured review check covered cropped, historical endpoint and short hairstyles. Each rendered Assembly captured the ordered matching Body and Head bytes from its copy. The original Kyth and Hub files matched their snapshot.
+
+| View | Head result | Assembly result |
+| --- | --- | --- |
+| Kyth LEFT_PROFILE | Three fresh drafts. Published slot 1 with one side-on shoulder and hair exiting the image edge. Slots 2 and 3 have flatter cutout edges that can read as an abrupt end. | Two drafts retain the side-on Body and finish the hair behind the shoulder. Slot 2 runs lower than slot 1. [Head](http://localhost:8082/?universe_id=Hair&character=Kyth315Crop&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=LEFT_PROFILE) · [Assembly](http://localhost:8082/?universe_id=Hair&character=Kyth315Crop&phase=Adult&page=character-asset-container&pipeline=character-assembly&view=LEFT_PROFILE) |
+| Kyth BACK | Three fresh drafts carry the hair to the bottom of the crop. Published slot 2 for its compact shoulder framing. | Two drafts extend the hair across the upper back and produce a finished lower edge. The hem varies in length and curvature. [Head](http://localhost:8082/?universe_id=Hair&character=Kyth315Crop&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=BACK) · [Assembly](http://localhost:8082/?universe_id=Hair&character=Kyth315Crop&phase=Adult&page=character-asset-container&pipeline=character-assembly&view=BACK) |
+| Kyth FRONT | Two new drafts plus the copied baseline in slot 1. Published fresh slot 3, with shoulder tops and visible strands through the crop. | One draft keeps the lower hair naturally hidden behind the shoulders. The freshly generated Head has some likeness variation from the original. [Head](http://localhost:8082/?universe_id=Hair&character=Kyth315Crop&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=FRONT) · [Assembly](http://localhost:8082/?universe_id=Hair&character=Kyth315Crop&phase=Adult&page=character-asset-container&pipeline=character-assembly&view=FRONT) |
+| Kyth BACK_LEFT_3_4 | Two fresh drafts preserve usable rear oblique framing. Published slot 2. Both cutout boundaries can still read like an abrupt hem. | One draft continues and rounds the hair over the upper back while retaining the rear oblique body pose. [Head](http://localhost:8082/?universe_id=Hair&character=Kyth315Crop&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=BACK_LEFT_3_4) · [Assembly](http://localhost:8082/?universe_id=Hair&character=Kyth315Crop&phase=Adult&page=character-asset-container&pipeline=character-assembly&view=BACK_LEFT_3_4) |
+| Hub LEFT_PROFILE | One new draft shows the entire bob. Published slot 1. | One draft preserves the short silhouette. [Head](http://localhost:8082/?universe_id=Hair&character=Hub315Crop&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=LEFT_PROFILE) · [Assembly](http://localhost:8082/?universe_id=Hair&character=Hub315Crop&phase=Adult&page=character-asset-container&pipeline=character-assembly&view=LEFT_PROFILE) |
+
+The initial Kyth view trials and rear oblique used the copied original FRONT. FRONT Assembly used the newly rendered FRONT. Kyth and Hub copies have separate publications and files. The small batches demonstrate the workflow, with exact endpoint and contour agreement still subject to visual review. Draft PR #319 is unmerged.
