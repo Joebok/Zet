@@ -90,3 +90,14 @@ Kyth315Wide uses a copy of Kyth315's published FRONT. Two view-scoped template i
 | LEFT_PROFILE | 0/4 | 4/4. The head and face remain readable. | [Kyth315Wide LEFT_PROFILE](http://localhost:8082/?universe_id=Hair&character=Kyth315Wide&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=LEFT_PROFILE) |
 
 In BACK, slot 4 provides the strongest balance of readable back context and a plausible endpoint. Luna picked it first and judged the exact shoulder-blade placement uncertain. It found the first candidate likely long and the third likely short. Visible back makes the endpoint easier to assess. Hem position still varies, and this four-candidate screen does not establish the eight-candidate visual gate. Original Kyth and Hub files matched the pre-staging snapshot after all eight renders completed. The copy-only experiment is ready for Joe's comparison, with the PR still in draft.
+
+### LEFT_PROFILE shoulder alignment follow-up
+
+The wider-crop count measures back visible below the hem. The wider LEFT_PROFILE samples turn the shoulders and torso away from true profile even when the head faces left, so those samples do not meet the combined framing and orientation requirement.
+
+| Trial | Result | Test board |
+| --- | --- | --- |
+| Kyth315Side | The single near shoulder reads more clearly in profile in all four drafts. No draft shows a continuous strip of back beneath the hem. | [LEFT_PROFILE](http://localhost:8082/?universe_id=Hair&character=Kyth315Side&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=LEFT_PROFILE) |
+| Kyth315SideLow | A crop below the near armpit shows more torso. In slots 1 and 2 the torso is side-on, but its rear edge disappears under the hair. Slot 3 exposes back below the hem by turning the torso slightly rearward. | [LEFT_PROFILE](http://localhost:8082/?universe_id=Hair&character=Kyth315SideLow&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=LEFT_PROFILE) |
+
+None of the seven follow-up drafts satisfies both conditions. The copies used the same ordered input image digests and settings as Kyth315Wide, with new seeds. The original Kyth and Hub files matched the snapshot. The Test revision and the source code are unchanged. A separate experiment could compare a same-view body framing guide with the current FRONT-only edit base, allowing the guide to control torso pose and crop while the Kyth FRONT controls identity.
