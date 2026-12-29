@@ -290,6 +290,8 @@ class CharacterWizardService(CharacterWizardSections):
         return set_species(markdown, sid), self._validate(session, markdown)
 
     def _validate(self, session, markdown):
+        from zet.services.character_template_layout_service import HEAD_EDIT_LONG_HAIR_CROP
+
         baseline = session["baseline"]
         errors = []
         if session.get("mode") == "create" and retired_construct_sections(markdown):
@@ -302,7 +304,8 @@ class CharacterWizardService(CharacterWizardSections):
                 expected.difference_update({"HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_VIEW_OVERRIDES"})
                 expected.add("HEAD_EDIT_DESCRIPTION")
             if (not expected <= current.keys()
-                    or any(value.strip() for name, value in current.items() if name not in expected)):
+                    or any(value.strip() for name, value in current.items()
+                           if name not in expected and name != HEAD_EDIT_LONG_HAIR_CROP)):
                 errors.append("Keep the original logical template sections.")
         except TemplateCompileError as exc:
             errors.append(str(exc))
@@ -344,6 +347,14 @@ class CharacterWizardService(CharacterWizardSections):
         context["images"] = [{"image": index, "caption": item["caption"]}
                              for index, item in enumerate(session["images"], 1)]
         context["template"] = session["markdown"] or session["baseline"]
+        from zet.services.character_template_layout_service import (
+            HEAD_EDIT_LONG_HAIR_CROP, LONG_HAIR_CROP_AUTHORING, head_edit_long_hair_crop_span,
+        )
+        context["section_metadata"] = dict(context["section_metadata"])
+        if head_edit_long_hair_crop_span(context["template"]) is not None:
+            context["section_metadata"][HEAD_EDIT_LONG_HAIR_CROP] = {
+                "label": "Crop long hair", "description": LONG_HAIR_CROP_AUTHORING,
+            }
         catalog = self.species.load()[0]["species"]
         context["species"] = {sid: entry["label"] for sid, entry in catalog.items()}
         context["editable_metadata"] = [
@@ -362,8 +373,9 @@ class CharacterWizardService(CharacterWizardSections):
                   "Put head facts and tagged visibility in HEAD_EDIT_DESCRIPTION. Keep shared framing checks and "
                   "visible crop checks in HEAD_EDIT_REVIEW_CRITERIA. Let the pipeline supply camera "
                   "direction, preserve its requested head alignment, and omit incidental costume, scenery, "
-                  "and body pose. If an unclear hair endpoint would materially change the crop, ask about "
-                  "it once and accept unknown without inventing a length. "
+                  "and body pose. If needed, ask whether the hair continues past the shoulders. "
+                  "When returning HEAD_EDIT_LONG_HAIR_CROP, the complete section body is yes or an empty string. "
+                  "The app places its markers. Keep the final length and shape in Assembly Requirements. "
                   "Character Name, Character Phase, and Canonical Art Style are already set for this interview. "
                   "Use them as context and omit them from changes, even if the template instructions say to fill them. "
                   "Return one listed species ID in species_id. If evidence is ambiguous, ask the operator. "
@@ -378,13 +390,19 @@ class CharacterWizardService(CharacterWizardSections):
                   + session["manual"] + "\n\nInterview input:\n" + json.dumps(context, ensure_ascii=False))
         return self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
             session["model"], "You are Zet's Character Wizard. Return the requested structured interview result.",
-            prompt, turn_schema([*context["editable_metadata"], *session["section_metadata"]], catalog),
+            prompt, turn_schema([*context["editable_metadata"], *context["section_metadata"]], catalog),
             paths, task_type=ROLE, role=ROLE,
             render_context={"template_contract": "sections", "task_profile": "reference-visibility-v1"})[0]
 
     def _apply_changes(self, session, changes):
         text = session["markdown"] or session["baseline"]
-        sections = session["section_metadata"]
+        from zet.services.character_template_layout_service import (
+            HEAD_EDIT_LONG_HAIR_CROP, head_edit_long_hair_crop_span, set_head_edit_long_hair_crop,
+        )
+
+        sections = dict(session["section_metadata"])
+        if head_edit_long_hair_crop_span(text) is not None:
+            sections.setdefault(HEAD_EDIT_LONG_HAIR_CROP, {})
         aliases = section_aliases(session["baseline"], sections)
         seen = set()
         for change in changes:
@@ -403,6 +421,8 @@ class CharacterWizardService(CharacterWizardSections):
                 raise ValueError(f"Keep the {name} set when the interview began.")
             if name in METADATA and metadata_line(name).search(text):
                 text = set_metadata(text, name, value.strip())
+            elif name == HEAD_EDIT_LONG_HAIR_CROP and name in sections:
+                text = set_head_edit_long_hair_crop(text, value)
             elif name in sections:
                 from .character_template_layout_service import replace_roles
                 text = replace_roles(text, {name: value.strip()})

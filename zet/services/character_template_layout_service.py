@@ -13,6 +13,97 @@ GROUPS = {
 
 HEAD_EDIT_DESCRIPTION_KEYS = ("HEAD_EDIT_DESCRIPTION", "HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_VIEW_OVERRIDES")
 
+HEAD_EDIT_LONG_HAIR_CROP = "HEAD_EDIT_LONG_HAIR_CROP"
+LONG_HAIR_CROP_INSTRUCTION = "Long hair continues past the shoulders."
+LONG_HAIR_CROP_AUTHORING = (
+    "HEAD_EDIT_LONG_HAIR_CROP is a character setting with one plain line, yes, "
+    "or an empty section to turn it off. A missing section defaults to off. Set it to yes when hair continues below the shoulders. "
+    "Use no bullets, view tags or endpoint prose in this field. Preserve the visible hairstyle "
+    "in Head and author the final endpoint, shape and placement in Assembly Requirements. "
+    "For a Character.md missing this section, add it immediately after the HEAD_EDIT_PRESERVE end marker "
+    "under the heading 'Crop Hair That Continues Past the Shoulders'."
+)
+_HAIR_CROP_BLOCK = re.compile(
+    rf"(<!--[ \t]*ZET:BEGIN[ \t]+{HEAD_EDIT_LONG_HAIR_CROP}[ \t]*-->)(.*?)(<!--[ \t]*ZET:END[ \t]+{HEAD_EDIT_LONG_HAIR_CROP}[ \t]*-->)",
+    re.S,
+)
+_HAIR_CROP_ANCHOR = re.compile(r"<!--[ \t]*ZET:END[ \t]+HEAD_EDIT_PRESERVE[ \t]*-->")
+_HAIR_CROP_HEADING = "\n\n## Crop Hair That Continues Past the Shoulders\n\n"
+
+
+
+def normalize_head_edit_long_hair_crop(value):
+    text = str(value or "").strip().casefold()
+    if text not in {"", "yes"}:
+        raise ValueError("Enter yes to crop hair that continues past the shoulders, or leave the field empty.")
+    return text
+
+
+def head_edit_long_hair_crop_span(text):
+    """Locate the scalar block or its insertion anchor on older Character templates."""
+    return _HAIR_CROP_BLOCK.search(text) or _HAIR_CROP_ANCHOR.search(text)
+
+
+def head_edit_long_hair_crop_replacement(before, value):
+    value = normalize_head_edit_long_hair_crop(value)
+    body = f"\n{value}\n" if value else "\n"
+    existing = _HAIR_CROP_BLOCK.fullmatch(before)
+    if existing:
+        return existing[1] + body + existing[3]
+    if not _HAIR_CROP_ANCHOR.fullmatch(before):
+        raise ValueError("The Head template is missing the crop section and its preservation anchor.")
+    section = HEAD_EDIT_LONG_HAIR_CROP
+    return before + _HAIR_CROP_HEADING + f"<!-- ZET:BEGIN {section} -->{body}<!-- ZET:END {section} -->"
+
+
+def set_head_edit_long_hair_crop(text, value):
+    span = head_edit_long_hair_crop_span(text)
+    if span is None:
+        raise ValueError("The Head template is missing the crop section and its preservation anchor.")
+    return text[:span.start()] + head_edit_long_hair_crop_replacement(span[0], value) + text[span.end():]
+
+
+def validate_head_hair_crop_revision(before, after):
+    """Validate the scalar and peel off a canonical addition for structural checks."""
+    match = _HAIR_CROP_BLOCK.search(after)
+    if match is None:
+        return after
+    value = normalize_head_edit_long_hair_crop(match[2])
+    if _HAIR_CROP_BLOCK.search(before):
+        return after
+    anchor = _HAIR_CROP_ANCHOR.search(after)
+    if anchor and after[anchor.start():match.end()] == head_edit_long_hair_crop_replacement(anchor[0], value):
+        return after[:anchor.end()] + after[match.end():]
+    raise ValueError("Add the crop section immediately after the Head preservation section using the template help format.")
+
+
+def captured_head_hair_requirement(prompt, view):
+    if LONG_HAIR_CROP_INSTRUCTION in prompt:
+        return (
+            "Check that the full head and only the shoulder tops are visible and share the requested view. "
+            "Visible long hair should continue through the bottom crop without a finished hem. "
+            "Allow hair naturally hidden behind the shoulders. Preserve natural ear occlusion."
+        )
+    endpoint = captured_head_hair_endpoint(prompt)
+    return f"Hair endpoint: {endpoint}. {head_hair_review_guidance(view)}" if endpoint else ""
+
+
+def head_hair_review_guidance(view):
+    evidence = (
+        "Allow natural occlusion behind the shoulders."
+        if view.startswith("FRONT") else
+        "Prefer enough oriented shoulder or back context to verify the endpoint."
+    )
+    return (
+        f"{evidence} Describe visible landmark evidence and report the endpoint as matching, "
+        "short, long, or unverifiable. Preserve natural ear occlusion."
+    )
+
+
+def captured_head_hair_endpoint(prompt):
+    match = re.search(r"Authored hair endpoint: (shoulder blades|mid-back)\.", prompt)
+    return match[1] if match else ""
+
 
 def head_edit_description_sections(sections, sources):
     """Expose one logical description while retaining every physical legacy span."""
@@ -157,7 +248,7 @@ def authoring_contract(kind: str, provider: str) -> str:
             "This call supplies observations/facts only. Zet places them into the template. "
             "Do not embed a complete template, template metadata lines, section markers, role headings, "
             "inline view tags, resource declarations or compiler instructions in observation prose. "
-            "Separate visibility/evidence metadata fields requested by the schema remain valid. "
+            "Separate visibility/evidence metadata requested by the task remains valid. If the task requests a separate long-hair crop decision line, keep it out of the observation prose. "
             "Keep one supported fact per requested item/line and respect the named subject boundary.\n"
         )
     else:
@@ -181,6 +272,7 @@ def authoring_contract(kind: str, provider: str) -> str:
             "source text. Camera, pose, alignment and reference binding remain compiler-owned. "
             "The editing guide and role headings are authoring controls, not render instructions. "
             "Other supplied task/configuration sources keep their own structure.\n"
+            + LONG_HAIR_CROP_AUTHORING + "\n"
         )
         if kind == "sections":
             common += "Return only requested metadata values or logical section bodies in the interview fields; omit outer markers and role headings from section bodies.\n"

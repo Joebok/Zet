@@ -131,6 +131,15 @@ These sections are optional for existing pipelines. Author them before using Hea
 
 <!-- ZET:END HEAD_EDIT_PHASE_CHANGES -->
 
+## Crop Hair That Continues Past the Shoulders
+
+Enter `yes` in this section for hair that extends past the shoulders, or leave it
+empty for the normal framing. Author the actual endpoint and hem shape under
+Character Assembly Requirements.
+
+<!-- ZET:BEGIN HEAD_EDIT_LONG_HAIR_CROP -->
+<!-- ZET:END HEAD_EDIT_LONG_HAIR_CROP -->
+
 ## Review Criteria
 
 <!-- ZET:BEGIN HEAD_EDIT_REVIEW_CRITERIA -->

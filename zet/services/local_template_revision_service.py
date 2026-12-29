@@ -515,6 +515,11 @@ class LocalTemplateRevisionService:
             return
         if Path(source["source_path"]).name == "Character.md":
             pattern = r"(<!--\s*ZET:BEGIN\s+HEAD_EDIT_[A-Z_]+\s*-->).*?(<!--\s*ZET:END\s+HEAD_EDIT_[A-Z_]+\s*-->)"
+            from zet.services.character_template_layout_service import validate_head_hair_crop_revision
+            from zet.services.template_formatting_service import normalize_newlines
+
+            before, after = normalize_newlines(before), normalize_newlines(after)
+            after = validate_head_hair_crop_revision(before, after)
             protected = lambda value: re.sub(pattern, lambda match: match[1] + match[2], value, flags=re.S)
             if protected(before) != protected(after):
                 raise ValueError("Head-Image Edit revisions may change only HEAD_EDIT_* character sections.")
@@ -525,6 +530,10 @@ class LocalTemplateRevisionService:
     def _validate_text(before, after, *, allow_reference_changes=False):
         if not isinstance(after, str) or not after.strip() or len(after) > 250000:
             raise ValueError("Replacement template is empty or too large.")
+        from zet.services.character_template_layout_service import validate_head_hair_crop_revision
+        from zet.services.template_formatting_service import normalize_newlines
+
+        after = validate_head_hair_crop_revision(normalize_newlines(before), normalize_newlines(after))
         markers = r"<!--\s*ZET:(?:BEGIN|END)\s+[A-Z0-9_]+\s*-->"
         placeholders = r"\{\{[^\n]+?\}\}"
         for pattern, label in ((markers, "section/variant markers"), (placeholders, "placeholders")):

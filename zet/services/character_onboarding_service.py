@@ -38,7 +38,7 @@ FOUNDATION_VIEWS = [
 # Older character files may still carry this scene-specific section.  The story
 # compiler continues to consume it, so it is compatible even though new files no
 # longer receive it from Character_Template.md.
-COMPATIBLE_CHARACTER_SECTIONS = {"SCENE_CHARACTER_ANCHORS"}
+COMPATIBLE_CHARACTER_SECTIONS = {"SCENE_CHARACTER_ANCHORS", "HEAD_EDIT_HAIR_ENDPOINT"}
 
 class CharacterOnboardingError(Exception):
     """Report invalid character onboarding actions."""
@@ -303,6 +303,10 @@ class CharacterOnboardingService:
                 errors.append(f"{label} must be filled in.")
         try:
             template_sections = load_template_sections(template_path)
+            from zet.services.character_template_layout_service import (
+                HEAD_EDIT_LONG_HAIR_CROP, normalize_head_edit_long_hair_crop,
+            )
+            normalize_head_edit_long_hair_crop(template_sections.get(HEAD_EDIT_LONG_HAIR_CROP, ""))
             validate_view_controls(str(template_path))
             shared_sections = load_template_sections(self.path_service.shared_character_path() / "Character_Template.md")
             metadata = json.loads((self.project_root / "Config" / "Prompt_Section_Metadata.json").read_text(encoding="utf-8")).get("sections", {})

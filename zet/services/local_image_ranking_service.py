@@ -209,7 +209,8 @@ def rank_images_with_luna(
 def review_images_with_luna(*, criteria: str, candidates: list[dict], paths, owner=None,
                             comparisons: tuple[dict, ...] = (), current_prompt: str = "",
                             current_references: list[dict] | None = None,
-                            admission=None, visible_labels: bool = False) -> tuple[list[dict[str, str]], str, str]:
+                            admission=None, visible_labels: bool = False,
+                            candidate_requirements: dict[str, str] | None = None) -> tuple[list[dict[str, str]], str, str]:
     """Return a comparative rank and full per-image review from one Luna response."""
     candidate_ids = [item["candidate_id"] for item in candidates]
     if not candidate_ids:
@@ -293,6 +294,9 @@ def review_images_with_luna(*, criteria: str, candidates: list[dict], paths, own
                  for label in output_labels)
     for label, item in zip(output_labels, candidates):
         request = item.get("render_request") or {}
+        requirement = (candidate_requirements or {}).get(item["candidate_id"])
+        if requirement:
+            lines.append(f"Captured visual requirements for {label}: {requirement}")
         lines.append(f"\nCaptured comparison inputs for {label}:")
         for number, reference in enumerate(request.get("inputs") or [], 1):
             details = reference_details(reference)

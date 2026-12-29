@@ -91,8 +91,15 @@ window.mountCharacterWizard = function ({fetchJson, scope, manual, accepted, tem
             else proposalAcceptance.delete(name);
             showDraftActions();
           });
-          panel.append(labeledInput("Proposed replacement", proposal),
-            labeledInput("Accept suggested replacement", acceptProposal),
+          panel.append(labeledInput("Proposed replacement", proposal));
+          if (typeof entry.proposal_crop === "string") {
+            const cropNote = document.createElement("p");
+            cropNote.textContent = entry.proposal_crop === "yes"
+              ? "Also set Crop long hair to yes."
+              : "Also clear Crop long hair.";
+            panel.append(cropNote);
+          }
+          panel.append(labeledInput("Accept suggested replacement", acceptProposal),
             sectionButton(`Dismiss replacement: ${entry.label}`, "dismiss-proposal", name));
         }
         const direction = document.createElement("input");
@@ -117,7 +124,7 @@ window.mountCharacterWizard = function ({fetchJson, scope, manual, accepted, tem
     const gender = find("[data-gender]");
     draftInput(gender, "gender", value.gender, edits);
     gender.disabled = !value.gender_editable;
-    find("[data-head-starter]").hidden = value.mode !== "create";
+    find("[data-head-starter]").hidden = !Object.keys(value.head_sections).length;
     find("[data-head-sections]").replaceChildren(...Object.entries(value.head_sections).map(([name, entry]) => {
       const input = document.createElement("textarea");
       input.rows = 4;
@@ -431,8 +438,12 @@ window.mountCharacterWizard = function ({fetchJson, scope, manual, accepted, tem
       Object.assign(data, edits);
       if (name === "save-sections") {
         for (const proposalName of proposalAcceptance) {
-          const proposal = session.sections[proposalName]?.proposal;
+          const {proposal, proposal_crop} = session.sections[proposalName] || {};
           if (proposal !== null && proposal !== undefined) data.sections[proposalName] = proposal;
+          const cropField = "HEAD_EDIT_LONG_HAIR_CROP";
+          if (typeof proposal_crop === "string" && !Object.hasOwn(data.head_sections, cropField)) {
+            data.head_sections[cropField] = proposal_crop;
+          }
         }
       }
     }

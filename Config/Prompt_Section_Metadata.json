@@ -2,6 +2,7 @@
   "schema_version": 2,
   "sections": {
     "HEAD_EDIT_DESCRIPTION": {"label": "Head Description", "description": "Head-Image Edit authoring.", "required_content": true},
+    "HEAD_EDIT_LONG_HAIR_CROP": {"label": "Crop long hair", "description": "Enter yes when hair continues past the shoulders. Author its endpoint and finish in Assembly.", "required_content": false, "optional_section": true},
     "HEAD_EDIT_PRESERVE": {"label": "Head Edit Preserve", "description": "Head-Image Edit authoring.", "required_content": true},
     "HEAD_EDIT_REFERENCE_GUIDANCE": {"label": "Head Edit Reference Guidance", "description": "Head-Image Edit authoring.", "required_content": false, "optional_section": true},
     "HEAD_EDIT_EXPRESSION_GUIDANCE": {"label": "Head Edit Expression Guidance", "description": "Head-Image Edit authoring.", "required_content": false, "optional_section": true},

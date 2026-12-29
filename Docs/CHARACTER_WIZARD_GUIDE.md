@@ -35,3 +35,6 @@ Choose **Manual setup** from the Character Wizard intake when you want to author
 ## Confirm the result
 
 For a functional run, finish when the wizard has created the character and both FRONT boards have a completed image with no error. Leave ranking, selection and locking for a separate review. If a job fails or stops progressing, record the exact message and the character, phase, pipeline, view and slot. Include the job or candidate ID if available in the board or **AI Queue**, and the release revision shown in the dashboard. Check the existing job before clicking **Draft 1** again.
+## Cropped Head references for long hair
+
+Set `HEAD_EDIT_LONG_HAIR_CROP` to `yes` for hair that continues past the shoulders. The Wizard can suggest this choice with its Head and hair observations. In review, edit or clear the field before publishing. Empty and missing settings leave the crop off. Enter the final endpoint and hem shape in Assembly Requirements so they apply when assembling the Head with its matching Body.
