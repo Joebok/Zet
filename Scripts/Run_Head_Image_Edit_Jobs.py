@@ -23,7 +23,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SECTIONS = (
     "HEAD_EDIT_DESCRIPTION", "HEAD_EDIT_FRONT_DESCRIPTION", "HEAD_EDIT_PRESERVE", "HEAD_EDIT_VIEW_OVERRIDES",
     "HEAD_EDIT_REFERENCE_GUIDANCE", "HEAD_EDIT_EXPRESSION_GUIDANCE", "HEAD_EDIT_PHASE_CHANGES",
-    "HEAD_EDIT_REVIEW_CRITERIA", HEAD_EDIT_LONG_HAIR_CROP, "HEAD_EDIT_HAIR_ENDPOINT",
+    "HEAD_EDIT_REVIEW_CRITERIA", HEAD_EDIT_LONG_HAIR_CROP,
 )
 REQUIRED = ("HEAD_EDIT_DESCRIPTION", "HEAD_EDIT_PRESERVE", "HEAD_EDIT_REVIEW_CRITERIA")
 RECIPE_VERSION = 1
@@ -55,11 +55,8 @@ def compile_head_image_edit_job(job, project_root=PROJECT_ROOT, *, prompt_varian
     path = template_path_for_job(project_root, job, character, phase, universe_root=universe_root)
     validate_authoring(path)
     sections, sources = load_body_reference_section_data(project_root, path)
-    crop_source = HEAD_EDIT_LONG_HAIR_CROP if HEAD_EDIT_LONG_HAIR_CROP in sections else "HEAD_EDIT_HAIR_ENDPOINT"
     try:
-        cropped = (bool(normalize_head_edit_long_hair_crop(sections.get(crop_source)))
-                   if crop_source == HEAD_EDIT_LONG_HAIR_CROP
-                   else sections.get(crop_source, "").strip().casefold() in {"shoulder blades", "mid-back"})
+        cropped = bool(normalize_head_edit_long_hair_crop(sections.get(HEAD_EDIT_LONG_HAIR_CROP, "")))
     except ValueError as exc:
         raise TemplateCompileError("INVALID_HEAD_LONG_HAIR_CROP", str(exc)) from exc
     sections = {key: value for key, value in sections.items() if key in SECTIONS}
@@ -145,7 +142,7 @@ def compile_head_image_edit_job(job, project_root=PROJECT_ROOT, *, prompt_varian
     prompt = render_static_prompt_artifacts(project_root=project_root, bundle=bundle,
         final_prompt_path=paths["final_prompt"], source_map_path=paths["source_map"],
         compiled_sections_path=paths["compiled_sections"], metadata=metadata, metadata_values=values,
-        metadata_sources={**({key: sources.get(crop_source, {})
+        metadata_sources={**({key: sources.get(HEAD_EDIT_LONG_HAIR_CROP, {})
                              for key in ("HEAD_EDIT_FRAMING", "HEAD_EDIT_ALPHA_CONTEXT", "HEAD_EDIT_HAIR_REVIEW")}
                             if cropped else {}),
                           "HEAD_EDIT_STYLE": style_sources.get("CANONICAL_ART_STYLE", {}),

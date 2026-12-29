@@ -6,6 +6,10 @@ from uuid import uuid4
 from Scripts.Compile_Character_Template import MARKER_RE
 from zet.services.ai_job_service import AIExecutionError
 from zet.services.ai_workflow_service import AIPending
+from zet.services.character_template_layout_service import (
+    HEAD_EDIT_LONG_HAIR_CROP, head_edit_long_hair_crop_span, normalize_head_edit_long_hair_crop,
+    set_head_edit_long_hair_crop,
+)
 from zet.services.storage_health_service import storage_health
 from zet.services.species_service import set_species, species_key, species_value
 from zet.services.workflow_storage import file_lock
@@ -17,12 +21,12 @@ FACTS = {
 }
 HEAD_SECTIONS = {
     "HEAD_EDIT_PRESERVE": "Head-Image Edit preservation",
-    "HEAD_EDIT_LONG_HAIR_CROP": "Crop hair that continues past the shoulders (yes or blank)",
+    HEAD_EDIT_LONG_HAIR_CROP: "Crop hair that continues past the shoulders (yes or blank)",
     "CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS": "Assembly requirements (long-hair endpoint, shape and placement)",
     "HEAD_EDIT_REVIEW_CRITERIA": "Head-Image Edit review criteria",
 }
 REVIEW = ("* Check visible likeness and eye geometry.\n"
-          "* Check hair length and asymmetry.\n"
+          "* Check the visible hairstyle and asymmetry.\n"
           "* Preserve natural occlusion.")
 CONTROL = re.compile(r"ZET\s*:|<!--|-->|\{\{|\}\}|^\s*(?:[*+-]\s+)?\s*\[", re.I | re.M)
 DIRECTIVE = re.compile(r"\s*<!--\s*ZET:(?:VIEW_DOMAIN|VIEW_DEFAULT|CANON_ONLY)(?:\s+\S+)?\s*-->\s*")
@@ -38,6 +42,19 @@ def bullets(value):
     content = [BULLET.sub("", line.strip()).strip() for line in value.splitlines() if line.strip()]
     return "\n".join("* " + line for line in content
                      if line and line.rstrip(".").casefold() != "no usable observations")
+
+
+def head_facts_response(raw):
+    """Read an optional crop decision separately from the editable observations."""
+    prefix = f"{HEAD_EDIT_LONG_HAIR_CROP}:"
+    lines = raw.splitlines()
+    values = [line.strip()[len(prefix):].strip() for line in lines if line.strip().startswith(prefix)]
+    if len(values) > 1:
+        raise ValueError("Return at most one long-hair crop decision.")
+    if not values:
+        return bullets(raw), None
+    crop = normalize_head_edit_long_hair_crop("" if values[0].casefold() == "clear" else values[0])
+    return bullets("\n".join(line for line in lines if not line.strip().startswith(prefix))), crop
 
 
 def section_body(value):
@@ -100,6 +117,15 @@ def section_prompt(session, name, attempt, species_label):
             "out of Head and hair. A body landmark may locate the ends of the hair. Describe skin tone "
             "here only when visible on the head or neck."
         )
+        if head_edit_long_hair_crop_span(session["baseline"]) is not None:
+            request += (
+                f"\n\nOptional response field after the observation bullets: {HEAD_EDIT_LONG_HAIR_CROP}: yes. "
+                "Use it when the intended hairstyle clearly continues past the shoulders. "
+                f"Return {HEAD_EDIT_LONG_HAIR_CROP}: clear for an explicit change back to normal framing. "
+                "Omit this line when the choice is unknown or should stay as it is. "
+                "Keep exact lower-hair length, endpoint and hem design out of the Head observations when setting the crop. "
+                "The metadata line is separate from the observation bullets."
+            )
     request += "\n\nBefore returning, remove any out-of-section detail and keep the remaining in-section facts."
     return request
 
@@ -190,6 +216,7 @@ class CharacterWizardSections:
         self._require_current_authoring(session)
         name = attempt["section"]
         received = False
+        crop = None
         try:
             images = []
             for item in session["images"]:
@@ -223,7 +250,13 @@ class CharacterWizardSections:
                 raise AIPending()
             received = True
             raw, envelope = answer
-            text = bullets(raw.decode("utf-8-sig"))
+            raw_text = raw.decode("utf-8-sig")
+            if name == "HEAD_EDIT_DESCRIPTION" and head_edit_long_hair_crop_span(session["baseline"]) is not None:
+                text, crop = head_facts_response(raw_text)
+                if crop is not None and not text:
+                    text = attempt["current"]
+            else:
+                text = bullets(raw_text)
             runtime = envelope.get("runtime") or envelope.get("ollama_runtime") or {}
             notice = ("The response reached the output limit. Review or retry the partial text."
                       if runtime.get("done_reason") == "length" else "")
@@ -247,9 +280,11 @@ class CharacterWizardSections:
             entry = session["entries"][name]
             if text:
                 if attempt["kind"] == "refine" or session["mode"] == "edit" or entry["text"]:
-                    entry["proposal"] = text
+                    entry.update(proposal=text, proposal_crop=crop)
                 else:
                     entry["text"] = text
+                    if crop is not None and not notice:
+                        session["overrides"].setdefault(HEAD_EDIT_LONG_HAIR_CROP, crop)
             entry.update(status="ATTENTION" if notice else "READY", notice=notice)
             if received:
                 session["receipts"][job_id] = ("APPLIED" if text else "FAILED", notice)
@@ -271,7 +306,7 @@ class CharacterWizardSections:
                       species=self._species_options(catalog),
                       species_id=session["species_value"] or names.get(
                           species_key(species_value(session["baseline"])), ""),
-                      head_sections=self._head_sections(session) if session["mode"] == "create" else {},
+                      head_sections=self._head_sections(session),
                       preview_ready=session.get("preview_revision") == session["revision"])
         if session["mode"] == "edit" and any(e["blocked"] for e in session["entries"].values()):
             public["template_path"] = str(self._target(session["character"], session["phase"]))
@@ -284,11 +319,13 @@ class CharacterWizardSections:
 
         baseline, _ = parse_template_sections_with_sources(session["baseline"], "Character.md")
         assembly_requirements = baseline.get("CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS", "")
-        values = {"HEAD_EDIT_PRESERVE": facts, "HEAD_EDIT_LONG_HAIR_CROP": "",
+        values = {"HEAD_EDIT_PRESERVE": facts, HEAD_EDIT_LONG_HAIR_CROP: baseline.get(HEAD_EDIT_LONG_HAIR_CROP, "").strip(),
                   "CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS": re.sub(r"<!--.*?-->", "", assembly_requirements, flags=re.S).strip()}
         values["HEAD_EDIT_REVIEW_CRITERIA"] = REVIEW
         return {name: {"label": label, "text": session["overrides"].get(name, values[name])}
-                for name, label in HEAD_SECTIONS.items()}
+                for name, label in HEAD_SECTIONS.items()
+                if session["mode"] == "create" or
+                (name == HEAD_EDIT_LONG_HAIR_CROP and head_edit_long_hair_crop_span(session["baseline"]) is not None)}
 
     def _assemble_sections(self, session):
         from .character_wizard_service import set_metadata
@@ -297,6 +334,8 @@ class CharacterWizardSections:
                         if entry["selected"] and (creating or entry.get("edited"))}
         if creating:
             replacements.update({name: entry["text"] for name, entry in self._head_sections(session).items()})
+        crop = session["overrides"].get(HEAD_EDIT_LONG_HAIR_CROP)
+        replacements.pop(HEAD_EDIT_LONG_HAIR_CROP, None)
         from Scripts.Compile_Character_Template import parse_template_sections_with_sources
         from .character_template_layout_service import replace_roles, consolidate
         baseline = session["baseline"]
@@ -314,7 +353,7 @@ class CharacterWizardSections:
         sections, _ = parse_template_sections_with_sources(baseline, "Character.md")
         changes = {}
         for name, content in sections.items():
-            if name not in replacements and not creating:
+            if name == HEAD_EDIT_LONG_HAIR_CROP or (name not in replacements and not creating):
                 continue
             if name == "HEAD_EDIT_DESCRIPTION" and not creating:
                 changes[name] = replacements.get(name, content)
@@ -324,6 +363,8 @@ class CharacterWizardSections:
             body = "\n".join([*directives, replacements.get(name, "")]).strip()
             changes[name] = body
         text = replace_roles(baseline, changes)
+        if crop is not None:
+            text = set_head_edit_long_hair_crop(text, crop)
         if session["species_value"]:
             text = set_species(text, session["species_value"])
         if creating or session.get("gender_edited"):
@@ -381,15 +422,15 @@ class CharacterWizardSections:
                     entry.update(status="READY" if text else "ATTENTION", notice="")
             for name in dismiss:
                 if isinstance(name, str) and name in session["entries"]:
-                    session["entries"][name]["proposal"] = None
+                    session["entries"][name].update(proposal=None, proposal_crop=None)
+            editable_settings = self._head_sections(session) if overrides else {}
             for name, value in overrides.items():
-                if session["mode"] != "create" or name not in HEAD_SECTIONS:
+                if name not in editable_settings:
                     raise ValueError("Unknown starter section.")
                 text = self._editor_text(value).strip()
                 if CONTROL.search(text):
                     raise ValueError("Remove template controls from the starter section.")
-                if name == "HEAD_EDIT_LONG_HAIR_CROP":
-                    from .character_template_layout_service import normalize_head_edit_long_hair_crop
+                if name == HEAD_EDIT_LONG_HAIR_CROP:
                     text = normalize_head_edit_long_hair_crop(text)
                 session["overrides"][name] = text
             if "species_id" in data:

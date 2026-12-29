@@ -234,13 +234,31 @@ class CharacterContainerTemplateService:
                                        "start": offsets[source_line - 1],
                                        "line_number": source_line})
                 line_number += 1
+        if pipeline == "head-image-edit" and source["source_id"] == "Character.md":
+            from zet.services.character_template_layout_service import (
+                HEAD_EDIT_LONG_HAIR_CROP, head_edit_long_hair_crop_span,
+            )
+
+            span = head_edit_long_hair_crop_span(source["text"])
+            if span is not None:
+                candidates.append({
+                    "line_id": "LONG_HAIR_CROP", "section": HEAD_EDIT_LONG_HAIR_CROP,
+                    "text": span[0], "start": span.start(),
+                    "line_number": source["text"].count("\n", 0, span.start()) + 1,
+                })
         return candidates
 
     @staticmethod
-    def _prepare_bullet_replacement(candidate, replacement, section):
+    def _prepare_line_replacement(candidate, replacement, section):
         from zet.services.view_conditioning_service import _TAG, _expand
         if section is not None and section != candidate["section"]:
             raise ValueError("Correction section does not match its line ID.")
+        if candidate["line_id"] == "LONG_HAIR_CROP":
+            from zet.services.character_template_layout_service import head_edit_long_hair_crop_replacement
+
+            if not isinstance(replacement, str):
+                raise ValueError("Return yes or an empty string for the crop setting.")
+            return head_edit_long_hair_crop_replacement(candidate["text"], replacement)
         prefix = re.match(r"^(\s*[-*+]\s+)", candidate["text"])
         if not prefix:
             raise ValueError("Only prose bullets may be replaced; compiler controls are protected.")
@@ -313,7 +331,7 @@ class CharacterContainerTemplateService:
             candidate = candidates[edit["line_id"]]
             replacement = edit.get("replacement")
             try:
-                replacement = cls._prepare_bullet_replacement(candidate, replacement, edit.get("section"))
+                replacement = cls._prepare_line_replacement(candidate, replacement, edit.get("section"))
             except ValueError as exc:
                 rejected.append({"number": index, "source_id": source["source_id"],
                     "line_id": candidate["line_id"], "before": candidate["text"],
@@ -521,6 +539,7 @@ class CharacterContainerTemplateService:
                     lines = [{**item, "line_id": f"L{index:02d}"} for index, item in enumerate(
                         (item for item in lines if source["text"].count(item["text"]) == 1), 1)]
                 if record.get("line_review_version") == 3:
+                    crop_line = next((line for line in lines if line["line_id"] == "LONG_HAIR_CROP"), None)
                     lines = [line for line in lines if re.match(r"^\s*[-*+]\s+", line["text"])]
                     if scope["pipeline"] == "head-image-edit":
                         from zet.services.character_template_layout_service import HEAD_EDIT_DESCRIPTION_KEYS
@@ -532,6 +551,11 @@ class CharacterContainerTemplateService:
                     section_requests = [(section, [line for line in lines if line["section"] == section])
                         for section in sections]
                     section_requests = [(section, section_lines) for section, section_lines in section_requests if section_lines]
+                    if crop_line:
+                        if section_requests:
+                            section_requests[0][1].append(crop_line)
+                        else:
+                            section_requests.append((crop_line["section"], [crop_line]))
                     prompt = ""
                 else:
                     section_requests = []
@@ -592,12 +616,20 @@ class CharacterContainerTemplateService:
             if line_review and record.get("line_review_version") == 3:
                 collected_edits, runtimes, summaries, section_errors = [], [], [], []
                 for section, section_lines in section_requests:
+                    crop_guidance = ""
+                    if any(line["line_id"] == "LONG_HAIR_CROP" for line in section_lines):
+                        from zet.services.character_template_layout_service import LONG_HAIR_CROP_AUTHORING
+
+                        crop_guidance = (LONG_HAIR_CROP_AUTHORING + " For line ID LONG_HAIR_CROP, "
+                                         "return section HEAD_EDIT_LONG_HAIR_CROP and replacement yes or the empty string. "
+                                         "Zet preserves or adds the markers. Omit the edit if the setting should stay as it is.\n")
                     section_prompt = ("Return one JSON object with a brief summary and edits. Use only listed line IDs. "
                         "Return complete replacement bullets, preserving bullet prefixes. Put the Markdown bullet marker first, then the view tag and prose, for example '* [rearish] Describe the waves from behind.' "
                         "Valid view tags may be added, removed or changed to implement the direction. A replacement may contain multiple newline-separated bullets in the same section; never put a second view scope inside a bullet. Use an empty edits array when no edit is warranted. "
                         + (f"View context: {json.dumps(prompt_views, ensure_ascii=False)}\n"
                            if scope["pipeline"] == "head-image-edit" else "") +
-                        f"View tag syntax: {_view_tag_guidance()}\nSection: {section}\nDirection: {record['direction']}\nEditable lines: {json.dumps(section_lines, ensure_ascii=False)}")
+                        + crop_guidance
+                        + f"View tag syntax: {_view_tag_guidance()}\nSection: {section}\nDirection: {record['direction']}\nEditable lines: {json.dumps(section_lines, ensure_ascii=False)}")
                     try:
                         section_answer, section_runtime = self.app.ai_proxy_service.ai_proxy_path_service.jobs.generate_json(
                             model, "", section_prompt, schema, images, task_type="character_template_revision",

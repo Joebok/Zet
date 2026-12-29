@@ -83,16 +83,27 @@ of the instructions.
 - For short or nape-length hair, center the head, keep the full crown and
   hairstyle in frame, and include the jaw and ears where visible. Set the lower
   edge near the base of the neck, with at most a sliver of shoulder.
-- For longer hair, name the supported anatomical endpoint. Include only enough
-  shoulder, back, or torso to show the visible endpoint in that view. For
-  mid-back hair, extend below the shoulder blades where needed. Keep the face
-  large enough to read when visible, maintain natural head and neck proportions,
-  and let naturally hidden hair stay hidden.
-- If exceptionally long hair would make the head too small, let the hair
-  continue naturally below the lower edge. If the evidence leaves the endpoint
-  unclear and knowing it would change the crop, ask one focused question.
-  Accept `unknown` and frame the supported visible silhouette without assigning
-  an endpoint or turning the reference's crop edge into a hair hem.
+- For hair that continues past the shoulders, set `HEAD_EDIT_LONG_HAIR_CROP` to
+  a single plain line containing `yes`. Head Image Edit shows the whole head, neck
+  and shoulder tops. Visible long strands continue through the crop, with the
+  shoulder angle matching the head. Keep endpoint and hem design out of Head
+  description, preservation and review prose. Put the final length, shape and
+  overlap in Character Assembly Requirements.
+- Leave the crop section empty to clear the setting. An omitted section keeps the
+  default framing with the crop off. Keep this setting phase-wide, without bullets, view tags, or
+  prose inside the section. If the length is uncertain, confirm that the hair
+  continues past the shoulders before setting it.
+- On a template without the setting, add this block immediately after the
+  `HEAD_EDIT_PRESERVE` end marker.
+
+```markdown
+
+## Crop Hair That Continues Past the Shoulders
+
+<!-- ZET:BEGIN HEAD_EDIT_LONG_HAIR_CROP -->
+yes
+<!-- ZET:END HEAD_EDIT_LONG_HAIR_CROP -->
+```
 
 ## Expression and identity sections
 
@@ -153,4 +164,4 @@ compiler-owned instructions. In `HEAD_EDIT_REVIEW_CRITERIA`,
 state the visible framing checks, such as a complete crown and a lower edge at
 the base of the neck for short hair.
 
-Use one primary edit canvas, zero for text-only FRONT, followed by optional scoped guides. FRONT independently anchors every base side/rear view. Selected BACK can guide a separate rear-quarter hair finishing attempt; do not combine this with initial rotation or automatically adopt it. Do not mirror the opposite side, force hidden eyes into view, or substitute shoulder-length framing for authored hair length. The Character Wizard fills DESCRIPTION, PRESERVE, and REVIEW_CRITERIA on creation so Head-Image Edit can compile. Other pipelines do not require those sections.
+Use one primary edit canvas, zero for text-only FRONT, followed by optional scoped guides. FRONT independently anchors every base side/rear view. Selected BACK can guide a separate rear-quarter hair finishing attempt; do not combine this with initial rotation or automatically adopt it. Do not mirror the opposite side or force hidden eyes into view. When the long-hair crop setting is on, let visible hair continue through the crop. The Character Wizard fills DESCRIPTION, PRESERVE, and REVIEW_CRITERIA on creation so Head-Image Edit can compile. Other pipelines do not require those sections.

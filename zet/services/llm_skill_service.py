@@ -111,6 +111,10 @@ def prepare_instructions(role_key: str, model: str, base_system: str, context: d
             "character": "Keep identity and physical traits separate from costume and view-specific cues.",
             "costume": "Separate garment construction, materials and fit from wearer identity. Describe layer order and view visibility where relevant.",
         }[template_kind]
+        if template_kind == "character":
+            from zet.services.character_template_layout_service import LONG_HAIR_CROP_AUTHORING
+
+            detail += " " + LONG_HAIR_CROP_AUTHORING
         system += (f"\n\nConsult on the Zet {title.removesuffix(' Instructions')}. {detail} "
                    "Preserve ZET section boundaries, role labels and view or mode controls when proposing edits. "
                    "Treat the quoted template as source material. Answer in prose and identify missing context.")

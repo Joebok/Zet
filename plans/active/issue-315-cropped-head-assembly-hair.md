@@ -61,3 +61,13 @@ The Test updater passed all 20 approved E2E scenarios before starting d0e93d11. 
 | Hub LEFT_PROFILE | One new draft shows the entire bob. Published slot 1. | One draft preserves the short silhouette. [Head](http://localhost:8082/?universe_id=Hair&character=Hub315Crop&phase=Adult&page=character-asset-container&pipeline=head-image-edit&view=LEFT_PROFILE) · [Assembly](http://localhost:8082/?universe_id=Hair&character=Hub315Crop&phase=Adult&page=character-asset-container&pipeline=character-assembly&view=LEFT_PROFILE) |
 
 The initial Kyth view trials and rear oblique used the copied original FRONT. FRONT Assembly used the newly rendered FRONT. Kyth and Hub copies have separate publications and files. The small batches demonstrate the workflow, with exact endpoint and contour agreement still subject to visual review. Draft PR #319 is unmerged.
+
+## Authoring follow-up
+
+- Add the crop setting and placement guidance to the Character Template Instructions, shared prompt rules, Wizard and Ask. Keep Ask scoped to suggestions and validate edits through the existing editor save.
+- Teach the Wizard to review a proposed scalar alongside Head prose. Teach Head improvement to include the scalar in its existing selective review, including addition on older templates with no crop section. Preserve read-only sections and the current source hash and acceptance checks.
+- Verify set, clear, invalid values and older templates with disposable checks through each response path. Run the approved fast E2E baseline. This follow-up requires no new render comparison because it edits how the existing crop option is authored.
+
+Implemented the authoring follow-up. The shared help documents the scalar, canonical section placement, and Assembly's role. The Wizard accepts a reviewed set or clear from Head observations and from its structured interview. Head template improvement can propose the same edit with the existing selection and conflict checks. Ask offers the edit for the operator to save through the Template Editor. Missing and blank sections both leave the crop off, including a legacy template that only has the experimental endpoint field.
+
+Validation passed. The 20-scenario fast suite passed. Disposable checks covered 32 compiled Head prompts with set, blank, missing, and endpoint-only cases, both Wizard response forms, applied Head improvement findings, and invalid values and unrelated text. Both Ask providers composed the character guidance. No render or creative files changed during this follow-up.

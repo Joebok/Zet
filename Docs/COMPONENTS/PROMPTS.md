@@ -15,7 +15,7 @@ helpers, Head operation Markdown and the final Body wrapper keep their shared ow
 
 ## Cropped Head references for long hair
 
-For hair that extends past the shoulders, set `HEAD_EDIT_LONG_HAIR_CROP` to `yes`. Head Image Edit frames the head and shoulder tops and lets visible strands continue through the crop. Character Assembly uses its own Requirements for the final endpoint, shape, and overlap over the matching body.
+For hair that extends past the shoulders, set `HEAD_EDIT_LONG_HAIR_CROP` to `yes`. Head Image Edit frames the head and shoulder tops and lets visible strands continue through the crop. An empty or missing setting leaves the crop off, including on legacy templates. Character Assembly uses its own Requirements for the final endpoint, shape and overlap over the matching body. The Wizard and Head template improvement can propose changing the setting. Ask can show the section edit, which the Template Editor validates when saved.
 
 The same layout owner provides the shared AI authoring contract. The role registry
 selects an output contract; common AI_Proxy publication composes it once for Codex
