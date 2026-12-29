@@ -50,7 +50,11 @@ scene choices inherit the configured role model. Job records freeze the model
 used for each submitted request, and the scene page shows the effective model.
 
 Saved prompt changes set a permanent, advisory `source_change_fyi` on affected
-finished candidates. Visible active targets poll compact progress and fetch detail when work settles. Draft cleanup requires a state-bound preview and approval
+finished candidates. The mounted target polls compact progress every two seconds
+only while visible work is active. Target navigation resumes polling when the
+destination has active work, and settlement fetches detail so completed prompts,
+images and failures reach the open board. Tab return triggers a reconciliation
+and resumes polling when work remains. Draft cleanup requires a state-bound preview and approval
 for each selection or lock it would clear; protected target deletion uses the
 same in-page dialog. See [ADR 0045](../DECISIONS/0045-finished-image-source-policy.md).
 Candidate deletion records owned image and lettering paths before cleanup, so a
@@ -62,8 +66,8 @@ ownership and persistence. Each new image candidate stores an `ImageRenderReques
 with its prompt, ordered captured inputs, seed, sizing, effective Narrative render
 profile settings and provenance. Retries dispatch that saved request. Older jobs
 continue to recover from their parent job records. The `/progress` endpoint refreshes
-queue state and returns compact job statuses. The browser polls it only during
-visible active work and fetches target detail when job state changes.
+queue state and returns compact job statuses. The target-scoped browser timeout
+polls it during visible active work and fetches target detail when job state changes.
 
 Prompt diagnostics are explicitly opened from **Explain prompt** or **Explain image**.
 `NarrativeDiagnosticService` reads normalized story/scene/target records through

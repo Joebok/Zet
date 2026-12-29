@@ -10,6 +10,7 @@ import {mountNarrativeRevision} from './narrative_revision.js?v=issue185-revisio
 export async function mountNarrative(host, requestedUniverse = '', onContext = null) {
 let disposed = false;
 let pollTimer = null;
+let pollRefreshPending = false;
 let restoreProvider = null;
 const events = new AbortController();
 function listen(target, type, callback, options = {}) {
@@ -426,6 +427,7 @@ async function navigate(next, push = true) {
 async function loadPage() {
   if (disposed) return;
   clearTimeout(pollTimer);
+  pollTimer = null;
   window.ZetAsk?.closeWorkspace?.(host);
   contextState = 'loading';
   askToolbar.hidden = true;
@@ -448,6 +450,7 @@ async function loadPage() {
     contextState = 'selected';
     askToolbar.hidden = !route.story || Boolean(studiesMount || wizardMount);
     askToolbar.firstElementChild.disabled = !route.scene;
+    schedulePoll();
   } catch (error) {
     contextState = 'unavailable';
     throw error;
@@ -925,7 +928,7 @@ async function openImageEditor(kind){
  const tools=dialog.querySelector('.image-editor-tools'),stage=dialog.querySelector('.image-editor-stage');
  if(kind==='assembly'){move('#assembly-active-layer',tools);host.querySelector('#assembly-active-layer').setAttribute('aria-label','Active Layer');move('#assembly-layers',tools);move('#assembly-canvas',stage);move('#assembly-size',tools);}else {move('#backdrop-crop-controls',stage);const grid=stage.querySelector('.narrative-grid');if(grid&&!grid.parentElement.matches('details')){const exact=document.createElement('details');exact.innerHTML='<summary>Exact crop coordinates</summary>';grid.before(exact);exact.append(grid);}}
  imageEditor={kind,original,dialog};
- const close=()=>{for(const [node,marker]of moved)marker.replaceWith(node);imageEditor=null;layerDrag=null;cropDrag=null;brush=null;clearTimeout(saveTimer);dialog.close();dialog.remove();if(kind==='assembly')renderLayers();else{host.querySelector('#backdrop-crop-enabled').value=detail.backdrop_adaptation.crop_enabled?'yes':'no';sourceVisibility();for(const key of ['x','y','width','height'])host.querySelector('#backdrop-crop-'+key).value=detail.backdrop_adaptation.crop[key];drawCropBox();}host.querySelector(`[data-action="edit-${kind}"]`)?.focus();};
+ const close=()=>{for(const [node,marker]of moved)marker.replaceWith(node);imageEditor=null;layerDrag=null;cropDrag=null;brush=null;clearTimeout(saveTimer);dialog.close();dialog.remove();if(kind==='assembly')renderLayers();else{host.querySelector('#backdrop-crop-enabled').value=detail.backdrop_adaptation.crop_enabled?'yes':'no';sourceVisibility();for(const key of ['x','y','width','height'])host.querySelector('#backdrop-crop-'+key).value=detail.backdrop_adaptation.crop[key];drawCropBox();}host.querySelector(`[data-action="edit-${kind}"]`)?.focus();schedulePoll();};
  const cancel=()=>{if(imageEditor?.saving)return;if(kind==='assembly')detail.layers=original;else detail.backdrop_adaptation=original;dirty.delete(kind==='assembly'?'layers':'backdrop_adaptation');close();};
  imageEditor.cancel=cancel;
  dialog.addEventListener('cancel',event=>{event.preventDefault();cancel();});dialog.querySelector('[data-editor-cancel]').onclick=cancel;
@@ -1365,6 +1368,7 @@ function updateLive() {
   }
   host.querySelector('#narrative-interview-effective').textContent = 'Next run: ' + (detail.effective_models?.effective?.interview_model || modelOptions.model);
   const working = jobs.filter(job => isNarrativeActive(job.status));
+  schedulePoll();
   const llmWorking = llmSubmitting || working.some(job => job.kind !== 'image');
   for (const button of root.querySelectorAll('[data-action*="interview"]')) {
     if (['interview','rerun_interview','restart_interview'].includes(button.dataset.action)) button.disabled = busy || llmWorking;
@@ -1483,10 +1487,14 @@ async function save(editorCommit=false) {
 }
 
 async function poll(refreshIdle = false) {
-  if (imageEditor || disposed || !board || document.hidden || pollBusy || busy) return;
+  if (disposed || !board || document.hidden) return;
+  if (imageEditor || pollBusy || busy) {
+    if (refreshIdle) pollRefreshPending = true;
+    return;
+  }
   const working = llmSubmitting || detail.luna_review?.status === 'RUNNING' ||
     Object.values(detail.jobs).some(job => isNarrativeActive(job.status));
-  if (!working && !refreshIdle) return;
+  if (!working && !refreshIdle) { clearTimeout(pollTimer); pollTimer = null; return; }
   const epoch = boardEpoch, observed = revision, url = base();
   const current = () => !disposed && epoch === boardEpoch && revision === observed && !busy;
   pollBusy = true;
@@ -1511,7 +1519,22 @@ async function poll(refreshIdle = false) {
     const updated = await api(url);
     if (current()) mergeTarget(updated);
   } catch (error) { if (current()) status(error.message, true); }
-  finally { pollBusy = false; }
+  finally {
+    pollBusy = false;
+    if (pollRefreshPending && !disposed && !document.hidden && !imageEditor && !busy) {
+      pollRefreshPending = false;
+      void poll(true);
+    } else schedulePoll();
+  }
+}
+
+function schedulePoll() {
+  clearTimeout(pollTimer);
+  pollTimer = null;
+  if (disposed || document.hidden || !board || imageEditor || pollBusy || busy) return;
+  const active = llmSubmitting || detail?.luna_review?.status === 'RUNNING' ||
+    Object.values(detail?.jobs || {}).some(job => isNarrativeActive(job.status));
+  if (active) pollTimer = setTimeout(() => { pollTimer = null; void poll(); }, 2000);
 }
 
 async function start(actionName, count = 1, slot, retryJobId, renderMode = 'draft', expectedCandidateId) {
@@ -1980,7 +2003,7 @@ async function initialize() {
   modelOptions = options;
   host.querySelector('#narrative-model').textContent = `Image renderer: ${options.renderer}`;
   await loadPage();
-  pollTimer = setInterval(poll,2000);
+  schedulePoll();
 }
 function openWorkspaceAsk(mode, invoker) {
   const capture = window.ZetNarrativeAskContext;
@@ -2024,12 +2047,15 @@ window.ZetNarrativeAskContext = (mode, owner) => {
     story:route.story,scene:route.scene,target:route.target || '',draft:mode==='editor'?draft:{},
     scene_draft:mode==='editor'?sceneDraft:{}};
 };
-listen(document, 'visibilitychange', () => { if (!document.hidden) void poll(true); });
+listen(document, 'visibilitychange', () => {
+  if (document.hidden) { clearTimeout(pollTimer); pollTimer = null; }
+  else void poll(true);
+});
 try {
   await initialize();
   if(params.get('animation')&&route.story)host.querySelector('#open-story-animation')?.click();
 } catch (error) {
-  disposed = true; clearInterval(pollTimer); clearTimeout(saveTimer); events.abort(); disposeBoard(); restoreProvider?.();
+  disposed = true; clearTimeout(pollTimer); clearTimeout(saveTimer); events.abort(); disposeBoard(); restoreProvider?.();
   throw error;
 }
 return {
@@ -2043,7 +2069,7 @@ return {
     disposed = true;
     revisionDispose?.();
     revisionDispose = null;
-    clearInterval(pollTimer); clearTimeout(saveTimer); events.abort();
+    clearTimeout(pollTimer); clearTimeout(saveTimer); events.abort();
     disposeBoard();
     restoreProvider?.();
     window.ZetAsk?.closeWorkspace?.(host);
