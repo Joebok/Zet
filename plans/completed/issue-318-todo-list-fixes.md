@@ -1,6 +1,6 @@
 # To-do list order and Luna Review acknowledgement
 
-**Status** Implementation complete, validation passed, ready for PR review.
+**Status** Complete.
 
 **Issue** [Zet #318](https://github.com/Joebok/Zet/issues/318)
 
