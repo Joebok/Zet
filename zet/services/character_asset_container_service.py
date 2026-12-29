@@ -337,13 +337,6 @@ class CharacterAssetContainerService:
                                         "started_at": datetime.now(timezone.utc).isoformat()}
                 board["revision"] += 1
                 self.save(character, phase, pipeline, costume, value, expected_revision=value["revision"], outerwear=outerwear)
-                if not value["scope"].get("fitting_room_id"):
-                    from zet.services.todo_service import TodoService
-                    scope = value["scope"]
-                    TodoService(self.app).apply(f"luna-start:{value['container_id']}:{view}:{review_id}",
-                        clear=[("board-filled", {"container_id": value["container_id"], "view": view,
-                            "character": character, "phase": phase, "pipeline": pipeline,
-                            "costume": costume, "outerwear": outerwear})])
             elif previous.get("active_id") != review_id:
                 return previous
             if not _review_id:
@@ -354,6 +347,12 @@ class CharacterAssetContainerService:
                 _LUNA_REVIEW_ACTIVE.add(review_id)
             _LUNA_REVIEW_WORKERS.submit(self._run_luna_review_worker, character, phase, pipeline, costume,
                                         view, review_id, prompt_options or {}, outerwear=outerwear)
+            if not value["scope"].get("fitting_room_id"):
+                from zet.services.todo_service import TodoService
+                TodoService(self.app).apply(f"luna-start:{value['container_id']}:{view}:{review_id}",
+                    clear=[("board-filled", {"container_id": value["container_id"], "view": view,
+                        "character": character, "phase": phase, "pipeline": pipeline,
+                        "costume": costume, "outerwear": outerwear})])
             return {"status": "RUNNING", "active_id": review_id}
 
         criteria = (f"Compare all completed {pipeline.replace('-', ' ')} images for {view}. Rank Draft and Final images together. "

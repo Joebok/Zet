@@ -20,7 +20,7 @@ removal clear that board's reminders. Named Image Generation harvests and
 selection/removal use the saved slot assignments. Rows are advisory. They do not
 alter candidate eligibility, lock protection, or publication state.
 
-Opening the page reads the ledger and projects captions from saved owner/route
+Opening the page reads the ledger oldest first and projects captions from saved owner/route
 fields. Narrative reminders resolve the saved story, scene, and target IDs through
 the repository's read-only revision projection, with per-list caching and saved
 label/ID fallbacks when records are unavailable. The page does not poll, search

@@ -106,15 +106,15 @@ class NarrativeGenerationService:
                     previous = {**previous, "status": "INTERRUPTED", "active_id": ""}
                 record["luna_review"] = {**previous, "status": "RUNNING", "active_id": review_id}
                 self.repository.write(record, story, scene, target)
-                from zet.services.todo_service import TodoService
-                TodoService(self.author.app).apply(f"luna-start:{story}:{scene}:{target}:{review_id}",
-                    clear=[("board-filled", {"story": story, "scene": scene, "target": target})])
                 with _LUNA_REVIEW_ACTIVE_LOCK:
                     _LUNA_REVIEW_ACTIVE.add(review_id)
             elif previous.get("active_id") != review_id:
                 return previous
         if not _review_id:
             _LUNA_REVIEW_WORKERS.submit(self._run_luna_review_worker, story, scene, target, review_id)
+            from zet.services.todo_service import TodoService
+            TodoService(self.author.app).apply(f"luna-start:{story}:{scene}:{target}:{review_id}",
+                clear=[("board-filled", {"story": story, "scene": scene, "target": target})])
             return {"status": "RUNNING", "active_id": review_id}
         criteria = (f"Rank all completed Narrative {record.get('kind', 'scene')} images together. Assess fidelity to the current prompt, "
                     "story and source continuity, composition, subject readability, and visible image artifacts. "
