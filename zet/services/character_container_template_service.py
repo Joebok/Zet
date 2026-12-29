@@ -627,7 +627,7 @@ class CharacterContainerTemplateService:
                         "Return complete replacement bullets, preserving bullet prefixes. Put the Markdown bullet marker first, then the view tag and prose, for example '* [rearish] Describe the waves from behind.' "
                         "Valid view tags may be added, removed or changed to implement the direction. A replacement may contain multiple newline-separated bullets in the same section; never put a second view scope inside a bullet. Use an empty edits array when no edit is warranted. "
                         + (f"View context: {json.dumps(prompt_views, ensure_ascii=False)}\n"
-                           if scope["pipeline"] == "head-image-edit" else "") +
+                           if scope["pipeline"] == "head-image-edit" else "")
                         + crop_guidance
                         + f"View tag syntax: {_view_tag_guidance()}\nSection: {section}\nDirection: {record['direction']}\nEditable lines: {json.dumps(section_lines, ensure_ascii=False)}")
                     try:
