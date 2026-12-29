@@ -369,6 +369,12 @@ class CharacterAssetContainerService:
             if candidate_requirements:
                 criteria += " Apply each captured hair requirement only to its labeled output."
         if pipeline == "body-reference":
+            for candidate in candidates:
+                captured_prompt = str((candidate.get("render_request") or {}).get("prompt") or "")
+                if captured_prompt:
+                    candidate_requirements[candidate["candidate_id"]] = (
+                        "Evaluate fitment clothing only against this candidate’s captured prompt. " + captured_prompt
+                    )
             criteria += (
                 " Check the stance of each finished image: both heels and both forefeet should rest on the same floor plane."
                 " Treat any raised heel, tiptoe stance, or lifted foot as a material pose defect."

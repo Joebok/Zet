@@ -400,7 +400,14 @@ def load_body_reference_section_data(project_root: Path, template_path: Path) ->
     character_phase = extract_template_field(template_path, ["Character Phase", "Phase"])
     gender_presentation = extract_template_field(template_path, ["Gender Presentation", "Gender"])
     variant_name = technical_modesty_variant(character_phase, gender_presentation)
-    if variant_name in global_sections:
+    override = str(sections.get("BODY_REFERENCE_FITMENT_OVERRIDE") or "").strip()
+    if override.casefold() == "none":
+        sections["TECHNICAL_MODESTY_LAYER"] = ""
+        sources["TECHNICAL_MODESTY_LAYER"] = sources.get("BODY_REFERENCE_FITMENT_OVERRIDE", {})
+    elif override:
+        sections["TECHNICAL_MODESTY_LAYER"] = sections["BODY_REFERENCE_FITMENT_OVERRIDE"]
+        sources["TECHNICAL_MODESTY_LAYER"] = sources.get("BODY_REFERENCE_FITMENT_OVERRIDE", {})
+    elif variant_name in global_sections:
         sections["TECHNICAL_MODESTY_LAYER"] = global_sections[variant_name]
         if variant_name in global_sources:
             sources["TECHNICAL_MODESTY_LAYER"] = dict(

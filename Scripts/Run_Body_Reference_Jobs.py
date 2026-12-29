@@ -109,7 +109,7 @@ Reviewed At:
 - [ ] Prompt includes requested view token and plain-language view instruction.
 - [ ] Prompt includes body facts.
 - [ ] Prompt includes identity/body preservation rules.
-- [ ] Prompt includes plain tank top and shorts fitment clothing.
+- [ ] Prompt uses the selected fitment override or phase and presentation default, or omits fitment when requested.
 - [ ] Prompt avoids costume sections.
 - [ ] Prompt avoids picaresque/flavor sections.
 - [ ] Prompt avoids narrative scene instructions.
@@ -253,6 +253,9 @@ def compile_body_reference_job(
         "CHARACTER_PHASE": phase,
         "VIEW_TOKEN": view_token,
         "VIEW_LABEL": str(view_data["label"]),
+        "BODY_REFERENCE_FITMENT_HEADING": (
+            "## Fitment clothing" if str(selection.sections.get("TECHNICAL_MODESTY_LAYER") or "").strip() else ""
+        ),
         "VIEW_INSTRUCTION": view_instruction(view_data, "body", task, include_intro=True),
         "BACKGROUND_TREATMENT": load_background_treatment(project_root),
         **contract_values,

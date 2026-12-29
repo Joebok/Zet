@@ -18,6 +18,7 @@
     "IDENTITY_PRESERVATION_HAIR": {"label": "Identity Preservation — Hair", "description": "Hairstyle identity rules for expression rendering.", "required_content": false},
     "IDENTITY_PRESERVATION_EARS": {"label": "Identity Preservation — Ears", "description": "Ear anatomy and visibility rules.", "required_content": false},
     "SCENE_CHARACTER_IDENTITY": {"label": "Scene Character Identity", "description": "Compact complete identity description consumed by scene building.", "required_content": false},
+    "BODY_REFERENCE_FITMENT_OVERRIDE": {"label": "Body-Reference Fitment Override", "description": "Optional fitment clothing. Leave blank for the phase and presentation default, or enter none to omit fitment clothing.", "required_content": false, "optional_section": true},
     "BODY_REFERENCE_CHARACTER_REQUIREMENTS": {"label": "Body-Reference Character Requirements", "description": "Character-varying body-reference requirements only.", "required_content": false},
     "CHARACTER_ASSEMBLY_CHARACTER_REQUIREMENTS": {"label": "Character-Assembly Character Requirements", "description": "Character-varying preservation exceptions for assembly.", "required_content": false},
     "CHARACTER_ASSEMBLY_GENERAL_INSTRUCTIONS": {"label": "Character-Assembly General Instructions", "description": "Optional character-specific assembly changes across views.", "required_content": false, "optional_section": true},
