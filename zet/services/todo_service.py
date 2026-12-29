@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from zet.services.runtime_state_service import workflow_root
+from zet.services.workflow_storage import file_lock
 
 
 class TodoService:
@@ -86,7 +87,7 @@ class TodoService:
 
     def list(self):
         with self._connection() as db:
-            rows = db.execute("SELECT id, kind, owner, route, label, created_at FROM reminders ORDER BY created_at DESC, id DESC").fetchall()
+            rows = db.execute("SELECT id, kind, owner, route, label, created_at FROM reminders ORDER BY created_at ASC, id ASC").fetchall()
         items = [{**dict(row), "owner": json.loads(row["owner"]), "route": json.loads(row["route"])}
                  for row in rows]
         narrative_cache = {}
@@ -178,6 +179,33 @@ class TodoService:
         if "container_id" in owner or {"story", "scene", "target"} <= owner.keys() or {"session_id", "view"} <= owner.keys():
             return owner
         return None
+
+    def start_luna_review(self, reminder_id):
+        with file_lock(self.path.with_suffix(".review.lock")):
+            owner = self.get_board_reminder(reminder_id)
+            if not owner:
+                return False
+            try:
+                if "container_id" in owner:
+                    from zet.services.character_asset_container_service import CharacterAssetContainerService
+                    result = CharacterAssetContainerService(self.app).luna_review(
+                        owner["character"], owner["phase"], owner["pipeline"], owner.get("costume", ""),
+                        owner["view"], outerwear=owner.get("outerwear", ""))
+                elif {"story", "scene", "target"} <= owner.keys():
+                    result = self.app.narrative_generation_service.luna_review(
+                        owner["story"], owner["scene"], owner["target"])
+                else:
+                    value = self.app.minor_character_service._read(owner["session_id"])
+                    result = self.app.minor_character_service.text_action(
+                        owner["session_id"], owner["view"], "luna-review", {"revision": value["revision"]})
+                    status = result.get("boards", {}).get(owner["view"], {}).get("luna_review", {}).get("status")
+                    if status != "RUNNING":
+                        error = result.get("boards", {}).get(owner["view"], {}).get("luna_review", {}).get("error")
+                        raise ValueError(error or "Luna Review could not be queued.")
+            except (ValueError, KeyError, FileNotFoundError):
+                raise
+            self.dismiss(reminder_id)
+            return True
 
     def clear_owner(self, event_id, **scope):
         if not scope:

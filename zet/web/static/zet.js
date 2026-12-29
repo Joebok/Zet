@@ -222,6 +222,7 @@ const todoPage = document.querySelector("#todo-page");
 const todoList = document.querySelector("#todo-list");
 const todoStatus = document.querySelector("#todo-status");
 let todoRequest = 0;
+const pendingTodoReviews = new Set();
 const UNIVERSE_SCOPED_PAGES = new Set(["recent-renders", "todo", "character-asset-container", "minor-characters", "image-generation", "narrative"]);
 let recentRendersStream;
 const characterNavigation = document.querySelector("#character-navigation");
@@ -11951,11 +11952,24 @@ async function loadTodo() {
       open.href = `/?${new URLSearchParams({...item.route, universe_id: universeId})}`; open.textContent = "Open workspace";
       if (item.kind === "board-filled" && (item.owner?.container_id || (item.owner?.story && item.owner?.scene && item.owner?.target) || (item.owner?.session_id && item.owner?.view))) {
         const review = document.createElement("button"); review.type = "button"; review.textContent = "Luna Review";
+        const reviewKey = `${universeId}:${item.id}`;
+        review.disabled = pendingTodoReviews.has(reviewKey);
         review.addEventListener("click", async () => {
+          if (pendingTodoReviews.has(reviewKey)) return;
+          pendingTodoReviews.add(reviewKey);
           review.disabled = true;
-          try { await fetchJson(`/api/todo/${encodeURIComponent(item.id)}/luna-review?${new URLSearchParams({universe_id: universeId})}`, {method:"POST"}); todoStatus.textContent = "Luna Review started."; }
-          catch (error) { todoStatus.textContent = error.message; }
-          finally { review.disabled = false; }
+          try {
+            await fetchJson(`/api/todo/${encodeURIComponent(item.id)}/luna-review?${new URLSearchParams({universe_id: universeId})}`, {method:"POST", bindToPage:false});
+            if (universeId !== state.universeId) return;
+            row.remove();
+            todoStatus.textContent = todoList.rows.length ? "Luna Review started." : "Luna Review started. No reminders need attention.";
+            await loadTodo();
+          } catch (error) {
+            if (universeId === state.universeId && !isRequestCancellation(error)) todoStatus.textContent = error.message;
+          } finally {
+            pendingTodoReviews.delete(reviewKey);
+            if (universeId === state.universeId && row.isConnected) review.disabled = false;
+          }
         });
         actions.append(review);
       }

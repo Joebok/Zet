@@ -288,7 +288,7 @@ view, and fit as applicable. Narrative captions use the saved Story, scene, and
 target IDs for targeted read-only title lookup. Rows preserve Open workspace,
 Clear, and eligible Luna Review actions. The table scrolls within its own region
 on narrow screens. Loading occurs on page entry, explicit Refresh, or after
-dismissal without periodic requests. The [data model](../DATA_MODEL.md#to-do-reminders-issue-264)
+dismissal and accepted Luna Review requests without periodic requests. Reminders are ordered oldest first. A review action stays pending across list redraws and removes its row after the server accepts the request. Failed submissions retain the row for retry. The [data model](../DATA_MODEL.md#to-do-reminders-issue-264)
 owns reminder storage and projection behavior.
 
 ## Recent Renders
