@@ -289,6 +289,11 @@ Rendering priorities:
 
 <!-- ZET:END BODY_REFERENCE_CHARACTER_REQUIREMENTS -->
 
+## Fitment Override
+
+<!-- ZET:BEGIN BODY_REFERENCE_FITMENT_OVERRIDE -->
+<!-- ZET:END BODY_REFERENCE_FITMENT_OVERRIDE -->
+
 ---
 
 # Expression Negative Guidance

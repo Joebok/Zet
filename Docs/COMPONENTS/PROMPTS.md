@@ -13,6 +13,20 @@ Old marked sections remain readable. Brief editing guides are outside emitted se
 The full shared authoring manuals own detailed tag syntax. Generic view JSON, shared
 helpers, Head operation Markdown and the final Body wrapper keep their shared ownership.
 
+## Body-Reference Fitment Override (issue #322)
+
+The optional `BODY_REFERENCE_FITMENT_OVERRIDE` section in a character phase
+replaces Body-Reference fitment clothing. Missing, blank, or whitespace-only
+sections use the phase and gender-presentation default from
+`TECHNICAL_MODESTY_LAYER`. A section containing only `none` omits both fitment
+heading and clothing prose. Existing Character.md files can omit the optional
+section and continue to validate. The Body compiler resolves this once for
+traditional and local prompts, including V1 compatibility output and V2 analysis.
+Source maps retain the character section attribution for authored overrides.
+The Qwen wrapper uses the compiled selection, and container reviews apply each
+candidate's captured prompt requirements independently. Prepared prompts and
+existing finished images keep their captured inputs.
+
 ## Cropped Head references for long hair
 
 For hair that extends past the shoulders, set `HEAD_EDIT_LONG_HAIR_CROP` to `yes`. Head Image Edit frames the head and shoulder tops and lets visible strands continue through the crop. An empty or missing setting leaves the crop off, including on legacy templates. Character Assembly uses its own Requirements for the final endpoint, shape and overlap over the matching body. The Wizard and Head template improvement can propose changing the setting. Ask can show the section edit, which the Template Editor validates when saved.

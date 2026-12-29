@@ -315,12 +315,13 @@ class LocalBodyReferenceService:
         body = re.sub(r"\{\{[^}]+\}\}", "", manual_prompt)
         body = re.sub(r"^#+\s*", "", body, flags=re.MULTILINE)
         body = re.sub(r"\s+", " ", body).strip()
+        fitment = ("the compiled fitment clothing instructions"
+                    if "## Fitment clothing" in manual_prompt else "no fitment clothing")
         instruction = (
             f"Create one full-body technical Body-Reference image in the exact {view.replace('_', ' ').lower()} view. "
-            "Show the entire body from head to both soles, with a neutral standing pose, readable anatomy, "
-            "the configured neutral fitment shell, a simplified neutral mannequin head, and a plain neutral studio background. "
+            f"Show the entire body from head to both soles, with a neutral standing pose, readable anatomy, {fitment}, a simplified neutral mannequin head, and a plain neutral studio background. "
             "Keep body proportions, species morphology, head-to-body scale, shoulder and hip structure, limb lengths, "
-            "and fitment clothing consistent with the supplied character facts. Keep the mannequin head in scale with "
+            "Keep body proportions and species morphology consistent with the supplied character facts. Keep the mannequin head in scale with "
             "the body, with a featureless surface and no hair. "
             "Do not add costume details, props, weapons, "
             "dramatic action, cropping, text, shadows, or extra subjects."
@@ -1237,9 +1238,7 @@ class LocalBodyReferenceService:
             "A wide ear-tip span is not evidence of an oversized head. Distinguish apparent width from perspective, "
             "pose, hair, clothing, headgear, horns, or other protrusions from underlying anatomical proportion. "
             "Before failing, ask whether correction of the visible defect would materially improve usefulness as "
-            "a technical body reference. If not, it is insufficient for failure. Simple fitment clothing specified "
-            "below, including a tube top and compression shorts when requested, is not costume. Variation in its "
-            "cut or seams is low priority; fail fitment only if it obscures the body silhouette or adds substantial "
+            "a technical body reference. If not, it is insufficient for failure. Follow the captured fitment instructions for each candidate. Fail fitment only if it obscures the body silhouette or adds substantial "
             "unrequested garments. When a featureless mannequin head is specified, facial features, hair, or "
             "character likeness are material failures. Use uncertain only when an important PRIMARY visual trait "
             "truly cannot be judged. A clear visual pass must have pass=true and uncertain=false. If uncertain=true, "

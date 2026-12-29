@@ -6,8 +6,7 @@
         "full-body technical body-reference",
         "plain smooth neutral light gray studio background",
         "Even studio lighting",
-        "Entire body visible",
-        "simple neutral fitment clothing"
+        "Entire body visible"
       ],
       "forbidden_phrases": [
         "picaresque",
@@ -19,8 +18,7 @@
       ],
       "required_sections": [
         "BODY_DESCRIPTION_FACTS",
-        "BODY_REFERENCE_CHARACTER_REQUIREMENTS",
-        "TECHNICAL_MODESTY_LAYER"
+        "BODY_REFERENCE_CHARACTER_REQUIREMENTS"
       ],
       "forbidden_section_patterns": [
         "*_PICARESQUE",

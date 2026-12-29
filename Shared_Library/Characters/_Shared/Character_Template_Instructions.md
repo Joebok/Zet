@@ -31,7 +31,42 @@ than editing saved job inputs or old proposal evidence.
 - Begin view-dependent bullets with comma-separated view tags such as `* [f,fr] ...`; untagged facts intentionally apply to all views.
 - Use `<!-- ZET:VIEW_DOMAIN head -->` or `body` inside a marked section when its line tags should use the head or body orientation. Costume sections use `body`.
 - Use `<!-- ZET:VIEW_DEFAULT face_visible -->` to set a section default, `[all]` to restore all views on one bullet, and `<!-- ZET:CANON_ONLY -->` for documentation that must never reach generation prompts.
-- Do not add technical fitment clothing. Zet selects the global modesty layer: Youth for any youth phase, adult feminine or masculine for recognized adult phases, and Default for Elder and every other phase.
+### Body-Reference Fitment Override
+
+Use this optional section in `Character.md` when a character phase needs different technical clothing in Body-Reference images. The compiler selects the normal Youth, adult feminine, adult masculine, or Default fitment when the marked section is absent, empty, or whitespace-only. The compiler treats `none` as a control value only when it is the entire section body, ignoring surrounding whitespace and letter case. It omits the Fitment clothing heading and clothing instructions in that case.
+
+Use these exact heading and markers. Put the override text between the markers. Leave the space between them empty to keep the default.
+
+```markdown
+## Fitment Override
+
+<!-- ZET:BEGIN BODY_REFERENCE_FITMENT_OVERRIDE -->
+<!-- ZET:END BODY_REFERENCE_FITMENT_OVERRIDE -->
+```
+
+For custom clothing, write the complete desired fitment instructions inside the markers. They replace the whole compiler default.
+
+```markdown
+## Fitment Override
+
+<!-- ZET:BEGIN BODY_REFERENCE_FITMENT_OVERRIDE -->
+- Matte charcoal sleeveless top.
+- Matching fitted shorts.
+- No footwear or additional garments.
+<!-- ZET:END BODY_REFERENCE_FITMENT_OVERRIDE -->
+```
+
+To omit fitment clothing, use only `none` inside the markers.
+
+```markdown
+## Fitment Override
+
+<!-- ZET:BEGIN BODY_REFERENCE_FITMENT_OVERRIDE -->
+none
+<!-- ZET:END BODY_REFERENCE_FITMENT_OVERRIDE -->
+```
+
+Existing Character.md files without this section remain valid and keep the compiler default. Add the marked section to an older template only when an override is needed. The defaults are Youth for any youth phase, adult feminine or masculine for recognized adult phases, and Default for Elder and every other phase.
 
 ## View visibility tags
 
