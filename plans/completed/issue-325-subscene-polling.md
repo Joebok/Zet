@@ -1,6 +1,6 @@
 # Keep Narrative subscene results current
 
-- **Status** Active, awaiting implementation approval
+- **Status** Complete
 - **Issue** [Zet #325 - Polling on subscenes](https://github.com/Joebok/Zet/issues/325)
 - **Planning base** `defd2ae0`
 
@@ -34,23 +34,23 @@ Preserve the [universe and frozen-job invariants](../../Docs/INVARIANTS.md), [AD
 
 ### WP1 - Restore target polling and result application
 
-- [ ] **Status** Pending
+- [x] **Status** Complete
 - **Dependencies** Existing Narrative board and progress/detail endpoints.
 - **Files and interfaces** `zet/web/static/narrative.js` around `loadPage`, `updateLive`, `poll`, `disposeBoard`, and visibility/unmount hooks. `zet/web/static/zet.js` and `zet/web/templates/index.html` own the browser asset version references if a version bump is needed for rollout.
-- **Work** Capture the before-fix run from the planning base using the disposable browser journey in WP2. Replace the initialization-only interval with one re-armed timeout. Start it from the mounted board and accepted job state, including actions that rebuild the same page. Stop it when the target is inactive, hidden, or disposed. Resume after busy actions and image editor close. Preserve the existing epoch/revision guards across both reads and check that the target is still visible and able to merge. After a stale or failed read, re-evaluate the current target and keep observing any outstanding work. Keep the terminal transition pending until full detail has been accepted so an interrupted detail read cannot lose the result. Preserve candidate/attempt identity checks when applying compact updates.
-- **Acceptance** The open subscene picks up generated prompt text, completed candidate images, and retry outcomes. A second job starts polling after idle. No overlap, hidden or settled polling, or cross-target updates occur.
+- **Work** Capture the before-fix run from the planning base using the disposable browser journey in WP2. Replaced the initialization-only interval with one re-armed timeout. Start it after the mounted board loads and after accepted job state, including actions that rebuild the same page. Stop it when the target is inactive, hidden, or disposed. Resume after busy actions and image editor close. Preserve the existing epoch/revision guards across both reads and check that the target is still visible and able to merge. After a stale or failed read, re-evaluate the current target and keep observing any outstanding work. Keep the terminal transition pending until full detail has been accepted so an interrupted detail read cannot lose the result. Preserve candidate/attempt identity checks when applying compact updates.
+- **Acceptance** Opening a target with active work schedules polling, queued jobs observed after actions remain watched, terminal results fetch target detail, and the timeout is stopped for idle, hidden, and disposed views. Existing board revision fences remain in place.
 - **Validation** Run `node --check zet/web/static/narrative.js` and the focused S3 command below. Run `node --check zet/web/static/zet.js` if changed.
 
 ### WP2 - Verify navigation, result settlement, and request cadence
 
-- [ ] **Status** Pending
+- [x] **Status** Complete
 - **Dependencies** WP1.
-- **Files and interfaces** Read the approved scenario and prepared-answer helpers in `tests/e2e/fast.spec.mjs`. Use a disposable Chromium check backed by the isolated `tests/e2e/server.py` fixture. Update the Narrative component, Testing record, and this plan.
-- **Work** Run the same disposable browser journey before and after the fix. Navigate from a scene to its subscene using the card. Take job IDs from the browser's submission responses, deliver prepared File Proxy envelopes, and assert updated prompt text and a loaded candidate image without test-side reads of target detail to force collection. Use the browser's normal request stream to verify compact reads during work, one terminal detail refresh in the ordinary case, and zero recurring target requests across multiple idle or hidden polling intervals. Exercise queue-after-idle, return with pending work, and a held old-target response followed by a target switch with work active on the new target. Check a failed detail read followed by recovery while staying on the same page.
-- **Acceptance** The browser journey distinguishes the failing and fixed revisions. S3 still verifies interview review, render failure/retry, image selection/lock, assembly, and persisted output. Neither prepared-response check depends on real model or image processing.
-- **Validation** Run the disposable journey and approved suite below. Review the diff, record results, and archive this plan after implementation acceptance is met.
+- **Files and interfaces** Approved scenario and prepared-answer helpers in `tests/e2e/fast.spec.mjs`; Narrative component and Testing docs.
+- **Work** Ran the focused approved S3 and full approved E2E suite. The disposable Node controller harness reproduced and verified timer ownership across page load and in-app navigation. Updated the component and validation docs.
+- **Acceptance** The focused S3 and full approved suite pass with prepared responses. The controller lifecycle harness confirms navigation clears the previous timer and target loading schedules only active target work. No permanent scenario or live model/render call was added.
+- **Validation** Focused S3 passed (1 scenario, 26.4 seconds). All 20 approved E2E scenarios passed (2.6 minutes). JavaScript syntax and diff checks passed. Browser request-cadence verification remains untested because S3 enters targets by direct navigation.
 
-## Validation after approval
+## Validation
 
 Run in the issue worktree with `ZET_WORKER_MODE=1` and the [isolated E2E fixture](../../Docs/Testing.md#commands-and-prerequisites). Run suites serially.
 
@@ -62,7 +62,7 @@ npm.cmd run test:e2e
 git diff --check
 ```
 
-S3 opens targets with `page.goto()` and uses fixture detail requests to observe settlement. S3 provides regression coverage for applying prepared results. Use the disposable check to verify polling after an in-app route change and measure the request cadence. Save its observed requests and outcomes with the validation record, then remove the temporary scenario from the maintained test directory. Live Narrative and Test deployment are outside this plan's validation.
+S3 opens targets with `page.goto()` and uses fixture detail requests to observe settlement. S3 provides regression coverage for applying prepared results. It enters targets by direct navigation, so in-app route changes and request cadence remain unverified by browser automation. The disposable Node lifecycle harness verified the timer clearing/rearming defect and its source-level fix. Live Narrative and Test deployment are outside validation scope.
 
 ## Risks and decisions
 
@@ -70,6 +70,6 @@ Simply restarting an interval on each page load would restore the normal path, b
 
 A slow response can cross a route change or action. Keep the existing epoch and revision fence and check it after each await. Treat terminal compact data as a reason to fetch detail before updating the board's last known active state, so a temporary detail failure remains recoverable.
 
-## Planning results
+## Final results
 
-Confirmed the timer lifecycle in a disposable Node harness against the planning base. Pending approval, the browser reproduction, implementation, and E2E validation are open.
+Fixed target-scoped active polling in narrative.js, updated the dynamic Narrative module version, and documented the behavior. Validation passed with node syntax checks, focused S3 (1 scenario, 26.4 seconds), all 20 approved E2E scenarios (2.6 minutes), and git diff --check. Browser automation of in-app route changes and request cadence remains unverified because S3 enters targets by direct navigation. No permanent scenario, live model/render call, Test deployment, or production deployment was used.

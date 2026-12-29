@@ -1045,6 +1045,18 @@ inventory. The live Narrative check remains separately requested.
 Deployment entries describe observations at their recorded revision and date;
 they are not a fresh runtime health check.
 
+## Narrative target polling (issue #325)
+
+On the issue branch, a disposable Node lifecycle harness confirmed the original
+controller started its two-second interval once, then cleared it on in-app
+navigation and subsequent target loads without restarting it. After the
+target-scoped timeout fix, `node --check zet/web/static/narrative.js` passed,
+the focused S3 Narrative workflow passed (1 scenario, 26.4 seconds), and
+`npm.cmd run test:e2e` passed all 20 approved scenarios (2.6 minutes). These
+checks use prepared responses and do not exercise live generation. The maintained
+S3 task still enters targets by direct navigation, so it does not verify the
+in-app route change or request cadence independently.
+
 ## AI ownership final integration (2026-12-02)
 
 After Phases A-D, `npm.cmd run test:e2e` passed all 20 existing scenarios in
