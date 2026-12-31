@@ -214,6 +214,9 @@ function publishBoard() {
 
 function disposeBoard() {
   boardEpoch++;
+  pollRefreshPending = false;
+  clearTimeout(pollTimer);
+  pollTimer = null;
   const previous = board;
   board = null;
   previous?.dispose();
@@ -1496,7 +1499,7 @@ async function poll(refreshIdle = false) {
     Object.values(detail.jobs).some(job => isNarrativeActive(job.status));
   if (!working && !refreshIdle) { clearTimeout(pollTimer); pollTimer = null; return; }
   const epoch = boardEpoch, observed = revision, url = base();
-  const current = () => !disposed && epoch === boardEpoch && revision === observed && !busy;
+  const current = () => !disposed && epoch === boardEpoch && revision === observed && !busy && !document.hidden && !imageEditor;
   pollBusy = true;
   try {
     if (!refreshIdle) {
@@ -1520,6 +1523,8 @@ async function poll(refreshIdle = false) {
     if (current()) mergeTarget(updated);
   } catch (error) { if (current()) status(error.message, true); }
   finally {
+    if (refreshIdle && !disposed && epoch === boardEpoch && !document.hidden &&
+        (revision !== observed || imageEditor || busy)) pollRefreshPending = true;
     pollBusy = false;
     if (pollRefreshPending && !disposed && !document.hidden && !imageEditor && !busy) {
       pollRefreshPending = false;
@@ -1529,12 +1534,24 @@ async function poll(refreshIdle = false) {
 }
 
 function schedulePoll() {
-  clearTimeout(pollTimer);
-  pollTimer = null;
-  if (disposed || document.hidden || !board || imageEditor || pollBusy || busy) return;
+  if (disposed || document.hidden || !board) return;
+  if (pollRefreshPending && !imageEditor && !pollBusy && !busy) {
+    pollRefreshPending = false;
+    clearTimeout(pollTimer);
+    pollTimer = null;
+    void poll(true);
+    return;
+  }
+  if (imageEditor || pollBusy || busy) return;
   const active = llmSubmitting || detail?.luna_review?.status === 'RUNNING' ||
     Object.values(detail?.jobs || {}).some(job => isNarrativeActive(job.status));
-  if (active) pollTimer = setTimeout(() => { pollTimer = null; void poll(); }, 2000);
+  if (!active) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+    return;
+  }
+  if (pollTimer !== null) return;
+  pollTimer = setTimeout(() => { pollTimer = null; void poll(); }, 2000);
 }
 
 async function start(actionName, count = 1, slot, retryJobId, renderMode = 'draft', expectedCandidateId) {
@@ -2049,7 +2066,7 @@ window.ZetNarrativeAskContext = (mode, owner) => {
 };
 listen(document, 'visibilitychange', () => {
   if (document.hidden) { clearTimeout(pollTimer); pollTimer = null; }
-  else void poll(true);
+  else { pollRefreshPending = true; schedulePoll(); }
 });
 try {
   await initialize();

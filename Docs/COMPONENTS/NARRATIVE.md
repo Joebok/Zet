@@ -51,10 +51,12 @@ used for each submitted request, and the scene page shows the effective model.
 
 Saved prompt changes set a permanent, advisory `source_change_fyi` on affected
 finished candidates. The mounted target polls compact progress every two seconds
-only while visible work is active. Target navigation resumes polling when the
-destination has active work, and settlement fetches detail so completed prompts,
-images and failures reach the open board. Tab return triggers a reconciliation
-and resumes polling when work remains. Draft cleanup requires a state-bound preview and approval
+only while visible work is active. Routine edits preserve the active poll deadline.
+Target navigation resumes polling when the destination has active work, and
+settlement fetches detail so completed prompts, images and failures reach the open
+board. Tab return triggers one reconciliation after a busy action or image editor
+releases the board, then resumes polling when work remains. Draft cleanup requires
+a state-bound preview and approval
 for each selection or lock it would clear; protected target deletion uses the
 same in-page dialog. See [ADR 0045](../DECISIONS/0045-finished-image-source-policy.md).
 Candidate deletion records owned image and lettering paths before cleanup, so a

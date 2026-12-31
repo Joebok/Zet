@@ -3925,7 +3925,7 @@ if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, cha
         showStoryMessage(error.message, "error");
       }
     }
-    const {mountNarrative} = await import('/static/narrative.js?v=issue325-active-target-polling');
+    const {mountNarrative} = await import('/static/narrative.js?v=issue329-active-polling-refresh');
     if (!pageLoadIsCurrent(pageLoad)) return false;
     const pending = mountNarrative(document.querySelector('#narrative-page'), state.universeId, async next=>{
       const requested = location.search;

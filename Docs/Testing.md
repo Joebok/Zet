@@ -1062,6 +1062,21 @@ checks use prepared responses and do not exercise live generation. The maintaine
 S3 task still enters targets by direct navigation, so it does not verify the
 in-app route change or request cadence independently.
 
+## Narrative polling while editing (issue #329)
+
+On the issue branch, the focused S3 Narrative scenario passed (1 scenario,
+27.5 seconds), and `npm.cmd run test:e2e` passed all 20 approved scenarios
+(2.5 minutes). A disposable Node harness extracted the actual Narrative
+`poll()` and `schedulePoll()` functions. Fake timers confirmed repeated
+scheduling across 30 seconds of input preserved the original two-second
+deadline. With a tab-return refresh pending behind an image editor, closing the
+editor issued one idle detail GET, resumed the timer for active work, and
+stopped polling after settlement. Changed-script syntax checks and
+`git diff --check` passed. The approved browser scenarios do not exercise
+continuous editing against active polling or the tab-return/editor-close
+journey, so those interactions remain unverified in Chromium. No permanent
+scenario or live render was added.
+
 ## AI ownership final integration (2026-12-02)
 
 After Phases A-D, `npm.cmd run test:e2e` passed all 20 existing scenarios in
