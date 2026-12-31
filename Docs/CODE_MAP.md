@@ -1062,3 +1062,7 @@ Issue 288: `view_conditioning_service._expand` owns canonical/short view tokens.
 `CharacterContainerTemplateService` owns bounded prose-bullet replacements and
 rejected evidence. Container and Fitting Room controllers display the same review
 notes; private-source ownership and separate promotion remain in Fitting Room.
+
+## Pose workspace changes (issue #339)
+
+`CostumePoseService.run_preview` and `run_views` own body-view admission, protected effect IDs and batch replacement. `costume_pose_router.py` exposes preview and submit. `costume_poses.js` owns the locked-image overview, run dialog and pair routes. The shared `record_harvests` publishes committed Pose attempts to Recent Renders. Repository locks serialize preparation, collection and explicit candidate mutations with journal recovery.

@@ -2950,3 +2950,7 @@ Room promotion and artistic image quality were not exercised. See the
 ## Dashboard issue capture removal (issue #298)
 
 The approved 20-scenario E2E baseline passed after removing dashboard task capture and issue attention polling. The baseline still exercises Narrative, character review, Image Generation and Zines. It does not cover the retained loopback worker protocol or production release recovery. Browser scripts passed Node syntax checks. Python compile checks passed for active changed modules. The archived Scene Builder integration excerpts are historical snippets and are not standalone runnable modules.
+
+## Pose workspace changes (issue #339)
+
+The approved E2E baseline passed all 20 scenarios in 2.0 minutes. The run logged a non-fatal storage-maintenance lock contention warning at startup. JavaScript syntax, Python compilation and git diff --check passed. Disposable isolated checks passed body-view planner skips and stale approvals, four-candidate preparation and ordered inputs, approved lock-clear journal/receipt recovery, interrupted prepared-slot recovery, Recent Renders grouping/replay/destination, and browser overview/dialog defaults/empty four-slot board. Wide and narrow board screenshots were inspected. These checks use prepared data and stubbed provider boundaries. Live rendering quality, Test acceptance and Production deployment remain unverified. No permanent test scenarios were added.

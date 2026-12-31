@@ -129,6 +129,18 @@ def create_costume_pose_router(resolve_app):
         except (CostumePoseError, ValueError, OSError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
+    @router.post("/api/costume-poses/run/preview")
+    def preview_run(payload: dict = Body(...), character: str = Query(...), phase: str = Query(...),
+                    costume: str = Query(...), outerwear: str = Query(""), universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            return CostumePoseService(app).run_preview(character, phase, costume, outerwear,
+                payload.get("body_views", []), payload.get("quality"), payload.get("clear_locked") is True)
+        except (ValueError, OSError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
     @router.post("/api/costume-poses/run")
     def run_selected(payload: dict = Body(...), character: str = Query(...), phase: str = Query(...),
                      costume: str = Query(...), outerwear: str = Query(""), universe_id: str = Query("")):
@@ -136,6 +148,12 @@ def create_costume_pose_router(resolve_app):
         if universe_id and universe_id != app.universe_id:
             raise HTTPException(status_code=404, detail="The requested universe is not active.")
         try:
+            if "body_views" in payload:
+                return CostumePoseService(app).run_views(character, phase, costume, outerwear,
+                    payload["body_views"], quality=payload.get("quality"),
+                    clear_locked=payload.get("clear_locked") is True,
+                    expected_revision=payload.get("expected_revision"),
+                    approved_effects=payload.get("approved_effects", []))
             return CostumePoseService(app).prepare_many(character, phase, costume, outerwear,
                 payload.get("pairs", []), quality=payload.get("quality"),
                 expected_revision=payload.get("expected_revision"),

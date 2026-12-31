@@ -17,3 +17,7 @@ Pose state is owned by a versioned per-outfit repository. The shared image produ
 Routine source-change advice reads no image bytes or hashes. A retry uses current locks when their lock identities changed and opens a fresh pair run, keeping differently sourced candidates out of one review cohort. Matching lock identities allow retry to reuse the original captured inputs. Old finished candidates remain available under existing selection rules. New workflows do not depend on historical template or source freshness.
 
 Character and phase rename move Pose workspace data with other character state and refuse active renders, reviews or pending publication journals. Costume and outerwear rename, archive, template-rule lifecycle, and full isolated visual-quality validation remain part of the active issue plan.
+
+## Issue #339 replacement policy
+
+An approved body-view run clears the admitted pair's working selection and slots. Older captured render evidence remains stored. Missing source locks and retained Pose locks cause that pair to be skipped. Explicitly clearing a Pose lock requires image-specific approval and uses the existing preservation and Inventory receipt journal. Interrupted preparation is retryable.

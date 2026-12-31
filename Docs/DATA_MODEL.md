@@ -896,3 +896,7 @@ so it is recalculated when the restored workspace is opened.
 ## Narrative study assistance
 
 Universe `NarrativeStudies/<id>/study.json` remains version 1. Optional versioned `assistance` state records the current session and review lifecycle; records without it remain valid manual studies. Immutable provider request/result artifacts and replaced session archives are stored beneath the study's assistance directory. Established prose remains governed by the existing study field and total limits. Apply atomically updates selected established values, the study revision when content changes, proposal dispositions and the operation receipt. Session revision is independent from study revision. See [Narrative](COMPONENTS/NARRATIVE.md#study-assistance-issue-181).
+
+## Pose replacement (issue #339)
+
+Schema version 1 and existing pair keys remain current. A body-view run replaces four working slots, clears the working selection and increments selection fencing, while retaining older candidate evidence. Approved lock removal stages the new pair record through the existing Inventory journal. Concrete archived asset IDs remain available to saved bindings. Recent Renders keys completed attempts by Pose workspace, pair, candidate and attempt.

@@ -848,3 +848,7 @@ empty picker. The existing two-image conversation limit applies.
 ## Head-turn Poses (issue #335)
 
 The Poses page is entered from the exact Costume Dressing outfit. It groups supported body/head turn pairs, offers lazy previews of the current locked inputs in render order, and opens inputs or finished candidates in the shared fullscreen viewer. Operators can select eligible pairs across the outfit for grouped render submission, approve each previous selection with its image preview, and use pair-level Luna Review, Stop, retry, Select, Lock and Unlock actions. Candidate cards identify both views, quality, selection history and the Pose-local **Ref image changed** advisory. Older finished candidates remain available in a collapsed history list. Polling is active only while a pair has unfinished renders or review work.
+
+## Pose overview and boards (issue #339)
+
+Character Overview offers Pose beside Fitting Room for each outfit. Poses shows four locked-image cards per body view, with links to dedicated body/head candidate boards and transparent previews. Boards retain Pose guidance, candidate review and publication actions and a return link. Run Poses opens body-view and quality selection with Clear locked images initially unchecked. Each affected protected image is previewed and individually approved. Newly harvested Pose attempts appear in Recent Renders with a direct pair-board link.
