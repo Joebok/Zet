@@ -1,6 +1,6 @@
 # Keep library backups running when a previous blob cannot be read
 
-Status | Active, awaiting plan approval
+Status | Complete
 --- | ---
 Issue | [Zet #327](https://github.com/Joebok/Zet/issues/327)
 Planning baseline | `9b27610131abf4341cfa2aba06e265b2586b4e6b`
@@ -33,7 +33,7 @@ Update [the operator guide](../../Docs/LIBRARY_BACKUP.md) and [the validation re
 
 ### WP1 - Make capture tolerate an unreadable prior blob
 
-- Status is pending. This packet has no implementation dependencies.
+- Status is complete. This packet has no implementation dependencies.
 - Files and interfaces are `zet/services/library_backup_service.py`, the existing `capture` entry point, and its private capture logic.
 - Share one capture-local blob check across unchanged-source reuse, per-file fallback, final retention, and the existing-blob check during install. Keep digest and size verification authoritative. Distinguish expected filesystem read errors from an absent or mismatched blob and keep the strict public verify path separate.
 - Route failed reuse into the current staging flow. When the staged digest already names an unreadable destination, try the existing atomic install with its sharing-violation retry. If the install succeeds, verify the repaired path before adding an entry. Apply that extra read to the repair case.
@@ -43,7 +43,7 @@ Update [the operator guide](../../Docs/LIBRARY_BACKUP.md) and [the validation re
 
 ### WP2 - Verify recovery through the backup commands and document it
 
-- Status is pending. This packet depends on WP1.
+- Status is complete. This packet depends on WP1.
 - Use the existing `zet.scripts.backup_library` capture, verify, and files-only restore commands with disposable fixtures. Update `Docs/LIBRARY_BACKUP.md` and `Docs/Testing.md` with the observed outcomes.
 - Exercise both retention paths, assert that healthy files can be verified and restored byte for byte from the published manifest, and confirm the existing CLI exit codes. Record validation results in the plan and archive it after successful implementation.
 - Run `python3 -B <temporary-fixture.py>` for fault injection and CLI assertions, `git diff --check` for the final patch, and `npm run test:e2e` for the approved delivery baseline. The dashboard baseline has no backup scenario.
@@ -64,4 +64,13 @@ Use a verified Python 3 interpreter with `ZET_WORKER_MODE=1`. Use temporary sour
 
 - Reproduced on the planning baseline using `python3 -B -` with two ordered text files in a temporary library. The initial capture succeeded. A targeted `PermissionError` on the next capture caused two reads of the first blob and escaped before the second blob was checked.
 - The repair path distinguishes a successful replacement from a destination path that remains unreadable after replacement. This keeps the published manifest verifiable in both cases.
-- Planning is complete. Implementation, documentation changes, and candidate validation await approval.
+- Implemented a capture-local prior-blob verification helper. Failed reads are logged while fresh source staging proceeds. Retention paths now omit unavailable bytes and record a manifest issue. Same-digest replacement is verified after atomic install.
+- Updated the backup operator guide and testing record. No permanent test or E2E scenario was added.
+
+## Final results
+
+- Changed `zet/services/library_backup_service.py`, `Docs/LIBRARY_BACKUP.md`, and `Docs/Testing.md`.
+- A disposable two-file fixture held a persistent `PermissionError` on the first prior blob. Capture published a partial manifest, verification passed, and files-only restore recovered the second file byte for byte.
+- A disposable same-digest fixture allowed fresh staged bytes to replace the unreadable blob. The clean manifest passed verification with one copied and one reused file.
+- `npm run test:e2e` passed all 20 approved scenarios. `git diff --check` passed before delivery.
+- No unresolved validation failures.

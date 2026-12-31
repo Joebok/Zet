@@ -150,6 +150,16 @@ def capture(source: Path, destination: Path) -> dict:
                     log.write(f"{datetime.now(timezone.utc).isoformat()} {issue}\n")
             except OSError as log_error:
                 print(f"Could not write backup issue log: {log_error}", file=sys.stderr)
+        def verify_prior(relative, prior):
+            blob = root / "blobs" / prior["sha256"]
+            try:
+                if blob.is_file() and digest(blob) == (prior["sha256"], prior["size"]):
+                    return True
+            except OSError as exc:
+                report(relative, str(exc), operation="prior-blob-read",
+                       saved=False, affects_manifest=False)
+                return False
+            return False
         progress_path = root / PROGRESS
         if progress_path.is_file():
             data = progress_path.read_bytes()
@@ -170,8 +180,7 @@ def capture(source: Path, destination: Path) -> dict:
                 fingerprint = source_fingerprint(path)
                 prior = previous.get(relative)
                 if prior and prior.get("source_fingerprint") == fingerprint:
-                    blob = root / "blobs" / prior["sha256"]
-                    if blob.is_file() and digest(blob) == (prior["sha256"], prior["size"]):
+                    if verify_prior(relative, prior):
                         entries.append(prior)
                         counts["reused"] += 1
                         return
@@ -184,10 +193,21 @@ def capture(source: Path, destination: Path) -> dict:
                 try:
                     sha, size = stage_file(path, temp)
                     blob = blob_directory / sha
-                    if not blob.is_file() or digest(blob) != (sha, size):
+                    installed_over_unreadable_blob = False
+                    try:
+                        existing_matches = blob.is_file() and digest(blob) == (sha, size)
+                    except OSError:
+                        existing_matches = False
+                        installed_over_unreadable_blob = True
+                        report(relative, "Unreadable existing blob replaced from source",
+                               operation="prior-blob-read", saved=True,
+                               affects_manifest=False)
+                    if not existing_matches:
                         retry_sharing_violation(
                             "blob-install", lambda: os.replace(temp, blob),
                         )
+                    if installed_over_unreadable_blob and digest(blob) != (sha, size):
+                        raise OSError(f"Installed backup blob failed verification: {relative}")
                 finally:
                     try:
                         retry_sharing_violation(
@@ -203,10 +223,12 @@ def capture(source: Path, destination: Path) -> dict:
                 report(relative, str(exc), operation=operation, saved=False)
                 prior = previous.get(relative)
                 if prior:
-                    blob = root / "blobs" / prior["sha256"]
-                    if blob.is_file() and digest(blob) == (prior["sha256"], prior["size"]):
+                    if verify_prior(relative, prior):
                         entries.append(prior)
                         counts["retained"] += 1
+                    else:
+                        report(relative, "Prior blob unavailable or failed verification",
+                               operation="prior-blob-read", saved=False)
             if entries and entries[-1]["path"] == relative:
                 def append_progress():
                     with progress_path.open("a", encoding="utf-8", newline="\n") as stream:
@@ -225,10 +247,12 @@ def capture(source: Path, destination: Path) -> dict:
             for relative, prior in previous.items():
                 if relative in captured_paths:
                     continue
-                blob = root / "blobs" / prior["sha256"]
-                if blob.is_file() and digest(blob) == (prior["sha256"], prior["size"]):
+                if verify_prior(relative, prior):
                     entries.append(prior)
                     counts["retained"] += 1
+                else:
+                    report(relative, "Prior blob unavailable or failed verification",
+                           operation="prior-blob-read", saved=False)
         if not entries:
             raise OSError("Backup captured no usable files: " + " | ".join(errors))
         manifest = {"format_version": FORMAT_VERSION,
