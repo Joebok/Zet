@@ -1,6 +1,6 @@
 # Head-Turn Poses
 
-**Status** Active, implementation in progress. WP1 is partially implemented. WP3 has a first pair-level render path. WP2 and WP4 through WP8 remain pending.
+**Status** Active, implementation in progress. WP1 is partially implemented. WP3 has a first pair-level render path. WP5 has initial candidate selection and Lock/Unlock actions. WP2 and WP4, plus remaining WP3 and WP5 through WP8 work, remain pending.
 
 **Issue** [Zet #335](https://github.com/Joebok/Zet/issues/335) · [Costume Poses specification](../../Docs-Joe/Costume%20Poses%20Specification.md)
 
@@ -65,7 +65,7 @@
 
 - **Dependencies** WP1 and WP4.
 - **Files and interfaces** Pose service and repository, `entity_library_service.py`, and `workflow_lock_journal.py`. Verify the existing `narrative_scene_service.py` library options and saved asset binding.
-- **Work** Journal local lock state against a catalog receipt using the shared publication mechanism. Bind one current owner per outfit and pair. Classify the asset as a costume pose and label/filter it with character, phase, exact outfit, body view, head view and quality. Keep its concrete ID and captured prompt. On unlock, use or narrowly extend `preserve_and_unbind_workflow_locks` to move the bytes into Inventory and retire the asset from approved picks in the same transaction. A later lock gets a fresh ID. Pose publication uses concrete asset IDs in the existing Narrative picker. Admission to Lock checks completed candidate membership, availability, lock and run state and the publication transaction. The Pose-local reference notice has no effect on Lock or the published metadata.
+- **Work** Candidate-level selection, Lock and Unlock actions are wired to the board. Lock publishes a concrete Inventory asset using the selected candidate's saved prompt. Unlock preserves the prior asset bytes and saved Narrative asset ID. Explicit publication journal recovery, costume-pose-specific Inventory classification, and protected archive policy remain pending. Journal local lock state against a catalog receipt using the shared publication mechanism. Bind one current owner per outfit and pair. Classify the asset as a costume pose and label/filter it with character, phase, exact outfit, body view, head view and quality. Keep its concrete ID and captured prompt. On unlock, use or narrowly extend `preserve_and_unbind_workflow_locks` to move the bytes into Inventory and retire the asset from approved picks in the same transaction. A later lock gets a fresh ID. Pose publication uses concrete asset IDs in the existing Narrative picker. Admission to Lock checks completed candidate membership, availability, lock and run state and the publication transaction. The Pose-local reference notice has no effect on Lock or the published metadata.
 - **Acceptance and validation** A disposable fixture uses the catalog and Narrative API to lock Draft and Final, verify exact prompt and classification, bind one pose as a scene element, unlock, then relock a new candidate. Confirm new picks offer only the current pose and the saved scene still resolves the old ID and bytes. Inject failure before and after the receipt to verify recovery.
 
 ### WP6 - Dressing entry point and Poses dashboard

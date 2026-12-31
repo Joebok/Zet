@@ -1,5 +1,7 @@
 """Universe-guarded transport for Costume Poses."""
-from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi import APIRouter, Body, HTTPException, Query, Request
+from fastapi.responses import FileResponse
+from zet.web.image_preview import preview_response
 
 from zet.services.costume_pose_service import CostumePoseError, CostumePoseService
 
@@ -57,5 +59,33 @@ def create_costume_pose_router(resolve_app):
             return CostumePoseService(app).progress(character, phase, costume, outerwear, body_view, head_view)
         except CostumePoseError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @router.post("/api/costume-poses/pair/candidates/{candidate_id}/{action}")
+    def candidate_action(candidate_id: str, action: str, payload: dict = Body(...),
+                         character: str = Query(...), phase: str = Query(...), costume: str = Query(...),
+                         body_view: str = Query(...), head_view: str = Query(...), outerwear: str = Query(""),
+                         universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            return CostumePoseService(app).action(character, phase, costume, outerwear, body_view, head_view,
+                candidate_id, action, payload.get("expected_revision"))
+        except (CostumePoseError, ValueError, OSError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @router.get("/api/costume-poses/pair/image/{candidate_id}")
+    def candidate_image(candidate_id: str, request: Request, character: str = Query(...), phase: str = Query(...),
+                        costume: str = Query(...), body_view: str = Query(...), head_view: str = Query(...),
+                        outerwear: str = Query(""), universe_id: str = Query(""), preview: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            image = CostumePoseService(app).candidate_image(character, phase, costume, outerwear,
+                                                             body_view, head_view, candidate_id)
+            return preview_response(image, app.config, preview, request) if preview else FileResponse(image)
+        except CostumePoseError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     return router

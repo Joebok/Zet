@@ -33,6 +33,7 @@
   }
 
   function render(data) {
+    state.revision = data.revision;
     document.querySelector("#costume-poses-context").textContent =
       `${data.scope.character} · ${data.scope.phase} · ${data.scope.costume}${data.scope.outerwear ? ` + ${data.scope.outerwear}` : ""}`;
     document.querySelector("#costume-poses-groups").innerHTML = data.groups.map(group => `
@@ -45,6 +46,12 @@
             ${pair.available ? `<p>${pair.candidates.length} pose candidates · ${pair.selected_id ? "Selection saved" : "No selection"}</p>
               <button type="button" data-pose-run="${esc(pair.body_view)}:${esc(pair.head_view)}">Run four candidates</button>` :
               `<p>${pair.missing.map(source => `${esc(source.pipeline)} ${esc(title(source.view))} is missing`).join(" · ")}</p>`}
+            <div class="costume-pose-candidates">${pair.candidates.filter(candidate => candidate.status === "COMPLETE").map(candidate => `
+              <article><img loading="lazy" src="/api/costume-poses/pair/image/${encodeURIComponent(candidate.id)}?${new URLSearchParams({...state.options,universe_id:state.options.universeId,body_view:pair.body_view,head_view:pair.head_view,preview:"card"})}" alt="Body ${esc(title(pair.body_view))} / Head ${esc(title(pair.head_view))} candidate ${candidate.slot}">
+                <p>${esc(candidate.quality)}${candidate.id === pair.selected_id ? " · Selected" : ""}${candidate.locked ? " · Locked" : ""}</p>
+                ${candidate.locked ? `<button type="button" data-pose-action="unlock" data-candidate="${esc(candidate.id)}" data-pair="${esc(pair.key)}">Unlock</button>` :
+                  `<button type="button" data-pose-action="select" data-candidate="${esc(candidate.id)}" data-pair="${esc(pair.key)}">Select</button>
+                   <button type="button" data-pose-action="lock" data-candidate="${esc(candidate.id)}" data-pair="${esc(pair.key)}">Lock</button>`}</article>`).join("")}</div>
             ${pair.missing.map(source => `<a href="/?page=character-asset-container&amp;pipeline=${encodeURIComponent(source.pipeline)}&amp;character=${encodeURIComponent(data.scope.character)}&amp;phase=${encodeURIComponent(data.scope.phase)}&amp;view=${encodeURIComponent(source.view)}&amp;costume=${encodeURIComponent(data.scope.costume)}&amp;outerwear=${encodeURIComponent(data.scope.outerwear || "")}">Open ${esc(source.pipeline)} ${esc(title(source.view))}</a>`).join(" ")}
           </article>`).join("")}</div></section>`).join("");
     if (state.timer) clearInterval(state.timer);
@@ -72,6 +79,23 @@
 
   document.querySelector("#costume-poses-refresh").addEventListener("click", () => void refresh());
   document.querySelector("#costume-poses-groups").addEventListener("click", async event => {
+    const actionButton = event.target.closest("[data-pose-action]");
+    if (actionButton && state) {
+      const current = state;
+      const [body_view, head_view] = actionButton.dataset.pair.split(":");
+      const query = new URLSearchParams({...current.options,universe_id:current.options.universeId,body_view,head_view});
+      try {
+        const response = await fetch(`/api/costume-poses/pair/candidates/${encodeURIComponent(actionButton.dataset.candidate)}/${actionButton.dataset.poseAction}?${query}`, {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({expected_revision:current.revision})});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || "Pose action failed.");
+        await refresh();
+      } catch (error) {
+        if (state === current) document.querySelector("#costume-poses-status").textContent = error.message;
+      }
+      return;
+    }
     const button = event.target.closest("[data-pose-run]");
     if (!button || !state) return;
     const [body_view, head_view] = button.dataset.poseRun.split(":");

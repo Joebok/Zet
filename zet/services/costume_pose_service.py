@@ -84,7 +84,7 @@ class CostumePoseService:
                               for candidate in record.get("candidates", {}).values()
                               for role, source in zip(("costume", "head"), current))
                 candidates = [{key_name: candidate.get(key_name) for key_name in
-                               ("id", "status", "quality", "slot", "run_id", "image_path", "error", "review")}
+                               ("id", "status", "quality", "slot", "run_id", "error", "review", "locked")}
                               for candidate in record.get("candidates", {}).values()]
                 entries.append({**pair, "key": key, "available": all(source["available"] for source in current),
                     "missing": [source for source in current if not source["available"]],
@@ -100,6 +100,17 @@ class CostumePoseService:
         overview = self.overview(character, phase, costume, outerwear)
         group = next(item for item in overview["groups"] if item["body_view"] == body_view)
         return next(item for item in group["pairs"] if item["head_view"] == head_view)
+
+    def candidate_image(self, character, phase, costume, outerwear, body_view, head_view, candidate_id):
+        record = self.repository.read(character, phase, costume, outerwear)
+        board = record["pairs"].get(f"{body_view}:{head_view}") or {}
+        candidate = (board.get("candidates") or {}).get(candidate_id)
+        if (candidate_id not in board.get("slots", []) and candidate_id != board.get("selected_id")) or not candidate:
+            raise CostumePoseError("Candidate no longer belongs to this run.")
+        image = Path(candidate.get("locked_image_path") or candidate.get("image_path") or "").resolve()
+        if not image.is_relative_to(self.library_root) or not image.is_file():
+            raise CostumePoseError("The pose image is unavailable.")
+        return image
 
     @staticmethod
     def _prompt(character, phase, costume, outerwear, body, head):
@@ -126,6 +137,8 @@ class CostumePoseService:
             raise CostumePoseError("Both the current Dressing and Head Image Edit locks are required.")
         key = f"{body_view}:{head_view}"
         board = record["pairs"].setdefault(key, {"candidates": {}, "slots": [None] * 4, "selected_id": ""})
+        if any(candidate.get("locked") for candidate in board["candidates"].values()):
+            raise CostumePoseError("Unlock this pose before running a replacement.")
         effects = [f"select:{board['selected_id']}"] if board.get("selected_id") else []
         if set(approved_effects or []) != set(effects):
             raise CostumePoseError("Review and approve each selected pose that the new run will replace.")
@@ -247,6 +260,68 @@ class CostumePoseService:
             {field: board["candidates"][item].get(field) for field in
              ("id", "status", "quality", "slot", "error")}
             for item in board.get("slots", []) if item]}
+
+    def action(self, character, phase, costume, outerwear, body_view, head_view, candidate_id,
+               action, expected_revision):
+        key = f"{body_view}:{head_view}"
+        record = self.repository.read(character, phase, costume, outerwear)
+        if record["revision"] != expected_revision:
+            raise CostumePoseError("Poses changed. Refresh before changing this candidate.")
+        board = record["pairs"].get(key) or {}
+        candidate = (board.get("candidates") or {}).get(candidate_id)
+        if (candidate_id not in board.get("slots", []) and candidate_id != board.get("selected_id")) or not candidate:
+            raise CostumePoseError("Candidate no longer belongs to this run.")
+        if action == "select":
+            if any(item.get("locked") for item in board.get("candidates", {}).values()):
+                raise CostumePoseError("Unlock the current pose before selecting another candidate.")
+            if candidate.get("status") != "COMPLETE" or not candidate.get("image_path"):
+                raise CostumePoseError("Only a finished pose candidate can be selected.")
+            board["selected_id"] = candidate_id
+            board.pop("previous_selection_id", None)
+            self.repository.save(record, expected_revision)
+        elif action == "lock":
+            if candidate.get("status") != "COMPLETE" or not candidate.get("image_path"):
+                raise CostumePoseError("Only an available finished pose can be locked.")
+            image = Path(candidate["image_path"]).resolve()
+            if not image.is_relative_to(self.library_root) or not image.is_file():
+                raise CostumePoseError("The pose image is unavailable.")
+            candidate["locked"] = True
+            board["selected_id"] = candidate_id
+            scope = record["scope"]
+            owner = self.app.entity_library_service.lock_owner("costume-pose", record["pose_id"], key)
+            asset_id = candidate["asset_id"]
+
+            def publish(asset):
+                candidate.update(locked_image_path=asset["image_path"], asset_id=asset["asset_id"], locked=True)
+                self.repository.save(record, expected_revision)
+
+            try:
+                self.app.entity_library_service.bind_workflow_lock(owner, candidate_id, image,
+                    label=f"{character} · {phase} · {costume} · Body {body_view} · Head {head_view} · {candidate['quality'].title()}",
+                    prompt=candidate["prompt"], character=character, phase=phase, operation_id=uuid4().hex,
+                    before_commit=publish)
+            except Exception as exc:
+                raise CostumePoseError(str(exc)) from exc
+            self.app.request_library_index_refresh()
+        elif action == "unlock":
+            if not candidate.get("locked") or not candidate.get("asset_id"):
+                raise CostumePoseError("Choose the locked pose to unlock.")
+            owner = self.app.entity_library_service.lock_owner("costume-pose", record["pose_id"], key)
+            candidate["locked"] = False
+            for field in ("locked_image_path", "asset_id"):
+                candidate.pop(field, None)
+
+            def publish_unlock():
+                self.repository.save(record, expected_revision)
+
+            try:
+                self.app.entity_library_service.preserve_and_unbind_workflow_locks(
+                    [owner], operation_id=uuid4().hex, before_commit=publish_unlock)
+            except Exception as exc:
+                raise CostumePoseError(str(exc)) from exc
+        else:
+            raise CostumePoseError("Choose select, lock, or unlock.")
+        return self.pair_detail(character, phase, costume, outerwear, body_view, head_view)
 
     @staticmethod
     def _identity(source):
