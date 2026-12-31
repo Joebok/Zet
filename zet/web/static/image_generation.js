@@ -1,4 +1,4 @@
-import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261218-mirror-lock";
+import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261218-mirror-lock-style";
 import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-workspace-shell";
 
 const api = "/api/image-generation";

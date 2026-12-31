@@ -1,4 +1,4 @@
-import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261218-mirror-lock";
+import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261218-mirror-lock-style";
 import {renderProposalAcceptance, renderProposalComparison} from "./interview_proposals.js";
 import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-workspace-shell";
 
@@ -379,9 +379,15 @@ function boardModel(current) {
     const ready = active || (!item.image ? "Wait for a completed image." : "");
     if (!item.locked) action(selected ? "unselect" : "select", selected ? active || otherLocked : ready || otherLocked);
     action(item.locked ? "unlock" : "lock", ready || otherLocked);
-    if (item.locked && current.mirror_view) actions.push({
-      key:"mirror-lock", label:`Mirror and lock in ${current.mirror_view.replaceAll("_", " ")}`
-    });
+    if (current.mirror_view) {
+      const partner=character.boards[current.mirror_view];
+      const blocked=Object.values(partner.candidates).some(other=>other.locked)
+        ? `Unlock the current ${current.mirror_view.replaceAll("_", " ")} image first.`
+        : partner.slots.some(id=>!id) ? item.locked ? "" : "Lock this image first."
+        : `Clear a slot in ${current.mirror_view.replaceAll("_", " ")} first.`;
+      actions.push({key:"mirror-lock",label:`Mirror and lock in ${current.mirror_view.replaceAll("_", " ")}`,
+        disabledReason:blocked});
+    }
     if (item.status === "FAILED") action("retry", item.render_request ? "" : "The original render request is unavailable.");
     action("clear", active || (item.locked ? "Unlock this image before clearing its slot." : ""));
     if (completed(item)) slot.actions.push({key:"interview-candidate",label:"Interview this candidate",disabledReason:authorReason,placement:["review"]});
