@@ -9,7 +9,6 @@
     retry: '<path d="M3 4v6h6M4 9a8 8 0 1 1 0 7"/>',
     clear: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',
     lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/>',
-    mirror: '<path d="M4 7h5m-5 0 3-3M4 7l3 3m13-3h-5m5 0-3-3m3 3-3 3M12 3v18"/>',
     unlock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 7-2M12 14v3"/>',
     download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
     copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H3v13h5"/>',

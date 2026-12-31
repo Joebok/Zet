@@ -182,7 +182,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     return `<span class="zcb-action" ${tooltip ? `title="${tooltip}" role="group" aria-label="${tooltip}" tabindex="0" data-key="${escape(action.key)}"` : ''}><button type="button" data-command="action" data-key="${escape(action.key)}"
       aria-label="${escape(label)}" ${action.compactInventory ? `title="${escape(label)}"` : ''} class="${escape(action.role || '')} ${action.compactInventory ? 'zcb-inventory-compact' : ''}" data-quality="${escape(action.mode)}"
       ${glyph ? `data-glyph="${escape(glyph)}" data-label="${escape(label)}"` : ''}
-      ${reason ? 'disabled' : ''}>${action.key === 'mirror-lock' ? window.ZetImageCardUI.iconMarkup('mirror') + window.ZetImageCardUI.iconMarkup('lock') + escape(label) : action.compactInventory ? `${action.compactInventory === 'add' ? '+' : ''}${window.ZetImageCardUI.iconMarkup('inventory')}${action.compactInventory === 'replace' ? 'Replace' : ''}` : renderGlyph + escape(label)}</button>
+      ${reason ? 'disabled' : ''}>${action.key === 'mirror-lock' ? '<span aria-hidden="true">&gt;|&lt; </span>' + window.ZetImageCardUI.iconMarkup('lock') : action.compactInventory ? `${action.compactInventory === 'add' ? '+' : ''}${window.ZetImageCardUI.iconMarkup('inventory')}${action.compactInventory === 'replace' ? 'Replace' : ''}` : renderGlyph + escape(label)}</button>
       </span>`;
   }
 

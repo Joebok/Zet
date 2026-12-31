@@ -1234,7 +1234,7 @@ async function modifyEntityLibraryImageWithGenerator() {
   const asset = entityLibrarySelectedAsset;
   if (!asset || asset.origin === "pipeline" || asset.status === "archived") return;
   try {
-    const {createAsset, readImage} = await import("/static/image_generation.js?v=20261203-downtime");
+    const {createAsset, readImage} = await import("/static/image_generation.js?v=316-mirror-button-style");
     const owner = state.universeId;
     const client = window.ZetInventory.create(owner, () => state.universeId === owner && entityLibrarySelectedAsset === asset);
     const image = await readImage(await client.imageFile(asset));
@@ -3865,7 +3865,7 @@ if (page === "onboarding") void window.ZetCharacterHub?.activate({fetchJson, cha
     await loadAiControls();
   } else window.ZetAIQueue?.stop();
   if (page === "image-generation") {
-    const controller = await import("/static/image_generation.js?v=20261203-downtime");
+    const controller = await import("/static/image_generation.js?v=316-mirror-button-style");
     window.ZetImageGeneration ||= controller.setup({
       fetchJson, universe:() => state.universeId,
       style:variant => state.allUniverses.find(item => (item.id || item.universe_id) === state.universeId)?.[

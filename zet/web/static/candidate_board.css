@@ -9,6 +9,15 @@
 .zet-candidate-review .zcb-action button[data-glyph="unlock"] { color:#b42318; border-color:#b42318; background:#fef3f2; }
 .zet-candidate-board .zcb-action button[data-key="clear"],
 .zet-candidate-review .zcb-action button[data-key="clear"] { color:#fff; border-color:#912018; background:#912018; }
+.zet-candidate-board .zcb-action button:not(:disabled)[data-key="mirror-lock"],
+.zet-candidate-review .zcb-action button:not(:disabled)[data-key="mirror-lock"] {
+  color:#067647; border-color:#067647; background:#ecfdf3; white-space:nowrap;
+  display:inline-flex; align-items:center;
+}
+.zet-candidate-board .zcb-action button[data-key="mirror-lock"] svg,
+.zet-candidate-review .zcb-action button[data-key="mirror-lock"] svg {
+  width:1em; height:1em; flex:none; fill:none; stroke:currentColor; stroke-width:2;
+}
 .zet-candidate-board .zcb-controls,
 .zet-candidate-board article {
   background: var(--surface);

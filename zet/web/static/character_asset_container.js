@@ -1,4 +1,4 @@
-import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261218-mirror-lock";
+import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261218-mirror-lock-style";
 import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-workspace-shell";
 
 (() => {
@@ -327,8 +327,15 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
       const ready=waiting || (!item.image_path ? "Wait for a completed image." : "");
       if(!item.locked) add(selected?"unselect":"select",selected?(waiting||held):(ready||held));
       add(item.locked?"unlock":"lock",ready || held);
-      if(item.locked && state.detail.boards[state.detail.boards[state.view]?.mirror_view]) {
-        actions.push({key:"mirror-lock", label:`Mirror and lock in ${state.detail.boards[state.view].mirror_view.replaceAll("_"," ")}`});
+      const mirrorView=state.detail.boards[state.view]?.mirror_view;
+      const mirrorBoard=mirrorView && state.detail.boards[mirrorView];
+      if(mirrorBoard) {
+        const blocked=Object.values(mirrorBoard.candidates).some(other=>other.locked)
+          ? `Unlock the current ${mirrorView.replaceAll("_"," ")} image first.`
+          : mirrorBoard.slots.some(id=>!id) ? item.locked ? "" : "Lock this image first."
+          : `Clear a slot in ${mirrorView.replaceAll("_"," ")} first.`;
+        actions.push({key:"mirror-lock",label:`Mirror and lock in ${mirrorView.replaceAll("_"," ")}`,
+          disabledReason:blocked});
       }
       add("clear",waiting || (item.locked ? "Unlock this image before clearing its slot." : ""));
       if(item.status==="COMPLETE"&&item.image_path)actions.push({key:"template-improve",label:"Improve template from this image",placement:["review"]});

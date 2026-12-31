@@ -445,3 +445,8 @@ Candidate Board Lock controls use a dark-green outline, text, and glyph on a
 light-green background. Unlock uses red on light red. Clear uses a dark-red
 background with white text and glyph. The shared Candidate Board applies these
 treatments to card and review actions, including Narrative and Image Generation.
+
+Mirror and lock uses a nonwrapping `>|<` marker followed by the standard closed
+lock glyph. It shares Lock's green treatment and button height while allowing
+additional width. On paired views the action remains visible while unavailable
+and uses the standard disabled state.
