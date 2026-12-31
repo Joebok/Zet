@@ -230,6 +230,10 @@ class MinorCharacterService(QuickCharacterWizardService):
         public.pop("queue_cleanup_pending", None)
         sid = value["session_id"]
         _, digest, sections, _ = self._template(sid)
+        from zet.services.view_conditioning_service import mirrored_view
+        for view, board in public["boards"].items():
+            partner = mirrored_view(view)
+            board["mirror_view"] = partner if partner in public["boards"] else ""
         public.update(name=sections["NAME"], template_hash=digest,
                       fields={field: sections[key] for field, key in SHARED.items()}, source=None,
                       assets=self._asset_summaries(value), thumbnail_revision=ImageThumbnailService.REVISION)
@@ -686,6 +690,38 @@ class MinorCharacterService(QuickCharacterWizardService):
             item = board_policy.validate_membership(board["slots"], board["candidates"], cid)
             if action == "cancel":
                 self._cancel_render(value, view, board, item, data.get("expected_attempt_id"))
+                return self._public(value)
+            if action == "mirror-lock":
+                if not item.get("locked") or item.get("status") != "COMPLETE":
+                    raise ValueError("Lock a completed source image before mirroring it.")
+                from zet.services.view_conditioning_service import mirrored_view
+                target_view = mirrored_view(view)
+                if not target_view or target_view not in value["boards"]:
+                    raise ValueError("This view has no mirrored partner.")
+                target = value["boards"][target_view]
+                if any(cid and target["candidates"][cid].get("locked") for cid in target["slots"]):
+                    raise ValueError(f"Unlock the current {VIEWS[target_view]} image first.")
+                try:
+                    positions = board_policy.allocate(target["slots"], target["candidates"],
+                                                       target["selected_id"], 1)
+                except ValueError as exc:
+                    raise ValueError(f"No empty slot in {VIEWS[target_view]}. Clear a slot there, then try again.") from exc
+                source = self._owned_file(sid, item["image_path"])
+                from zet.services.atomic_file_service import write_bytes_atomic
+                new_id = uuid4().hex
+                relative = f"renders/{new_id}/mirror.png"
+                destination = self._directory(sid) / relative
+                from zet.services.image_candidate_board_service import mirror_png
+                write_bytes_atomic(destination, mirror_png(source.read_bytes()))
+                mirrored = {"id": new_id, "candidate_id": new_id, "slot": positions[0] + 1,
+                            "locked": True, "render_mode": item["render_mode"],
+                            "prompt": "", "image_path": relative, "image": True, "status": "COMPLETE"}
+                target["slots"][positions[0]] = new_id
+                target["candidates"][new_id] = mirrored
+                target["selected_id"] = new_id
+                self._obsolete_review(target)
+                self._publish(value, target_view, mirrored, destination)
+                self._clear_todo_board(sid, target_view, new_id, "mirror-lock", value)
                 return self._public(value)
             if item["status"] in ACTIVE:
                 raise QuickCharacterWizardConflict("Wait for the render to finish.")

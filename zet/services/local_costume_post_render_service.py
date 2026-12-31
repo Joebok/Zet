@@ -15,8 +15,7 @@ from zet.services.llm_role_service import resolve_role_model
 from zet.services.view_conditioning_service import VIEW_ORDER
 from zet.services.workflow_storage import file_lock
 
-MIRRORS = {"FRONT_LEFT_3_4": "FRONT_RIGHT_3_4", "LEFT_PROFILE": "RIGHT_PROFILE", "BACK_LEFT_3_4": "BACK_RIGHT_3_4",
-           "FRONT_RIGHT_3_4": "FRONT_LEFT_3_4", "RIGHT_PROFILE": "LEFT_PROFILE", "BACK_RIGHT_3_4": "BACK_LEFT_3_4"}
+from zet.services.view_conditioning_service import MIRRORED_VIEWS as MIRRORS
 
 
 class LocalCostumePostRenderService(LocalPostRenderPromptService):

@@ -3,6 +3,12 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: .75rem;
 }
+.zet-candidate-board .zcb-action button[data-glyph="lock"],
+.zet-candidate-review .zcb-action button[data-glyph="lock"] { color:#067647; border-color:#067647; background:#ecfdf3; }
+.zet-candidate-board .zcb-action button[data-glyph="unlock"],
+.zet-candidate-review .zcb-action button[data-glyph="unlock"] { color:#b42318; border-color:#b42318; background:#fef3f2; }
+.zet-candidate-board .zcb-action button[data-key="clear"],
+.zet-candidate-review .zcb-action button[data-key="clear"] { color:#fff; border-color:#912018; background:#912018; }
 .zet-candidate-board .zcb-controls,
 .zet-candidate-board article {
   background: var(--surface);

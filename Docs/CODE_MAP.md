@@ -16,6 +16,14 @@ Existing domain services retain publication, lock and storage policy. See
 [Library](COMPONENTS/LIBRARY.md#explicit-inventory-universe) and
 [ADR 0066](DECISIONS/0066-explicit-inventory-universe.md).
 
+Mirrored Candidate Board images: `view_conditioning_service.MIRRORED_VIEWS`
+owns the paired official orientations. Character Asset Container and active Minor
+Character boards mirror a locked candidate into the first available partner slot
+and publish it through their existing lock transactions. The shared board
+component owns paired mirror/lock icons and lock, unlock, and clear treatments,
+including Narrative and Image Generation. See
+[Candidate Board](COMPONENTS/CANDIDATE_BOARD.md#mirrored-view-lock-action).
+
 Inventory detail and replacement (2026-12-02):
 [`EntityLibraryService`](../zet/services/entity_library_service.py) owns
 `replacement_info`, shared `_replace_image`, and same-ID upload/generated

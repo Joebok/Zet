@@ -10,6 +10,15 @@ VIEW_ORDER = ("FRONT", "FRONT_LEFT_3_4", "LEFT_PROFILE", "BACK_LEFT_3_4", "BACK"
               "BACK_RIGHT_3_4", "RIGHT_PROFILE", "FRONT_RIGHT_3_4")
 DISPLAY_VIEW_ORDER = ("FRONT", "FRONT_LEFT_3_4", "FRONT_RIGHT_3_4", "LEFT_PROFILE",
                       "RIGHT_PROFILE", "BACK_LEFT_3_4", "BACK_RIGHT_3_4", "BACK")
+MIRRORED_VIEWS = {
+    "FRONT_LEFT_3_4": "FRONT_RIGHT_3_4", "FRONT_RIGHT_3_4": "FRONT_LEFT_3_4",
+    "LEFT_PROFILE": "RIGHT_PROFILE", "RIGHT_PROFILE": "LEFT_PROFILE",
+    "BACK_LEFT_3_4": "BACK_RIGHT_3_4", "BACK_RIGHT_3_4": "BACK_LEFT_3_4",
+}
+
+
+def mirrored_view(view: str) -> str | None:
+    return MIRRORED_VIEWS.get(view)
 VIEW_SHORT = dict(zip(("f", "fl", "pl", "bl", "b", "br", "pr", "fr"), VIEW_ORDER))
 _sets = {
     "all": VIEW_ORDER,

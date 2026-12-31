@@ -4,10 +4,10 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
 const qualities = ['draft', 'final'];
 let nextBoardId = 0;
-const actionOrder = ['select', 'unselect', 'lock', 'unlock', 'inventory-add', 'inventory-update', 'retry', 'cancel', 'regen-draft', 'upscale', 'regen-final', 'download', 'clear'];
+const actionOrder = ['select', 'unselect', 'lock', 'unlock', 'mirror-lock', 'inventory-add', 'inventory-update', 'retry', 'cancel', 'regen-draft', 'upscale', 'regen-final', 'download', 'clear'];
 const glyphs = {'regen-draft':'regenerate', 'regen-final':'regenerate',
   'inventory-add':'inventory', 'inventory-update':'inventory'};
-const slotLabels = {select:'Select', unselect:'Deselect', lock:'Lock', unlock:'Unlock', retry:'Retry', upscale:'Upscale Draft', clear:'Clear slot'};
+const slotLabels = {select:'Select', unselect:'Deselect', lock:'Lock', unlock:'Unlock', retry:'Retry', upscale:'Upscale Draft', clear:'Clear slot', 'mirror-lock':'Mirror and lock'};
 const bulkLabels = {'delete-drafts':'Delete Drafts', 'delete-non-selected':'Delete Non-Selected'};
 const selectedKey = 'selected';
 
@@ -172,7 +172,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
   function actionMarkup(action, slot, surface) {
     const busy = pending.has(pendingKey(action.key, slot));
     const reason = action.disabledReason || (busy ? 'Working…' : '');
-    const glyph = !action.compactInventory && (action.glyph || glyphs[action.key] || (actionOrder.includes(action.key) && action.key !== 'cancel' ? action.key : ''));
+    const glyph = !action.compactInventory && action.key !== 'mirror-lock' && (action.glyph || glyphs[action.key] || (actionOrder.includes(action.key) && action.key !== 'cancel' ? action.key : ''));
     const renderGlyph = action.key.startsWith('render-') && qualities.includes(action.mode)
       ? window.ZetImageCardUI.iconMarkup('regenerate') : '';
     const tooltip = reason ? escape(`${action.label || action.key} · ${reason}`) : '';
@@ -182,7 +182,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     return `<span class="zcb-action" ${tooltip ? `title="${tooltip}" role="group" aria-label="${tooltip}" tabindex="0" data-key="${escape(action.key)}"` : ''}><button type="button" data-command="action" data-key="${escape(action.key)}"
       aria-label="${escape(label)}" ${action.compactInventory ? `title="${escape(label)}"` : ''} class="${escape(action.role || '')} ${action.compactInventory ? 'zcb-inventory-compact' : ''}" data-quality="${escape(action.mode)}"
       ${glyph ? `data-glyph="${escape(glyph)}" data-label="${escape(label)}"` : ''}
-      ${reason ? 'disabled' : ''}>${action.compactInventory ? `${action.compactInventory === 'add' ? '+' : ''}${window.ZetImageCardUI.iconMarkup('inventory')}${action.compactInventory === 'replace' ? 'Replace' : ''}` : renderGlyph + escape(label)}</button>
+      ${reason ? 'disabled' : ''}>${action.key === 'mirror-lock' ? window.ZetImageCardUI.iconMarkup('mirror') + window.ZetImageCardUI.iconMarkup('lock') + escape(label) : action.compactInventory ? `${action.compactInventory === 'add' ? '+' : ''}${window.ZetImageCardUI.iconMarkup('inventory')}${action.compactInventory === 'replace' ? 'Replace' : ''}` : renderGlyph + escape(label)}</button>
       </span>`;
   }
 

@@ -440,3 +440,8 @@ change alone does not establish runtime compliance with this guide.
 Image Generation candidate actions use compact Inventory controls: `+` then the
 existing Inventory SVG for Add, and the SVG then `Replace`. Cards and review
 retain full accessible action names and tooltips.
+
+Candidate Board Lock controls use a dark-green outline, text, and glyph on a
+light-green background. Unlock uses red on light red. Clear uses a dark-red
+background with white text and glyph. The shared Candidate Board applies these
+treatments to card and review actions, including Narrative and Image Generation.
