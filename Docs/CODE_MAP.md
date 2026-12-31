@@ -52,6 +52,15 @@ own reviewed current-master report/apply/resume/restore. See
 
 ## Current maintenance routes
 
+Head-turn Poses (issue #335): [`CostumePoseService`](../zet/services/costume_pose_service.py)
+and [`CostumePoseRepository`](../zet/repositories/costume_pose_repository.py) own
+pair state, current Dressing/Head lock summaries, render admission, source-change
+advice, retry, review and Inventory publication. `AIJobCoordinator` collects and
+resumes Pose-owned render attempts. `costume_pose_router.py` is the universe-guarded
+transport, `costume_poses.js` owns the Poses page, and the shared Inventory lock
+service owns catalog receipts. See [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md#head-turn-poses-issue-335)
+and [Dashboard UI](COMPONENTS/DASHBOARD_UI.md#head-turn-poses-issue-335).
+
 Image previews: `ImageThumbnailService` owns bounded PNG rendering and the
 machine-local cache. `zet/web/image_preview.py` provides private conditional
 responses after each route resolves its authorized source. Shared image controls

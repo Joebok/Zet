@@ -824,3 +824,7 @@ with the whole current draft, offers named sections and links to the matching
 Help pane. The attachment picker lists completed renders from the originating
 board, including unselected renders. A standalone editor launch can have an
 empty picker. The existing two-image conversation limit applies.
+
+## Head-turn Poses (issue #335)
+
+The Poses page is entered from the exact Costume Dressing outfit. It groups supported body/head turn pairs, offers lazy previews of the current locked inputs in render order, and opens inputs or finished candidates in the shared fullscreen viewer. Operators can select eligible pairs across the outfit for grouped render submission, approve each previous selection with its image preview, and use pair-level Luna Review, Stop, retry, Select, Lock and Unlock actions. Candidate cards identify both views, quality, selection history and the Pose-local **Ref image changed** advisory. Polling is active only while a pair has unfinished renders or review work.

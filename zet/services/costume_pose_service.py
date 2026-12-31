@@ -112,25 +112,31 @@ class CostumePoseService:
                 record = saved["pairs"].get(key) or {"candidates": {}, "selected_id": ""}
                 current = (aligned[body_view], heads[pair["head_view"]])
                 visible_ids = list(dict.fromkeys([*(record.get("slots") or []), record.get("selected_id")]))
-                candidates = []
-                for candidate_id in visible_ids:
-                    candidate = (record.get("candidates") or {}).get(candidate_id or "")
-                    if not candidate:
-                        continue
+                def candidate_projection(candidate):
                     changed = candidate.get("status") == "COMPLETE" and any(
                         (candidate.get("source_identities") or {}).get(role) and
                         (not source.get("available") or
                          (candidate.get("source_identities") or {}).get(role) != self._identity(source))
                         for role, source in zip(("costume", "head"), current))
-                    candidates.append({**{key_name: candidate.get(key_name) for key_name in
+                    return {**{key_name: candidate.get(key_name) for key_name in
                                ("id", "status", "quality", "slot", "run_id", "error", "review", "locked")},
-                               "reference_changed": bool(changed)})
+                               "reference_changed": bool(changed)}
+                candidates = [candidate_projection((record.get("candidates") or {}).get(candidate_id or ""))
+                              for candidate_id in visible_ids
+                              if (record.get("candidates") or {}).get(candidate_id or "")]
+                visible_set = set(visible_ids)
+                history = [candidate_projection(candidate) for candidate_id, candidate
+                           in (record.get("candidates") or {}).items()
+                           if candidate_id not in visible_set and candidate.get("status") == "COMPLETE"]
                 entries.append({**pair, "key": key, "available": all(source["available"] for source in current),
                     "missing": [source for source in current if not source["available"]],
+                    "head_source": {field: heads[pair["head_view"]].get(field)
+                                    for field in ("quality", "label", "view")},
                     "candidates": candidates,
+                    "history": history,
                     "selected_id": record.get("selected_id", ""),
                     "previous_selection_id": record.get("previous_selection_id", ""),
-                    "reference_changed": any(candidate["reference_changed"] for candidate in candidates)})
+                    "reference_changed": any(candidate["reference_changed"] for candidate in [*candidates, *history])})
                 entries[-1]["review"] = record.get("review", {})
             groups.append({"body_view": body_view, "aligned": aligned[body_view], "pairs": entries})
         return {"pose_id": saved["pose_id"], "revision": saved["revision"], "scope": saved["scope"],
@@ -147,11 +153,25 @@ class CostumePoseService:
         record = self._read(character, phase, costume, outerwear)
         board = record["pairs"].get(f"{body_view}:{head_view}") or {}
         candidate = (board.get("candidates") or {}).get(candidate_id)
-        if (candidate_id not in board.get("slots", []) and candidate_id != board.get("selected_id")) or not candidate:
+        if not candidate:
             raise CostumePoseError("Candidate no longer belongs to this run.")
         image = Path(candidate.get("locked_image_path") or candidate.get("image_path") or "").resolve()
         if not image.is_relative_to(self.library_root) or not image.is_file():
             raise CostumePoseError("The pose image is unavailable.")
+        return image
+
+    def source_image(self, character, phase, costume, outerwear, pipeline, view):
+        if pipeline == "costume-dressing":
+            source = self._source(character, phase, pipeline, costume, outerwear, view)
+        elif pipeline == "head-image-edit":
+            source = self._source(character, phase, pipeline, "", "", view)
+        else:
+            raise CostumePoseError("Choose a Costume Dressing or Head Image Edit source.")
+        if not source.get("available"):
+            raise CostumePoseError(source.get("error") or "The current locked source is unavailable.")
+        image = Path(source["path"]).resolve()
+        if not image.is_relative_to(self.library_root) or not image.is_file():
+            raise CostumePoseError("The current locked source is unavailable.")
         return image
 
     @staticmethod
@@ -549,7 +569,7 @@ class CostumePoseService:
             raise CostumePoseError("Poses changed. Refresh before changing this candidate.")
         board = record["pairs"].get(key) or {}
         candidate = (board.get("candidates") or {}).get(candidate_id)
-        if (candidate_id not in board.get("slots", []) and candidate_id != board.get("selected_id")) or not candidate:
+        if not candidate:
             raise CostumePoseError("Candidate no longer belongs to this run.")
         if action == "select":
             if any(item.get("locked") for item in board.get("candidates", {}).values()):

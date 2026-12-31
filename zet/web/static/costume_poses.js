@@ -49,6 +49,10 @@
           <article class="costume-pose-pair"><h3>Body ${esc(title(pair.body_view))} / Head ${esc(title(pair.head_view))}</h3>
             <label><input type="checkbox" data-pose-pick="${esc(pair.key)}" ${state.selectedPairs.has(pair.key) ? "checked" : ""} ${!pair.available || pair.candidates.some(candidate => candidate.locked) ? "disabled" : ""}> Include in grouped run</label>
             ${pair.available ? `<p>${pair.candidates.length} pose candidates · ${pair.selected_id ? "Selection saved" : "No selection"}</p>
+              <details><summary>Current locked inputs</summary><div class="costume-pose-candidates">
+                <figure><img data-pose-fullscreen role="button" tabindex="0" loading="lazy" src="/api/costume-poses/source/costume-dressing/${encodeURIComponent(pair.body_view)}?${new URLSearchParams({...state.options,universe_id:state.options.universeId,preview:"card"})}" alt="Input 1, current Costume Dressing ${esc(title(pair.body_view))}, ${esc(pair.aligned.quality)}"><figcaption>1 · Costume Dressing · ${esc(title(pair.body_view))} · ${esc(pair.aligned.quality)}</figcaption></figure>
+                <figure><img data-pose-fullscreen role="button" tabindex="0" loading="lazy" src="/api/costume-poses/source/head-image-edit/${encodeURIComponent(pair.head_view)}?${new URLSearchParams({...state.options,universe_id:state.options.universeId,preview:"card"})}" alt="Input 2, current Head Image Edit ${esc(title(pair.head_view))}, ${esc(pair.head_source.quality)}"><figcaption>2 · Head Image Edit · ${esc(title(pair.head_view))} · ${esc(pair.head_source.quality)}</figcaption></figure>
+              </div></details>
               <button type="button" data-pose-run="${esc(pair.body_view)}:${esc(pair.head_view)}">Run four candidates</button>
               ${pair.candidates.some(candidate => ["SUBMITTING", "QUEUED", "RUNNING"].includes(candidate.status)) ? `<button type="button" data-pose-stop="${esc(pair.body_view)}:${esc(pair.head_view)}">Stop queued work</button>` : ""}
               ${pair.candidates.some(candidate => candidate.status === "FAILED") ? `<button type="button" data-pose-retry="${esc(pair.body_view)}:${esc(pair.head_view)}">Retry failed candidates</button>` : ""}
@@ -57,12 +61,17 @@
               ${pair.review?.status === "FAILED" ? `<p role="status">${esc(pair.review.error || "Luna Review failed.")}</p>` : ""}` :
               `<p>${pair.missing.map(source => `${esc(source.pipeline)} ${esc(title(source.view))} is missing`).join(" · ")}</p>`}
             <div class="costume-pose-candidates">${pair.candidates.filter(candidate => candidate.status === "COMPLETE").map(candidate => `
-              <article><img loading="lazy" src="/api/costume-poses/pair/image/${encodeURIComponent(candidate.id)}?${new URLSearchParams({...state.options,universe_id:state.options.universeId,body_view:pair.body_view,head_view:pair.head_view,preview:"card"})}" alt="Body ${esc(title(pair.body_view))} / Head ${esc(title(pair.head_view))} candidate ${candidate.slot}">
+              <article><img data-pose-fullscreen role="button" tabindex="0" loading="lazy" src="/api/costume-poses/pair/image/${encodeURIComponent(candidate.id)}?${new URLSearchParams({...state.options,universe_id:state.options.universeId,body_view:pair.body_view,head_view:pair.head_view,preview:"card"})}" alt="Body ${esc(title(pair.body_view))} / Head ${esc(title(pair.head_view))} candidate ${candidate.slot}, ${esc(candidate.quality)}">
                 <p>${esc(candidate.quality)}${candidate.id === pair.selected_id ? " · Selected" : ""}${candidate.id === pair.previous_selection_id ? " · Previous selection" : ""}${candidate.locked ? " · Locked" : ""}</p>
                 ${candidate.reference_changed ? '<p class="status-badge review">Ref image changed</p>' : ""}
                 ${candidate.locked ? `<button type="button" data-pose-action="unlock" data-candidate="${esc(candidate.id)}" data-pair="${esc(pair.key)}">Unlock</button>` :
                   `<button type="button" data-pose-action="select" data-candidate="${esc(candidate.id)}" data-pair="${esc(pair.key)}">Select</button>
                    <button type="button" data-pose-action="lock" data-candidate="${esc(candidate.id)}" data-pair="${esc(pair.key)}">Lock</button>`}</article>`).join("")}</div>
+            ${pair.history.length ? `<details><summary>Older completed poses (${pair.history.length})</summary><div class="costume-pose-candidates">${pair.history.map(candidate => `
+              <article><img data-pose-fullscreen role="button" tabindex="0" loading="lazy" src="/api/costume-poses/pair/image/${encodeURIComponent(candidate.id)}?${new URLSearchParams({...state.options,universe_id:state.options.universeId,body_view:pair.body_view,head_view:pair.head_view,preview:"card"})}" alt="Older Body ${esc(title(pair.body_view))} / Head ${esc(title(pair.head_view))} pose, ${esc(candidate.quality)}">
+                <p>${esc(candidate.quality)}${candidate.reference_changed ? " · Ref image changed" : ""}</p>
+                <button type="button" data-pose-action="select" data-candidate="${esc(candidate.id)}" data-pair="${esc(pair.key)}">Select</button>
+                <button type="button" data-pose-action="lock" data-candidate="${esc(candidate.id)}" data-pair="${esc(pair.key)}">Lock</button></article>`).join("")}</div></details>` : ""}
             ${pair.missing.map(source => `<a href="/?page=character-asset-container&amp;pipeline=${encodeURIComponent(source.pipeline)}&amp;character=${encodeURIComponent(data.scope.character)}&amp;phase=${encodeURIComponent(data.scope.phase)}&amp;view=${encodeURIComponent(source.view)}&amp;costume=${encodeURIComponent(data.scope.costume)}&amp;outerwear=${encodeURIComponent(data.scope.outerwear || "")}">Open ${esc(source.pipeline)} ${esc(title(source.view))}</a>`).join(" ")}
           </article>`).join("")}</div></section>`).join("");
     if (state.timer) clearInterval(state.timer);
@@ -134,6 +143,11 @@
     }
   });
   document.querySelector("#costume-poses-groups").addEventListener("click", async event => {
+    const poseImage = event.target.closest("[data-pose-fullscreen]");
+    if (poseImage) {
+      window.ZetOpenFullscreenImage(poseImage.src, poseImage.alt);
+      return;
+    }
     const retryButton = event.target.closest("[data-pose-retry]");
     if (retryButton && state) {
       const current = state;
@@ -240,6 +254,12 @@
     } finally {
       if (state === current) button.disabled = false;
     }
+  });
+  document.querySelector("#costume-poses-groups").addEventListener("keydown", event => {
+    const poseImage = event.target.closest("[data-pose-fullscreen]");
+    if (!poseImage || !(event.key === "Enter" || event.key === " ")) return;
+    event.preventDefault();
+    window.ZetOpenFullscreenImage(poseImage.src, poseImage.alt);
   });
 
   window.ZetCostumePoses = {activate, deactivate};

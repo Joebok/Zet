@@ -142,4 +142,17 @@ def create_costume_pose_router(resolve_app):
         except CostumePoseError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @router.get("/api/costume-poses/source/{pipeline}/{view}")
+    def source_image(pipeline: str, view: str, request: Request, character: str = Query(...), phase: str = Query(...),
+                     costume: str = Query(...), outerwear: str = Query(""), universe_id: str = Query(""),
+                     preview: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            image = CostumePoseService(app).source_image(character, phase, costume, outerwear, pipeline, view)
+            return preview_response(image, app.config, preview, request) if preview else FileResponse(image)
+        except CostumePoseError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     return router
