@@ -44,8 +44,9 @@ fingerprint is unchanged. Changed content is staged and hashed. Windows sharing
 violations on the destination are retried up to three times with increasing
 delays. Logs identify the operation and whether blob bytes
 were saved. A cleanup lock after verified blob installation leaves the blob
-available and is logged as a saved copy. Each verified copy is recorded in
-`ZetLibraryBackup/progress.jsonl` during capture. Progress appends are retried
+available and is logged as a saved copy. Each verified copy or reused blob is
+recorded in `ZetLibraryBackup/progress.jsonl` during capture.
+Progress appends are retried
 too, and a persistent append failure is logged while capture continues with its
 in-memory entry. A completed run publishes `manifest.json` and removes that
 progress file. Temporary-file and stale-blob cleanup failures after publication
