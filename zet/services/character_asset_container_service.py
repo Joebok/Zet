@@ -169,6 +169,10 @@ class CharacterAssetContainerService:
             # The persisted view order is presentation metadata. Return the current
             # order so old containers render consistently after an ordering change.
             value["scope"] = scope
+            from zet.services.view_conditioning_service import mirrored_view
+            for view, board in value["boards"].items():
+                partner = mirrored_view(view)
+                board["mirror_view"] = partner if partner in value["boards"] else ""
             default_ratio = "1:1" if pipeline == "head-image-edit" else "2:3"
             value.setdefault("render_settings", {}).setdefault("aspect_ratio", default_ratio)
             if self.image_production.finish_board_withdrawals(value):
@@ -1302,6 +1306,56 @@ class CharacterAssetContainerService:
         candidate = board["candidates"].get(candidate_id)
         if candidate is None or candidate_id not in board["slots"]:
             raise CharacterAssetContainerError("Candidate is no longer in this view's board.")
+        if action == "mirror-lock":
+            if not candidate.get("locked") or not candidate.get("image_path"):
+                raise CharacterAssetContainerError("Lock a completed source image before mirroring it.")
+            if value["scope"].get("fitting_room_id"):
+                raise CharacterAssetContainerError("Mirroring is unavailable in private Fitting Room boards.")
+            from zet.services.view_conditioning_service import mirrored_view
+            target_view = mirrored_view(view)
+            if not target_view or target_view not in value["boards"]:
+                raise CharacterAssetContainerError("This view has no mirrored partner.")
+            target = value["boards"][target_view]
+            previous = copy.deepcopy(value)
+            if any(cid and target["candidates"][cid].get("locked") for cid in target["slots"]):
+                raise CharacterAssetContainerError(f"Unlock the current {target_view.replace('_', ' ')} image first.")
+            try:
+                positions = allocate_candidates(target["slots"], target["candidates"], target["selected_id"], 1)
+            except ValueError as exc:
+                raise CharacterAssetContainerError(f"No empty slot in {target_view.replace('_', ' ')}. Clear a slot there, then try again.") from exc
+            source = Path(candidate.get("locked_image_path") or candidate["image_path"]).resolve()
+            if not source.is_relative_to(self.library_root) or not source.is_file():
+                raise CharacterAssetContainerError("The locked source image is unavailable.")
+            from zet.services.image_candidate_board_service import mirror_png
+            from zet.services.atomic_file_service import write_bytes_atomic
+            new_id = uuid4().hex
+            root = self._path(value["scope"]).parent
+            image_path = root / "images" / f"{new_id}.png"
+            payload = mirror_png(source.read_bytes())
+            write_bytes_atomic(image_path, payload)
+            mirrored = {"id": new_id, "candidate_id": new_id, "slot": positions[0] + 1,
+                        "render_mode": candidate.get("render_mode", "draft"), "status": "COMPLETE",
+                        "prompt": "", "image_path": str(image_path), "locked": False}
+            target["slots"][positions[0]] = new_id
+            target["candidates"][new_id] = mirrored
+            target["selected_id"] = new_id
+            target["revision"] += 1
+            target.pop("luna_review", None)
+            library = self.app.entity_library_service
+            def bind(operation_id, commit):
+                def publish(asset):
+                    mirrored.update(locked_image_path=asset["image_path"],
+                                    inventory_asset_id=asset["asset_id"], image_sha256=asset["checksum"],
+                                    locked=True)
+                    commit()
+                library.bind_workflow_lock(library.lock_owner("character", value["container_id"], target_view),
+                    new_id, image_path, prompt="", label=f"{character} · {target_view.replace('_', ' ').title()}",
+                    character=character, phase=phase, costume=value["scope"]["costume"],
+                    outerwear=value["scope"].get("outerwear", ""), view=target_view,
+                    operation_id=operation_id, before_commit=publish)
+            self._commit_lock_change(previous, value, expected_revision, bind)
+            self._clear_todo_board(value, target_view, f"mirror:{new_id}:{target['revision']}")
+            return self.detail(character, phase, pipeline, costume, outerwear=outerwear)
         if action == "cancel":
             ask_id = candidate.get("ask_id")
             if (not ask_id or expected_candidate_id != candidate_id

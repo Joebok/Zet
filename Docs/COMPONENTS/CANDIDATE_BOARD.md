@@ -387,3 +387,17 @@ rules in Section 5. Each workflow can meet these criteria independently.
 Use the approved isolated fast checks that cover the workflow and focused
 disposable checks for uncovered interactions.
 [Approved fast scenarios](../Testing.md#approved-fast-scenarios)
+
+## Mirrored view lock action
+
+Character Asset Container and current Minor Character boards offer **Mirror and
+lock** on a locked candidate when its paired view is available. The operation
+copies reflected pixels into the first empty slot on the partner board, then
+selects and publishes the result through that workflow's lock transaction.
+An occupied destination lock must be unlocked first. A full board asks the user
+to clear a destination slot before retrying. The mirrored output is an independent
+completed candidate with no source dependency or render prompt.
+
+The shared board component colors Lock green, Unlock red, and Clear dark red in
+both candidate cards and review. Narrative and Image Generation inherit these
+colors through the shared component.

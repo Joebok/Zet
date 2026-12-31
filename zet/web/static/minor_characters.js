@@ -1,4 +1,4 @@
-import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261210-render-controls";
+import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261218-mirror-lock";
 import {renderProposalAcceptance, renderProposalComparison} from "./interview_proposals.js";
 import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-workspace-shell";
 
@@ -379,6 +379,9 @@ function boardModel(current) {
     const ready = active || (!item.image ? "Wait for a completed image." : "");
     if (!item.locked) action(selected ? "unselect" : "select", selected ? active || otherLocked : ready || otherLocked);
     action(item.locked ? "unlock" : "lock", ready || otherLocked);
+    if (item.locked && current.mirror_view) actions.push({
+      key:"mirror-lock", label:`Mirror and lock in ${current.mirror_view.replaceAll("_", " ")}`
+    });
     if (item.status === "FAILED") action("retry", item.render_request ? "" : "The original render request is unavailable.");
     action("clear", active || (item.locked ? "Unlock this image before clearing its slot." : ""));
     if (completed(item)) slot.actions.push({key:"interview-candidate",label:"Interview this candidate",disabledReason:authorReason,placement:["review"]});

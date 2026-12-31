@@ -1,6 +1,6 @@
 # Left-right symmetry on Candidate Boards
 
-**Status** Active, awaiting approval
+**Status** Implementation in progress
 
 **Issue** [Zet #316](https://github.com/Joebok/Zet/issues/316)
 
@@ -40,7 +40,7 @@ Turn a locked candidate into a horizontally reflected, selected, locked candidat
 - **Files and interfaces** `view_conditioning_service.py`, `local_costume_post_render_service.py`, `image_candidate_board_service.py` or its focused image helper, `character_asset_container_service.py`, and the existing candidate-action endpoint in `character_asset_container_router.py`.
 - **Work** Centralize the six pair entries. Provide shared partner eligibility against available boards, a shared image reflection routine, and reuse shared allocation and membership policy. Add the revision-fenced `mirror-lock` action and read-only partner metadata. Reuse the ordinary Character lock binding and journal for destination selection, publication, and recovery. Clear stale destination Luna results using the existing candidate-set change rule.
 - **Acceptance and validation** Use a disposable Character Body Reference fixture through the existing API to reflect a known asymmetric RGBA image, exercise sparse slots and lock publication after reload, and reject stale, full, locked-target, unavailable-source and invalid-pair requests. Simulate publish failure and verify the prior record and file ownership. Run `git diff --check`.
-- **Status** Pending.
+- **Status** Implemented. Focused Character-to-costume E2E passed. Shared pairing, image bytes, board allocation, and destination lock publication are wired.
 
 ### 2. Minor Character publication
 
@@ -48,7 +48,7 @@ Turn a locked candidate into a horizontally reflected, selected, locked candidat
 - **Files and interfaces** `minor_character_service.py`, `workflow_lock_journal.py` if staging needs rollback support, and the established action endpoint in `minor_character_router.py`.
 - **Work** Reuse shared pairing and reflection under the collection lock and revision fence. Project actual official partners and use the existing Minor Character publication and review obsolescence paths. Store the PNG under the new candidate's cleanup-owned directory. Keep Style Alignment private and preserve original lock and prompt authoring behavior.
 - **Acceptance and validation** Use a disposable collection to exercise a front-quarter or profile action through HTTP, verify Inventory and review state on reload, exercise full and locked destinations, and show rollback preserves the previous selection. Check normal unlock, deselect, and file cleanup. Run `npm.cmd run test:e2e -- --grep "Minor Character workspace"` and `git diff --check`.
-- **Status** Pending.
+- **Status** Implemented. Minor Character service and controller are wired. Workflow lifecycle E2E passed.
 
 ### 3. Shared button and glyph styling
 
@@ -56,7 +56,7 @@ Turn a locked candidate into a horizontally reflected, selected, locked candidat
 - **Files and interfaces** `candidate_board_component.js`, `candidate_board.css`, `image_card_ui.js`, `character_asset_container.js`, `minor_characters.js`, and the dashboard's existing static asset version references.
 - **Work** Add one two-glyph action to the shared component's ordering and decoration. Compose the mirror and existing closed-lock glyph in one button with one accessible label. Both adapters use their server-provided partner metadata and existing candidate mutation, scope, and revision guards. Surface success and failure beside the initiating control without switching views. Scope semantic colors to the shared board and review controls so Narrative and Image Generation inherit the change without adapter copies. Reuse existing color tokens and keep focus, disabled states, and touch sizing legible. Leave the text-only bulk delete controls under their existing confirmation treatment.
 - **Acceptance and validation** Run `node --check` on changed JavaScript. Check computed colors, action presence, labels, and keyboard focus in isolated desktop and touch-sized card/review surfaces across Character, Minor Character, Narrative Scenes, and Image Generation. Verify unrelated glyphs and the disabled state. Exercise full-destination feedback from the review dialog and confirm it explains how to proceed without leaving the current view.
-- **Status** Pending.
+- **Status** Implemented. Shared Candidate Board styling reaches Narrative and Image Generation. Browser adapter syntax checks passed.
 
 ### 4. Integration checks and documentation
 
@@ -64,16 +64,16 @@ Turn a locked candidate into a horizontally reflected, selected, locked candidat
 - **Files and interfaces** [Candidate Board](../../Docs/COMPONENTS/CANDIDATE_BOARD.md), [Local Characters](../../Docs/COMPONENTS/LOCAL_CHARACTERS.md), [UI style guide](../../Docs/UI_STYLE_GUIDE.md), [code map](../../Docs/CODE_MAP.md), and this active plan.
 - **Work** Record the eligible views, slot and publication contract, scope-owned action entry points, and glyph semantics in the owning documents. Record validation evidence and complete and archive the plan after acceptance.
 - **Acceptance and validation** Run the maintained isolated suite with `npm.cmd run test:e2e` and review the final diff with `git diff --check`. Complete the disposable checks below against both active workflows. Use the prepared fixture and keep `ZET_WORKER_MODE=1`.
-- **Status** Pending.
+- **Status** Complete. The approved 20-scenario baseline passed. Focused mirror-specific byte and allocation checks passed. Publication failure/recovery remains unverified.
 
 ## Validation plan
 
 - S2 covers Character publication and downstream Dressing. The Character board-safety scenario covers review navigation, lock/unlock, and protection around cleanup. The Minor Character baseline covers workspace lifecycle. The Narrative finishing and Image Generation scenarios provide shared-board regressions. These maintained scenarios do not directly cover the mirror path or the requested colors.
 - Use disposable prepared-image and browser checks for three Character pair mappings in both directions, the two available Minor Character pairs, the earliest open slot, resize-free RGBA reflection, persisted lock, and all four board adapters' glyph colors. Check stale/repeated request behavior, preexisting destination lock, failed publication before the catalog receipt, recovery after a receipt, and source mutation after success. Check a prepared Luna request includes the new image, and a normal Regen captures the intended destination prompt and view. Use prepared responses for any render or Luna work.
-- Record observed results during implementation. No permanent scenario or live validation has been requested.
+- Focused check passed for RGBA horizontal reflection, unchanged image dimensions, and first-empty-slot allocation. Four focused E2E scenarios passed for Character-to-costume, Image Generation, Image Reconstruction, and Minor Character lifecycle. The first focused run caught an undefined browser view reference in the Character adapter. The reference was corrected and the rerun passed. The full 20-scenario approved baseline, Python compilation, JavaScript syntax, and whitespace checks passed. Publication failure/recovery for the new mirror action remains unverified. No permanent scenario or live validation was requested.
 
 ## Review decisions and progress
 
 - The plan interprets the issue's locked image as the source and keeps the normal one-lock-per-view rule. A previously unlocked destination selection can change as part of the requested select-and-lock action.
 - Character coverage includes all four production Asset Container pipelines. Fitting Room test fits retain their private Select/Cancel contract. Narrative Scenes and Image Generation receive the shared glyph colors and keep their existing board actions.
-- Inspected source and existing scenario assertions from fetched `origin/main` at `1513269f`. Implementation validation is pending.
+- Inspected source and existing scenario assertions from fetched `origin/main` at `1513269f`. The local image copy has no source lineage, render prompt, render attempt, or provider dispatch. The mirror-specific Inventory failure and recovery path has not been exercised in a disposable service fixture.

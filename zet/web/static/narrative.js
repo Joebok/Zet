@@ -2,10 +2,10 @@ import {editAnimationLyrics} from './animation_lyrics.js';
 import {renderProposalComparison, renderProposalDecisions} from './interview_proposals.js';
 import {mountProductionWorkspace} from './production_workspace.js?v=20261124-workspace-shell';
 /** Mounted Narrative editor; all listeners and polling belong to this mount. */
-import {mountCandidateBoard, confirmCandidateDeletion} from './candidate_board.js?v=20261210-render-controls';
+import {mountCandidateBoard, confirmCandidateDeletion} from './candidate_board.js?v=20261218-mirror-lock';
 import {isNarrativeActive, narrativeBoardModel} from './narrative_candidate_board.js?v=20261115-candidate-identities';
 import {mountStoryWizard, mountStudyChanges, mountContinuityForm} from './story_wizard.js';
-import {mountNarrativeStudies} from './narrative_studies.js?v=271-contextual-ask';
+import {mountNarrativeStudies} from './narrative_studies.js?v=316-mirror-lock';
 import {mountNarrativeRevision} from './narrative_revision.js?v=issue185-revision-1';
 export async function mountNarrative(host, requestedUniverse = '', onContext = null) {
 let disposed = false;

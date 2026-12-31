@@ -1,4 +1,4 @@
-import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261210-render-controls";
+import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261218-mirror-lock";
 import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-workspace-shell";
 
 (() => {
@@ -327,6 +327,9 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
       const ready=waiting || (!item.image_path ? "Wait for a completed image." : "");
       if(!item.locked) add(selected?"unselect":"select",selected?(waiting||held):(ready||held));
       add(item.locked?"unlock":"lock",ready || held);
+      if(item.locked && state.detail.boards[state.detail.boards[state.view]?.mirror_view]) {
+        actions.push({key:"mirror-lock", label:`Mirror and lock in ${state.detail.boards[state.view].mirror_view.replaceAll("_"," ")}`});
+      }
       add("clear",waiting || (item.locked ? "Unlock this image before clearing its slot." : ""));
       if(item.status==="COMPLETE"&&item.image_path)actions.push({key:"template-improve",label:"Improve template from this image",placement:["review"]});
       return {key:String(index+1),candidate:candidateEvidence(state.view,id,item),actions,renderActive:active,
@@ -456,7 +459,7 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
     try {
       const result=await request(api(endpoint),{method:"POST",body:JSON.stringify(payload)});
       if(result.revision<state.detail.revision)return {status:"cancelled"};
-      state.detail=result;render();return {status:"success",message:intent.key==="lock"?"Locked and published.":intent.key==="cancel"?"Render cancelled.":"Candidate updated."};
+      state.detail=result;render();return {status:"success",message:intent.key==="lock"?"Locked and published.":intent.key==="mirror-lock"?"Mirrored image locked in the partner view.":intent.key==="cancel"?"Render cancelled.":"Candidate updated."};
     } finally { state.mutation=false; }
   }
 

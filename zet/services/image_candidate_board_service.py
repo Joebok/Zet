@@ -3,6 +3,19 @@
 from datetime import datetime, timezone
 import logging
 import math
+from io import BytesIO
+
+
+def mirror_png(source):
+    """Return a lossless horizontal reflection of a supported image."""
+    from PIL import Image, ImageOps
+
+    with Image.open(BytesIO(source)) as image:
+        image.seek(0)
+        mirrored = ImageOps.mirror(image.convert("RGBA"))
+        output = BytesIO()
+        mirrored.save(output, format="PNG")
+        return output.getvalue()
 
 SLOT_COUNT = 8
 
