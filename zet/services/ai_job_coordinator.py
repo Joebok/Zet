@@ -44,6 +44,7 @@ class AIJobCoordinator:
             "zet-minor-collections": self._minor_collection,
             "zet-narrative-scenes": self._narrative,
             "zet-character-containers": self._character_container,
+            "zet-costume-poses": self._costume_pose,
             "zet-image-generation": self._images,
             "zet-character-wizard": self._wizard,
             "zet-general-chat": self._general_chat,
@@ -88,6 +89,28 @@ class AIJobCoordinator:
                 "AI job cancelled; its output was discarded.")
         # Registered continuations observe AIExecutionError from the durable fence
         # on resume; retired legacy consumers have no active owner to mutate.
+        return True
+
+    @staticmethod
+    def _costume_pose(app, record, jobs):
+        from zet.services.costume_pose_service import CostumePoseService
+        ask_id = record["ask_id"]
+        if (not jobs.repository.is_deleted(ask_id)
+                and not jobs.lifecycle.read_receipt(ask_id) and not jobs.ready_answer(ask_id)):
+            return False
+        jobs.repository.update(ask_id, board_application_state="PENDING")
+        owner = (record.get("manifest") or {}).get("image_production") or {}
+        if owner.get("universe_id") != app.universe_id:
+            return True
+        service = CostumePoseService(app)
+        try:
+            key, slot = owner["view"].rsplit(":", 1)
+            body, head = key.split(":", 1)
+            service.progress(owner["character"], owner["phase"], owner["costume"],
+                             owner.get("outerwear", ""), body, head)
+        except (KeyError, ValueError):
+            return True
+        jobs.repository.update(ask_id, board_application_state="SETTLED")
         return True
 
     @staticmethod

@@ -1,8 +1,14 @@
 """Pair identity, current source discovery, and Pose-local source advisories."""
 from pathlib import Path
+from uuid import uuid4
+from datetime import datetime, timezone
+import random
+import math
 
 from zet.repositories.costume_pose_repository import CostumePoseRepository
 from zet.services.character_asset_container_service import CharacterAssetContainerService
+from zet.services.atomic_file_service import write_json_atomic
+from zet.services.image_production_service import ImageProductionService
 from zet.services.view_conditioning_service import DISPLAY_VIEW_ORDER, VIEW_ORDER
 
 
@@ -18,6 +24,7 @@ class CostumePoseService:
         self.containers = CharacterAssetContainerService(app)
         self.repository = CostumePoseRepository(app.config.base_library_path, app.universe_id)
         self.library_root = Path(app.config.base_library_path).resolve()
+        self.production = ImageProductionService(app)
 
     @classmethod
     def pairs(cls, body_view):
@@ -76,13 +83,170 @@ class CostumePoseService:
                               (candidate.get("source_identities") or {}).get(role) != self._identity(source)
                               for candidate in record.get("candidates", {}).values()
                               for role, source in zip(("costume", "head"), current))
+                candidates = [{key_name: candidate.get(key_name) for key_name in
+                               ("id", "status", "quality", "slot", "run_id", "image_path", "error", "review")}
+                              for candidate in record.get("candidates", {}).values()]
                 entries.append({**pair, "key": key, "available": all(source["available"] for source in current),
                     "missing": [source for source in current if not source["available"]],
-                    "candidates": list(record.get("candidates", {}).values()),
+                    "candidates": candidates,
                     "selected_id": record.get("selected_id", ""), "reference_changed": bool(changed)})
             groups.append({"body_view": body_view, "aligned": aligned[body_view], "pairs": entries})
         return {"pose_id": saved["pose_id"], "revision": saved["revision"], "scope": saved["scope"],
                 "groups": groups}
+
+    def pair_detail(self, character, phase, costume, outerwear, body_view, head_view):
+        if head_view not in {pair["head_view"] for pair in self.pairs(body_view)}:
+            raise CostumePoseError("Choose one of the supported turns for this body view.")
+        overview = self.overview(character, phase, costume, outerwear)
+        group = next(item for item in overview["groups"] if item["body_view"] == body_view)
+        return next(item for item in group["pairs"] if item["head_view"] == head_view)
+
+    @staticmethod
+    def _prompt(character, phase, costume, outerwear, body, head):
+        outfit = costume.replace("_", " ")
+        if outerwear:
+            outfit += " layered with " + outerwear.replace("_", " ")
+        return (f"Edit the costumed character in image 1, preserving its exact body pose, camera framing, "
+                f"body orientation ({body.replace('_', ' ')}), outfit ({outfit}), lighting, and style. "
+                f"Turn only the entire head to {head.replace('_', ' ')} and adapt the neck join, hair silhouette "
+                "and drape, and local clothing overlap naturally. Image 2 is the identity and target head-angle "
+                f"reference for {character}, {phase}. Keep the torso facing {body.replace('_', ' ')}. "
+                "Reveal only facial details visible from the target angle. Do not change the body pose or outfit.")
+
+    def prepare(self, character, phase, costume, outerwear, body_view, head_view, *, quality,
+                expected_revision, approved_effects):
+        if quality not in {"draft", "final"}:
+            raise CostumePoseError("Choose Draft or Final quality.")
+        path = self.repository.path(character, phase, costume, outerwear)
+        record = self.repository.read(character, phase, costume, outerwear)
+        if record["revision"] != expected_revision:
+            raise CostumePoseError("Poses changed. Refresh before running this pair.")
+        pair = self.pair_detail(character, phase, costume, outerwear, body_view, head_view)
+        if not pair["available"]:
+            raise CostumePoseError("Both the current Dressing and Head Image Edit locks are required.")
+        key = f"{body_view}:{head_view}"
+        board = record["pairs"].setdefault(key, {"candidates": {}, "slots": [None] * 4, "selected_id": ""})
+        effects = [f"select:{board['selected_id']}"] if board.get("selected_id") else []
+        if set(approved_effects or []) != set(effects):
+            raise CostumePoseError("Review and approve each selected pose that the new run will replace.")
+        dressing = self._source(character, phase, "costume-dressing", costume, outerwear, body_view)
+        head = self._source(character, phase, "head-image-edit", "", "", head_view)
+        if not dressing["available"] or not head["available"]:
+            raise CostumePoseError("A current published source changed or is unavailable. Refresh the pair.")
+        from zet.services.local_render_backend_service import LocalRenderBackendService
+        from zet.services.image_sizing_service import resolve_image_sizing
+        from zet.services.render_slot_service import frozen_input
+        from zet.services.image_render_request import ImageRenderRequest
+        preset = "comfyui-qwen-head-image-edit-v1"
+        preset_path = self.app.config.state_file(Path(__file__).resolve().parents[2], "Local_Render_Presets.json")
+        profile = LocalRenderBackendService(preset_path, config=self.app.config).preset(preset)
+        if not profile:
+            raise CostumePoseError("The Qwen edit profile is unavailable.")
+        from PIL import Image
+        with Image.open(dressing["path"]) as image:
+            width, height = image.size
+        divisor = math.gcd(width, height)
+        ratio = f"{width // divisor}:{height // divisor}"
+        sizing = resolve_image_sizing(self.app.config, quality, ratio)
+        run_id = uuid4().hex
+        root = path.parent / "runs" / run_id
+        prompt = self._prompt(character, phase, costume, outerwear, body_view, head_view)
+        captured = frozen_input(root / "inputs", prompt, [
+            {**dressing, "role": "costume_canvas"}, {**head, "role": "head_reference"}], preset,
+                render_sizing=sizing)
+        record["revision"] += 1
+        previous_selection = board.get("selected_id", "")
+        board.update(run_id=run_id, run_status="RUNNING", selected_id=previous_selection,
+                     previous_selection_id=previous_selection, slots=[None] * 4)
+        candidates = {}
+        for index in range(4):
+            candidate_id = uuid4().hex
+            request = ImageRenderRequest(self.app.universe_id, f"{record['pose_id']}:{key}", candidate_id,
+                captured["prompt"], tuple(captured["references"]),
+                {**{item: profile[item] for item in ("diffusion_model", "text_encoder", "vae", "steps", "cfg", "sampler_name", "scheduler", "denoise", "reference_max_pixels", "reference_total_max_pixels") if item in profile},
+                 **sizing, "profile": preset, "profile_snapshot": profile, "checkpoint": profile.get("diffusion_model", "")},
+                random.SystemRandom().randrange(2**63 - 1), {"body_view": body_view, "head_view": head_view}).to_dict()
+            candidate_root = path.parent / "renders" / candidate_id
+            frozen_input(candidate_root / "inputs", captured["prompt"], captured["references"], preset,
+                         render_sizing=sizing)
+            candidate = {"id": candidate_id, "status": "PREPARED", "quality": quality,
+                    "slot": index + 1, "run_id": run_id, "prompt": captured["prompt"], "request": request,
+                    "source_identities": {"costume": self._identity(dressing), "head": self._identity(head)},
+                    "image_path": "", "created_at": datetime.now(timezone.utc).isoformat()}
+            candidates[candidate_id] = candidate
+            board["slots"][index] = candidate_id
+        board["candidates"].update(candidates)
+        self.repository.save(record, expected_revision)
+        for candidate in candidates.values():
+            self._dispatch(record, key, candidate)
+        return self.pair_detail(character, phase, costume, outerwear, body_view, head_view)
+
+    def _dispatch(self, record, key, candidate):
+        request = candidate["request"]
+        attempt = uuid4().hex
+        candidate.update(status="SUBMITTING", attempt_id=attempt)
+        scope = record["scope"]
+        root = self.repository.path(scope["character"], scope["phase"], scope["costume"], scope["outerwear"]).parent
+        record = self.repository.read(scope["character"], scope["phase"], scope["costume"], scope["outerwear"])
+        record["pairs"][key]["candidates"][candidate["id"]].update(status="SUBMITTING", attempt_id=attempt)
+        self.repository.save(record, record["revision"])
+        candidate = record["pairs"][key]["candidates"][candidate["id"]]
+        path = root / "runs" / candidate["run_id"] / "prompt.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(candidate["prompt"], encoding="utf-8")
+        owner = {"consumer": "zet-costume-poses", "universe_id": self.app.universe_id,
+                 "target_id": request["target_id"], "candidate_id": candidate["id"], "attempt_id": attempt,
+                 "character": scope["character"], "phase": scope["phase"], "costume": scope["costume"],
+                 "outerwear": scope["outerwear"], "view": f"{key}:{candidate['slot']}"}
+        ask_id = f"pose_{record['pose_id']}_{candidate['id']}_{attempt}"
+        manifest = {"ask_id": ask_id,
+                    "transport_job_id": ask_id, "pipeline_stage": "COSTUME_POSE_RENDER",
+                    "image_production": owner, "pipeline": "costume-pose"}
+        try:
+            result = self.production.submit(request, manifest=manifest, prompt_path=path,
+                output_directory=root / "renders" / candidate["id"] / "attempts" / attempt,
+                consumer="zet-costume-poses")
+            candidate.update(status="QUEUED", ask_id=result["ask_id"], output_path=result["output_path"])
+        except Exception as exc:
+            candidate.update(status="FAILED", error=str(exc))
+        current = self.repository.read(scope["character"], scope["phase"], scope["costume"], scope["outerwear"])
+        current["pairs"][key]["candidates"][candidate["id"]] = candidate
+        self.repository.save(current, current["revision"])
+
+    def progress(self, character, phase, costume, outerwear, body_view, head_view):
+        key = f"{body_view}:{head_view}"
+        record = self.repository.read(character, phase, costume, outerwear)
+        board = record["pairs"].get(key)
+        if not board:
+            raise CostumePoseError("This pose pair has no saved run.")
+        changed = False
+        workspace = self.repository.path(character, phase, costume, outerwear).parent
+        for candidate_id in board.get("slots", []):
+            candidate = board["candidates"].get(candidate_id or "")
+            if not candidate or candidate.get("status") not in {"SUBMITTING", "QUEUED", "RUNNING"}:
+                continue
+            owner = {"consumer": "zet-costume-poses", "universe_id": self.app.universe_id,
+                "target_id": candidate["request"]["target_id"], "candidate_id": candidate_id,
+                "attempt_id": candidate["attempt_id"], "character": character, "phase": phase,
+                "costume": costume, "outerwear": outerwear, "view": f"{key}:{candidate['slot']}"}
+            render_root = workspace / "renders" / candidate_id / "attempts" / candidate["attempt_id"]
+            update = self.production.reconcile(candidate, owner, render_root,
+                f"pose_{record['pose_id']}_{candidate_id}_{candidate['attempt_id']}")
+            if any(candidate.get(field) != value for field, value in update.items()):
+                candidate.update(update)
+                changed = True
+        if changed:
+            self.repository.save(record, record["revision"])
+        board = record["pairs"][key]
+        if all(board["candidates"].get(item or "", {}).get("status") in {"COMPLETE", "FAILED"}
+               for item in board.get("slots", [])):
+            if board.get("run_status") != "FINISHED":
+                board["run_status"] = "FINISHED"
+                self.repository.save(record, record["revision"])
+        return {"status": board.get("run_status", "RUNNING"), "candidates": [
+            {field: board["candidates"][item].get(field) for field in
+             ("id", "status", "quality", "slot", "error")}
+            for item in board.get("slots", []) if item]}
 
     @staticmethod
     def _identity(source):
