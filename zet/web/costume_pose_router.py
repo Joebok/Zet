@@ -48,6 +48,20 @@ def create_costume_pose_router(resolve_app):
         except (CostumePoseError, ValueError, OSError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
+    @router.post("/api/costume-poses/run")
+    def run_selected(payload: dict = Body(...), character: str = Query(...), phase: str = Query(...),
+                     costume: str = Query(...), outerwear: str = Query(""), universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            return CostumePoseService(app).prepare_many(character, phase, costume, outerwear,
+                payload.get("pairs", []), quality=payload.get("quality"),
+                expected_revision=payload.get("expected_revision"),
+                approved_effects=payload.get("approved_effects", {}))
+        except (CostumePoseError, ValueError, OSError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
     @router.get("/api/costume-poses/pair/progress")
     def progress(character: str = Query(...), phase: str = Query(...), costume: str = Query(...),
                  body_view: str = Query(...), head_view: str = Query(...), outerwear: str = Query(""),
@@ -58,6 +72,33 @@ def create_costume_pose_router(resolve_app):
         try:
             return CostumePoseService(app).progress(character, phase, costume, outerwear, body_view, head_view)
         except CostumePoseError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @router.post("/api/costume-poses/pair/stop")
+    def stop_pair(payload: dict = Body(...), character: str = Query(...), phase: str = Query(...),
+                  costume: str = Query(...), body_view: str = Query(...), head_view: str = Query(...),
+                  outerwear: str = Query(""), universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            return CostumePoseService(app).stop(character, phase, costume, outerwear, body_view, head_view,
+                                                payload.get("expected_revision"))
+        except (CostumePoseError, ValueError, OSError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @router.post("/api/costume-poses/pair/retry")
+    def retry_pair(payload: dict = Body(...), character: str = Query(...), phase: str = Query(...),
+                   costume: str = Query(...), body_view: str = Query(...), head_view: str = Query(...),
+                   outerwear: str = Query(""), universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            return CostumePoseService(app).retry(character, phase, costume, outerwear, body_view, head_view,
+                expected_revision=payload.get("expected_revision"),
+                approved_effects=payload.get("approved_effects", []))
+        except (CostumePoseError, ValueError, OSError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @router.post("/api/costume-poses/pair/candidates/{candidate_id}/{action}")

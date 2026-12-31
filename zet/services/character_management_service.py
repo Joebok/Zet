@@ -76,12 +76,14 @@ class CharacterManagementService:
             pairs.extend((base / character, base / new_name) for base in [Path(self.app.config.base_asset_path), Path(self.app.config.base_pipeline_path),
                           Path(self.app.config.base_library_path) / "PipelineCandidates" / "Character-Pipeline",
                           Path(self.app.config.base_library_path) / "_state" / "LocalAssets",
-                          Path(self.app.config.base_library_path) / "_state" / "CharacterAssetContainers"])
+                          Path(self.app.config.base_library_path) / "_state" / "CharacterAssetContainers",
+                          Path(self.app.config.base_library_path) / "_state" / "CostumePoses"])
         else:
             pairs.extend((base / character / phase, base / character / new_name) for base in [Path(self.app.config.base_asset_path), Path(self.app.config.base_pipeline_path),
                           Path(self.app.config.base_library_path) / "PipelineCandidates" / "Character-Pipeline",
                           Path(self.app.config.base_library_path) / "_state" / "LocalAssets",
-                          Path(self.app.config.base_library_path) / "_state" / "CharacterAssetContainers"])
+                          Path(self.app.config.base_library_path) / "_state" / "CharacterAssetContainers",
+                          Path(self.app.config.base_library_path) / "_state" / "CostumePoses"])
 
         moves = []
         for source, target in pairs:
@@ -101,6 +103,18 @@ class CharacterManagementService:
                     if any(candidate.get("status") in {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}
                            for candidate in (board.get("candidates") or {}).values()):
                         raise ValueError("Wait for active renders to finish before renaming.")
+            for pose_path in source.rglob("poses.json") if source.exists() else []:
+                if pose_path.with_suffix(".inventory-journal").is_file():
+                    raise ValueError("Recover pending Costume Pose publications before renaming.")
+                try:
+                    payload = json.loads(pose_path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError) as exc:
+                    raise ValueError(f"Cannot read Costume Pose state: {pose_path}") from exc
+                for board in (payload.get("pairs") or {}).values():
+                    if (any(candidate.get("status") in {"SUBMITTING", "QUEUED", "RUNNING"}
+                            for candidate in (board.get("candidates") or {}).values())
+                            or (board.get("review") or {}).get("status") == "RUNNING"):
+                        raise ValueError("Wait for active Costume Pose renders and reviews to finish before renaming.")
         moved = []
         journal = self._journal_path()
         try:

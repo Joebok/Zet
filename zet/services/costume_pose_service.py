@@ -1,17 +1,20 @@
 """Pair identity, current source discovery, and Pose-local source advisories."""
-from pathlib import Path
-from uuid import uuid4
-from datetime import datetime, timezone
-import random
+import json
 import math
+import random
+from datetime import datetime, timezone
+from pathlib import Path
+from threading import Lock
+from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
 
 _POSE_REVIEWS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="zet-pose-review")
+_ACTIVE_POSE_REVIEW_IDS = set()
+_POSE_REVIEW_LOCK = Lock()
 
 from zet.repositories.costume_pose_repository import CostumePoseRepository
 from zet.services.character_asset_container_service import CharacterAssetContainerService
-from zet.services.atomic_file_service import write_json_atomic
-from zet.services.image_production_service import ImageProductionService
+from zet.services.image_production_service import ImageProductionService, RenderAlreadyStarted
 from zet.services.view_conditioning_service import DISPLAY_VIEW_ORDER, VIEW_ORDER
 
 
@@ -29,6 +32,22 @@ class CostumePoseService:
         self.library_root = Path(app.config.base_library_path).resolve()
         self.production = ImageProductionService(app)
 
+    def _read(self, character, phase, costume, outerwear=""):
+        path = self.repository.path(character, phase, costume, outerwear)
+        from zet.services.workflow_lock_journal import recover
+        recover(path, self.app.entity_library_service, self._write_journal_record)
+        return self.repository.read(character, phase, costume, outerwear)
+
+    def _write_journal_record(self, record):
+        scope = record["scope"]
+        current = self.repository.read(scope["character"], scope["phase"],
+                                       scope["costume"], scope.get("outerwear", ""))
+        if current["revision"] == record["revision"]:
+            if current != record:
+                raise CostumePoseError("Pose publication recovery found a revision conflict.")
+            return current
+        return self.repository.save(record, record["revision"] - 1)
+
     @classmethod
     def pairs(cls, body_view):
         if body_view not in VIEW_ORDER:
@@ -42,6 +61,13 @@ class CostumePoseService:
         try:
             scope = self.containers._scope(character, phase, pipeline, costume, outerwear=outerwear)
             value = self.containers.read_saved_board(scope, allow_missing=True)
+            return self._source_from_record(value, pipeline, view)
+        except (ValueError, OSError, KeyError) as exc:
+            return {"available": False, "candidate_id": "", "asset_id": "", "view": view,
+                    "pipeline": pipeline, "error": str(exc)}
+
+    def _source_from_record(self, value, pipeline, view):
+        try:
             board = value["boards"].get(view) or {}
             candidate_id = board.get("selected_id") or ""
             candidate = (board.get("candidates") or {}).get(candidate_id) or {}
@@ -70,11 +96,14 @@ class CostumePoseService:
             raise CostumePoseError(str(exc)) from exc
         costume = costume_scope["costume"]
         outerwear = costume_scope["outerwear"]
-        aligned = {view: self._source(character, phase, "costume-dressing", costume,
-                                      outerwear, view) for view in DISPLAY_VIEW_ORDER}
-        heads = {view: self._source(character, phase, "head-image-edit", "", "", view)
+        dressing_record = self.containers.read_saved_board(costume_scope, allow_missing=True)
+        head_scope = self.containers._scope(character, phase, "head-image-edit", "")
+        head_record = self.containers.read_saved_board(head_scope, allow_missing=True)
+        aligned = {view: self._source_from_record(dressing_record, "costume-dressing", view)
+                   for view in DISPLAY_VIEW_ORDER}
+        heads = {view: self._source_from_record(head_record, "head-image-edit", view)
                  for view in DISPLAY_VIEW_ORDER}
-        saved = self.repository.read(character, phase, costume, outerwear)
+        saved = self._read(character, phase, costume, outerwear)
         groups = []
         for body_view in DISPLAY_VIEW_ORDER:
             entries = []
@@ -82,17 +111,26 @@ class CostumePoseService:
                 key = f"{pair['body_view']}:{pair['head_view']}"
                 record = saved["pairs"].get(key) or {"candidates": {}, "selected_id": ""}
                 current = (aligned[body_view], heads[pair["head_view"]])
-                changed = any(source.get("candidate_id") and
-                              (candidate.get("source_identities") or {}).get(role) != self._identity(source)
-                              for candidate in record.get("candidates", {}).values()
-                              for role, source in zip(("costume", "head"), current))
-                candidates = [{key_name: candidate.get(key_name) for key_name in
-                               ("id", "status", "quality", "slot", "run_id", "error", "review", "locked")}
-                              for candidate in record.get("candidates", {}).values()]
+                visible_ids = list(dict.fromkeys([*(record.get("slots") or []), record.get("selected_id")]))
+                candidates = []
+                for candidate_id in visible_ids:
+                    candidate = (record.get("candidates") or {}).get(candidate_id or "")
+                    if not candidate:
+                        continue
+                    changed = candidate.get("status") == "COMPLETE" and any(
+                        (candidate.get("source_identities") or {}).get(role) and
+                        (not source.get("available") or
+                         (candidate.get("source_identities") or {}).get(role) != self._identity(source))
+                        for role, source in zip(("costume", "head"), current))
+                    candidates.append({**{key_name: candidate.get(key_name) for key_name in
+                               ("id", "status", "quality", "slot", "run_id", "error", "review", "locked")},
+                               "reference_changed": bool(changed)})
                 entries.append({**pair, "key": key, "available": all(source["available"] for source in current),
                     "missing": [source for source in current if not source["available"]],
                     "candidates": candidates,
-                    "selected_id": record.get("selected_id", ""), "reference_changed": bool(changed)})
+                    "selected_id": record.get("selected_id", ""),
+                    "previous_selection_id": record.get("previous_selection_id", ""),
+                    "reference_changed": any(candidate["reference_changed"] for candidate in candidates)})
                 entries[-1]["review"] = record.get("review", {})
             groups.append({"body_view": body_view, "aligned": aligned[body_view], "pairs": entries})
         return {"pose_id": saved["pose_id"], "revision": saved["revision"], "scope": saved["scope"],
@@ -106,7 +144,7 @@ class CostumePoseService:
         return next(item for item in group["pairs"] if item["head_view"] == head_view)
 
     def candidate_image(self, character, phase, costume, outerwear, body_view, head_view, candidate_id):
-        record = self.repository.read(character, phase, costume, outerwear)
+        record = self._read(character, phase, costume, outerwear)
         board = record["pairs"].get(f"{body_view}:{head_view}") or {}
         candidate = (board.get("candidates") or {}).get(candidate_id)
         if (candidate_id not in board.get("slots", []) and candidate_id != board.get("selected_id")) or not candidate:
@@ -133,7 +171,7 @@ class CostumePoseService:
         if quality not in {"draft", "final"}:
             raise CostumePoseError("Choose Draft or Final quality.")
         path = self.repository.path(character, phase, costume, outerwear)
-        record = self.repository.read(character, phase, costume, outerwear)
+        record = self._read(character, phase, costume, outerwear)
         if record["revision"] != expected_revision:
             raise CostumePoseError("Poses changed. Refresh before running this pair.")
         pair = self.pair_detail(character, phase, costume, outerwear, body_view, head_view)
@@ -173,8 +211,10 @@ class CostumePoseService:
                 render_sizing=sizing)
         record["revision"] += 1
         previous_selection = board.get("selected_id", "")
+        board.pop("stop_requested", None)
         board.update(run_id=run_id, run_status="RUNNING", selected_id=previous_selection,
-                     previous_selection_id=previous_selection, slots=[None] * 4)
+                     previous_selection_id=previous_selection, slots=[None] * 4,
+                     review={"status": "READY"})
         candidates = {}
         for index in range(4):
             candidate_id = uuid4().hex
@@ -204,7 +244,12 @@ class CostumePoseService:
         candidate.update(status="SUBMITTING", attempt_id=attempt)
         scope = record["scope"]
         root = self.repository.path(scope["character"], scope["phase"], scope["costume"], scope["outerwear"]).parent
-        record = self.repository.read(scope["character"], scope["phase"], scope["costume"], scope["outerwear"])
+        record = self._read(scope["character"], scope["phase"], scope["costume"], scope["outerwear"])
+        if record["pairs"][key].get("stop_requested"):
+            record["pairs"][key]["candidates"][candidate["id"]].update(
+                status="FAILED", error="Stopped before submission.")
+            self.repository.save(record, record["revision"])
+            return
         record["pairs"][key]["candidates"][candidate["id"]].update(status="SUBMITTING", attempt_id=attempt)
         self.repository.save(record, record["revision"])
         candidate = record["pairs"][key]["candidates"][candidate["id"]]
@@ -226,13 +271,55 @@ class CostumePoseService:
             candidate.update(status="QUEUED", ask_id=result["ask_id"], output_path=result["output_path"])
         except Exception as exc:
             candidate.update(status="FAILED", error=str(exc))
-        current = self.repository.read(scope["character"], scope["phase"], scope["costume"], scope["outerwear"])
+        current = self._read(scope["character"], scope["phase"], scope["costume"], scope["outerwear"])
         current["pairs"][key]["candidates"][candidate["id"]] = candidate
         self.repository.save(current, current["revision"])
 
+    def prepare_many(self, character, phase, costume, outerwear, pairs, *, quality,
+                     expected_revision, approved_effects):
+        if quality not in {"draft", "final"}:
+            raise CostumePoseError("Choose Draft or Final quality.")
+        record = self._read(character, phase, costume, outerwear)
+        if record["revision"] != expected_revision:
+            raise CostumePoseError("Poses changed. Refresh before running these pairs.")
+        normalized = []
+        seen = set()
+        approvals = approved_effects or {}
+        overview_pairs = {pair["key"]: pair for group in self.overview(character, phase, costume, outerwear)["groups"]
+                          for pair in group["pairs"]}
+        for item in pairs or []:
+            body_view, head_view = item.get("body_view"), item.get("head_view")
+            if head_view not in {pair["head_view"] for pair in self.pairs(body_view)}:
+                raise CostumePoseError("Choose a supported body and head view pair.")
+            key = f"{body_view}:{head_view}"
+            if key in seen:
+                continue
+            seen.add(key)
+            board = record["pairs"].get(key) or {"candidates": {}, "selected_id": ""}
+            if not (overview_pairs.get(key) or {}).get("available"):
+                raise CostumePoseError(f"Current source locks are missing for {key}.")
+            if any(candidate.get("locked") for candidate in board.get("candidates", {}).values()):
+                raise CostumePoseError(f"Unlock the selected pose before running {key}.")
+            expected = [f"select:{board['selected_id']}"] if board.get("selected_id") else []
+            if set(approvals.get(key, [])) != set(expected):
+                raise CostumePoseError(f"Review and approve the replacement effect for {key}.")
+            normalized.append((body_view, head_view, expected))
+        if not normalized:
+            raise CostumePoseError("Select at least one eligible pose pair.")
+        results = []
+        for body_view, head_view, approved in normalized:
+            current = self._read(character, phase, costume, outerwear)
+            try:
+                result = self.prepare(character, phase, costume, outerwear, body_view, head_view,
+                    quality=quality, expected_revision=current["revision"], approved_effects=approved)
+                results.append({"key": f"{body_view}:{head_view}", "status": "SUBMITTED", "pair": result})
+            except (CostumePoseError, ValueError, OSError) as exc:
+                results.append({"key": f"{body_view}:{head_view}", "status": "FAILED", "error": str(exc)})
+        return {"results": results, "revision": self._read(character, phase, costume, outerwear)["revision"]}
+
     def progress(self, character, phase, costume, outerwear, body_view, head_view):
         key = f"{body_view}:{head_view}"
-        record = self.repository.read(character, phase, costume, outerwear)
+        record = self._read(character, phase, costume, outerwear)
         board = record["pairs"].get(key)
         if not board:
             raise CostumePoseError("This pose pair has no saved run.")
@@ -257,17 +344,137 @@ class CostumePoseService:
         board = record["pairs"][key]
         if all(board["candidates"].get(item or "", {}).get("status") in {"COMPLETE", "FAILED"}
                for item in board.get("slots", [])):
-            if board.get("run_status") != "FINISHED":
-                board["run_status"] = "FINISHED"
+            terminal_status = "STOPPED" if board.get("stop_requested") else "FINISHED"
+            if board.get("run_status") != terminal_status:
+                board["run_status"] = terminal_status
                 self.repository.save(record, record["revision"])
         return {"status": board.get("run_status", "RUNNING"), "review": board.get("review", {}), "candidates": [
             {field: board["candidates"][item].get(field) for field in
              ("id", "status", "quality", "slot", "error")}
             for item in board.get("slots", []) if item]}
 
+    def resume(self):
+        root = self.repository.root.resolve()
+        for path in root.glob("**/poses.json"):
+            try:
+                if not path.resolve().is_relative_to(root):
+                    continue
+                raw = json.loads(path.read_text(encoding="utf-8"))
+                scope = raw.get("scope") or {}
+                if scope.get("universe_id") != self.app.universe_id:
+                    continue
+                record = self._read(scope["character"], scope["phase"],
+                                              scope["costume"], scope.get("outerwear", ""))
+                interrupted_review = False
+                for key, board in record.get("pairs", {}).items():
+                    review = board.get("review") or {}
+                    with _POSE_REVIEW_LOCK:
+                        active_review = review.get("id") in _ACTIVE_POSE_REVIEW_IDS
+                    if review.get("status") == "RUNNING" and not active_review:
+                        review.update(status="FAILED", error="Luna Review was interrupted. Retry review when ready.")
+                        interrupted_review = True
+                if interrupted_review:
+                    self.repository.save(record, record["revision"])
+                    record = self._read(scope["character"], scope["phase"],
+                                        scope["costume"], scope.get("outerwear", ""))
+                for key, board in record.get("pairs", {}).items():
+                    if not any((board.get("candidates", {}).get(candidate_id or "") or {}).get("status")
+                               in {"SUBMITTING", "QUEUED", "RUNNING"} for candidate_id in board.get("slots", [])):
+                        continue
+                    body_view, head_view = key.split(":", 1)
+                    self.progress(scope["character"], scope["phase"], scope["costume"],
+                                  scope.get("outerwear", ""), body_view, head_view)
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+
+    def stop(self, character, phase, costume, outerwear, body_view, head_view, expected_revision):
+        key = f"{body_view}:{head_view}"
+        record = self._read(character, phase, costume, outerwear)
+        if record["revision"] != expected_revision:
+            raise CostumePoseError("Poses changed. Refresh before stopping this run.")
+        board = record["pairs"].get(key) or {}
+        if board.get("run_status") not in {"RUNNING", "STOPPING"}:
+            raise CostumePoseError("This pair has no active run to stop.")
+        board["stop_requested"] = True
+        board["run_status"] = "STOPPING"
+        self.repository.save(record, expected_revision)
+        for candidate_id in list(board.get("slots", [])):
+            if not candidate_id:
+                continue
+            current = self._read(character, phase, costume, outerwear)
+            current_candidate = current["pairs"][key]["candidates"].get(candidate_id) or {}
+            if current_candidate.get("status") == "SUBMITTING":
+                latest = self._read(character, phase, costume, outerwear)
+                latest["pairs"][key]["candidates"][candidate_id].update(status="FAILED", error="Stopped before submission.")
+                self.repository.save(latest, latest["revision"])
+            elif current_candidate.get("status") == "QUEUED" and current_candidate.get("ask_id"):
+                owner = {"consumer": "zet-costume-poses", "universe_id": self.app.universe_id,
+                    "target_id": current_candidate["request"]["target_id"], "candidate_id": candidate_id,
+                    "attempt_id": current_candidate["attempt_id"], "character": character, "phase": phase,
+                    "costume": costume, "outerwear": outerwear, "view": f"{key}:{current_candidate['slot']}"}
+                def commit(_ask_id):
+                    latest = self._read(character, phase, costume, outerwear)
+                    candidate = latest["pairs"][key]["candidates"].get(candidate_id)
+                    if candidate and candidate.get("attempt_id") == current_candidate.get("attempt_id"):
+                        candidate.update(status="FAILED", error="Stopped while queued.")
+                        self.repository.save(latest, latest["revision"])
+                try:
+                    self.production.cancel_queued(current_candidate["ask_id"], {"image_production": owner}, commit)
+                except RenderAlreadyStarted:
+                    # A render that crossed the queue boundary remains valid work and settles normally.
+                    pass
+        latest = self._read(character, phase, costume, outerwear)
+        latest_board = latest["pairs"][key]
+        if all((latest_board["candidates"].get(item or "") or {}).get("status") not in
+               {"SUBMITTING", "QUEUED", "RUNNING"} for item in latest_board.get("slots", [])):
+            latest_board["run_status"] = "STOPPED"
+            self.repository.save(latest, latest["revision"])
+        return self.progress(character, phase, costume, outerwear, body_view, head_view)
+
+    def retry(self, character, phase, costume, outerwear, body_view, head_view, *,
+              expected_revision, approved_effects):
+        key = f"{body_view}:{head_view}"
+        record = self._read(character, phase, costume, outerwear)
+        if record["revision"] != expected_revision:
+            raise CostumePoseError("Poses changed. Refresh before retrying this pair.")
+        board = record["pairs"].get(key) or {}
+        if board.get("run_status") in {"RUNNING", "STOPPING"}:
+            raise CostumePoseError("Wait for the active pair run to settle before retrying it.")
+        failed = [board["candidates"][candidate_id] for candidate_id in board.get("slots", [])
+                  if candidate_id and (board["candidates"].get(candidate_id) or {}).get("status") == "FAILED"]
+        if not failed:
+            raise CostumePoseError("This pair has no failed candidates to retry.")
+        dressing = self._source(character, phase, "costume-dressing", costume, outerwear, body_view)
+        head = self._source(character, phase, "head-image-edit", "", "", head_view)
+        if not dressing["available"] or not head["available"]:
+            raise CostumePoseError("Both current source locks are required to retry this pair.")
+        changed = any((candidate.get("source_identities") or {}).get(role) != self._identity(source)
+                      for candidate in board["candidates"].values()
+                      if candidate.get("run_id") == board.get("run_id")
+                      for role, source in (("costume", dressing), ("head", head)))
+        if changed:
+            return self.prepare(character, phase, costume, outerwear, body_view, head_view,
+                quality=failed[0].get("quality", "draft"), expected_revision=expected_revision,
+                approved_effects=approved_effects)
+        for candidate in failed:
+            candidate.update(status="PREPARED", error="")
+            for field in ("attempt_id", "ask_id", "output_path"):
+                candidate.pop(field, None)
+        board.pop("stop_requested", None)
+        board["run_status"] = "RUNNING"
+        board["review"] = {"status": "READY"}
+        self.repository.save(record, expected_revision)
+        latest = self._read(character, phase, costume, outerwear)
+        for candidate_id in board.get("slots", []):
+            candidate = latest["pairs"][key]["candidates"].get(candidate_id or "")
+            if candidate and candidate.get("status") == "PREPARED":
+                self._dispatch(latest, key, candidate)
+                latest = self._read(character, phase, costume, outerwear)
+        return self.pair_detail(character, phase, costume, outerwear, body_view, head_view)
+
     def start_review(self, character, phase, costume, outerwear, body_view, head_view, expected_revision):
         key = f"{body_view}:{head_view}"
-        record = self.repository.read(character, phase, costume, outerwear)
+        record = self._read(character, phase, costume, outerwear)
         if record["revision"] != expected_revision:
             raise CostumePoseError("Poses changed. Refresh before starting Luna Review.")
         board = record["pairs"].get(key) or {}
@@ -280,14 +487,24 @@ class CostumePoseService:
         board["review"] = {"id": review_id, "status": "RUNNING",
                            "candidate_ids": [candidate["id"] for candidate in candidates]}
         self.repository.save(record, expected_revision)
-        _POSE_REVIEWS.submit(self._review, character, phase, costume, outerwear,
-                             body_view, head_view, review_id, prior_selection)
+        with _POSE_REVIEW_LOCK:
+            _ACTIVE_POSE_REVIEW_IDS.add(review_id)
+        try:
+            _POSE_REVIEWS.submit(self._review, character, phase, costume, outerwear,
+                                 body_view, head_view, review_id, prior_selection)
+        except Exception as exc:
+            with _POSE_REVIEW_LOCK:
+                _ACTIVE_POSE_REVIEW_IDS.discard(review_id)
+            latest = self._read(character, phase, costume, outerwear)
+            latest["pairs"][key]["review"].update(status="FAILED", error=str(exc))
+            self.repository.save(latest, latest["revision"])
+            raise CostumePoseError(str(exc)) from exc
         return {"status": "RUNNING", "review_id": review_id}
 
     def _review(self, character, phase, costume, outerwear, body_view, head_view, review_id, prior_selection):
         key = f"{body_view}:{head_view}"
         try:
-            record = self.repository.read(character, phase, costume, outerwear)
+            record = self._read(character, phase, costume, outerwear)
             board = record["pairs"][key]
             candidates = [board["candidates"][cid] for cid in board.get("slots", []) if cid
                           and board["candidates"].get(cid, {}).get("status") == "COMPLETE"]
@@ -300,7 +517,7 @@ class CostumePoseService:
                 candidates=images, current_prompt=candidates[0]["prompt"],
                 paths=self.app.ai_proxy_service.ai_proxy_path_service,
                 owner={"pose_id": record["pose_id"], "pair": key, "luna_review_id": review_id})
-            latest = self.repository.read(character, phase, costume, outerwear)
+            latest = self._read(character, phase, costume, outerwear)
             latest_board = latest["pairs"][key]
             if (latest_board.get("review", {}).get("id") != review_id or
                     latest_board.get("review", {}).get("candidate_ids") != [item["id"] for item in candidates]):
@@ -309,21 +526,25 @@ class CostumePoseService:
             latest_board["review"].update(status="COMPLETE", entries=entries, model=model, prompt=prompt)
             if latest_board.get("selected_id") == prior_selection and ranked_ids:
                 latest_board["selected_id"] = ranked_ids[0]
+                latest_board.pop("previous_selection_id", None)
             self.repository.save(latest, latest["revision"])
         except Exception as exc:
             try:
-                latest = self.repository.read(character, phase, costume, outerwear)
+                latest = self._read(character, phase, costume, outerwear)
                 review = latest["pairs"].get(key, {}).get("review", {})
                 if review.get("id") == review_id:
                     review.update(status="FAILED", error=str(exc))
                     self.repository.save(latest, latest["revision"])
             except (OSError, ValueError, KeyError):
                 return
+        finally:
+            with _POSE_REVIEW_LOCK:
+                _ACTIVE_POSE_REVIEW_IDS.discard(review_id)
 
     def action(self, character, phase, costume, outerwear, body_view, head_view, candidate_id,
                action, expected_revision):
         key = f"{body_view}:{head_view}"
-        record = self.repository.read(character, phase, costume, outerwear)
+        record = self._read(character, phase, costume, outerwear)
         if record["revision"] != expected_revision:
             raise CostumePoseError("Poses changed. Refresh before changing this candidate.")
         board = record["pairs"].get(key) or {}
@@ -339,6 +560,9 @@ class CostumePoseService:
             board.pop("previous_selection_id", None)
             self.repository.save(record, expected_revision)
         elif action == "lock":
+            if any(item.get("locked") and item.get("id") != candidate_id
+                   for item in board.get("candidates", {}).values()):
+                raise CostumePoseError("Unlock the current pose before locking another candidate.")
             if candidate.get("status") != "COMPLETE" or not candidate.get("image_path"):
                 raise CostumePoseError("Only an available finished pose can be locked.")
             image = Path(candidate["image_path"]).resolve()
@@ -346,19 +570,28 @@ class CostumePoseService:
                 raise CostumePoseError("The pose image is unavailable.")
             candidate["locked"] = True
             board["selected_id"] = candidate_id
-            scope = record["scope"]
             owner = self.app.entity_library_service.lock_owner("costume-pose", record["pose_id"], key)
-            asset_id = candidate["asset_id"]
-
-            def publish(asset):
-                candidate.update(locked_image_path=asset["image_path"], asset_id=asset["asset_id"], locked=True)
-                self.repository.save(record, expected_revision)
-
-            try:
+            record["revision"] += 1
+            from zet.services.workflow_lock_journal import commit
+            def change(operation_id, stage):
+                def publish(asset):
+                    candidate.update(locked_image_path=asset["image_path"], asset_id=asset["asset_id"], locked=True)
+                    stage()
                 self.app.entity_library_service.bind_workflow_lock(owner, candidate_id, image,
                     label=f"{character} · {phase} · {costume} · Body {body_view} · Head {head_view} · {candidate['quality'].title()}",
-                    prompt=candidate["prompt"], character=character, phase=phase, operation_id=uuid4().hex,
+                    prompt=candidate["prompt"], character=character, phase=phase, operation_id=operation_id,
+                    facets=[{"namespace": "workflow", "value": "costume-pose"},
+                            {"namespace": "body_view", "value": body_view},
+                            {"namespace": "head_view", "value": head_view},
+                            {"namespace": "quality", "value": candidate["quality"]},
+                            {"namespace": "costume", "value": costume},
+                            *([{"namespace": "outerwear", "value": outerwear}] if outerwear else [])],
+                    tags=["COSTUME_POSE"],
                     before_commit=publish)
+
+            try:
+                commit(self.repository.path(character, phase, costume, outerwear),
+                       self.app.entity_library_service, record, self._write_journal_record, change)
             except Exception as exc:
                 raise CostumePoseError(str(exc)) from exc
             self.app.request_library_index_refresh()
@@ -369,13 +602,15 @@ class CostumePoseService:
             candidate["locked"] = False
             for field in ("locked_image_path", "asset_id"):
                 candidate.pop(field, None)
-
-            def publish_unlock():
-                self.repository.save(record, expected_revision)
+            record["revision"] += 1
+            from zet.services.workflow_lock_journal import commit
+            def change(operation_id, stage):
+                self.app.entity_library_service.preserve_and_unbind_workflow_locks(
+                    [owner], operation_id=operation_id, archive=True, before_commit=stage)
 
             try:
-                self.app.entity_library_service.preserve_and_unbind_workflow_locks(
-                    [owner], operation_id=uuid4().hex, before_commit=publish_unlock)
+                commit(self.repository.path(character, phase, costume, outerwear),
+                       self.app.entity_library_service, record, self._write_journal_record, change)
             except Exception as exc:
                 raise CostumePoseError(str(exc)) from exc
         else:

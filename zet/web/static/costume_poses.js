@@ -8,7 +8,7 @@
 
   async function activate(options) {
     deactivate();
-    state = {options, epoch: 1};
+    state = {options, epoch: 1, selectedPairs: new Set()};
     document.querySelector("#costume-poses-status").textContent = "";
     await refresh();
     if (state) document.querySelector("#costume-poses-page").hidden = false;
@@ -33,6 +33,11 @@
   }
 
   function render(data) {
+    state.data = data;
+    state.selectedPairs = new Set([...state.selectedPairs].filter(key =>
+      data.groups.some(group => group.pairs.some(pair => pair.key === key && pair.available &&
+        !pair.candidates.some(candidate => candidate.locked)))));
+    document.querySelector("#costume-poses-run-selected").disabled = !state.selectedPairs.size;
     state.revision = data.revision;
     document.querySelector("#costume-poses-context").textContent =
       `${data.scope.character} · ${data.scope.phase} · ${data.scope.costume}${data.scope.outerwear ? ` + ${data.scope.outerwear}` : ""}`;
@@ -42,16 +47,19 @@
           `<p>Costume Dressing ${esc(title(group.body_view))} is missing. Open Dressing to publish it.</p>`}
         <div class="costume-pose-pairs">${group.pairs.map(pair => `
           <article class="costume-pose-pair"><h3>Body ${esc(title(pair.body_view))} / Head ${esc(title(pair.head_view))}</h3>
-            ${pair.reference_changed ? '<p class="status-badge review">Ref image changed</p>' : ""}
+            <label><input type="checkbox" data-pose-pick="${esc(pair.key)}" ${state.selectedPairs.has(pair.key) ? "checked" : ""} ${!pair.available || pair.candidates.some(candidate => candidate.locked) ? "disabled" : ""}> Include in grouped run</label>
             ${pair.available ? `<p>${pair.candidates.length} pose candidates · ${pair.selected_id ? "Selection saved" : "No selection"}</p>
               <button type="button" data-pose-run="${esc(pair.body_view)}:${esc(pair.head_view)}">Run four candidates</button>
+              ${pair.candidates.some(candidate => ["SUBMITTING", "QUEUED", "RUNNING"].includes(candidate.status)) ? `<button type="button" data-pose-stop="${esc(pair.body_view)}:${esc(pair.head_view)}">Stop queued work</button>` : ""}
+              ${pair.candidates.some(candidate => candidate.status === "FAILED") ? `<button type="button" data-pose-retry="${esc(pair.body_view)}:${esc(pair.head_view)}">Retry failed candidates</button>` : ""}
               ${pair.candidates.some(candidate => candidate.status === "COMPLETE") ? `<button type="button" data-pose-review="${esc(pair.body_view)}:${esc(pair.head_view)}">Luna Review · ${esc(pair.review?.status || "Ready")}</button>` : ""}
               ${pair.review?.status === "COMPLETE" ? `<ol>${(pair.review.entries || []).map(entry => `<li>${esc(entry.candidate_id === pair.selected_id ? "Selected · " : "")}${esc(entry.review)}</li>`).join("")}</ol>` : ""}
               ${pair.review?.status === "FAILED" ? `<p role="status">${esc(pair.review.error || "Luna Review failed.")}</p>` : ""}` :
               `<p>${pair.missing.map(source => `${esc(source.pipeline)} ${esc(title(source.view))} is missing`).join(" · ")}</p>`}
             <div class="costume-pose-candidates">${pair.candidates.filter(candidate => candidate.status === "COMPLETE").map(candidate => `
               <article><img loading="lazy" src="/api/costume-poses/pair/image/${encodeURIComponent(candidate.id)}?${new URLSearchParams({...state.options,universe_id:state.options.universeId,body_view:pair.body_view,head_view:pair.head_view,preview:"card"})}" alt="Body ${esc(title(pair.body_view))} / Head ${esc(title(pair.head_view))} candidate ${candidate.slot}">
-                <p>${esc(candidate.quality)}${candidate.id === pair.selected_id ? " · Selected" : ""}${candidate.locked ? " · Locked" : ""}</p>
+                <p>${esc(candidate.quality)}${candidate.id === pair.selected_id ? " · Selected" : ""}${candidate.id === pair.previous_selection_id ? " · Previous selection" : ""}${candidate.locked ? " · Locked" : ""}</p>
+                ${candidate.reference_changed ? '<p class="status-badge review">Ref image changed</p>' : ""}
                 ${candidate.locked ? `<button type="button" data-pose-action="unlock" data-candidate="${esc(candidate.id)}" data-pair="${esc(pair.key)}">Unlock</button>` :
                   `<button type="button" data-pose-action="select" data-candidate="${esc(candidate.id)}" data-pair="${esc(pair.key)}">Select</button>
                    <button type="button" data-pose-action="lock" data-candidate="${esc(candidate.id)}" data-pair="${esc(pair.key)}">Lock</button>`}</article>`).join("")}</div>
@@ -81,7 +89,94 @@
   }
 
   document.querySelector("#costume-poses-refresh").addEventListener("click", () => void refresh());
+  document.querySelector("#costume-poses-groups").addEventListener("change", event => {
+    const checkbox = event.target.closest("[data-pose-pick]");
+    if (!checkbox || !state) return;
+    if (checkbox.checked) state.selectedPairs.add(checkbox.dataset.posePick);
+    else state.selectedPairs.delete(checkbox.dataset.posePick);
+    document.querySelector("#costume-poses-run-selected").disabled = !state.selectedPairs.size;
+  });
+  document.querySelector("#costume-poses-run-selected").addEventListener("click", async event => {
+    if (!state || !state.selectedPairs.size) return;
+    const runButton = event.currentTarget;
+    const current = state;
+    const selected = current.data.groups.flatMap(group => group.pairs)
+      .filter(pair => current.selectedPairs.has(pair.key));
+    const approved = {};
+    const effects = [];
+    for (const pair of selected) {
+      if (!pair.selected_id) { approved[pair.key] = []; continue; }
+      approved[pair.key] = [`select:${pair.selected_id}`];
+      effects.push({label:`Replace selected pose for Body ${title(pair.body_view)} / Head ${title(pair.head_view)}`,
+        preview_url:`/api/costume-poses/pair/image/${encodeURIComponent(pair.selected_id)}?${new URLSearchParams({...current.options,universe_id:current.options.universeId,body_view:pair.body_view,head_view:pair.head_view,preview:"card"})}`});
+    }
+    const accepted = await window.confirmProtectedEffects("Run selected pose pairs",
+      `${selected.length} pairs will submit ${selected.length * 4} renders. Previous selections stay available until replaced.`,
+      effects, "Run poses", {individual:true});
+    if (accepted === null || state !== current) return;
+    const query = new URLSearchParams({...current.options,universe_id:current.options.universeId});
+    runButton.disabled = true;
+    try {
+      const response = await fetch(`/api/costume-poses/run?${query}`, {method:"POST",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({pairs:selected.map(pair => ({body_view:pair.body_view,head_view:pair.head_view})),
+          quality:document.querySelector("#costume-poses-quality").value,expected_revision:current.revision,approved_effects:approved})});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not start selected pose pairs.");
+      const failures = result.results.filter(item => item.status === "FAILED");
+      document.querySelector("#costume-poses-status").textContent = failures.length
+        ? `${result.results.length - failures.length} pairs submitted. ${failures.length} failed during admission.`
+        : `${selected.length} pairs submitted, ${selected.length * 4} renders total.`;
+      await refresh();
+    } catch (error) {
+      if (state === current) document.querySelector("#costume-poses-status").textContent = error.message;
+    } finally {
+      if (state === current) runButton.disabled = false;
+    }
+  });
   document.querySelector("#costume-poses-groups").addEventListener("click", async event => {
+    const retryButton = event.target.closest("[data-pose-retry]");
+    if (retryButton && state) {
+      const current = state;
+      const [body_view, head_view] = retryButton.dataset.poseRetry.split(":");
+      const pair = current.data.groups.flatMap(group => group.pairs)
+        .find(item => item.body_view === body_view && item.head_view === head_view);
+      const effects = pair?.selected_id ? [`select:${pair.selected_id}`] : [];
+      const accepted = pair?.selected_id ? await window.confirmProtectedEffects("Retry pose candidates",
+        "If either source lock changed, retry starts a fresh four-candidate run. The current selection remains available.",
+        [{label:`Selected Body ${title(body_view)} / Head ${title(head_view)} pose`,
+          preview_url:`/api/costume-poses/pair/image/${encodeURIComponent(pair.selected_id)}?${new URLSearchParams({...current.options,universe_id:current.options.universeId,body_view,head_view,preview:"card"})}`}],
+        "Retry", {individual:true}) : [];
+      if (accepted === null || state !== current) return;
+      const query = new URLSearchParams({...current.options,universe_id:current.options.universeId,body_view,head_view});
+      try {
+        retryButton.disabled = true;
+        const response = await fetch(`/api/costume-poses/pair/retry?${query}`, {method:"POST",
+          headers:{"Content-Type":"application/json"},body:JSON.stringify({expected_revision:current.revision,approved_effects:accepted})});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || "Could not retry pose candidates.");
+        await refresh();
+      } catch (error) {
+        if (state === current) document.querySelector("#costume-poses-status").textContent = error.message;
+      }
+      return;
+    }
+    const stopButton = event.target.closest("[data-pose-stop]");
+    if (stopButton && state) {
+      const current = state;
+      const [body_view, head_view] = stopButton.dataset.poseStop.split(":");
+      const query = new URLSearchParams({...current.options,universe_id:current.options.universeId,body_view,head_view});
+      try {
+        stopButton.disabled = true;
+        const response = await fetch(`/api/costume-poses/pair/stop?${query}`, {method:"POST",
+          headers:{"Content-Type":"application/json"},body:JSON.stringify({expected_revision:current.revision})});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || "Could not stop queued pose work.");
+        await refresh();
+      } catch (error) {
+        if (state === current) document.querySelector("#costume-poses-status").textContent = error.message;
+      }
+      return;
+    }
     const actionButton = event.target.closest("[data-pose-action]");
     if (actionButton && state) {
       const current = state;

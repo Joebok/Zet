@@ -34,6 +34,7 @@ class AIJobCoordinator:
         self._wake = threading.Event()
         self._thread = None
         self._discovered = set()
+        self._costume_pose_resumed = set()
         self._image_poll_at = {}
         self._has_pending_work = True
         self._next_retry_due_at = None
@@ -398,6 +399,13 @@ class AIJobCoordinator:
                         FittingRoomService(app, Path(__file__).resolve().parents[2]).resume()
                     except Exception:
                         logging.getLogger(__name__).exception("Unable to resume Fitting Room runs for %s", universe)
+                    if universe not in self._costume_pose_resumed:
+                        try:
+                            from zet.services.costume_pose_service import CostumePoseService
+                            CostumePoseService(app).resume()
+                            self._costume_pose_resumed.add(universe)
+                        except Exception:
+                            logging.getLogger(__name__).exception("Unable to resume Costume Pose renders for %s", universe)
                 if full_discovery and universe not in self._discovered:
                     self._adopt_narrative(app)
                     self._discovered.add(universe)
