@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon_io/favicon-16x16.png">
   <link rel="manifest" href="/img/favicon_io/site.webmanifest">
   <link rel="shortcut icon" href="/img/favicon_io/favicon.ico">
-  <link rel="stylesheet" href="/static/zet.css?v=issue-335-costume-poses">
+  <link rel="stylesheet" href="/static/zet.css?v=issue-335-pose-pair-5">
   <link rel="stylesheet" href="/static/template_update.css?v=20261020-template-publication">
   <link rel="stylesheet" href="/static/narrative.css?v=issue177-authoring">
   <link rel="stylesheet" href="/static/image_editor.css?v=20261211-editor-1">
@@ -520,6 +520,17 @@
     <section id="costume-poses-page" class="page" hidden>
       <div class="page-title-row"><h1>Poses</h1><button id="costume-poses-refresh" type="button">Refresh</button></div>
       <p id="costume-poses-context" class="status-text"></p>
+      <details class="costume-pose-guidance"><summary>Pose prompt guidance</summary>
+        <label>Guidance scope<select id="costume-poses-guidance-scope"><option value="shared">Universal default</option><option value="type">Character type</option><option value="character">Character</option><option value="phase">Phase</option><option value="outfit">Costume and outerwear</option><option value="pair">Exact pose pair</option></select></label>
+        <label id="costume-poses-guidance-pair-fields" hidden>Pose pair<select id="costume-poses-guidance-pair"></select></label>
+        <p id="costume-poses-guidance-revision" class="status-text"></p>
+        <textarea id="costume-poses-guidance-text" rows="8" maxlength="12000" aria-label="Pose prompt guidance"></textarea>
+        <p class="status-text">Use `- [body:BACK] ...` or `- [head:RIGHT_PROFILE] ...` for one-view rules. A `## Feature: key` block overrides that feature from broader scopes. Pair and outfit take precedence over phase, character and shared guidance.</p>
+        <button id="costume-poses-guidance-save" type="button">Save guidance</button>
+        <label>Improvement direction<textarea id="costume-poses-template-direction" rows="3" maxlength="20000"></textarea></label>
+        <button id="costume-poses-template-propose" type="button">Review guidance suggestions</button>
+        <div id="costume-poses-template-proposal" class="costume-pose-template-proposal" hidden></div>
+      </details>
       <label>Render quality<select id="costume-poses-quality"><option value="draft">Draft</option><option value="final">Final</option></select></label>
       <button id="costume-poses-run-selected" type="button">Run selected pairs</button>
       <p id="costume-poses-status" role="status" aria-live="polite"></p>
@@ -2527,7 +2538,7 @@ Add prompt language here.
   <script src="/static/template_editor.js?v=20261216-compact-editor"></script>
   <script src="/static/character_hub.js?v=316-mirror-lock"></script>
   <script src="/static/fitting_room.js?v=issue-299-autosave-references"></script>
-  <script src="/static/costume_poses.js?v=issue-335-pose-groups"></script>
+  <script src="/static/costume_poses.js?v=issue-335-pose-pair-5"></script>
   <script src="/static/species_settings.js?v=1"></script>
   <script src="/static/character_wizard.js?v=20261228-hair-crop"></script>
   <script src="/static/manual_character_setup.js?v=309"></script>

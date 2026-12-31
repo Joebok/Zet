@@ -154,14 +154,18 @@ class CostumeService:
                               "pipeline": "costume-dressing", "costume": costume_slug}).parent
 
     def _check_character_container_rename(self, character: str, phase: str,
-                                          old_slug: str, new_slug: str) -> None:
+                                          old_slug: str, new_slug: str, rename_kind: str) -> None:
         for path, record in template_containers(self.path_service.config.base_library_path, character, phase, old_slug):
+            if rename_kind == "outerwear" and record["scope"].get("outerwear") != old_slug:
+                continue
+            if rename_kind != "outerwear" and record["scope"].get("costume") != old_slug:
+                continue
             if record["scope"].get("universe_id") != self.path_service.config.universe_id:
                 raise CostumeServiceError("Container belongs to another universe.")
             scope = dict(record["scope"])
-            for field in ("costume", "outerwear"):
-                if scope.get(field) == old_slug:
-                    scope[field] = new_slug
+            identity_field = "outerwear" if rename_kind == "outerwear" else "costume"
+            if scope.get(identity_field) == old_slug:
+                scope[identity_field] = new_slug
             destination = identity_path(self.path_service.config.base_library_path, scope)
             if destination != path and destination.exists():
                 raise CostumeServiceError("A destination Dressing combination already exists.")
@@ -174,6 +178,25 @@ class CostumeService:
                 raise CostumeServiceError("Recover affected publications before renaming.")
         old_dir = self._container_costume_dir(character, phase, old_slug)
         new_dir = self._container_costume_dir(character, phase, new_slug)
+        from zet.repositories.costume_pose_repository import CostumePoseRepository
+        pose_repository = CostumePoseRepository(
+            self.path_service.config.base_library_path, self.path_service.config.universe_id)
+        from types import SimpleNamespace
+        from zet.services.costume_pose_template_service import CostumePoseTemplateService
+        pose_templates = CostumePoseTemplateService(SimpleNamespace(
+            config=self.path_service.config, universe_id=self.path_service.config.universe_id))
+        if rename_kind == "outerwear":
+            pose_templates.validate_outerwear_rename(character, phase, old_slug, new_slug)
+            for path, record in template_containers(
+                    self.path_service.config.base_library_path, character, phase, old_slug):
+                if record["scope"].get("outerwear") == old_slug:
+                    pose_repository.validate_rename_outfit(
+                        character, phase, record["scope"]["costume"], record["scope"]["costume"],
+                        old_outerwear=old_slug, new_outerwear=new_slug)
+            return
+        else:
+            pose_templates.validate_costume_rename(character, phase, old_slug, new_slug)
+            pose_repository.validate_rename_outfit(character, phase, old_slug, new_slug)
         if old_dir == new_dir or not old_dir.exists():
             return
         if new_dir.exists():
@@ -213,26 +236,42 @@ class CostumeService:
                 raise CostumeServiceError(f"Costume Dressing metadata is unreadable: {metadata_path}") from exc
 
     def _rename_character_container(self, character: str, phase: str,
-                                    old_slug: str, new_slug: str) -> None:
-        for path, record in template_containers(self.path_service.config.base_library_path, character, phase, old_slug):
-            if record["scope"].get("outerwear") != old_slug:
-                continue
-            scope = dict(record["scope"], outerwear=new_slug)
-            destination = identity_path(self.path_service.config.base_library_path, scope)
-            old_parent, new_parent = str(path.parent), str(destination.parent)
-            destination.parent.parent.mkdir(parents=True, exist_ok=True)
-            path.parent.rename(destination.parent)
-            for metadata_path in destination.parent.rglob("*.json"):
-                data = json.loads(metadata_path.read_text(encoding="utf-8"))
-                def update_layer(value):
-                    if isinstance(value, dict):
-                        return {k: (dict(v, outerwear=new_slug) if k == "scope" and isinstance(v, dict) and v.get("outerwear") == old_slug else update_layer(v)) for k, v in value.items()}
-                    if isinstance(value, list):
-                        return [update_layer(v) for v in value]
-                    if isinstance(value, str):
-                        return value.replace(old_parent, new_parent)
-                    return value
-                write_json_atomic(metadata_path, update_layer(data))
+                                    old_slug: str, new_slug: str, rename_kind: str) -> None:
+        from zet.repositories.costume_pose_repository import CostumePoseRepository
+        pose_repository = CostumePoseRepository(
+            self.path_service.config.base_library_path, self.path_service.config.universe_id)
+        from types import SimpleNamespace
+        from zet.services.costume_pose_template_service import CostumePoseTemplateService
+        pose_templates = CostumePoseTemplateService(SimpleNamespace(
+            config=self.path_service.config, universe_id=self.path_service.config.universe_id))
+        if rename_kind == "outerwear":
+            for path, record in template_containers(self.path_service.config.base_library_path, character, phase, old_slug):
+                if record["scope"].get("outerwear") != old_slug:
+                    continue
+                pose_repository.rename_outfit(
+                    character, phase, record["scope"]["costume"], record["scope"]["costume"],
+                    old_outerwear=old_slug, new_outerwear=new_slug)
+                scope = dict(record["scope"], outerwear=new_slug)
+                destination = identity_path(self.path_service.config.base_library_path, scope)
+                old_parent, new_parent = str(path.parent), str(destination.parent)
+                destination.parent.parent.mkdir(parents=True, exist_ok=True)
+                path.parent.rename(destination.parent)
+                for metadata_path in destination.parent.rglob("*.json"):
+                    data = json.loads(metadata_path.read_text(encoding="utf-8"))
+                    def update_layer(value):
+                        if isinstance(value, dict):
+                            return {k: (dict(v, outerwear=new_slug) if k == "scope" and isinstance(v, dict) and v.get("outerwear") == old_slug else update_layer(v)) for k, v in value.items()}
+                        if isinstance(value, list):
+                            return [update_layer(v) for v in value]
+                        if isinstance(value, str):
+                            return value.replace(old_parent, new_parent)
+                        return value
+                    write_json_atomic(metadata_path, update_layer(data))
+            pose_templates.rename_outerwear(character, phase, old_slug, new_slug)
+            return
+        else:
+            pose_repository.rename_outfit(character, phase, old_slug, new_slug)
+            pose_templates.rename_costume(character, phase, old_slug, new_slug)
         old_dir = self._container_costume_dir(character, phase, old_slug)
         new_dir = self._container_costume_dir(character, phase, new_slug)
         if old_dir == new_dir or not old_dir.exists():
@@ -358,12 +397,13 @@ class CostumeService:
         payload["turnarounds"] = updated_records
         write_json_atomic(path, payload)
 
-    def _check_local_rename(self, character: str, phase: str, old_name: str, new_name: str) -> None:
+    def _check_local_rename(self, character: str, phase: str, old_name: str, new_name: str,
+                            rename_kind: str = "costume") -> None:
         """Reject a rename before edits when its local target is busy or occupied."""
         if old_name == new_name:
             return
         self._check_character_container_rename(
-            character, phase, self.safe_costume_slug(old_name), self.safe_costume_slug(new_name))
+            character, phase, self.safe_costume_slug(old_name), self.safe_costume_slug(new_name), rename_kind)
         experiment_root = self.path_service.pipeline_candidates_path("Character-Pipeline", character, phase)
         old_folder = re.sub(r"[^A-Za-z0-9_-]+", "_", old_name).strip("_") or "Costume"
         new_folder = re.sub(r"[^A-Za-z0-9_-]+", "_", new_name).strip("_") or "Costume"
@@ -718,7 +758,7 @@ class CostumeService:
                 old_path_existed = old_path.exists()
                 contents = old_path.read_text(encoding="utf-8") if old_path_existed else self._default_costume_markdown()
                 updated_contents = self._sync_costume_name(contents, display_name)
-                self._check_local_rename(character, phase, existing.name, display_name)
+                self._check_local_rename(character, phase, existing.name, display_name, existing.costume_type)
 
                 from zet.services.image_usage_service import usage_mutation
                 with usage_mutation(self.path_service, old_path):
@@ -732,7 +772,7 @@ class CostumeService:
                     else:
                         self._write_text_atomic(old_path, updated_contents)
                 self._rename_local_costume_data(character, phase, existing.name, display_name)
-                self._rename_character_container(character, phase, existing.slug, new_slug)
+                self._rename_character_container(character, phase, existing.slug, new_slug, existing.costume_type)
                 self._rename_turnaround_data(character, phase, existing.name, display_name)
 
             if updated_boards != boards:

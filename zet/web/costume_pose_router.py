@@ -4,10 +4,91 @@ from fastapi.responses import FileResponse
 from zet.web.image_preview import preview_response
 
 from zet.services.costume_pose_service import CostumePoseError, CostumePoseService
+from zet.services.costume_pose_template_service import CostumePoseTemplateError, CostumePoseTemplateService
 
 
 def create_costume_pose_router(resolve_app):
     router = APIRouter()
+
+    @router.get("/api/costume-poses/template")
+    def get_template(scope: str = Query(...), character: str = Query(""), phase: str = Query(""),
+                     costume: str = Query(""), outerwear: str = Query(""), body_view: str = Query(""),
+                     head_view: str = Query(""), universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            return CostumePoseTemplateService(app).read(scope, character, phase, costume, outerwear,
+                                                         body_view, head_view)
+        except CostumePoseTemplateError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @router.put("/api/costume-poses/template")
+    def save_template(payload: dict = Body(...), scope: str = Query(...), character: str = Query(""),
+                      phase: str = Query(""), costume: str = Query(""), outerwear: str = Query(""),
+                      body_view: str = Query(""), head_view: str = Query(""), universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            return CostumePoseTemplateService(app).save(scope, character, phase, costume, outerwear,
+                payload.get("text"), payload.get("expected_revision"), body_view, head_view)
+        except CostumePoseTemplateError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @router.get("/api/costume-poses/template/preview")
+    def preview_template(character: str = Query(...), phase: str = Query(...), costume: str = Query(...),
+                         body_view: str = Query(...), head_view: str = Query(...), outerwear: str = Query(""),
+                         universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            prompt, provenance = CostumePoseTemplateService(app).compile(
+                character, phase, costume, outerwear, body_view, head_view)
+            return {"prompt": prompt, "provenance": provenance}
+        except CostumePoseTemplateError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @router.post("/api/costume-poses/template/proposals")
+    def start_template_proposal(payload: dict = Body(...), scope: str = Query(...),
+                                character: str = Query(...), phase: str = Query(...),
+                                costume: str = Query(...), body_view: str = Query(...),
+                                head_view: str = Query(...), outerwear: str = Query(""),
+                                universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            return CostumePoseTemplateService(app).start_proposal(
+                character, phase, costume, outerwear, body_view, head_view,
+                scope=scope, direction=payload.get("direction", ""),
+                expected_revision=payload.get("expected_revision"),
+                candidate_id=payload.get("candidate_id", ""))
+        except (CostumePoseTemplateError, ValueError, OSError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @router.get("/api/costume-poses/template/proposals/{proposal_id}")
+    def template_proposal(proposal_id: str, universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            return CostumePoseTemplateService(app).proposal(proposal_id)
+        except CostumePoseTemplateError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @router.post("/api/costume-poses/template/proposals/{proposal_id}/accept")
+    def accept_template_proposal(proposal_id: str, payload: dict = Body(...),
+                                 universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            return CostumePoseTemplateService(app).accept_proposal(
+                proposal_id, payload.get("expected_revision"))
+        except (CostumePoseTemplateError, ValueError, OSError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @router.get("/api/costume-poses")
     def overview(character: str = Query(...), phase: str = Query(...), costume: str = Query(...),

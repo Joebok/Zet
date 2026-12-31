@@ -33,6 +33,12 @@ class LibraryDeletionService:
         self.local_sources = local_sources
         self.entity_repository = entity_repository
 
+    def _pose_templates(self):
+        from types import SimpleNamespace
+        from zet.services.costume_pose_template_service import CostumePoseTemplateService
+        return CostumePoseTemplateService(SimpleNamespace(
+            config=self.paths.config, universe_id=self.paths.config.universe_id))
+
     @staticmethod
     def _name(value: str, label: str) -> str:
         value = str(value or "").strip()
@@ -126,6 +132,8 @@ class LibraryDeletionService:
         if expected_phases is not None and sorted(map(str, expected_phases)) != actual_phases:
             raise LibraryDeletionServiceError("The character's phases changed during review. Refresh and review deletion again.")
         self._assert_character_idle(character)
+        pose_templates = self._pose_templates()
+        pose_templates.validate_removal(character)
         with usage_mutation(self.paths, character_path, tree=True):
             actual_phases = sorted(path.name for path in character_path.iterdir() if path.is_dir())
             if expected_phases is not None and sorted(map(str, expected_phases)) != actual_phases:
@@ -140,6 +148,7 @@ class LibraryDeletionService:
                     marks = ",".join("?" for _ in variant_ids)
                     ids = [row["asset_id"] for row in self.entity_repository.fetchall(
                         f"SELECT DISTINCT asset_id FROM asset_entities WHERE variant_id IN ({marks})", tuple(variant_ids))]
+                ids = sorted(set(ids) | self._pose_inventory_ids(character))
                 from zet.services.image_deletion_service import confirm_image_deletion
                 confirm_image_deletion(connection, ids, confirm_ids, expected_versions)
                 archive = self._archive(character, "all", "character")
@@ -150,6 +159,11 @@ class LibraryDeletionService:
                     (self.paths.pipeline_candidates_path("Character-Pipeline", character), archive / "PipelineCandidates" / character),
                     (self.paths.state_path("LocalAssets", quote(character, safe="-_.")), archive / "LocalAssets" / character),
                     (self.paths.state_path("CharacterAssetContainers", quote(character, safe="-_.")), archive / "CharacterAssetContainers" / character),
+                    (self.paths.state_path("CostumePoses", quote(character, safe="-_.")), archive / "CostumePoses" / character),
+                    (self.paths.state_path("CostumePoseTemplates", "character", quote(character, safe="-_.")), archive / "CostumePoseTemplates" / "character" / character),
+                    (self.paths.state_path("CostumePoseTemplates", "phase", quote(character, safe="-_.")), archive / "CostumePoseTemplates" / "phase" / character),
+                    (self.paths.state_path("CostumePoseTemplates", "outfit", quote(character, safe="-_.")), archive / "CostumePoseTemplates" / "outfit" / character),
+                    (self.paths.state_path("CostumePoseTemplates", "pair", quote(character, safe="-_.")), archive / "CostumePoseTemplates" / "pair" / character),
                 ]
                 moved = []
                 try:
@@ -158,6 +172,9 @@ class LibraryDeletionService:
                             self._move(source, destination)
                             moved.append((source, destination))
                     self._purge_assets(ids, archive, connection)
+                    pose_templates.invalidate_proposals(
+                        lambda item: (item.get("scope") or {}).get("character") == character,
+                        "The character was removed after this proposal.")
                     if entity:
                         connection.execute("DELETE FROM variants WHERE entity_id=?", (entity["entity_id"],))
                         connection.execute("DELETE FROM entities WHERE entity_id=?", (entity["entity_id"],))
@@ -170,6 +187,7 @@ class LibraryDeletionService:
                 return str(archive)
 
     def _assert_character_idle(self, character):
+        self._assert_pose_idle(character)
         root = self.paths.state_path("CharacterAssetContainers", quote(character, safe="-_."))
         if not root.is_dir():
             return
@@ -185,6 +203,45 @@ class LibraryDeletionService:
                 candidates = (board.get("candidates") or {}) if isinstance(board, dict) else {}
                 if any(candidate.get("status") in active for candidate in candidates.values() if isinstance(candidate, dict)):
                     raise LibraryDeletionServiceError("Wait for active image work to finish before deleting the character.")
+
+    def _assert_pose_idle(self, character, phase=""):
+        root = self.paths.state_path("CostumePoses", quote(character, safe="-_."))
+        if phase:
+            root = root / quote(phase, safe="-_.")
+        if not root.is_dir():
+            return
+        for pose_path in root.rglob("poses.json"):
+            if pose_path.with_suffix(".inventory-journal").is_file():
+                raise LibraryDeletionServiceError("Recover pending Costume Pose publications before deletion.")
+            try:
+                value = json.loads(pose_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                raise LibraryDeletionServiceError(f"Cannot verify Costume Pose state before deletion: {pose_path}") from exc
+            for pair in (value.get("pairs") or {}).values():
+                if (any(candidate.get("status") in {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}
+                        for candidate in (pair.get("candidates") or {}).values())
+                        or (pair.get("review") or {}).get("status") == "RUNNING"):
+                    raise LibraryDeletionServiceError("Wait for active Costume Pose work and publications before deletion.")
+
+    def _pose_inventory_ids(self, character, phase="", costume=""):
+        root = self.paths.state_path("CostumePoses", quote(character, safe="-_."))
+        if phase:
+            root = root / quote(phase, safe="-_.")
+        result = set()
+        for pose_path in root.rglob("poses.json") if root.is_dir() else ():
+            try:
+                record = json.loads(pose_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                raise LibraryDeletionServiceError(f"Cannot read Costume Pose state: {pose_path}") from exc
+            scope = record.get("scope") or {}
+            if costume and scope.get("costume") != costume and scope.get("outerwear") != costume:
+                continue
+            for pair in (record.get("pairs") or {}).values():
+                for candidate in (pair.get("candidates") or {}).values():
+                    asset_id = candidate.get("asset_id")
+                    if candidate.get("locked") and isinstance(asset_id, str) and asset_id:
+                        result.add(asset_id)
+        return result
 
     def delete_costume(self, character, phase, costume_slug, *, confirm_ids=None, expected_versions=None):
         from zet.services.fitting_room_service import fitting_phase_lock
@@ -211,6 +268,9 @@ class LibraryDeletionService:
         phase_path = self.paths.character_path(character, phase)
         if not phase_path.is_dir():
             raise LibraryDeletionServiceError(f"Character phase not found: {character} / {phase}")
+        self._assert_pose_idle(character, phase)
+        pose_templates = self._pose_templates()
+        pose_templates.validate_removal(character, phase)
         character_entity = self.entity_repository.fetchone(
             "SELECT entity_id FROM entities WHERE lower(name)=lower(?) AND entity_type='character'", (character,)
         )
@@ -222,6 +282,7 @@ class LibraryDeletionService:
             "SELECT DISTINCT a.asset_id FROM assets a JOIN asset_entities ae ON ae.asset_id=a.asset_id WHERE ae.variant_id=?",
             (variant["variant_id"],),
         )] if variant else []
+        ids = sorted(set(ids) | self._pose_inventory_ids(character, phase))
         from zet.services.image_deletion_service import confirm_image_deletion
         confirm_image_deletion(connection, ids, confirm_ids, expected_versions)
         archive = self._archive(character, phase, "phase")
@@ -233,8 +294,18 @@ class LibraryDeletionService:
         self._move(self.paths.pipeline_base_path(character, phase), archive / "Pipelines" / character / phase)
         self._move(self.paths.pipeline_candidates_path("Character-Pipeline", character, phase), archive / "PipelineCandidates" / character / phase)
         self._move(self.local_sources.store.workspace_path(character, phase).parent, archive / "LocalAssets" / character / phase)
+        self._move(self.paths.state_path("CostumePoses", quote(character, safe="-_."), quote(phase, safe="-_.")),
+                   archive / "CostumePoses" / character / phase)
+        for scope in ("phase", "outfit", "pair"):
+            self._move(self.paths.state_path("CostumePoseTemplates", scope, quote(character, safe="-_."),
+                                              quote(phase, safe="-_.")),
+                       archive / "CostumePoseTemplates" / scope / character / phase)
 
         self._purge_assets(ids, archive, connection)
+        pose_templates.invalidate_proposals(
+            lambda item: (item.get("scope") or {}).get("character") == character
+                and (item.get("scope") or {}).get("phase") == phase,
+            "The character phase was removed after this proposal.")
         if variant:
             connection.execute("DELETE FROM variants WHERE variant_id=?", (variant["variant_id"],))
         return str(archive)
@@ -242,6 +313,8 @@ class LibraryDeletionService:
     def _delete_costume(self, character: str, phase: str, costume_slug: str, connection, confirm_ids, expected_versions) -> str:
         character, phase = self._name(character, "character"), self._name(phase, "phase")
         costume_slug = self._name(costume_slug, "costume")
+        pose_templates = self._pose_templates()
+        pose_templates.validate_removal(character, phase, costume_slug)
         costumes = self.paths.character_path(character, phase).glob("Costume_*.md")
         # Resolve only against canonical template filenames, never an arbitrary request path.
         match = next((path for path in costumes if path.stem.removeprefix("Costume_") == costume_slug), None)
@@ -271,6 +344,7 @@ class LibraryDeletionService:
             (slug_prefix, slug_prefix, name_prefix, name_prefix, costume_name, character, phase),
         )
         asset_ids = {row["asset_id"] for row in entity_assets}
+        asset_ids.update(self._pose_inventory_ids(character, phase, costume_slug))
         if container_asset_ids:
             placeholders = ",".join("?" for _ in container_asset_ids)
             asset_ids.update(row["asset_id"] for row in self.entity_repository.fetchall(
@@ -281,6 +355,25 @@ class LibraryDeletionService:
         rooms = fitting.removal_rooms(character, phase, costume_slug)
         confirm_image_deletion(connection, sorted(asset_ids), confirm_ids, expected_versions,
                                extra_images=fitting.removal_effects(rooms))
+        pose_root = self.paths.state_path("CostumePoses")
+        pose_phase_root = pose_root / quote(character, safe="-_.") / quote(phase, safe="-_.")
+        pose_costume_root = pose_phase_root / quote(costume_slug, safe="-_.")
+        outerwear_pose_roots = [(base_root.name, base_root / "outerwear" / quote(costume_slug, safe="-_."))
+                                for base_root in pose_phase_root.iterdir() if base_root.is_dir()
+                                and (base_root / "outerwear" / quote(costume_slug, safe="-_.")).is_dir()
+                                and base_root != pose_costume_root]
+        for pose_path in pose_costume_root.rglob("poses.json") if pose_costume_root.is_dir() else []:
+            if pose_path.with_suffix(".inventory-journal").is_file():
+                raise LibraryDeletionServiceError("Recover pending Costume Pose publications before removing the costume.")
+            try:
+                pose = json.loads(pose_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                raise LibraryDeletionServiceError(f"Cannot read Costume Pose state: {pose_path}") from exc
+            for pair in (pose.get("pairs") or {}).values():
+                if (any(candidate.get("status") in {"SUBMITTING", "QUEUED", "RUNNING", "DISPATCHING"}
+                        for candidate in (pair.get("candidates") or {}).values())
+                        or (pair.get("review") or {}).get("status") == "RUNNING"):
+                    raise LibraryDeletionServiceError("Wait for Costume Pose renders and reviews to finish before removing the costume.")
         archive = self._archive(character, phase, f"costume_{costume_slug}")
         for room in rooms:
             self._move(room, archive / "FittingRooms" / room.relative_to(fitting.library_root / "_state" / "FittingRooms"))
@@ -289,6 +382,20 @@ class LibraryDeletionService:
             if record["scope"].get("outerwear") == costume_slug:
                 self._move(path.parent, archive / "CharacterAssetContainers" / character / phase / record["scope"]["costume"] / "outerwear" / costume_slug)
         self._move(container_dir, archive / "CharacterAssetContainers" / character / phase / costume_slug)
+        self._move(pose_costume_root, archive / "CostumePoses" / character / phase / costume_slug)
+        for base_costume, path in outerwear_pose_roots:
+            self._move(path, archive / "CostumePoses" / "outerwear" / base_costume / costume_slug)
+        for scope in ("outfit", "pair"):
+            self._move(self.paths.state_path("CostumePoseTemplates", scope, quote(character, safe="-_."),
+                quote(phase, safe="-_."), quote(costume_slug, safe="-_.")),
+                archive / "CostumePoseTemplates" / scope / character / phase / costume_slug)
+            template_root = self.paths.state_path("CostumePoseTemplates", scope, quote(character, safe="-_."),
+                                                  quote(phase, safe="-_."))
+            for base_root in template_root.iterdir() if template_root.is_dir() else ():
+                outerwear_path = base_root / quote(costume_slug, safe="-_.")
+                if base_root.name != quote(costume_slug, safe="-_.") and outerwear_path.is_dir():
+                    self._move(outerwear_path, archive / "CostumePoseTemplates" / "outerwear" /
+                               scope / base_root.name / quote(costume_slug, safe="-_."))
 
         slug_dir = re.sub(r"[^A-Za-z0-9_-]+", "_", costume_name).strip("_") or "Costume"
         candidate_root = self.paths.pipeline_candidates_path("Character-Pipeline", character, phase)
@@ -330,6 +437,12 @@ class LibraryDeletionService:
             write_json_atomic(store_path, data)
 
         self._purge_assets(sorted(asset_ids), archive, connection)
+        pose_templates.invalidate_proposals(
+            lambda item: (item.get("scope") or {}).get("character") == character
+                and (item.get("scope") or {}).get("phase") == phase
+                and ((item.get("scope") or {}).get("costume") == costume_slug
+                     or (item.get("scope") or {}).get("outerwear") == costume_slug),
+            "The costume was removed after this proposal.")
         return str(archive)
 
     @staticmethod

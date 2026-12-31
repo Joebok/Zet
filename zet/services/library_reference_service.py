@@ -17,6 +17,7 @@ _PATH_FIELDS = frozenset({
     "costume_path", "ir_path", "snapshot_path", "result_path", "accepted_path", "output_path",
     "target_output_dir", "target_output_file", "artifact_output_dir", "pipeline_path",
     "resource_path", "template_path", "prompt_condense_template", "dependency_manifest", "original_path", "workspace",
+    "evidence_paths",
 })
 _LIBRARY_ROOTS = frozenset({
     "Assets", "AuxiliaryResources", "Characters", "ImageCatalog", "NarrativeStories",

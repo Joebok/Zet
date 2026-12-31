@@ -68,6 +68,10 @@ class CharacterManagementService:
         if new_path.exists():
             raise ValueError("A character or phase with that name already exists.")
 
+        from zet.services.costume_pose_template_service import CostumePoseTemplateService
+        pose_templates = CostumePoseTemplateService(self.app)
+        pose_templates.validate_identity_rename(character, phase, new_name, scope)
+
         if scope == "character":
             pairs = [(root / character, root / new_name)]
         else:
@@ -78,12 +82,15 @@ class CharacterManagementService:
                           Path(self.app.config.base_library_path) / "_state" / "LocalAssets",
                           Path(self.app.config.base_library_path) / "_state" / "CharacterAssetContainers",
                           Path(self.app.config.base_library_path) / "_state" / "CostumePoses"])
+
         else:
             pairs.extend((base / character / phase, base / character / new_name) for base in [Path(self.app.config.base_asset_path), Path(self.app.config.base_pipeline_path),
                           Path(self.app.config.base_library_path) / "PipelineCandidates" / "Character-Pipeline",
                           Path(self.app.config.base_library_path) / "_state" / "LocalAssets",
                           Path(self.app.config.base_library_path) / "_state" / "CharacterAssetContainers",
                           Path(self.app.config.base_library_path) / "_state" / "CostumePoses"])
+
+        pairs.extend(pose_templates.identity_rename_moves(character, phase, new_name, scope))
 
         moves = []
         for source, target in pairs:
@@ -124,6 +131,7 @@ class CharacterManagementService:
                 source.rename(target)
                 moved.append((source, target))
             self._rewrite_json(moves, character, phase, new_name, scope)
+            pose_templates.finish_identity_rename(character, phase, new_name, scope)
             self._rename_catalog(character, phase, new_name, scope, moves)
             journal.unlink(missing_ok=True)
         except Exception as error:

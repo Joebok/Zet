@@ -251,6 +251,24 @@ def selected_workspace_images(source: Path, report=None) -> set[Path]:
                         if item.get("locked"):
                             add(item.get("locked_image_path"), universe)
                         add_render_inputs(item, universe, universe)
+        poses = universe / "_state" / "CostumePoses"
+        for record_path in poses.rglob("poses.json") if poses.is_dir() else ():
+            value = read_record(record_path)
+            for board in (value.get("pairs") or {}).values():
+                selected = board.get("selected_id")
+                for candidate_id, item in (board.get("candidates") or {}).items():
+                    if candidate_id != selected and not item.get("locked"):
+                        continue
+                    add(item.get("image_path"), universe)
+                    add(item.get("locked_image_path"), universe)
+                    request = item.get("request") or {}
+                    for reference in request.get("inputs", []):
+                        if isinstance(reference, dict):
+                            add(reference.get("path"), universe)
+                    add_render_inputs(item, record_path.parent, universe)
+        pose_templates = universe / "_state" / "CostumePoseTemplates"
+        for rule_path in pose_templates.rglob("rules.json") if pose_templates.is_dir() else ():
+            add(rule_path, universe)
         minor = universe / "_state" / "MinorCharacterCollections"
         for record_path in minor.glob("*/session.json") if minor.is_dir() else ():
             value = read_record(record_path)
@@ -370,6 +388,10 @@ def source_files(source: Path, report=None, on_file=None) -> list[Path]:
                                           for part in relative_parts):
                 continue
             folded_parts = tuple(part.casefold() for part in relative_parts)
+            if any(folded_parts[index:index + 3] ==
+                   ("_state", "costumeposetemplates", "proposals")
+                   for index in range(len(folded_parts) - 2)):
+                continue
             study_index = next((index for index, part in enumerate(folded_parts)
                                 if part == "narrativestudies"), None)
             if (study_index is not None and study_index + 2 < len(folded_parts)

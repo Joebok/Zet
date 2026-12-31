@@ -864,7 +864,35 @@ copies retain the canonical template only.
 
 ## Head-turn Poses (issue #335)
 
-Each outfit's `poses.json` is stored under `_state/CostumePoses/<character>/<phase>/<costume>/<outerwear-or-_>/` and carries schema version 1, universe/outfit scope and a revision. Its pair map is keyed by body and head view. Each pair retains the current four-slot run, captured source identities, prompt and request evidence, one selected pose, older completed candidates and optional locked Inventory asset identity. Candidate inputs and renders live under sibling `runs/` and `renders/` directories. Render attempts are owned by the shared AI job records; review state is local to the pair and selection revisions fence automatic winner application. Lock and Unlock stage the desired local record beside `poses.json` in its `.inventory-journal` and complete recovery against the catalog publication receipt. Unlocked pose images are retained as archived Inventory assets so existing Narrative asset IDs continue to resolve while new approved-pick queries omit them. See [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md#head-turn-poses-issue-335).
+Each outfit's `poses.json` is stored under `_state/CostumePoses/<character>/<phase>/<costume>/<outerwear-or-_>/` and carries schema version 1, universe/outfit scope and a revision. Its pair map is keyed by body and head view. Each pair retains the current four-slot run, captured source identities, compiled prompt and request evidence, guidance scope revisions, one selected pose, older completed candidates and optional locked Inventory asset identity. Candidate inputs and renders live under sibling `runs/` and `renders/` directories. Render attempts are owned by the shared AI job records; review state is local to the pair and selection revisions fence automatic winner application. Lock and Unlock stage the desired local record beside `poses.json` in its `.inventory-journal` and complete recovery against the catalog publication receipt. Unlocked pose images are retained as archived Inventory assets so existing Narrative asset IDs continue to resolve while new approved-pick queries omit them. See [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md#head-turn-poses-issue-335).
+
+Pose prompt guidance is independently stored as revisioned text under
+`_state/CostumePoseTemplates/<scope>/.../rules.json`. The universal default,
+canonical character type, character, phase, exact outfit and body/head pair text
+compose in increasing specificity with the code-owned prompt template. Type
+guidance is keyed by the canonical ID from the universe Species catalog.
+View-tagged lines use the shared body/head view conditioning rules. A
+`## Feature: key` block is replaced by the same case-insensitive key from the
+most specific applicable scope. Candidate prompts, the code-owned master
+version, and guidance scope revisions are immutable production evidence.
+Reviewed guidance proposals are stored under `_state/CostumePoseTemplates/proposals/`.
+Candidate-backed proposals retain copies and hashes of the finished pose and its
+ordered captured inputs. Their source prompt, compiled before/after previews,
+suggested scope text, upstream findings and original scope revision remain with the
+proposal. Acceptance uses the normal optimistic revision check.
+
+Base-costume and outerwear renames move the matching Pose workspace tree with
+saved Dressing containers, rewrite outfit scopes and captured managed paths, and
+reject active renders, reviews, or pending publications. Rename preflight checks
+Pose state without moving it. Costume removal archives its Pose tree with the
+costume's other workflow state.
+
+Selective library backup includes authored Pose rule records, completed selected and locked Pose images and
+the ordered frozen request references they depend on. Restore keeps only those
+finished candidates, projects their fields to the current Pose record contract,
+and clears run and review state. The Pose source-change notice is derived from
+saved source identities and current Costume Dressing and Head Image Edit locks,
+so it is recalculated when the restored workspace is opened.
 ## Narrative study assistance
 
 Universe `NarrativeStudies/<id>/study.json` remains version 1. Optional versioned `assistance` state records the current session and review lifecycle; records without it remain valid manual studies. Immutable provider request/result artifacts and replaced session archives are stored beneath the study's assistance directory. Established prose remains governed by the existing study field and total limits. Apply atomically updates selected established values, the study revision when content changes, proposal dispositions and the operation receipt. Session revision is independent from study revision. See [Narrative](COMPONENTS/NARRATIVE.md#study-assistance-issue-181).

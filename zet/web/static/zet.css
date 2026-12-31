@@ -2897,6 +2897,16 @@ summary:focus-visible {
   z-index: 10000;
 }
 
+.fullscreen-image-notice {
+  position: absolute;
+  z-index: 3;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  pointer-events: none;
+}
+
 .fullscreen-image-overlay::backdrop {
   background: #000;
 }
@@ -6900,6 +6910,25 @@ button.fitting-room-primary:not(:disabled):hover {
 #costume-poses-groups .costume-pose-pair > label {
   display: block;
   margin-block: 0.5rem;
+}
+#costume-poses-groups [data-pose-prompt-text] {
+  max-height: 24rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.costume-pose-guidance {
+  margin-block: 0.8rem;
+  padding: 0.7rem;
+  border: 1px solid var(--border-color, #3c4249);
+  border-radius: 0.5rem;
+}
+.costume-pose-guidance textarea {
+  display: block;
+  width: min(100%, 900px);
+  min-height: 9rem;
+  margin-block: 0.5rem;
+  font-family: inherit;
 }
 @media (max-width: 740px) {
   .universe-style-editor {

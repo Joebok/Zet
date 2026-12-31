@@ -834,6 +834,10 @@ const fullscreenImageTools = document.createElement("div");
 fullscreenImageTools.className = "fullscreen-image-tools";
 fullscreenImageTools.setAttribute("role", "toolbar");
 fullscreenImageTools.setAttribute("aria-label", "Image controls");
+const fullscreenImageNotice = document.createElement("p");
+fullscreenImageNotice.className = "fullscreen-image-notice status-badge review";
+fullscreenImageNotice.setAttribute("role", "status");
+fullscreenImageNotice.hidden = true;
 const fullscreenZoomOut = document.createElement("button");
 fullscreenZoomOut.type = "button";
 fullscreenZoomOut.textContent = "Zoom out";
@@ -857,6 +861,7 @@ fullscreenCropBox.className = "fullscreen-crop-box";
 fullscreenCropBox.hidden = true;
 fullscreenImageOverlay.append(
   fullscreenImageTools,
+  fullscreenImageNotice,
   fullscreenImageClose,
   fullscreenImagePrevious,
   fullscreenImage,
@@ -1848,6 +1853,8 @@ function openFullscreenImage(src, alt = "", options = {}) {
   fullscreenCandidateLink.removeAttribute("href");
   fullscreenImage.src = src;
   fullscreenImage.alt = alt;
+  fullscreenImageNotice.textContent = options.notice || "";
+  fullscreenImageNotice.hidden = !options.notice;
   if (options.document) {
     setCandidatePendingLink(fullscreenCandidateLink, options.document);
   }
