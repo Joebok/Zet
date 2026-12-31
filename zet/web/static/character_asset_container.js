@@ -190,6 +190,13 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
   function render() {
     const {scope, boards} = state.detail;
     $("title").textContent = `${pipelineLabels[state.pipeline]} · ${scope.character} · ${scope.phase}`;
+    const posesLink = $("poses");
+    posesLink.hidden = state.pipeline !== "costume-dressing" || Boolean(state.view) || !state.costume;
+    if (!posesLink.hidden) {
+      const params = new URLSearchParams({page:"costume-poses", character:scope.character,
+        phase:scope.phase, costume:state.costume, outerwear:state.outerwear, universe_id:state.scope.universe_id});
+      posesLink.href = `/?${params}`;
+    }
     $("context").textContent = [scope.costume, scope.outerwear].filter(Boolean).join(" + ");
     $("view-wrap").hidden = !state.view;
     const viewSelect = $("view");
