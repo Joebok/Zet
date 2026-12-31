@@ -87,8 +87,12 @@ Make Poses work like the Fitting Room. Open an outfit's Poses overview from Char
 
 - The browser reuses the existing overview response for pair rendering. Pair service detail limits projection to its body group. Disposable browser checks cover wide/narrow empty boards and dialog defaults. Full live render quality remains outside this validation.
 
+## Test deployment
+
+The authorized updater staged commit `900554e56c57f3f811f6c3ebd4d5eef9acb8731e` and started it at `http://127.0.0.1:8082`. The release passed all 20 E2E scenarios, diff validation and `/api/health`. No live render was submitted.
+
 ## Final results
 
 Implemented Character Overview shortcuts, locked-image overview cards and exact pair routes, a body-view run dialog, protected replacement through the shared Inventory journal, recovery of interrupted preparation, and Pose harvest publication to Recent Renders. Updated the owning component, code-map, data and policy docs. The approved E2E suite passed 20 scenarios. Python compilation, JavaScript syntax, git diff --check and disposable planner/preparation/journal/recovery/feed/browser checks passed. The baseline emitted a non-fatal storage-maintenance lock contention warning.
 
-The browser retains the existing full overview payload for navigation and filters it to one pair for board presentation. Live provider rendering, Test acceptance and Production deployment remain unverified. Older candidates remain evidence outside current working slots. Review the draft PR and authorize Test deployment for acceptance of a real outfit.
+The browser retains the existing full overview payload for navigation and filters it to one pair for board presentation. Live provider rendering and Production deployment remain unverified. Test staged revision `900554e56c57f3f811f6c3ebd4d5eef9acb8731e`; its 20-scenario suite and health check passed at `127.0.0.1:8082`. No outfit-specific render was run because the Test library has no issue-owned prepared Pose fixture. Older candidates remain evidence outside current working slots. Review the draft PR and authorize Test deployment for acceptance of a real outfit.
