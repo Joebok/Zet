@@ -4,6 +4,9 @@ from uuid import uuid4
 from datetime import datetime, timezone
 import random
 import math
+from concurrent.futures import ThreadPoolExecutor
+
+_POSE_REVIEWS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="zet-pose-review")
 
 from zet.repositories.costume_pose_repository import CostumePoseRepository
 from zet.services.character_asset_container_service import CharacterAssetContainerService
@@ -90,6 +93,7 @@ class CostumePoseService:
                     "missing": [source for source in current if not source["available"]],
                     "candidates": candidates,
                     "selected_id": record.get("selected_id", ""), "reference_changed": bool(changed)})
+                entries[-1]["review"] = record.get("review", {})
             groups.append({"body_view": body_view, "aligned": aligned[body_view], "pairs": entries})
         return {"pose_id": saved["pose_id"], "revision": saved["revision"], "scope": saved["scope"],
                 "groups": groups}
@@ -256,10 +260,65 @@ class CostumePoseService:
             if board.get("run_status") != "FINISHED":
                 board["run_status"] = "FINISHED"
                 self.repository.save(record, record["revision"])
-        return {"status": board.get("run_status", "RUNNING"), "candidates": [
+        return {"status": board.get("run_status", "RUNNING"), "review": board.get("review", {}), "candidates": [
             {field: board["candidates"][item].get(field) for field in
              ("id", "status", "quality", "slot", "error")}
             for item in board.get("slots", []) if item]}
+
+    def start_review(self, character, phase, costume, outerwear, body_view, head_view, expected_revision):
+        key = f"{body_view}:{head_view}"
+        record = self.repository.read(character, phase, costume, outerwear)
+        if record["revision"] != expected_revision:
+            raise CostumePoseError("Poses changed. Refresh before starting Luna Review.")
+        board = record["pairs"].get(key) or {}
+        candidates = [board["candidates"][cid] for cid in board.get("slots", []) if cid
+                      and board["candidates"].get(cid, {}).get("status") == "COMPLETE"]
+        if not candidates:
+            raise CostumePoseError("Finish at least one candidate before running Luna Review.")
+        review_id = uuid4().hex
+        prior_selection = board.get("selected_id", "")
+        board["review"] = {"id": review_id, "status": "RUNNING",
+                           "candidate_ids": [candidate["id"] for candidate in candidates]}
+        self.repository.save(record, expected_revision)
+        _POSE_REVIEWS.submit(self._review, character, phase, costume, outerwear,
+                             body_view, head_view, review_id, prior_selection)
+        return {"status": "RUNNING", "review_id": review_id}
+
+    def _review(self, character, phase, costume, outerwear, body_view, head_view, review_id, prior_selection):
+        key = f"{body_view}:{head_view}"
+        try:
+            record = self.repository.read(character, phase, costume, outerwear)
+            board = record["pairs"][key]
+            candidates = [board["candidates"][cid] for cid in board.get("slots", []) if cid
+                          and board["candidates"].get(cid, {}).get("status") == "COMPLETE"]
+            from zet.services.local_image_ranking_service import review_images_with_luna
+            images = [{"candidate_id": item["id"], "image_path": item["image_path"],
+                       "render_request": item["request"]} for item in candidates]
+            entries, model, prompt = review_images_with_luna(
+                criteria=(f"Rank finished costumed poses for Body {body_view} and Head {head_view}. "
+                          "Assess head orientation, identity, fixed body and outfit, framing, and the neck, hair, and clothing transitions."),
+                candidates=images, current_prompt=candidates[0]["prompt"],
+                paths=self.app.ai_proxy_service.ai_proxy_path_service,
+                owner={"pose_id": record["pose_id"], "pair": key, "luna_review_id": review_id})
+            latest = self.repository.read(character, phase, costume, outerwear)
+            latest_board = latest["pairs"][key]
+            if (latest_board.get("review", {}).get("id") != review_id or
+                    latest_board.get("review", {}).get("candidate_ids") != [item["id"] for item in candidates]):
+                return
+            ranked_ids = [entry["candidate_id"] for entry in entries]
+            latest_board["review"].update(status="COMPLETE", entries=entries, model=model, prompt=prompt)
+            if latest_board.get("selected_id") == prior_selection and ranked_ids:
+                latest_board["selected_id"] = ranked_ids[0]
+            self.repository.save(latest, latest["revision"])
+        except Exception as exc:
+            try:
+                latest = self.repository.read(character, phase, costume, outerwear)
+                review = latest["pairs"].get(key, {}).get("review", {})
+                if review.get("id") == review_id:
+                    review.update(status="FAILED", error=str(exc))
+                    self.repository.save(latest, latest["revision"])
+            except (OSError, ValueError, KeyError):
+                return
 
     def action(self, character, phase, costume, outerwear, body_view, head_view, candidate_id,
                action, expected_revision):

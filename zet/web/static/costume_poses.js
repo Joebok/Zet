@@ -44,7 +44,10 @@
           <article class="costume-pose-pair"><h3>Body ${esc(title(pair.body_view))} / Head ${esc(title(pair.head_view))}</h3>
             ${pair.reference_changed ? '<p class="status-badge review">Ref image changed</p>' : ""}
             ${pair.available ? `<p>${pair.candidates.length} pose candidates · ${pair.selected_id ? "Selection saved" : "No selection"}</p>
-              <button type="button" data-pose-run="${esc(pair.body_view)}:${esc(pair.head_view)}">Run four candidates</button>` :
+              <button type="button" data-pose-run="${esc(pair.body_view)}:${esc(pair.head_view)}">Run four candidates</button>
+              ${pair.candidates.some(candidate => candidate.status === "COMPLETE") ? `<button type="button" data-pose-review="${esc(pair.body_view)}:${esc(pair.head_view)}">Luna Review · ${esc(pair.review?.status || "Ready")}</button>` : ""}
+              ${pair.review?.status === "COMPLETE" ? `<ol>${(pair.review.entries || []).map(entry => `<li>${esc(entry.candidate_id === pair.selected_id ? "Selected · " : "")}${esc(entry.review)}</li>`).join("")}</ol>` : ""}
+              ${pair.review?.status === "FAILED" ? `<p role="status">${esc(pair.review.error || "Luna Review failed.")}</p>` : ""}` :
               `<p>${pair.missing.map(source => `${esc(source.pipeline)} ${esc(title(source.view))} is missing`).join(" · ")}</p>`}
             <div class="costume-pose-candidates">${pair.candidates.filter(candidate => candidate.status === "COMPLETE").map(candidate => `
               <article><img loading="lazy" src="/api/costume-poses/pair/image/${encodeURIComponent(candidate.id)}?${new URLSearchParams({...state.options,universe_id:state.options.universeId,body_view:pair.body_view,head_view:pair.head_view,preview:"card"})}" alt="Body ${esc(title(pair.body_view))} / Head ${esc(title(pair.head_view))} candidate ${candidate.slot}">
@@ -55,8 +58,8 @@
             ${pair.missing.map(source => `<a href="/?page=character-asset-container&amp;pipeline=${encodeURIComponent(source.pipeline)}&amp;character=${encodeURIComponent(data.scope.character)}&amp;phase=${encodeURIComponent(data.scope.phase)}&amp;view=${encodeURIComponent(source.view)}&amp;costume=${encodeURIComponent(data.scope.costume)}&amp;outerwear=${encodeURIComponent(data.scope.outerwear || "")}">Open ${esc(source.pipeline)} ${esc(title(source.view))}</a>`).join(" ")}
           </article>`).join("")}</div></section>`).join("");
     if (state.timer) clearInterval(state.timer);
-    const active = data.groups.flatMap(group => group.pairs.filter(pair => pair.candidates.some(candidate =>
-      ["SUBMITTING", "QUEUED", "RUNNING"].includes(candidate.status))));
+    const active = data.groups.flatMap(group => group.pairs.filter(pair => pair.review?.status === "RUNNING" ||
+      pair.candidates.some(candidate => ["SUBMITTING", "QUEUED", "RUNNING"].includes(candidate.status))));
     if (active.length) state.timer = setInterval(() => void poll(active), 2500);
   }
 
@@ -72,8 +75,8 @@
       return response.json();
     }));
     if (state !== current) return;
-    const pending = results.filter(result => result && result.candidates.some(candidate =>
-      ["SUBMITTING", "QUEUED", "RUNNING"].includes(candidate.status)));
+    const pending = results.filter(result => result && (result.review?.status === "RUNNING" ||
+      result.candidates.some(candidate => ["SUBMITTING", "QUEUED", "RUNNING"].includes(candidate.status))));
     if (pending.length !== pairs.length) await refresh();
   }
 
@@ -90,6 +93,22 @@
           body:JSON.stringify({expected_revision:current.revision})});
         const result = await response.json();
         if (!response.ok) throw new Error(result.detail || "Pose action failed.");
+        await refresh();
+      } catch (error) {
+        if (state === current) document.querySelector("#costume-poses-status").textContent = error.message;
+      }
+      return;
+    }
+    const reviewButton = event.target.closest("[data-pose-review]");
+    if (reviewButton && state) {
+      const current = state;
+      const [body_view, head_view] = reviewButton.dataset.poseReview.split(":");
+      const query = new URLSearchParams({...current.options,universe_id:current.options.universeId,body_view,head_view});
+      try {
+        const response = await fetch(`/api/costume-poses/pair/review?${query}`, {method:"POST",
+          headers:{"Content-Type":"application/json"},body:JSON.stringify({expected_revision:current.revision})});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || "Could not start Luna Review.");
         await refresh();
       } catch (error) {
         if (state === current) document.querySelector("#costume-poses-status").textContent = error.message;
