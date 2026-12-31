@@ -1,5 +1,10 @@
 ## Library backup checks (issue #300)
 
+Issue #327 disposable fault injection verified that a persistent read failure on
+the first prior blob does not prevent a later file from being captured. The
+published partial manifest passed verification, and files-only restore recovered
+the later file byte for byte. No permanent test or E2E scenario was added.
+
 The sharing error follow-up used disposable fixtures to verify universe-relative
 Narrative render inputs, omission of `NarrativeBoardBackups`, retry after a
 temporary blob-install sharing violation, and verify/files-only restore. The

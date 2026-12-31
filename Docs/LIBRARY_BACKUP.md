@@ -51,6 +51,10 @@ in-memory entry. A completed run publishes `manifest.json` and removes that
 progress file. Temporary-file and stale-blob cleanup failures after publication
 are logged without invalidating the published manifest. Missing or changing
 files are reported in `backup-errors.log` while other files continue copying.
+If a prior blob cannot be read, capture tries to stage that file from the source.
+An unreadable prior entry is omitted when it cannot be recovered, and other files
+continue into a verifiable partial manifest. Readable prior entries are retained
+only after their digest and size are checked.
 Exit code 0 means a clean capture, 2 means a usable partial capture, and 1 means
 the capture could not publish a usable manifest. An extensionless referenced PNG
 is eligible. Captures can run while Zet is active. Files published after their
