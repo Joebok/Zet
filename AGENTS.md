@@ -33,6 +33,7 @@ Zet is a local creative-production dashboard for character references, illustrat
 - Do not add coverage targets, exhaustive permutations, snapshot suites, test frameworks, or dependencies without approval.
 - Exercise story and scene workflows through the Narrative Scenes dashboard, `/api/narrative`, and `NarrativeStories` storage. Do not add tests for the retiring Scene Builder or local scene-batch workflows.
 - Keep fast test runs isolated from the normal library, queue, machine indexes, and live model/render services. Run the optional live check only when Joe requests it.
+- Get Joe's explicit approval before copying full Universe data to the DEV or other environments.
 
 ## Architecture
 
