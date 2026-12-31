@@ -505,13 +505,15 @@ class CostumePoseService:
         review_id = uuid4().hex
         prior_selection = board.get("selected_id", "")
         board["review"] = {"id": review_id, "status": "RUNNING",
-                           "candidate_ids": [candidate["id"] for candidate in candidates]}
+                           "candidate_ids": [candidate["id"] for candidate in candidates],
+                           "selection_revision": board.get("selection_revision", 0)}
         self.repository.save(record, expected_revision)
         with _POSE_REVIEW_LOCK:
             _ACTIVE_POSE_REVIEW_IDS.add(review_id)
         try:
             _POSE_REVIEWS.submit(self._review, character, phase, costume, outerwear,
-                                 body_view, head_view, review_id, prior_selection)
+                                 body_view, head_view, review_id, prior_selection,
+                                 board.get("selection_revision", 0))
         except Exception as exc:
             with _POSE_REVIEW_LOCK:
                 _ACTIVE_POSE_REVIEW_IDS.discard(review_id)
@@ -521,7 +523,8 @@ class CostumePoseService:
             raise CostumePoseError(str(exc)) from exc
         return {"status": "RUNNING", "review_id": review_id}
 
-    def _review(self, character, phase, costume, outerwear, body_view, head_view, review_id, prior_selection):
+    def _review(self, character, phase, costume, outerwear, body_view, head_view, review_id,
+                prior_selection, prior_selection_revision):
         key = f"{body_view}:{head_view}"
         try:
             record = self._read(character, phase, costume, outerwear)
@@ -544,9 +547,13 @@ class CostumePoseService:
                 return
             ranked_ids = [entry["candidate_id"] for entry in entries]
             latest_board["review"].update(status="COMPLETE", entries=entries, model=model, prompt=prompt)
-            if latest_board.get("selected_id") == prior_selection and ranked_ids:
+            if (latest_board.get("selected_id") == prior_selection
+                    and latest_board.get("selection_revision", 0) == prior_selection_revision
+                    and not any(item.get("locked") for item in latest_board.get("candidates", {}).values())
+                    and ranked_ids):
                 latest_board["selected_id"] = ranked_ids[0]
                 latest_board.pop("previous_selection_id", None)
+                latest_board["selection_revision"] = prior_selection_revision + 1
             self.repository.save(latest, latest["revision"])
         except Exception as exc:
             try:
@@ -578,6 +585,7 @@ class CostumePoseService:
                 raise CostumePoseError("Only a finished pose candidate can be selected.")
             board["selected_id"] = candidate_id
             board.pop("previous_selection_id", None)
+            board["selection_revision"] = board.get("selection_revision", 0) + 1
             self.repository.save(record, expected_revision)
         elif action == "lock":
             if any(item.get("locked") and item.get("id") != candidate_id
@@ -590,6 +598,7 @@ class CostumePoseService:
                 raise CostumePoseError("The pose image is unavailable.")
             candidate["locked"] = True
             board["selected_id"] = candidate_id
+            board["selection_revision"] = board.get("selection_revision", 0) + 1
             owner = self.app.entity_library_service.lock_owner("costume-pose", record["pose_id"], key)
             record["revision"] += 1
             from zet.services.workflow_lock_journal import commit
@@ -622,6 +631,7 @@ class CostumePoseService:
             candidate["locked"] = False
             for field in ("locked_image_path", "asset_id"):
                 candidate.pop(field, None)
+            board["selection_revision"] = board.get("selection_revision", 0) + 1
             record["revision"] += 1
             from zet.services.workflow_lock_journal import commit
             def change(operation_id, stage):
