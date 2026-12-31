@@ -8,10 +8,18 @@
 
   async function activate(options) {
     deactivate();
-    state = {options, epoch: 1, selectedPairs: new Set()};
+    const current = state = {options, epoch: 1, selectedPairs: new Set()};
     document.querySelector("#costume-poses-status").textContent = "";
-    await refresh();
-    if (state) document.querySelector("#costume-poses-page").hidden = false;
+    try {
+      await refresh();
+    } catch (error) {
+      if (state === current) document.querySelector("#costume-poses-status").textContent = error.message;
+    }
+    if (state === current) {
+      const page = document.querySelector("#costume-poses-page");
+      page.hidden = false;
+      page.classList.add("active");
+    }
   }
 
   function deactivate() {
