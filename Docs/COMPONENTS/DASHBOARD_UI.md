@@ -174,6 +174,26 @@ candidates can open the optional template-proposal action; accepting a reviewed
 proposal updates the governing Character.md for future requests. See the
 [completed migration plan](../../plans/completed/character-image-production-workflow.md).
 
+## Head-turn Poses workspace (issue #335)
+
+Costume Dressing opens Poses for a selected costume and optional Outerwear. The
+workspace presents the supported head/body pairs under eight Dressing body groups,
+with both current locked source previews, direct links for missing prerequisites,
+and pair or grouped runs. Candidate cards and fullscreen alt text identify the
+Body view, Head view and quality. A rerun keeps the prior selected pose visible
+until a replacement is selected. **Ref image changed** appears only on affected
+Pose candidates and in their Poses fullscreen viewer. It does not affect review,
+selection or publication. Progress
+polls only while visible Pose work is active. Guidance scopes progress from the
+universal default and canonical Species type through character, phase, exact outfit
+and exact body/head pair. Matching `Feature` keys use the most specific scope, and
+view tags filter body- and head-specific instructions. The editor has an on-demand compiled-prompt preview
+and scope revision provenance. Written-direction and candidate-backed improvement
+reviews show captured evidence, upstream source findings, and compiled before/after
+prompts. Saving a suggestion checks the selected scope revision. Lock publishes a concrete Inventory pose and
+Unlock preserves its saved Narrative asset binding. See
+[Local Characters](LOCAL_CHARACTERS.md#head-turn-poses-issue-335) and the
+[Pose data model](../DATA_MODEL.md#head-turn-poses-issue-335).
 ## Pipeline diagnostics and controls
 
 Pipeline Inspection is read-only. It lists current Character Asset Container
@@ -824,3 +844,7 @@ with the whole current draft, offers named sections and links to the matching
 Help pane. The attachment picker lists completed renders from the originating
 board, including unselected renders. A standalone editor launch can have an
 empty picker. The existing two-image conversation limit applies.
+
+## Head-turn Poses (issue #335)
+
+The Poses page is entered from the exact Costume Dressing outfit. It groups supported body/head turn pairs, offers lazy previews of the current locked inputs in render order, and opens inputs or finished candidates in the shared fullscreen viewer. Operators can select eligible pairs across the outfit for grouped render submission, approve each previous selection with its image preview, and use pair-level Luna Review, Stop, retry, Select, Lock and Unlock actions. Candidate cards identify both views, quality, selection history and the Pose-local **Ref image changed** advisory. Older finished candidates remain available in a collapsed history list. Polling is active only while a pair has unfinished renders or review work.

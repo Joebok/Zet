@@ -114,7 +114,8 @@ class EntityLibraryService:
     def bind_workflow_lock(self, owner: str, candidate: str, source: Path, *, label: str,
                            prompt: str = "", origin: str = "pipeline", existing_id: str = "",
                            character: str = "", phase: str = "", costume: str = "", view: str = "", outerwear: str = "",
-                           operation_id: str = "", before_commit=None) -> dict:
+                           operation_id: str = "", facets: list[dict] | None = None,
+                           tags: list[str] | None = None, before_commit=None) -> dict:
         from mimetypes import guess_type
 
         root = Path(self.path_service.config.base_library_path).resolve()
@@ -157,6 +158,21 @@ class EntityLibraryService:
                     self._classify_costume_image_in_transaction(connection, asset_id, character=character, phase=phase, costume=outerwear, view=view, reference_key=f"outerwear:{character}:{phase}:{costume}:{outerwear}:{view}", stamp=stamp)
             elif character:
                 self._link_locked_character_in_transaction(connection, asset_id, character, phase, stamp)
+            for facet in facets or []:
+                namespace = str(facet.get("namespace") or "").strip()
+                value = str(facet.get("value") or "").strip()
+                if not namespace or not value:
+                    raise EntityLibraryServiceError("Workflow lock facets need a namespace and value.")
+                found = connection.execute("SELECT facet_id FROM facets WHERE namespace=? AND lower(value)=lower(?)",
+                                           (namespace, value)).fetchone()
+                facet_id = found["facet_id"] if found else str(uuid4())
+                if not found:
+                    connection.execute("INSERT INTO facets VALUES(?,?,?,?)",
+                                        (facet_id, namespace, value, int(bool(facet.get("controlled", True)))))
+                connection.execute("INSERT OR IGNORE INTO asset_facets(asset_id,facet_id) VALUES(?,?)",
+                                   (asset_id, facet_id))
+            for tag in sorted({str(value).strip() for value in tags or [] if str(value).strip()}):
+                connection.execute("INSERT OR IGNORE INTO asset_tags VALUES(?,?)", (asset_id, tag))
             if before_commit:
                 before_commit({"asset_id": asset_id, "image_path": str(source), "checksum": digest})
             self._record_lock_receipt(connection, operation_id, [asset_id], stamp)
@@ -184,7 +200,7 @@ class EntityLibraryService:
                 before_commit()
             self._record_lock_receipt(connection, operation_id, ids, stamp)
 
-    def preserve_and_unbind_workflow_locks(self, owners, *, operation_id="", before_commit=None):
+    def preserve_and_unbind_workflow_locks(self, owners, *, operation_id="", archive=False, before_commit=None):
         """Move workflow-owned image bytes into Inventory storage and keep asset links."""
         from zet.services.atomic_file_service import write_bytes_atomic
 
@@ -214,8 +230,8 @@ class EntityLibraryService:
             for row, relative in rows:
                 ids.append(row["asset_id"])
                 connection.execute(
-                    "UPDATE assets SET lock_owner=NULL,lock_candidate=NULL,lock_path=?,updated_at=? WHERE asset_id=?",
-                    (relative, stamp, row["asset_id"]),
+                    "UPDATE assets SET lock_owner=NULL,lock_candidate=NULL,lock_path=?,status=CASE WHEN ? THEN 'archived' ELSE status END,updated_at=? WHERE asset_id=?",
+                    (relative, int(bool(archive)), stamp, row["asset_id"]),
                 )
             if before_commit:
                 before_commit()

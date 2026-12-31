@@ -84,7 +84,39 @@ def keep_board_items(board: dict) -> None:
         board["selected_id"] = None
 
 
+def sanitize_pose_record(value: dict) -> dict:
+    """Retain selected and locked finished Pose evidence in a portable backup."""
+    value = project_fields(value, {"schema_version", "pose_id", "revision", "scope", "pairs",
+                                   "library_path_format_version"})
+    for board in (value.get("pairs") or {}).values():
+        candidates = board.get("candidates") or {}
+        selected = board.get("selected_id")
+        keep = {candidate_id for candidate_id, item in candidates.items()
+                if ((candidate_id == selected or item.get("locked"))
+                    and item.get("status") == "COMPLETE" and item.get("image_path"))}
+        board["candidates"] = {candidate_id: item for candidate_id, item in candidates.items()
+                               if candidate_id in keep}
+        allowed = {"id", "status", "quality", "slot", "run_id", "prompt", "request",
+                   "template_revisions", "source_identities", "image_path", "created_at", "locked",
+                   "locked_image_path", "asset_id"}
+        for item in board["candidates"].values():
+            project_fields_in_place(item, allowed)
+            item["status"] = "COMPLETE"
+        board["slots"] = [candidate_id if candidate_id in keep else None
+                          for candidate_id in (board.get("slots") or [])]
+        board["selected_id"] = selected if selected in keep else None
+        for field in ("run_status", "review", "previous_selection_id", "selection_revision",
+                      "stop_requested", "luna_review", "text_job", "queue_cleanup_pending"):
+            board.pop(field, None)
+    return value
+
+
 def sanitize_restored_workspaces(root: Path) -> None:
+    for universe in universes(root):
+        poses = universe / "_state" / "CostumePoses"
+        for path in poses.rglob("poses.json") if poses.is_dir() else ():
+            value = sanitize_pose_record(json.loads(path.read_text(encoding="utf-8")))
+            path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     for path in root.rglob("container.json"):
         if "FittingRooms" in path.parts:
             value = project_character_container(json.loads(path.read_text(encoding="utf-8")))

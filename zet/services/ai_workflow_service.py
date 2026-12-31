@@ -46,6 +46,7 @@ class AIWorkflowService:
         "image_prompt": {"_run"},
         "template_revision": {"_propose_job", "_review_job"},
         "container_template_revision": {"_review_job"},
+        "costume_pose_template_revision": {"_proposal_job"},
         "character_refinement": {"_analysis_job", "_render_job"},
         "post_render_prompt": {"_analysis_job", "_render_job"},
         "post_render_costume": {"_analysis_job", "_render_job", "_evaluation_job"},
@@ -178,6 +179,9 @@ class AIWorkflowService:
             from pathlib import Path
             from zet.services.character_container_template_service import CharacterContainerTemplateService
             return CharacterContainerTemplateService(self.app, Path(__file__).resolve().parents[2])
+        if name == "costume_pose_template_revision":
+            from zet.services.costume_pose_template_service import CostumePoseTemplateService
+            return CostumePoseTemplateService(self.app)
         if name == "minor_collection":
             return self.app.minor_character_service
         if name == "minor":

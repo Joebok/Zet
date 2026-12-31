@@ -168,8 +168,14 @@ class ImageProductionService:
         settings = render.settings
         sizing = {key: settings[key] for key in
                   ("render_mode", "aspect_ratio", "target_pixels", "width", "height") if key in settings}
+        render_manifest = dict(manifest)
+        if sizing:
+            captured_sizing = render_manifest.get("render_sizing")
+            if captured_sizing and captured_sizing != sizing:
+                raise ValueError("Image production owner sizing conflicts with its frozen render request.")
+            render_manifest["render_sizing"] = sizing
         ask = self.app.ai_proxy_service.render_task_local_render_api_params(
-            manifest, prompt_path, output_directory, seed=render.seed, checkpoint=settings.get("checkpoint", ""),
+            render_manifest, prompt_path, output_directory, seed=render.seed, checkpoint=settings.get("checkpoint", ""),
             render_overrides={key: value for key, value in settings.items()
                 if key not in {"profile", "checkpoint", "render_mode", "aspect_ratio", "target_pixels", "width", "height",
                                "profile_snapshot"}},

@@ -32,13 +32,22 @@ universe's top-level archived `deleted` directory. The omission is recorded in
 archives. Prefer focused stagers when their dependency scope fits the task.
 
 Preparation recognizes saved local Costume Wizard image URLs separately from
-filesystem destinations. External compiler template references and source-hash
-records become inert evidence: their original text remains in
+filesystem destinations. External compiler template references, project Config
+source entries and source-hash records become inert evidence: their original text remains in
 `dev_source_reference`, their active source field is empty, and compiler fragments
 are noneditable. Original JSON documents remain in `evidence/owners`. Fresh
-compilation uses worktree templates. Other external filesystem destinations and
-path traversal remain errors. Preparation prints validation and publication
-progress for large copies.
+compilation uses worktree templates. Absolute references in retired Narrative
+local-batch evidence are likewise inert because those workspaces are not launched
+in Dev. External historical `original_path` values also remain inert evidence
+when their source is outside the staged roots. References to legacy library
+images omitted from the staged image set remain inert evidence when no equivalent
+image exists in the copy. Other external filesystem destinations and path
+traversal remain errors. Preparation prints validation and publication progress
+for large copies.
+
+Copied Costume Pose workspaces and prompt guidance are included in the execution
+state settlement pass. Active copied renders, reviews and guidance proposals are
+cancelled before the Dev app starts. Authored prompt rules remain available.
 
 Copied typed paths can also refer to an earlier checkout or library location.
 Preparation rebinds these only when the saved path contains the selected worktree

@@ -22,22 +22,59 @@ _EVIDENCE = {"request", "render_request", "upscale_request", "completed_upscale_
 _REASON = "Cancelled copied work before Dev launch. Source work was not changed."
 _STATE_OWNERS = {"CharacterWizard", "CostumeWizard", "QuickCharacterWizard",
                  "MinorCharacterCollections", "CharacterAssetContainers", "ImageGeneration",
-                 "ImageReconstruction", "ImagePromptJobs", "PromptRewriteJobs", "GeneralChat", "LocalAssets"}
+                 "CostumePoses", "CostumePoseTemplates", "ImageReconstruction", "ImagePromptJobs",
+                 "PromptRewriteJobs", "GeneralChat", "LocalAssets"}
 _COMPILER_SOURCES = {"static_prompt_template", "global_prompt_section",
                      "config_view_instruction", "config_rule",
                      "config_background_instruction", "task_template_section"}
 
 
-def rebase_document(value, source: Path, destination: Path, runtime: Path, *, key="", worktree: Path | None = None):
+def rebase_document(value, source: Path, destination: Path, runtime: Path, *, key="", worktree: Path | None = None,
+                    owner_path: Path | None = None):
     """Rebind typed paths, including missing output files, without touching prose."""
     from zet.services.dev_environment_service import DevEnvironmentError
     if isinstance(value, dict):
         # Historical compiler source maps/hashes identify inputs, not output
         # destinations. Keep unavailable external sources as inert evidence;
         # fresh compilation uses the selected worktree's current templates.
-        field = ("source_path" if value.get("source_kind") in _COMPILER_SOURCES else
-                 "path" if set(value) == {"path", "sha256"} else None)
+        project_config_source = (isinstance(value.get("source_id"), str)
+                                 and value["source_id"].startswith("project/Config/"))
+        field = ("source_path" if value.get("source_kind") in _COMPILER_SOURCES or project_config_source else
+                 "path" if set(value) == {"path", "sha256"} or value.get("kind") == "entity-library" else
+                 "original_path" if isinstance(value.get("original_path"), str) else None)
         reference = value.get(field) if field else None
+        original_path = value.get("original_path")
+        if isinstance(original_path, str) and Path(original_path).is_absolute():
+            resolved_original = Path(original_path).resolve()
+            if not any(resolved_original.is_relative_to(root) for root in (source, destination, runtime)):
+                value = {**value, "original_path": "", "dev_source_reference": original_path}
+                reference = value.get(field) if field else None
+        retired_local_batch = (owner_path is not None and
+                               {"pipelinecandidates", "stories", "local_batches"} <=
+                               {part.casefold() for part in owner_path.parts})
+        if retired_local_batch:
+            for path_field in _PATH_FIELDS:
+                raw_path = value.get(path_field)
+                if not isinstance(raw_path, str) or not Path(raw_path).is_absolute():
+                    continue
+                resolved_path = Path(raw_path).resolve()
+                if not any(resolved_path.is_relative_to(root) for root in (source, destination, runtime)):
+                    value = {**value, path_field: "", "dev_source_reference": raw_path}
+        for path_field in _PATH_FIELDS:
+            raw_path = value.get(path_field)
+            if not isinstance(raw_path, str) or not Path(raw_path).is_absolute():
+                continue
+            path_parts = {part.casefold() for part in Path(raw_path).parts}
+            if {"pipelinecandidates", "stories", "local_batches"} <= path_parts:
+                value = {**value, path_field: "", "dev_source_reference": raw_path}
+                continue
+            parts = Path(raw_path).parts
+            anchors = [index for index, part in enumerate(parts[:-1])
+                       if part.casefold() == "zet_library_v5"]
+            if "images" in path_parts and anchors:
+                candidate = destination.parent.joinpath(*parts[anchors[-1] + 1:]).resolve()
+                if not candidate.is_file():
+                    value = {**value, path_field: "", "dev_source_reference": raw_path}
         if isinstance(reference, str) and Path(reference).is_absolute():
             if ".." in Path(reference).parts:
                 raise DevEnvironmentError(f"Copied {field} contains path traversal: {reference}")
@@ -46,10 +83,12 @@ def rebase_document(value, source: Path, destination: Path, runtime: Path, *, ke
                 value = {**value, field: "", "dev_source_reference": reference}
                 if "editable" in value:
                     value["editable"] = False
-        return {name: rebase_document(child, source, destination, runtime, key=name, worktree=worktree)
+        return {name: rebase_document(child, source, destination, runtime, key=name, worktree=worktree,
+                                      owner_path=owner_path)
                 for name, child in value.items()}
     if isinstance(value, list):
-        return [rebase_document(child, source, destination, runtime, key=key, worktree=worktree) for child in value]
+        return [rebase_document(child, source, destination, runtime, key=key, worktree=worktree,
+                                owner_path=owner_path) for child in value]
     if not isinstance(value, str) or key not in _PATH_FIELDS or not value.strip():
         return value
     if key == "path" and re.fullmatch(r"/api/costume-wizard/[a-zA-Z0-9_-]+/images/[1-3]", value):
@@ -155,8 +194,9 @@ def prepare_copied_work(session: Path, config, manifest: dict, worktree: Path | 
             raise DevEnvironmentError(f"Copied owner escapes the Dev universe: {path}")
         with open(_io_path(path), encoding="utf-8") as stream:
             original = json.load(stream)
-        value = rebase_document(original, source, universe, runtime, worktree=worktree)
         relative = path.relative_to(universe)
+        value = rebase_document(original, source, universe, runtime, worktree=worktree,
+                                owner_path=relative)
         # These are executable owner stores. Other JSON files are path-rebased
         # only; frozen prompts, manifests and catalogs keep their saved state.
         if ((len(relative.parts) > 1 and relative.parts[0] == "_state" and relative.parts[1] in _STATE_OWNERS)

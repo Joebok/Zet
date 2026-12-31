@@ -246,3 +246,5 @@ explicitly authored body landmark, with frozen requests preserved.
 [0091 - Idle collection and storage health](0091-idle-collection-and-storage-health.md) records the pending-work cadence, discovery fallback and healthy storage probe policy.
 
 [0092 - Remove dashboard issue capture and attention](0092-remove-dashboard-issue-capture.md) records direct GitHub issue ownership and retained worker/release boundaries.
+
+[0095 - Costume Pose source and publication policy](0095-costume-pose-source-and-publication.md) records current-lock admission, Pose-local source-change advice, and receipt-backed Inventory publication with saved Narrative binding preservation.

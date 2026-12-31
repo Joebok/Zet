@@ -834,6 +834,10 @@ const fullscreenImageTools = document.createElement("div");
 fullscreenImageTools.className = "fullscreen-image-tools";
 fullscreenImageTools.setAttribute("role", "toolbar");
 fullscreenImageTools.setAttribute("aria-label", "Image controls");
+const fullscreenImageNotice = document.createElement("p");
+fullscreenImageNotice.className = "fullscreen-image-notice status-badge review";
+fullscreenImageNotice.setAttribute("role", "status");
+fullscreenImageNotice.hidden = true;
 const fullscreenZoomOut = document.createElement("button");
 fullscreenZoomOut.type = "button";
 fullscreenZoomOut.textContent = "Zoom out";
@@ -857,6 +861,7 @@ fullscreenCropBox.className = "fullscreen-crop-box";
 fullscreenCropBox.hidden = true;
 fullscreenImageOverlay.append(
   fullscreenImageTools,
+  fullscreenImageNotice,
   fullscreenImageClose,
   fullscreenImagePrevious,
   fullscreenImage,
@@ -1848,6 +1853,8 @@ function openFullscreenImage(src, alt = "", options = {}) {
   fullscreenCandidateLink.removeAttribute("href");
   fullscreenImage.src = src;
   fullscreenImage.alt = alt;
+  fullscreenImageNotice.textContent = options.notice || "";
+  fullscreenImageNotice.hidden = !options.notice;
   if (options.document) {
     setCandidatePendingLink(fullscreenCandidateLink, options.document);
   }
@@ -3814,6 +3821,7 @@ async function activatePage(page, options = {}) {
   document.querySelector("#help-page").classList.toggle("active", page === "help");
   document.querySelector("#local-pipeline-page").classList.toggle("active", LOCAL_ASSET_PAGES.has(page));
   document.querySelector("#character-asset-container-page").classList.toggle("active", page === "character-asset-container");
+  document.querySelector("#costume-poses-page").classList.toggle("active", page === "costume-poses");
   document.querySelector("#fitting-room-page").classList.toggle("active", page === "fitting-room" || page === "fitting-room-board");
   document.querySelector("#local-stub-page").classList.toggle("active", LOCAL_PAGES.has(page) && !LOCAL_ASSET_PAGES.has(page) && page !== "character-asset-container");
   localAssetsButton.classList.toggle("active", LOCAL_ASSET_PAGES.has(page) || page === "character-asset-container" || page === "onboarding");
@@ -3846,6 +3854,12 @@ async function activatePage(page, options = {}) {
     const entry = options.containerPipeline ? {view: "", costume: ""} : {};
     window.ZetCharacterAssetContainer?.activate(pipeline, {...entry, sync: false});
   } else window.ZetCharacterAssetContainer?.deactivate();
+  if (page === "costume-poses") {
+    const params = new URLSearchParams(location.search);
+    window.ZetCostumePoses?.activate({character:params.get("character") || state.character,
+      phase:params.get("phase") || state.phase, universeId:params.get("universe_id") || state.universeId,
+      costume:params.get("costume") || "", outerwear:params.get("outerwear") || ""});
+  } else window.ZetCostumePoses?.deactivate();
   if (page === "fitting-room" || page === "fitting-room-board") {
     const params = new URLSearchParams(location.search);
     window.ZetFittingRoom?.activate({fetchJson, character: params.get("character") || state.character,
