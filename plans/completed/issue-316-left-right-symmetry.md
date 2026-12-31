@@ -1,6 +1,6 @@
 # Left-right symmetry on Candidate Boards
 
-**Status** Implementation in progress
+**Status** Complete with one verification gap
 
 **Issue** [Zet #316](https://github.com/Joebok/Zet/issues/316)
 
@@ -77,3 +77,15 @@ Turn a locked candidate into a horizontally reflected, selected, locked candidat
 - The plan interprets the issue's locked image as the source and keeps the normal one-lock-per-view rule. A previously unlocked destination selection can change as part of the requested select-and-lock action.
 - Character coverage includes all four production Asset Container pipelines. Fitting Room test fits retain their private Select/Cancel contract. Narrative Scenes and Image Generation receive the shared glyph colors and keep their existing board actions.
 - Inspected source and existing scenario assertions from fetched `origin/main` at `1513269f`. The local image copy has no source lineage, render prompt, render attempt, or provider dispatch. The mirror-specific Inventory failure and recovery path has not been exercised in a disposable service fixture.
+
+## Final results
+
+Character Asset Container and active Minor Character boards can mirror a locked
+candidate into the first empty partner slot and select and publish it. Shared
+Candidate Board controls use the requested lock, unlock, and clear colors.
+Narrative and Image Generation inherit the shared styling.
+
+The approved 20-scenario E2E baseline passed. The focused four-scenario run,
+Python compilation, JavaScript syntax checks, RGBA reflection and allocation
+check, and diff whitespace checks passed. The mirror publication failure and
+recovery path was not separately exercised in a disposable service fixture.
