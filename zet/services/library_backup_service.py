@@ -176,63 +176,67 @@ def capture(source: Path, destination: Path) -> dict:
                 os.fsync(stream.fileno())
         def copy_path(path: Path) -> None:
             relative = path.relative_to(source).as_posix()
+            entry = None
+            outcome = None
             try:
                 fingerprint = source_fingerprint(path)
                 prior = previous.get(relative)
                 if prior and prior.get("source_fingerprint") == fingerprint:
                     if verify_prior(relative, prior):
-                        entries.append(prior)
-                        counts["reused"] += 1
-                        return
-                blob_directory = root / "blobs"
-                blob_directory.mkdir(parents=True, exist_ok=True)
-                temp = retry_sharing_violation(
-                    "temporary-create",
-                    lambda: _create_stage_file(blob_directory),
-                )
-                try:
-                    sha, size = stage_file(path, temp)
-                    blob = blob_directory / sha
-                    installed_over_unreadable_blob = False
+                        entry = prior
+                        outcome = "reused"
+                if entry is None:
+                    blob_directory = root / "blobs"
+                    blob_directory.mkdir(parents=True, exist_ok=True)
+                    temp = retry_sharing_violation(
+                        "temporary-create",
+                        lambda: _create_stage_file(blob_directory),
+                    )
                     try:
-                        existing_matches = blob.is_file() and digest(blob) == (sha, size)
-                    except OSError:
-                        existing_matches = False
-                        installed_over_unreadable_blob = True
-                        report(relative, "Unreadable existing blob replaced from source",
-                               operation="prior-blob-read", saved=True,
-                               affects_manifest=False)
-                    if not existing_matches:
-                        retry_sharing_violation(
-                            "blob-install", lambda: os.replace(temp, blob),
-                        )
-                    if installed_over_unreadable_blob and digest(blob) != (sha, size):
-                        raise OSError(f"Installed backup blob failed verification: {relative}")
-                finally:
-                    try:
-                        retry_sharing_violation(
-                            "temporary-cleanup", lambda: temp.unlink(missing_ok=True),
-                        )
-                    except OSError as exc:
-                        report(relative, str(exc), operation="temporary-cleanup", saved=True)
-                entries.append({"path": relative, "sha256": sha, "size": size,
-                                "source_fingerprint": fingerprint})
-                counts["copied"] += 1
+                        sha, size = stage_file(path, temp)
+                        blob = blob_directory / sha
+                        installed_over_unreadable_blob = False
+                        try:
+                            existing_matches = blob.is_file() and digest(blob) == (sha, size)
+                        except OSError:
+                            existing_matches = False
+                            installed_over_unreadable_blob = True
+                            report(relative, "Unreadable existing blob replaced from source",
+                                   operation="prior-blob-read", saved=True,
+                                   affects_manifest=False)
+                        if not existing_matches:
+                            retry_sharing_violation(
+                                "blob-install", lambda: os.replace(temp, blob),
+                            )
+                        if installed_over_unreadable_blob and digest(blob) != (sha, size):
+                            raise OSError(f"Installed backup blob failed verification: {relative}")
+                    finally:
+                        try:
+                            retry_sharing_violation(
+                                "temporary-cleanup", lambda: temp.unlink(missing_ok=True),
+                            )
+                        except OSError as exc:
+                            report(relative, str(exc), operation="temporary-cleanup", saved=True)
+                    entry = {"path": relative, "sha256": sha, "size": size,
+                             "source_fingerprint": fingerprint}
+                    outcome = "copied"
             except (OSError, ValueError, sqlite3.Error) as exc:
                 operation = getattr(exc, "backup_operation", "stage-or-install")
                 report(relative, str(exc), operation=operation, saved=False)
                 prior = previous.get(relative)
                 if prior:
                     if verify_prior(relative, prior):
-                        entries.append(prior)
-                        counts["retained"] += 1
+                        entry = prior
+                        outcome = "retained"
                     else:
                         report(relative, "Prior blob unavailable or failed verification",
                                operation="prior-blob-read", saved=False)
-            if entries and entries[-1]["path"] == relative:
+            if entry is not None:
+                entries.append(entry)
+                counts[outcome] += 1
                 def append_progress():
                     with progress_path.open("a", encoding="utf-8", newline="\n") as stream:
-                        stream.write(json.dumps(entries[-1]) + "\n")
+                        stream.write(json.dumps(entry) + "\n")
                         stream.flush()
                         os.fsync(stream.fileno())
                 try:
