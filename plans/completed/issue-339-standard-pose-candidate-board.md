@@ -1,6 +1,6 @@
 # Standard candidate boards for Poses
 
-- **Status** In progress
+- **Status** Complete
 - **Issue** [Zet #339](https://github.com/Joebok/Zet/issues/339)
 - **Approved plan** [Standard candidate boards for Poses](https://chatgpt.com/space/page_a81851ddc5a4819193b0e6dc4f5c8628)
 - **Branch** `codex/issue-339-pose-workspace`
@@ -66,7 +66,7 @@ Make each Pose body/head pair use Zet's standard production candidate review wit
 - **Work** Correct captured-input authorization to resolve and verify saved run input paths. Add direct body/head view selectors to the pair header. Add an idempotent selected-Pose reminder linked to the pair board after a settled run, and clear the pair reminder on regeneration, retry, unselection, deletion or lock.
 - **Acceptance** Captured Costume Dressing and Head Image Edit comparisons load for current candidates. Body and Head can each be changed directly from the pair header. A completed selected Pose appears in To-do with an Open workspace link. Locking or regenerating clears it.
 - **Validation** Disposable service and browser checks, maintained 20-scenario E2E baseline, syntax checks and `git diff --check`. Do not add permanent scenarios.
-- **Status** In progress.
+- **Status** Complete.
 
 ## Validation
 
@@ -82,14 +82,8 @@ Make each Pose body/head pair use Zet's standard production candidate review wit
 - New batch pairs persist four PREPARED candidates first. The HTTP response confirms acceptance and the background dispatch begins after it. Startup recovery and progress dispatch retained PREPARED candidates.
 - A focused disposable review test passed with synthetic candidate records. A prepared-service check passed acceptance, skip reporting and eight-candidate dispatch. A selected-delete check passed confirmation, slot removal, file cleanup and Recent Renders invalidation.
 - Final maintained E2E baseline passed all 20 scenarios in 2.1 minutes after implementation. Python compilation, changed JavaScript syntax checks, and `git diff --check` passed. Disposable Pose review, accepted-run, deletion, cleanup, and Recent Renders checks passed.
-- Follow-up Test feedback confirmed captured source URLs return 200, but the captured-input route returns 404 because it checks candidate input paths under the render directories while the frozen inputs are stored beneath the run directory. Direct pair navigation and selected-Pose To-do reminder/clear lifecycle are being implemented in WP5.
+- Follow-up Test feedback identified that captured references are stored under each pair run directory. The route now authorizes those input paths against the candidate run ID and verifies their saved digest. Test verified both captured comparison images load, the Body and Head selectors navigate directly between pairs, and To-do links back to an unlocked selected pair. A disposable service check verified reminder creation, idempotency, and clearing.
 
 ## Final results
 
-Implemented the shared four-slot candidate review, durably accepted body-view runs, confirmed candidate deletion, and immediate replacement cleanup with recovery support. Updated the Pose service, Recent Renders service, router, shared board component, Pose page template and adapter, and the owning candidate board, local character, code map, data model, decision and testing documentation. The maintained E2E baseline passed 20/20 in 2.1 minutes. Changed Python modules compiled, changed JavaScript modules passed syntax checks, and `git diff --check` passed. Disposable Pose checks covered the acceptance gap, candidate-specific review, captured comparisons, deletion, cleanup, and feed invalidation. No permanent tests were added. After deployment, the one-time Test cleanup removed four displaced completed candidates from Fashion Test / Foxy / Adult / Crop_Top_and_Skirt / FRONT:LEFT_PROFILE. Verification confirmed the current four slots and selected candidate remained, with no historical candidate records, render trees, or Recent Renders entries left. Live rendering quality and user acceptance remain unverified.
-
-WP5 follow-up is in progress. Final verification and re-archival remain outstanding.
-
-
-
-
+Implemented the shared four-slot candidate review, durably accepted body-view runs, confirmed candidate deletion, and cleanup of replaced candidates. Follow-up added direct Body and Head pair selectors, fixed captured run-input comparisons, and added selected-Pose To-do reminders with exact board links and lifecycle clearing. Updated Pose and To-do services, page adapter/template/CSS, and owning Candidate Board, local character, dashboard, data model, code map, testing and plan documentation. The maintained E2E suite passed 20/20 in 2.3 minutes on the follow-up branch and 20/20 in 2.3 minutes in Test release validation. Python compilation, JavaScript syntax checks and `git diff --check` passed. Disposable checks covered captured-input digest verification, reminder idempotency/clearing, and browser navigation/comparison loading. Test release `c591d2bd9482509dec0fcc4d25a607ea6f82660c` is running at `127.0.0.1:8082`. The one-time cleanup removed four displaced completed candidates from Fashion Test / Foxy / Adult / Crop_Top_and_Skirt / FRONT:LEFT_PROFILE while preserving current slots and selection. Live render quality and user acceptance remain unverified.
