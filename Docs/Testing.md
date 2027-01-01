@@ -2972,3 +2972,7 @@ The maintained `npm.cmd run test:e2e` baseline passed all 20 scenarios in 2.5 mi
 ## Pose partial run confirmation (issue #339)
 
 Disposable service checks passed mixed selected-pose skip and unselected-pose admission, and rejected unknown protected-effect approvals. A disposable Playwright check confirmed Run Poses stays enabled for partial approval and the run list updates when a pose checkbox changes. The maintained E2E suite passed all 20 scenarios in 2.6 minutes. No permanent test was added.
+
+## Pose Draft and Final slot alignment (issue #343)
+
+The approved E2E baseline passed all 20 scenarios in 2.7 minutes. Python compilation for `costume_pose_service.py`, JavaScript syntax validation for `costume_poses.js`, and `git diff --check` passed. The maintained scenarios exercise shared Candidate Board and Character Draft/Final behavior. They do not execute Pose Draft/Final controls. A disposable Pose render interaction check remains unperformed. No Test deployment or live Pose render was run.

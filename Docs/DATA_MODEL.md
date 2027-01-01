@@ -905,3 +905,5 @@ Universe `NarrativeStudies/<id>/study.json` remains version 1. Optional versione
 ## Pose replacement (issue #339)
 
 Schema version 1 and existing pair keys remain current. A body-view run replaces four working slots, clears the working selection and increments selection fencing, while retaining older candidate evidence. Approved lock removal stages the new pair record through the existing Inventory journal. Concrete archived asset IDs remain available to saved bindings. Recent Renders keys completed attempts by Pose workspace, pair, candidate and attempt.
+
+The ordered `slots` list defines the current one-based physical position. Browser projections derive position from membership in this list. Candidate slot metadata remains the queue-owner position captured at submission, so legacy attempts continue to reconcile against their original owner. A pair-board four-candidate run requires all four current positions to be empty. Grouped outfit replacement retains its own admission and approval behavior.

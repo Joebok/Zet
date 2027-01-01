@@ -286,7 +286,11 @@ import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_c
     const makeModel = reviewId => {
       pair = state.pair;
       revision = state.revision;
-      const bySlot = new Map(pair.candidates.map(candidate => [Number(candidate.slot), candidate]));
+      const bySlot = new Map(pair.candidates
+        .filter(candidate => candidate.current_slot !== false)
+        .map(candidate => [Number(candidate.slot), candidate]));
+      const toolbarSlots = Array.from({length:4}, (_, index) => index + 1)
+        .filter(slot => !bySlot.has(slot));
       const lunaEntries = Object.fromEntries((pair.review?.entries || []).map((entry, index) =>
         [entry.candidate_id, {rank:index + 1, assessment:entry.review}]));
       const slots = Array.from({length:4}, (_, index) => {
@@ -333,7 +337,8 @@ import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_c
         title:`${state.options.character} · ${state.options.costume}`,view:`Body ${title(pair.body_view)} / Head ${title(pair.head_view)}`},
         revision, slots, selectedId:pair.selected_id,
         lunaReview:{status:pair.review?.status,criteria:pair.review?.prompt,error:pair.review?.error,entries:lunaEntries},
-        renderControls:{readiness:{draft:"",final:""},
+        renderControls:{readiness:{draft:toolbarSlots.length ? "" : "No empty Pose slot is available.",
+          final:toolbarSlots.length ? "" : "No empty Pose slot is available."},
           promptStatus:"Pose prompts use the saved guidance on this page."},
         actions:[{key:"luna-review",label:"Luna Review",group:"luna",placement:["controls"],
           disabledReason:!pair.candidates.some(item => item.status === "COMPLETE") ? "Wait for a finished candidate." : ""},
@@ -402,10 +407,13 @@ import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_c
               await refresh();
               return {status:"success",message:"Four Pose candidates queued."};
             }
+            const occupiedSlots = new Map(current.pair.candidates
+              .filter(item => item.current_slot !== false)
+              .map(item => [Number(item.slot), item]));
             const requestedSlot = intent.slotKey ? Number(intent.slotKey)
-              : [1, 2, 3, 4].find(slot => !current.pair.candidates.some(item => Number(item.slot) === slot)) || 0;
+              : [1, 2, 3, 4].find(slot => !occupiedSlots.has(slot)) || 0;
             if (!requestedSlot || requestedSlot > 4) return {status:"error",message:"No empty Pose slot is available."};
-            const occupant = current.pair.candidates.find(item => Number(item.slot) === requestedSlot)?.id || "";
+            const occupant = occupiedSlots.get(requestedSlot)?.id || "";
             let approved = [];
             if (occupant && occupant === current.pair.selected_id) {
               approved = await current.confirmProtectedEffects("Replace selected Pose candidate",

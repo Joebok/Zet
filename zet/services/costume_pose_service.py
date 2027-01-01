@@ -135,15 +135,22 @@ class CostumePoseService:
                 key = f"{pair['body_view']}:{pair['head_view']}"
                 record = saved["pairs"].get(key) or {"candidates": {}, "selected_id": ""}
                 current = (aligned[body_view], heads[pair["head_view"]])
-                visible_ids = list(dict.fromkeys([*(record.get("slots") or []), record.get("selected_id")]))
+                slot_ids = record.get("slots") or []
+                visible_ids = list(dict.fromkeys([*slot_ids, record.get("selected_id")]))
                 def candidate_projection(candidate):
                     changed = candidate.get("status") == "COMPLETE" and any(
                         (candidate.get("source_identities") or {}).get(role) and
                         (not source.get("available") or
                          (candidate.get("source_identities") or {}).get(role) != self._identity(source))
                         for role, source in zip(("costume", "head"), current))
+                    candidate_id = candidate.get("id")
+                    slot = next((index + 1 for index, item in enumerate(slot_ids)
+                                 if item == candidate_id), candidate.get("slot"))
+                    current_slot = candidate_id in slot_ids
                     return {**{key_name: candidate.get(key_name) for key_name in
                                ("id", "status", "quality", "slot", "run_id", "error", "review", "locked")},
+                               "slot": slot,
+                               "current_slot": current_slot,
                                "reference_changed": bool(changed)}
                 candidates = [candidate_projection((record.get("candidates") or {}).get(candidate_id or ""))
                               for candidate_id in visible_ids
@@ -321,6 +328,8 @@ class CostumePoseService:
                 raise CostumePoseError("The requested slot replacement has no matching approval effect.")
             displaced = [occupant] if occupant else []
         else:
+            if not replace and any(board.get("slots", [])):
+                raise CostumePoseError("Four empty Pose slots are required for this run.")
             displaced = list(board.get("candidates", {})) if replace else []
         if locked and not clear_locked:
             raise CostumePoseError("Unlock this pose before running a replacement.")
@@ -392,7 +401,7 @@ class CostumePoseService:
             frozen_input(candidate_root / "inputs", captured["prompt"], captured["references"], preset,
                          render_sizing=sizing)
             candidate = {"id": candidate_id, "status": "PREPARED", "quality": quality,
-                    "slot": index + 1, "run_id": run_id, "prompt": captured["prompt"], "request": request,
+                    "slot": index, "run_id": run_id, "prompt": captured["prompt"], "request": request,
                     "template_revisions": template_revisions,
                     "source_identities": {"costume": self._identity(dressing), "head": self._identity(head)},
                     "image_path": "", "created_at": datetime.now(timezone.utc).isoformat()}
@@ -639,7 +648,7 @@ class CostumePoseService:
         harvested = []
         harvested_thumbnails = {}
         workspace = self.repository.path(character, phase, costume, outerwear).parent
-        for candidate_id in board.get("slots", []):
+        for physical_slot, candidate_id in enumerate(board.get("slots", []), start=1):
             candidate = board["candidates"].get(candidate_id or "")
             if not candidate or candidate.get("status") not in {"SUBMITTING", "QUEUED", "RUNNING", "COMPLETE"}:
                 continue
@@ -691,9 +700,9 @@ class CostumePoseService:
         self._sync_selected_todo(character, phase, costume, outerwear,
                                  {**board, "key": key, "body_view": body_view, "head_view": head_view})
         return {"status": board.get("run_status", "RUNNING"), "review": board.get("review", {}), "candidates": [
-            {field: board["candidates"][item].get(field) for field in
-             ("id", "status", "quality", "slot", "error")}
-            for item in board.get("slots", []) if item]}
+            {**{field: board["candidates"][item].get(field) for field in
+             ("id", "status", "quality", "error")}, "slot": physical_slot}
+            for physical_slot, item in enumerate(board.get("slots", []), start=1) if item]}
 
     @staticmethod
     def _settle_upscale(candidate, update):
@@ -902,7 +911,7 @@ class CostumePoseService:
                            "run_id": board.get("run_id", ""),
                            "candidate_ids": [item["candidate_id"] for item in cohort],
                            "cohort_signature": cohort_signature,
-                           "missing_slots": [{"slot": candidate.get("slot", index + 1),
+                           "missing_slots": [{"slot": index + 1,
                                               "status": candidate.get("status", "MISSING")}
                                              for index, candidate_id in enumerate(board.get("slots", []))
                                              for candidate in [board.get("candidates", {}).get(candidate_id or "") or {}]
