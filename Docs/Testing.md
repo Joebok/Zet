@@ -2968,3 +2968,7 @@ The follow-up maintained E2E baseline passed 20/20 in 2.3 minutes. Test release 
 ## Pose bulk deletion and admission feedback (issue #339)
 
 The maintained `npm.cmd run test:e2e` baseline passed all 20 scenarios in 2.5 minutes. Python compilation, JavaScript syntax validation and `git diff --check` passed. Disposable service checks passed selected and locked Draft deletion approval, Inventory archive/unbind, Delete Non-Selected keeper preservation, and stale-revision rejection. No permanent test scenario or live render was added.
+
+## Pose partial run confirmation (issue #339)
+
+Disposable service checks passed mixed selected-pose skip and unselected-pose admission, and rejected unknown protected-effect approvals. A disposable Playwright check confirmed Run Poses stays enabled for partial approval and the run list updates when a pose checkbox changes. The maintained E2E suite passed all 20 scenarios in 2.6 minutes. No permanent test was added.

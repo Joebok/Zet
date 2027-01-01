@@ -3501,13 +3501,16 @@ async function confirmAction(title, message, confirmLabel = "Confirm", { tone = 
   return (await dialogResult(confirmationDialog)) === "confirm";
 }
 
-async function confirmProtectedEffects(title, message, effects, confirmLabel = "Confirm", {individual = false} = {}) {
+async function confirmProtectedEffects(title, message, effects, confirmLabel = "Confirm",
+                                       {individual = false, allowPartial = false, selectionSummary} = {}) {
   if (!effects.length) return await confirmAction(title, message, confirmLabel) ? [] : null;
   const dialog = document.createElement("dialog");
   dialog.className = "protected-effects-dialog";
   const heading = document.createElement("h2"); heading.textContent = title;
   const description = document.createElement("p"); description.textContent = message;
   const form = document.createElement("form"); form.method = "dialog";
+  const summary = selectionSummary ? document.createElement("p") : null;
+  if (summary) { summary.className = "protected-effect-summary"; form.append(summary); }
   const list = document.createElement("div"); list.className = "protected-effect-list";
   const checks = effects.map(effect => {
     const label = document.createElement("label");
@@ -3523,9 +3526,14 @@ async function confirmProtectedEffects(title, message, effects, confirmLabel = "
   const actions = document.createElement("div"); actions.className = "button-row";
   const cancel = document.createElement("button"); cancel.value = "cancel"; cancel.textContent = "Cancel";
   const confirm = document.createElement("button"); confirm.value = "confirm"; confirm.textContent = confirmLabel;
-  confirm.className = "danger-action"; confirm.disabled = true;
-  const update = () => { confirm.disabled = checks.some(check => !check.checked); };
+  confirm.className = "danger-action";
+  const update = () => {
+    const approved = effects.filter((_, index) => checks[index].checked).map(effect => effect.id);
+    confirm.disabled = !allowPartial && checks.some(check => !check.checked);
+    if (summary) summary.textContent = selectionSummary(approved);
+  };
   checks.forEach(check => check.addEventListener("change", update));
+  update();
   actions.append(cancel);
   if (!individual) {
     const all = document.createElement("button"); all.type = "button"; all.textContent = "Approve all";
@@ -3536,7 +3544,7 @@ async function confirmProtectedEffects(title, message, effects, confirmLabel = "
   document.body.append(dialog);
   try {
     const accepted = (await dialogResult(dialog)) === "confirm";
-    return accepted ? effects.map(effect => effect.id) : null;
+    return accepted ? effects.filter((_, index) => checks[index].checked).map(effect => effect.id) : null;
   } finally { dialog.remove(); }
 }
 

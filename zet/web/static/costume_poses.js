@@ -485,13 +485,22 @@ import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_c
         dialog.querySelector('[role="status"]').textContent = plan.effects.length
           ? "Review the images that will be cleared before queueing."
           : "Queueing selected Pose pairs…";
-        const effects = plan.effects.map(effect => ({id:effect.id,
-          label:`Clear ${effect.kind === "lock" ? "locked" : "selected"} Body ${title(effect.body_view)} / Head ${title(effect.head_view)}`,
+        const effects = plan.effects.map(effect => ({...effect,
+          label:`Clear selected image and re-run Body ${title(effect.body_view)} / Head ${title(effect.head_view)}`,
           preview_url:`/api/costume-poses/pair/image/${encodeURIComponent(effect.candidate_id)}?${query}&body_view=${encodeURIComponent(effect.body_view)}&head_view=${encodeURIComponent(effect.head_view)}&preview=card`}));
         await Promise.all(effects.map(effect => new Promise((resolve, reject) => {
           const image = new Image(); image.onload = resolve; image.onerror = () => reject(new Error("An affected image could not be loaded.")); image.src = effect.preview_url;
         })));
-        const approved = effects.length ? await current.confirmProtectedEffects("Clear Pose images", "Approve every image affected by this run.", effects, "Run Poses", {individual:true}) : [];
+        const alwaysRun = plan.pairs.filter(pair => !effects.some(effect => effect.body_view === pair.body_view && effect.head_view === pair.head_view));
+        const pairLabel = pair => `Body ${title(pair.body_view)} / Head ${title(pair.head_view)}`;
+        const approved = effects.length ? await current.confirmProtectedEffects("Clear Pose images",
+          "Check poses with a selected image to clear and re-run the pose. Unchecked poses will not be cleared or regenerated.",
+          effects, "Run Poses", {individual:true,allowPartial:true,selectionSummary:approvedIds => {
+            const selectedRun = effects.filter(effect => approvedIds.includes(effect.id));
+            const willRun = [...alwaysRun, ...selectedRun].map(pairLabel);
+            const skipped = effects.filter(effect => !approvedIds.includes(effect.id)).map(pairLabel);
+            return `Will run: ${willRun.length ? willRun.join(", ") : "None"}.${skipped.length ? ` Skipped: ${skipped.join(", ")}.` : ""}`;
+          }}) : [];
         if (approved === null || state !== current || !dialog.open) return;
         dialog.querySelector('[role="status"]').textContent = "Queueing selected Pose pairs…";
         const result = await post("", {...body, expected_revision:plan.revision, approved_effects:approved});

@@ -482,16 +482,14 @@ class CostumePoseService:
                     skipped.append({"key": pair["key"], "status": "SKIPPED", "reason": reason})
                     continue
                 pairs.append({"body_view": pair["body_view"], "head_view": pair["head_view"]})
-                for item in candidates:
-                    kinds = []
-                    if item["id"] == board.get("selected_id"):
-                        kinds.append("select")
-                    if item.get("locked"):
-                        kinds.append("lock")
-                    for kind in kinds:
-                        effects.append({"id": f"{pair['key']}:{kind}:{item['id']}",
-                                        "candidate_id": item["id"], "body_view": pair["body_view"],
-                                        "head_view": pair["head_view"], "kind": kind})
+                protected = [item for item in candidates
+                             if item["id"] == board.get("selected_id") or item.get("locked")]
+                if protected:
+                    selected = next((item for item in protected if item["id"] == board.get("selected_id")), None)
+                    effects.append({"id": f"{pair['key']}:replace", "candidate_id": (selected or protected[0])["id"],
+                                    "candidate_ids": [item["id"] for item in protected],
+                                    "body_view": pair["body_view"], "head_view": pair["head_view"],
+                                    "kind": "lock" if any(item.get("locked") for item in protected) else "selected"})
         return {"revision": overview["revision"], "pairs": pairs, "effects": effects, "skipped": skipped}
 
     def run_views(self, character, phase, costume, outerwear, body_views, *, quality,
@@ -500,18 +498,29 @@ class CostumePoseService:
         path = self.repository.path(character, phase, costume, outerwear)
         with file_lock(path.with_suffix(".lock")):
             plan = self.run_preview(character, phase, costume, outerwear, body_views, quality, clear_locked)
-            if plan["revision"] != expected_revision or set(approved_effects or []) != {e["id"] for e in plan["effects"]}:
+            allowed_effects = {effect["id"] for effect in plan["effects"]}
+            approved_effects = approved_effects or []
+            if (plan["revision"] != expected_revision or not isinstance(approved_effects, list)
+                    or any(not isinstance(effect_id, str) for effect_id in approved_effects)
+                    or not set(approved_effects).issubset(allowed_effects)):
                 raise CostumePoseError("Poses changed. Review the affected images again.")
             results = []
             for pair in plan["pairs"]:
                 key = f"{pair['body_view']}:{pair['head_view']}"
-                approved = [effect["id"][len(key) + 1:] for effect in plan["effects"]
-                            if effect["id"].startswith(key + ":")]
+                effect = next((item for item in plan["effects"] if item["id"] == f"{key}:replace"), None)
+                if effect and effect["id"] not in approved_effects:
+                    results.append({"key": key, "status": "SKIPPED", "reason": "Selected Pose was not approved for clearing."})
+                    continue
                 current = self._read(character, phase, costume, outerwear)
+                board = current.get("pairs", {}).get(key) or {}
+                candidates = board.get("candidates", {})
+                locked = [candidate for candidate in candidates.values() if candidate.get("locked")]
+                approved = ([f"select:{board['selected_id']}"] if board.get("selected_id") else [])
+                approved.extend(f"lock:{candidate['id']}" for candidate in locked)
                 try:
                     detail = self.prepare(character, phase, costume, outerwear, **pair, quality=quality,
                                           expected_revision=current["revision"], approved_effects=approved,
-                                          clear_locked=clear_locked, replace=True, dispatch=False)
+                                          clear_locked=bool(locked), replace=True, dispatch=False)
                     results.append({"key": key, "status": "ACCEPTED",
                                     "candidate_ids": [item["id"] for item in detail["candidates"]
                                                       if item.get("status") == "PREPARED"]})
