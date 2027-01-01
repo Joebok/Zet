@@ -1,7 +1,13 @@
+import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mirror-lock-style";
+
 "use strict";
 
 (() => {
+  const BODY_VIEWS = ["FRONT", "FRONT_LEFT_3_4", "FRONT_RIGHT_3_4", "LEFT_PROFILE", "RIGHT_PROFILE", "BACK_LEFT_3_4", "BACK_RIGHT_3_4", "BACK"];
   let state;
+  let sharedBoard;
+  const boardHost = document.querySelector("#costume-poses-board-host");
+  const dialogHost = document.querySelector("#costume-poses-dialog-host");
   const title = view => view.replaceAll("_", " ");
   function route(options, board = null) {
     const params = new URLSearchParams({page:board ? "costume-poses-board" : "costume-poses",
@@ -31,6 +37,7 @@
   }
 
   function deactivate() {
+    sharedBoard?.dispose(); sharedBoard = null;
     if (state?.timer) clearInterval(state.timer);
     if (state?.proposalTimer) clearInterval(state.proposalTimer);
     document.querySelectorAll("dialog[data-pose-run-dialog]").forEach(dialog => dialog.close());
@@ -43,11 +50,14 @@
     if (!state) return;
     const current = state;
     const query = new URLSearchParams({...current.options, universe_id:current.options.universeId});
-    const response = await fetch(`/api/costume-poses?${query}`);
+    const endpoint = current.board ? `/api/costume-poses/pair?${new URLSearchParams({...current.options, universe_id:current.options.universeId, ...current.board})}`
+      : `/api/costume-poses?${query}`;
+    const response = await fetch(endpoint);
     if (!response.ok) throw new Error(await response.text());
     const data = await response.json();
     if (state !== current) return;
-    render(data);
+    if (current.board) renderPair(data.pair, data.revision);
+    else render(data);
     try {
       await loadGuidance();
     } catch (error) {
@@ -161,6 +171,9 @@
       pageHeading.textContent = "Poses";
       document.querySelector("#costume-poses-return")?.remove();
     }
+    document.querySelector("#costume-poses-groups").hidden = Boolean(state.board);
+    boardHost.hidden = true;
+    sharedBoard?.dispose(); sharedBoard = null;
     const groups = state.board
       ? data.groups.filter(group => group.body_view === state.board.body_view)
         .map(group => ({...group, pairs:group.pairs.filter(pair => pair.head_view === state.board.head_view)}))
@@ -191,7 +204,7 @@
                 </div></details>
 
                 <details><summary>Compiled prompt</summary><button type="button" data-pose-prompt="${esc(pair.body_view)}:${esc(pair.head_view)}">Refresh prompt preview</button><p data-pose-prompt-provenance></p><pre data-pose-prompt-text></pre></details>
-                ${pair.candidates.some(candidate => ["SUBMITTING", "QUEUED", "RUNNING"].includes(candidate.status)) ? `<button type="button" data-pose-stop="${esc(pair.body_view)}:${esc(pair.head_view)}">Stop queued work</button>` : ""}
+                ${pair.candidates.some(candidate => ["PREPARED", "SUBMITTING", "QUEUED", "RUNNING"].includes(candidate.status)) ? `<button type="button" data-pose-stop="${esc(pair.body_view)}:${esc(pair.head_view)}">Stop queued work</button>` : ""}
                 ${pair.candidates.some(candidate => candidate.status === "FAILED") ? `<button type="button" data-pose-retry="${esc(pair.body_view)}:${esc(pair.head_view)}">Retry failed candidates</button>` : ""}
                 ${pair.candidates.some(candidate => candidate.status === "COMPLETE") ? `<button type="button" data-pose-review="${esc(pair.body_view)}:${esc(pair.head_view)}">Luna Review · ${esc(pair.review?.status || "Ready")}</button>` : ""}
                 ${pair.review?.status === "COMPLETE" ? `<ol>${(pair.review.entries || []).map(entry => `<li>${esc(entry.candidate_id === pair.selected_id ? "Selected · " : "")}${esc(entry.review)}</li>`).join("")}</ol>` : ""}
@@ -228,8 +241,131 @@
     }
     if (state.timer) clearInterval(state.timer);
     const active = groups.flatMap(group => group.pairs.filter(pair => pair.review?.status === "RUNNING" ||
-      pair.candidates.some(candidate => ["SUBMITTING", "QUEUED", "RUNNING"].includes(candidate.status))));
+      pair.candidates.some(candidate => ["PREPARED", "SUBMITTING", "QUEUED", "RUNNING"].includes(candidate.status))));
     if (active.length) state.timer = setInterval(() => void poll(active), 2500);
+  }
+
+  function renderPair(pair, revision) {
+    if (!state || !pair) throw new Error("This Pose pair is unavailable.");
+    state.pair = pair;
+    state.revision = revision;
+    state.data = {scope:{...state.options}, groups:[]};
+    document.querySelector("#costume-poses-context").textContent =
+      `${state.options.character} · ${state.options.phase} · ${state.options.costume}${state.options.outerwear ? ` + ${state.options.outerwear}` : ""}`;
+    const pageHeading = document.querySelector("#costume-poses-page h1");
+    pageHeading.textContent = `Body ${title(pair.body_view)} / Head ${title(pair.head_view)}`;
+    let back = document.querySelector("#costume-poses-return");
+    if (!back) {
+      back = document.createElement("a");
+      back.id = "costume-poses-return";
+      back.className = "button-link";
+      back.textContent = "Poses overview";
+      pageHeading.parentElement.append(back);
+    }
+    back.href = route(state.options);
+    document.querySelector("#costume-poses-groups").hidden = true;
+    boardHost.hidden = false;
+    document.querySelector("#costume-poses-guidance-pair").innerHTML =
+      `<option value="${esc(pair.key)}">Body ${esc(title(pair.body_view))} / Head ${esc(title(pair.head_view))}</option>`;
+    const activeStates = new Set(["PREPARED", "SUBMITTING", "QUEUED", "RUNNING"]);
+    const query = new URLSearchParams({...state.options, universe_id:state.options.universeId,
+      body_view:pair.body_view, head_view:pair.head_view});
+    const candidateUrl = candidate => `/api/costume-poses/pair/image/${encodeURIComponent(candidate.id)}?${query}`;
+    const sourceUrl = (pipeline, view) => `/api/costume-poses/source/${pipeline}/${encodeURIComponent(view)}?${query}`;
+    const inputUrl = (candidate, input) => `/api/costume-poses/pair/candidates/${encodeURIComponent(candidate.id)}/inputs/${input.index}?${query}`;
+    const bySlot = new Map(pair.candidates.map(candidate => [Number(candidate.slot), candidate]));
+    const lunaEntries = Object.fromEntries((pair.review?.entries || []).map((entry, index) =>
+      [entry.candidate_id, {rank:index + 1, assessment:entry.review}]));
+    const selected = bySlot.get(Number((pair.candidates.find(item => item.id === pair.selected_id) || {}).slot)) ||
+      pair.candidates.find(item => item.id === pair.selected_id);
+    const makeModel = reviewId => {
+      const slots = Array.from({length:4}, (_, index) => {
+        const candidate = bySlot.get(index + 1);
+        if (!candidate) return {key:String(index + 1)};
+        const active = activeStates.has(candidate.status);
+        const ready = candidate.status !== "COMPLETE" || !candidate.image_available;
+        const actions = [];
+        if (candidate.locked) actions.push({key:"unlock", disabledReason:ready ? "Wait for a completed image." : ""});
+        else {
+          actions.push({key:candidate.id === pair.selected_id ? "unselect" : "select",
+            disabledReason:ready ? "Wait for a completed image." : ""});
+          actions.push({key:"lock", disabledReason:ready ? "Wait for a completed image." : ""});
+        }
+        actions.push({key:"clear", label:"Delete candidate", disabledReason:candidate.locked ? "Unlock this image first." :
+          active ? "Wait for the render to finish." : ""});
+        const image = candidate.image_available ? {url:candidateUrl(candidate), label:`Pose slot ${index + 1}`, version:candidate.id} : null;
+        const inputs = (candidate.inputs || []).map(input => ({...input,
+          marker:(candidate.inputs.length > 1 ? `<image${input.index}>` : ""),
+          label:[input.role === "costume_canvas" ? "Costume Dressing" : input.role === "head_reference" ? "Head Image Edit" : input.label,
+            title(input.view || ""), input.quality].filter(Boolean).join(" · "), url:inputUrl(candidate, input)}));
+        return {key:String(index + 1), candidate:{id:candidate.id, status:candidate.status,
+          quality:candidate.quality, image, thumbnail:image ? {...image, url:`${image.url}&preview=card`} : null,
+          locked:Boolean(candidate.locked), error:candidate.error, reviewable:Boolean(image), prompt:candidate.prompt,
+          negativePrompt:candidate.negative_prompt, inputs,
+          notices:candidate.reference_changed ? ["Ref image changed"] : []}, actions, renderActive:active};
+      });
+      const reviewCandidate = pair.candidates.find(item => item.id === reviewId);
+      const captured = (reviewCandidate?.inputs || []).map(input => ({
+        key:`captured:${reviewCandidate.id}:${input.index}`,
+        label:`Captured · ${input.role === "costume_canvas" ? "Costume Dressing" : input.role === "head_reference" ? "Head Image Edit" : input.label}${input.view ? ` · ${title(input.view)}` : ""}`,
+        image:{url:inputUrl(reviewCandidate, input), label:"Captured Pose input", version:input.sha256 || input.index},
+      }));
+      const fallback = reviewCandidate?.inputs?.length ? [] : [
+        {key:"current-body",label:`Current Costume Dressing · ${title(pair.body_view)}`,image:{url:sourceUrl("costume-dressing",pair.body_view),label:"Current Costume Dressing source"}},
+        {key:"current-head",label:`Current Head Image Edit · ${title(pair.head_view)}`,image:{url:sourceUrl("head-image-edit",pair.head_view),label:"Current Head Image Edit source"}},
+      ];
+      return {scope:{key:`pose:${state.options.character}:${state.options.phase}:${state.options.costume}:${state.options.outerwear || ""}:${pair.key}`,
+        title:`${state.options.character} · ${state.options.costume}`,view:`Body ${title(pair.body_view)} / Head ${title(pair.head_view)}`},
+        revision, slots, selectedId:pair.selected_id,
+        lunaReview:{status:pair.review?.status,criteria:pair.review?.prompt,error:pair.review?.error,entries:lunaEntries},
+        renderControls:{readiness:{draft:"Use Run Poses to start a pair run.",final:"Use Run Poses to start a pair run."},
+          promptStatus:"Pose prompts use the saved guidance on this page."},
+        actions:[{key:"luna-review",label:"Luna Review",group:"luna",placement:["controls"],
+          disabledReason:!pair.candidates.some(item => item.status === "COMPLETE") ? "Wait for a finished candidate." : ""}],
+        comparisons:[...captured,...fallback], comparisonDefaults:[]};
+    };
+    const model = makeModel(sharedBoard?.reviewCandidateId);
+    if (!sharedBoard) {
+      sharedBoard = mountCandidateBoard({boardHost, dialogHost}, model, {
+        onEvent:event => {
+          if (["review-open", "candidate-change"].includes(event.type)) {
+            sharedBoard.reviewCandidateId = event.candidateId;
+            sharedBoard.update(makeModel(event.candidateId));
+          }
+          if (event.type === "review-close") sharedBoard.reviewCandidateId = "";
+        },
+        onAction:async intent => {
+          const current = state;
+          if (!current || intent.revision !== current.revision) return {status:"error",message:"Poses changed. Refresh the board."};
+          if (intent.key === "luna-review") {
+            const response = await fetch(`/api/costume-poses/pair/review?${query}`, {method:"POST",
+              headers:{"Content-Type":"application/json"}, body:JSON.stringify({expected_revision:intent.revision})});
+            const value = await response.json();
+            if (!response.ok) return {status:"error",message:value.detail || "Could not start Luna Review."};
+            await refresh();
+            return {status:"success",message:"Luna Review started."};
+          }
+          if (!intent.candidateId || intent.expectedOccupant !== intent.candidateId) return {status:"error",message:"This slot changed. Refresh the board."};
+          if (intent.key === "clear" && intent.candidateId === current.pair.selected_id) {
+            const accepted = await current.confirmProtectedEffects("Delete selected Pose candidate?",
+              "This removes the selection and deletes this candidate.",
+              [{id:`select:${intent.candidateId}`,label:`Selected Body ${title(pair.body_view)} / Head ${title(pair.head_view)} candidate`,
+                preview_url:`${candidateUrl({id:intent.candidateId})}&preview=card`}], "Delete candidate", {individual:true});
+            if (accepted === null) return {status:"cancelled"};
+          }
+          const response = await fetch(`/api/costume-poses/pair/candidates/${encodeURIComponent(intent.candidateId)}/${encodeURIComponent(intent.key)}?${query}`,
+            {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expected_revision:intent.revision,
+              confirm_selected:intent.key === "clear" && intent.candidateId === current.pair.selected_id})});
+          const result = await response.json();
+          if (!response.ok) return {status:"error",message:result.detail || "Pose candidate action failed."};
+          await refresh();
+          return {status:"success",message:intent.key === "clear" ? "Pose candidate deleted." : "Pose candidate updated."};
+        },
+      });
+    } else sharedBoard.update(model);
+    if (state.timer) clearInterval(state.timer);
+    const active = pair.review?.status === "RUNNING" || pair.candidates.some(candidate => activeStates.has(candidate.status));
+    if (active) state.timer = setInterval(() => void poll([{body_view:pair.body_view,head_view:pair.head_view}]), 2500);
   }
 
   async function poll(pairs) {
@@ -245,7 +381,7 @@
     }));
     if (state !== current) return;
     const pending = results.filter(result => result && (result.review?.status === "RUNNING" ||
-      result.candidates.some(candidate => ["SUBMITTING", "QUEUED", "RUNNING"].includes(candidate.status))));
+      result.candidates.some(candidate => ["PREPARED", "SUBMITTING", "QUEUED", "RUNNING"].includes(candidate.status))));
     if (pending.length !== pairs.length) await refresh();
   }
 
@@ -301,7 +437,7 @@
     dialog.className = "protected-effects-dialog";
     dialog.dataset.poseRunDialog = "true";
     dialog.innerHTML = `<h2>Run Poses</h2><form method="dialog">
-      <div class="pose-run-views">${current.data.groups.map(group => `<label><input type="checkbox" name="body_view" value="${esc(group.body_view)}">${esc(title(group.body_view))}</label>`).join("")}</div>
+      <div class="pose-run-views">${(current.data.groups?.length ? current.data.groups.map(group => group.body_view) : BODY_VIEWS).map(bodyView => `<label><input type="checkbox" name="body_view" value="${esc(bodyView)}">${esc(title(bodyView))}</label>`).join("")}</div>
       <label>Render quality<select name="quality"><option value="draft">Draft</option><option value="final">Final</option></select></label>
       <label><input name="clear_locked" type="checkbox">Clear locked images</label>
       <p role="status"></p><div class="button-row"><button value="cancel">Cancel</button><button type="button" data-submit>Run Poses</button></div></form>`;
@@ -333,7 +469,14 @@
         const result = await post("", {...body, expected_revision:plan.revision, approved_effects:approved});
         dialog.close();
         await refresh();
-        document.querySelector("#costume-poses-status").textContent = `${result.results.filter(item => item.status === "SUBMITTED").length} pairs submitted.`;
+        const accepted = result.results.filter(item => item.status === "ACCEPTED" || item.status === "SUBMITTED");
+        const skipped = result.results.filter(item => item.status === "SKIPPED");
+        const failed = result.results.filter(item => item.status === "FAILED");
+        document.querySelector("#costume-poses-status").textContent = [
+          accepted.length ? `${accepted.length} pair${accepted.length === 1 ? "" : "s"} accepted: ${accepted.map(item => item.key).join(", ")}.` : "No pairs were queued.",
+          skipped.length ? `Skipped ${skipped.map(item => `${item.key} (${item.reason || "not eligible"})`).join(", ")}.` : "",
+          failed.length ? `Failed ${failed.map(item => `${item.key} (${item.error})`).join(", ")}.` : "",
+        ].filter(Boolean).join(" ");
       } catch (error) { if (state === current) dialog.querySelector('[role="status"]').textContent = error.message; }
       finally { button.disabled = false; }
     };

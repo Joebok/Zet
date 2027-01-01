@@ -55,8 +55,11 @@ own reviewed current-master report/apply/resume/restore. See
 Head-turn Poses (issue #335): [`CostumePoseService`](../zet/services/costume_pose_service.py)
 and [`CostumePoseRepository`](../zet/repositories/costume_pose_repository.py) own
 pair state, current Dressing/Head lock summaries, render admission, source-change
-advice, retry, review and Inventory publication. `AIJobCoordinator` collects and
-resumes Pose-owned render attempts. `costume_pose_router.py` is the universe-guarded
+advice, retry, review and Inventory publication. Pair boards adapt the shared
+Candidate Board with four slots and scoped original/captured-image routes. The Pose
+service owns accepted batch preparation, candidate deletion and replacement cleanup.
+`RecentRenderStore` removes previews for discarded candidates. `AIJobCoordinator`
+collects and resumes Pose-owned render attempts. `costume_pose_router.py` is the universe-guarded
 transport, `costume_poses.js` owns the Poses page, and the shared Inventory lock
 service owns catalog receipts. `CostumePoseTemplateService` owns scoped guidance,
 optimistic edits and deterministic prompt compilation from

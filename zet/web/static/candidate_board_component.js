@@ -115,7 +115,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     const actions = (slot ? slot.actions : model.actions)?.filter(action => !action.placement || action.placement.includes(surface)) || [];
     if (!slot) return actions;
     const standard = actions.map(action => slotLabels[action.key] ? {
-      ...action, label:slotLabels[action.key], role:action.key === 'clear' ? 'danger-text-action' : undefined,
+      ...action, label:action.label || slotLabels[action.key], role:action.role || (action.key === 'clear' ? 'danger-text-action' : undefined),
     } : action);
     if (slot.cancelAttempt && surface === 'card') {
       standard.push({key:'cancel', label:'Cancel', disabledReason:slot.replacementBlock});
@@ -346,6 +346,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
   function statusMarkup(candidate) {
     if (!candidate) return 'Empty';
     const rank = model.lunaReview?.entries?.[candidate.id]?.rank;
+    const assessment = model.lunaReview?.entries?.[candidate.id]?.assessment;
     const quality = candidate.quality === 'final' ? 'Final' : 'Draft';
     const status = String(candidate.status || '').toLowerCase();
     return [`<span class="narrative-render-mode-pill ${quality.toLowerCase()}">${quality}</span>`,
@@ -355,6 +356,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
       candidate.id === model.selectedId ? 'Selected' : '',
       candidate.locked ? `<span class="zcb-lock" title="Locked">${window.ZetImageCardUI.iconMarkup('lock')}<span class="zcb-visually-hidden">Locked</span></span>` : '',
       rank ? `Luna ${model.lunaReview.status === 'OBSOLETE' ? 'previous ' : ''}#${escape(rank)}` : '',
+      assessment ? `<span class="zcb-luna-assessment" title="${escape(assessment)}">${escape(assessment.length > 150 ? `${assessment.slice(0, 147)}…` : assessment)}</span>` : '',
       candidate.earlierPrompt ? '<span class="status-badge review" title="The saved prompt changed after this image was made.">Earlier prompt</span>' : ''
     ].filter(Boolean).join(' · ');
   }

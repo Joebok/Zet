@@ -14,10 +14,10 @@ Pose state is owned by a versioned per-outfit repository. The shared image produ
 
 ## Consequences
 
-Routine source-change advice reads no image bytes or hashes. A retry uses current locks when their lock identities changed and opens a fresh pair run, keeping differently sourced candidates out of one review cohort. Matching lock identities allow retry to reuse the original captured inputs. Old finished candidates remain available under existing selection rules. New workflows do not depend on historical template or source freshness.
+Routine source-change advice reads no image bytes or hashes. A retry uses current locks when their lock identities changed and opens a fresh pair run, keeping differently sourced candidates out of one review cohort. Matching lock identities allow retry to reuse the original captured inputs. New workflows do not depend on historical template or source freshness.
 
 Character and phase rename move Pose workspace data with other character state and refuse active renders, reviews or pending publication journals. Costume and outerwear rename, archive, template-rule lifecycle, and full isolated visual-quality validation remain part of the active issue plan.
 
 ## Issue #339 replacement policy
 
-An approved body-view run clears the admitted pair's working selection and slots. Older captured render evidence remains stored. Missing source locks and retained Pose locks cause that pair to be skipped. Explicitly clearing a Pose lock requires image-specific approval and uses the existing preservation and Inventory receipt journal. Interrupted preparation is retryable.
+An approved body-view run replaces the admitted pair's four working slots and selection. Once the replacement commits, the displaced candidate records, render bytes and captured inputs are discarded. Individual deletion follows the same cleanup rule. `cleanup_pending` keeps committed file removal recoverable after interruption. Missing source locks and retained Pose locks cause that pair to be skipped. Explicitly clearing a Pose lock requires image-specific approval and uses the existing preservation and Inventory receipt journal. Published Inventory copies keep their concrete asset IDs and bytes so saved Narrative bindings continue to resolve.
