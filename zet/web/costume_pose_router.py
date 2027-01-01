@@ -125,7 +125,8 @@ def create_costume_pose_router(resolve_app):
         try:
             return CostumePoseService(app).prepare(character, phase, costume, outerwear, body_view, head_view,
                 quality=payload.get("quality"), expected_revision=payload.get("expected_revision"),
-                approved_effects=payload.get("approved_effects", []))
+                approved_effects=payload.get("approved_effects", []), slot=payload.get("slot"),
+                expected_candidate_id=payload.get("expected_candidate_id"))
         except (CostumePoseError, ValueError, OSError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 

@@ -359,7 +359,7 @@ class LibraryDeletionService:
         pose_phase_root = pose_root / quote(character, safe="-_.") / quote(phase, safe="-_.")
         pose_costume_root = pose_phase_root / quote(costume_slug, safe="-_.")
         outerwear_pose_roots = [(base_root.name, base_root / "outerwear" / quote(costume_slug, safe="-_."))
-                                for base_root in pose_phase_root.iterdir() if base_root.is_dir()
+                                for base_root in (pose_phase_root.iterdir() if pose_phase_root.is_dir() else ()) if base_root.is_dir()
                                 and (base_root / "outerwear" / quote(costume_slug, safe="-_.")).is_dir()
                                 and base_root != pose_costume_root]
         for pose_path in pose_costume_root.rglob("poses.json") if pose_costume_root.is_dir() else []:

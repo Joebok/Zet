@@ -122,7 +122,7 @@ export function mountCandidateBoard({boardHost, dialogHost}, initialModel, adapt
     }
     if (!slot.candidate && surface !== 'card') return standard;
     const candidate = slot.candidate;
-    if (candidate?.image && candidate.quality !== 'final') {
+    if (candidate?.image && candidate.quality !== 'final' && candidate.allowUpscale !== false) {
       const disabledReason = slot.replacementBlock || (slot.renderActive ? 'Wait for the render to finish.'
         : candidate.locked ? 'Unlock this image first.'
         : candidate.status !== 'COMPLETE' ? 'Wait for a completed Draft image.' : '');

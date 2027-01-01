@@ -285,7 +285,8 @@ class CostumePoseService:
 
     @locked_pose
     def prepare(self, character, phase, costume, outerwear, body_view, head_view, *, quality,
-                expected_revision, approved_effects, clear_locked=False, replace=False, dispatch=True):
+                expected_revision, approved_effects, clear_locked=False, replace=False, dispatch=True,
+                slot=None, expected_candidate_id=None):
         if quality not in {"draft", "final"}:
             raise CostumePoseError("Choose Draft or Final quality.")
         path = self.repository.path(character, phase, costume, outerwear)
@@ -300,10 +301,33 @@ class CostumePoseService:
         if board.get("run_status") in {"RUNNING", "STOPPING"} or board.get("review", {}).get("status") == "RUNNING":
             raise CostumePoseError("Wait for this pair's current work to settle.")
         locked = [candidate for candidate in board["candidates"].values() if candidate.get("locked")]
+        if slot is not None:
+            if not isinstance(slot, int) or slot not in range(1, 5):
+                raise CostumePoseError("Choose a Pose slot from 1 to 4.")
+            occupant = board["slots"][slot - 1]
+            if occupant != expected_candidate_id:
+                raise CostumePoseError("This Pose slot changed. Refresh before generating.")
+            current_candidate = board["candidates"].get(occupant or "")
+            if current_candidate and current_candidate.get("locked"):
+                raise CostumePoseError("Unlock this pose before replacing its slot.")
+            if current_candidate and current_candidate.get("status") in {"PREPARED", "SUBMITTING", "QUEUED", "RUNNING"}:
+                raise CostumePoseError("Wait for the active slot render to settle.")
+            if any(item.get("locked") for item in locked):
+                raise CostumePoseError("Unlock the current pose before replacing a slot.")
+            if board.get("selected_id") and board.get("selected_id") == occupant:
+                if f"select:{occupant}" not in (approved_effects or []):
+                    raise CostumePoseError("Approve clearing the selected pose before replacing its slot.")
+            elif approved_effects:
+                raise CostumePoseError("The requested slot replacement has no matching approval effect.")
+            displaced = [occupant] if occupant else []
+        else:
+            displaced = list(board.get("candidates", {})) if replace else []
         if locked and not clear_locked:
             raise CostumePoseError("Unlock this pose before running a replacement.")
         effects = [f"select:{board['selected_id']}"] if board.get("selected_id") else []
         effects += [f"lock:{candidate['id']}" for candidate in locked]
+        if slot is not None:
+            effects = ([f"select:{occupant}"] if occupant and board.get("selected_id") == occupant else [])
         if set(approved_effects or []) != set(effects):
             raise CostumePoseError("Review and approve each selected pose that the new run will replace.")
         dressing = self._source(character, phase, "costume-dressing", costume, outerwear, body_view)
@@ -334,13 +358,21 @@ class CostumePoseService:
                 render_sizing=sizing)
         record["revision"] += 1
         previous_selection = "" if replace else board.get("selected_id", "")
-        displaced = list(board.get("candidates", {})) if replace else []
+        if slot is not None and previous_selection in displaced:
+            previous_selection = ""
         if replace:
             board["selection_revision"] = board.get("selection_revision", 0) + 1
         board.pop("stop_requested", None)
-        board.update(run_id=run_id, run_status="RUNNING", selected_id=previous_selection,
-                     previous_selection_id=previous_selection, slots=[None] * 4,
-                     review={"status": "READY"})
+        if slot is None or replace:
+            board.update(run_id=run_id, run_status="RUNNING", selected_id=previous_selection,
+                         previous_selection_id=previous_selection, slots=[None] * 4,
+                         review={"status": "READY"})
+        else:
+            if displaced:
+                if board.get("selected_id") == displaced[0]:
+                    board["selected_id"] = ""
+                board["candidates"].pop(displaced[0], None)
+            board.update(run_id=run_id, run_status="RUNNING", review={"status": "READY"})
         if displaced:
             for old_id in displaced:
                 board.get("candidates", {}).pop(old_id, None)
@@ -348,7 +380,8 @@ class CostumePoseService:
             pending.extend(relative for relative in (f"renders/{old_id}" for old_id in displaced)
                            if relative not in pending)
         candidates = {}
-        for index in range(4):
+        target_slots = range(1, 5) if slot is None or replace else [slot]
+        for index in target_slots:
             candidate_id = uuid4().hex
             request = ImageRenderRequest(self.app.universe_id, f"{record['pose_id']}:{key}", candidate_id,
                 captured["prompt"], tuple(captured["references"]),
@@ -364,7 +397,7 @@ class CostumePoseService:
                     "source_identities": {"costume": self._identity(dressing), "head": self._identity(head)},
                     "image_path": "", "created_at": datetime.now(timezone.utc).isoformat()}
             candidates[candidate_id] = candidate
-            board["slots"][index] = candidate_id
+            board["slots"][index - 1] = candidate_id
         board["candidates"].update(candidates)
         current_dressing = self._source(character, phase, "costume-dressing", costume, outerwear, body_view)
         current_head = self._source(character, phase, "head-image-edit", "", "", head_view)
@@ -421,29 +454,40 @@ class CostumePoseService:
                     continue
                 self._dispatch(latest, key, candidate)
 
-    def _dispatch(self, record, key, candidate):
-        request = candidate["request"]
+    def _dispatch(self, record, key, candidate, request=None):
+        request = request or candidate["request"]
+        if request is not candidate.get("request"):
+            candidate["upscale_request"] = request
         attempt = uuid4().hex
-        candidate.update(status="SUBMITTING", attempt_id=attempt)
+        reserved_ask_id = f"pose_{record['pose_id']}_{candidate['id']}_{attempt}"
+        candidate.update(status="SUBMITTING", attempt_id=attempt, ask_id="", output_path="",
+                         reserved_ask_id=reserved_ask_id)
         scope = record["scope"]
         root = self.repository.path(scope["character"], scope["phase"], scope["costume"], scope["outerwear"]).parent
         record = self._read(scope["character"], scope["phase"], scope["costume"], scope["outerwear"])
         if record["pairs"][key].get("stop_requested"):
-            record["pairs"][key]["candidates"][candidate["id"]].update(
-                status="FAILED", error="Stopped before submission.")
+            live = record["pairs"][key]["candidates"][candidate["id"]]
+            if live.get("upscale_request"):
+                live.pop("upscale_request", None)
+                live.update(status="COMPLETE", error="Upscale stopped before submission.")
+            else:
+                live.update(status="FAILED", error="Stopped before submission.")
             self.repository.save(record, record["revision"])
             return
         record["pairs"][key]["candidates"][candidate["id"]].update(status="SUBMITTING", attempt_id=attempt)
+        if candidate.get("upscale_request"):
+            record["pairs"][key]["run_status"] = "RUNNING"
         self.repository.save(record, record["revision"])
         candidate = record["pairs"][key]["candidates"][candidate["id"]]
-        path = root / "runs" / candidate["run_id"] / "prompt.md"
+        path = (root / "renders" / candidate["id"] / "attempts" / attempt / "prompt.md"
+                if candidate.get("upscale_request") else root / "runs" / candidate["run_id"] / "prompt.md")
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(candidate["prompt"], encoding="utf-8")
+        path.write_text(request["prompt"] if candidate.get("upscale_request") else candidate["prompt"], encoding="utf-8")
         owner = {"consumer": "zet-costume-poses", "universe_id": self.app.universe_id,
                  "target_id": request["target_id"], "candidate_id": candidate["id"], "attempt_id": attempt,
                  "character": scope["character"], "phase": scope["phase"], "costume": scope["costume"],
                  "outerwear": scope["outerwear"], "view": f"{key}:{candidate['slot']}"}
-        ask_id = f"pose_{record['pose_id']}_{candidate['id']}_{attempt}"
+        ask_id = reserved_ask_id
         manifest = {"ask_id": ask_id,
                     "transport_job_id": ask_id, "pipeline_stage": "COSTUME_POSE_RENDER",
                     "image_production": owner, "pipeline": "costume-pose"}
@@ -452,8 +496,13 @@ class CostumePoseService:
                 output_directory=root / "renders" / candidate["id"] / "attempts" / attempt,
                 consumer="zet-costume-poses")
             candidate.update(status="QUEUED", ask_id=result["ask_id"], output_path=result["output_path"])
+            candidate.pop("reserved_ask_id", None)
         except Exception as exc:
-            candidate.update(status="FAILED", error=str(exc))
+            if candidate.get("upscale_request"):
+                candidate.pop("upscale_request", None)
+                candidate.update(status="COMPLETE", error=f"Upscale failed. {exc}")
+            else:
+                candidate.update(status="FAILED", error=str(exc))
         current = self._read(scope["character"], scope["phase"], scope["costume"], scope["outerwear"])
         current["pairs"][key]["candidates"][candidate["id"]] = candidate
         self.repository.save(current, current["revision"])
@@ -594,13 +643,16 @@ class CostumePoseService:
             candidate = board["candidates"].get(candidate_id or "")
             if not candidate or candidate.get("status") not in {"SUBMITTING", "QUEUED", "RUNNING", "COMPLETE"}:
                 continue
+            render_request = candidate.get("upscale_request") or candidate["request"]
             owner = {"consumer": "zet-costume-poses", "universe_id": self.app.universe_id,
-                "target_id": candidate["request"]["target_id"], "candidate_id": candidate_id,
+                "target_id": render_request["target_id"], "candidate_id": candidate_id,
                 "attempt_id": candidate["attempt_id"], "character": character, "phase": phase,
                 "costume": costume, "outerwear": outerwear, "view": f"{key}:{candidate['slot']}"}
             render_root = workspace / "renders" / candidate_id / "attempts" / candidate["attempt_id"]
             update = {} if candidate.get("status") == "COMPLETE" else self.production.reconcile(
                 candidate, owner, render_root, f"pose_{record['pose_id']}_{candidate_id}_{candidate['attempt_id']}")
+            if candidate.get("upscale_request") and update.get("status") in {"COMPLETE", "FAILED"}:
+                update = self._settle_upscale(candidate, update)
             if any(candidate.get(field) != value for field, value in update.items()):
                 candidate.update(update)
                 changed = True
@@ -619,8 +671,9 @@ class CostumePoseService:
             record_harvests(self.app, harvested, route, label,
                             board_id=f"pose:{record['pose_id']}:{key}", thumbnail_paths=harvested_thumbnails)
         board = record["pairs"][key]
-        if all(board["candidates"].get(item or "", {}).get("status") in {"COMPLETE", "FAILED"}
-               for item in board.get("slots", [])):
+        occupied = [item for item in board.get("slots", []) if item]
+        if all(board["candidates"].get(item, {}).get("status") in {"COMPLETE", "FAILED"}
+               for item in occupied):
             terminal_status = "STOPPED" if board.get("stop_requested") else "FINISHED"
             if board.get("run_status") != terminal_status:
                 board["run_status"] = terminal_status
@@ -641,6 +694,25 @@ class CostumePoseService:
             {field: board["candidates"][item].get(field) for field in
              ("id", "status", "quality", "slot", "error")}
             for item in board.get("slots", []) if item]}
+
+    @staticmethod
+    def _settle_upscale(candidate, update):
+        if update["status"] == "COMPLETE":
+            from PIL import Image
+            from zet.services.image_render_request import verify_upscale_output
+            try:
+                with Image.open(update["image_path"]) as image:
+                    verify_upscale_output(image, candidate["upscale_request"])
+            except (OSError, ValueError) as exc:
+                update.pop("image_path", None)
+                update.update(status="COMPLETE", error=f"Upscale failed. {exc}")
+            else:
+                candidate["draft_image_path"] = candidate.get("image_path", "")
+                candidate["quality"] = "final"
+        else:
+            update.update(status="COMPLETE", error=f"Upscale failed. {update.get('error', '')}")
+        candidate.pop("upscale_request", None)
+        return update
 
     def resume(self):
         root = self.repository.root.resolve()
@@ -721,7 +793,12 @@ class CostumePoseService:
             current_candidate = current["pairs"][key]["candidates"].get(candidate_id) or {}
             if current_candidate.get("status") == "SUBMITTING":
                 latest = self._read(character, phase, costume, outerwear)
-                latest["pairs"][key]["candidates"][candidate_id].update(status="FAILED", error="Stopped before submission.")
+                candidate = latest["pairs"][key]["candidates"][candidate_id]
+                if candidate.get("upscale_request"):
+                    candidate.pop("upscale_request", None)
+                    candidate.update(status="COMPLETE", error="Upscale stopped before submission.")
+                else:
+                    candidate.update(status="FAILED", error="Stopped before submission.")
                 self.repository.save(latest, latest["revision"])
             elif current_candidate.get("status") == "QUEUED" and current_candidate.get("ask_id"):
                 owner = {"consumer": "zet-costume-poses", "universe_id": self.app.universe_id,
@@ -732,7 +809,11 @@ class CostumePoseService:
                     latest = self._read(character, phase, costume, outerwear)
                     candidate = latest["pairs"][key]["candidates"].get(candidate_id)
                     if candidate and candidate.get("attempt_id") == current_candidate.get("attempt_id"):
-                        candidate.update(status="FAILED", error="Stopped while queued.")
+                        if candidate.get("upscale_request"):
+                            candidate.pop("upscale_request", None)
+                            candidate.update(status="COMPLETE", error="Upscale stopped while queued.")
+                        else:
+                            candidate.update(status="FAILED", error="Stopped while queued.")
                         self.repository.save(latest, latest["revision"])
                 try:
                     self.production.cancel_queued(current_candidate["ask_id"], {"image_production": owner}, commit)
@@ -888,6 +969,8 @@ class CostumePoseService:
                 latest_board.pop("previous_selection_id", None)
                 latest_board["selection_revision"] = prior_selection_revision + 1
             self.repository.save(latest, latest["revision"])
+            self._sync_selected_todo(character, phase, costume, outerwear,
+                {**latest_board, "key": key, "body_view": body_view, "head_view": head_view})
         except Exception as exc:
             try:
                 latest = self._read(character, phase, costume, outerwear)
@@ -914,7 +997,24 @@ class CostumePoseService:
             raise CostumePoseError("Candidate no longer belongs to this run.")
         if action in {"select", "unselect", "lock"} and candidate_id not in board.get("slots", []):
             raise CostumePoseError("Choose a candidate from the current board.")
-        if action == "select":
+        if action == "upscale":
+            if board.get("review", {}).get("status") == "RUNNING":
+                raise CostumePoseError("Wait for Luna Review to finish before upscaling.")
+            if (candidate.get("status") != "COMPLETE" or candidate.get("quality") != "draft"
+                    or candidate.get("locked") or board.get("selected_id") == candidate_id):
+                raise CostumePoseError("Upscaling requires an unlocked, unselected, completed Draft pose.")
+            source = Path(candidate.get("image_path") or "").resolve()
+            if not source.is_file() or not source.is_relative_to(self.library_root):
+                raise CostumePoseError("The Draft pose image is unavailable.")
+            from zet.services.image_render_request import draft_upscale_request
+            directory = self.repository.path(character, phase, costume, outerwear).parent / "renders" / candidate_id / f"upscale-{uuid4().hex}"
+            try:
+                request = draft_upscale_request(self.app.config, candidate["request"]["target_id"],
+                                                candidate_id, {**candidate, "render_mode": "draft"}, source, directory)
+            except (OSError, ValueError) as exc:
+                raise CostumePoseError(str(exc)) from exc
+            self._dispatch(record, key, candidate, request)
+        elif action == "select":
             if any(item.get("locked") for item in board.get("candidates", {}).values()):
                 raise CostumePoseError("Unlock the current pose before selecting another candidate.")
             if candidate.get("status") != "COMPLETE" or not candidate.get("image_path"):
@@ -1004,6 +1104,9 @@ class CostumePoseService:
             slot_index = board["slots"].index(candidate_id)
             board["slots"][slot_index] = None
             del board["candidates"][candidate_id]
+            if board.get("review", {}).get("status") in {"COMPLETE", "RUNNING"}:
+                board["review"]["status"] = "OBSOLETE"
+                board["review"]["obsolete_reason"] = "The candidate set changed."
             if was_selected:
                 board["selected_id"] = ""
                 board.pop("previous_selection_id", None)
@@ -1088,6 +1191,9 @@ class CostumePoseService:
             for candidate_id in targets:
                 board["slots"][board["slots"].index(candidate_id)] = None
                 del board["candidates"][candidate_id]
+            if board.get("review", {}).get("status") in {"COMPLETE", "RUNNING"}:
+                board["review"]["status"] = "OBSOLETE"
+                board["review"]["obsolete_reason"] = "The candidate set changed."
             if was_selected:
                 board["selected_id"] = ""
                 board.pop("previous_selection_id", None)
