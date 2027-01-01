@@ -21,7 +21,8 @@ control sizes, and feedback. The on-page board contains **Render Controls**
 followed by the **candidate grid**. The **candidate review dialog** opens as a
 separate modal outside both sections and the board's page-flow layout.
 Each asset or target has one board with eight slots and one selection shared
-by Draft and Final candidates. Image Generation follows the same standard
+by Draft and Final candidates. Pose pair boards use the same shared component
+with four ordered slots and no per-pair render shortcuts. Image Generation follows the same standard
 with Add to Image Inventory in the Lock position. Publication is available on each completed candidate and does not change the selection.
 
 ## 1. Render Controls
@@ -111,7 +112,8 @@ action feedback stay separate from the Luna lifecycle.
 ## 2. Candidate image cards
 
 Use one responsive, slot-ordered grid and one card template. Keep all eight
-slots visible, including empty ones, and keep slot positions stable during
+slots visible for standard boards, including empty ones. Pose pair boards show
+their four defined slots. Keep slot positions stable during
 progress, review, ranking, and selection. Display the slot label, contained
 image or stable placeholder, compact status, and one consistently ordered action
 row. Use thumbnails when available and open the full review image. Give the
@@ -125,6 +127,9 @@ path as the **Review** eye glyph.
   recorded, and the applicable Selected, Locked,
   Luna rank, and source-change indicators. Completed images omit the completion label. Locked images show the shared closed-padlock glyph with accessible text. Earlier prompt is an informational pill when the workflow records a saved prompt difference. These facts can coexist. Use the
   saved status and timing for each candidate.
+  When an adapter supplies a candidate-specific Luna assessment, show its
+  rank and a short assessment excerpt on that candidate's card. Keep the full
+  assessment in its review dialog.
   Compare saved prompt text to the image's original generation prompt. Character
   checks the current compiled prompt for the open view. Image Generation also
   compares the saved negative prompt. For an upscaled Draft, use the originating

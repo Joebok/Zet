@@ -145,3 +145,19 @@ class RecentRenderStore:
             with _subscriber_lock:
                 for callback in _subscribers.get(self.path, ()):
                     callback(snapshot)
+
+    def remove_candidate(self, candidate_id, board_id):
+        """Remove harvested previews whose owned board candidate was discarded."""
+        marker = f":{candidate_id}:"
+        with file_lock(self.path.with_suffix(".lock"), shared=True):
+            state = self._read()
+            retained = [row for row in state["images"]
+                        if not (row.get("board") == board_id and marker in row.get("id", ""))]
+            if len(retained) == len(state["images"]):
+                return
+            state = {"revision": state["revision"] + 1, "images": retained}
+            write_json_atomic(self.path, state)
+            snapshot = self._snapshot(state)
+            with _subscriber_lock:
+                for callback in _subscribers.get(self.path, ()):
+                    callback(snapshot)

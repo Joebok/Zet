@@ -193,9 +193,9 @@ import {mountProductionWorkspace} from "./production_workspace.js?v=20261124-wor
     const posesLink = $("poses");
     posesLink.hidden = state.pipeline !== "costume-dressing" || Boolean(state.view) || !state.costume;
     if (!posesLink.hidden) {
-      const params = new URLSearchParams({page:"costume-poses", character:scope.character,
-        phase:scope.phase, costume:state.costume, outerwear:state.outerwear, universe_id:state.scope.universe_id});
-      posesLink.href = `/?${params}`;
+      posesLink.href = window.ZetCostumePoses.route({...state.scope, universeId:state.scope.universe_id,
+        character:scope.character,
+        phase:scope.phase, costume:state.costume, outerwear:state.outerwear});
     }
     $("context").textContent = [scope.costume, scope.outerwear].filter(Boolean).join(" + ");
     $("view-wrap").hidden = !state.view;

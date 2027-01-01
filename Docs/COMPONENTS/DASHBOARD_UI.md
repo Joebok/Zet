@@ -310,6 +310,9 @@ Clear, and eligible Luna Review actions. The table scrolls within its own region
 on narrow screens. Loading occurs on page entry, explicit Refresh, or after
 dismissal and accepted Luna Review requests without periodic requests. Reminders are ordered oldest first. A review action stays pending across list redraws and removes its row after the server accepts the request. Failed submissions retain the row for retry. The [data model](../DATA_MODEL.md#to-do-reminders-issue-264)
 owns reminder storage and projection behavior.
+Completed selected Poses add an advisory row whose Open workspace action returns
+to the exact body/head pair. Regeneration, retry, unselection, selected-candidate
+deletion, and locking clear that pair's reminder.
 
 ## Recent Renders
 
@@ -848,3 +851,7 @@ empty picker. The existing two-image conversation limit applies.
 ## Head-turn Poses (issue #335)
 
 The Poses page is entered from the exact Costume Dressing outfit. It groups supported body/head turn pairs, offers lazy previews of the current locked inputs in render order, and opens inputs or finished candidates in the shared fullscreen viewer. Operators can select eligible pairs across the outfit for grouped render submission, approve each previous selection with its image preview, and use pair-level Luna Review, Stop, retry, Select, Lock and Unlock actions. Candidate cards identify both views, quality, selection history and the Pose-local **Ref image changed** advisory. Older finished candidates remain available in a collapsed history list. Polling is active only while a pair has unfinished renders or review work.
+
+## Pose overview and boards (issue #339)
+
+Character Overview offers Pose beside Fitting Room for each outfit. Poses shows four locked-image cards per body view, with links to dedicated body/head candidate boards and transparent previews. Boards retain Pose guidance, candidate review and publication actions and a return link. Delete Drafts and Delete Non-Selected use a current board preview, with individual approval for selected and locked images. Removed working candidates are cleared from Recent Renders, while approved Inventory copies are archived. Run Poses opens body-view and quality selection with Clear locked images initially unchecked, shows progress while previewing and queueing, and closes after pair work is durably accepted. Its protected-image confirmation lets operators choose which selected poses to clear and rerun. Unchecked selected poses are skipped, and the confirmation lists all poses that will run. Newly harvested Pose attempts appear in Recent Renders with a direct pair-board link.

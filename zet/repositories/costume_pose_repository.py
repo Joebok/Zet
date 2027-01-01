@@ -62,6 +62,17 @@ class CostumePoseRepository:
         from zet.services.atomic_file_service import write_json_atomic
         old_path.rename(new_path)
         old_text, new_text = str(old_path.resolve()), str(new_path.resolve())
+        catalog = self.library_root / "catalog.sqlite3"
+        if catalog.is_file():
+            from zet.repositories.entity_library_repository import EntityLibraryRepository
+            old_prefix = old_path.resolve().relative_to(self.library_root).as_posix() + "/"
+            new_prefix = new_path.resolve().relative_to(self.library_root).as_posix() + "/"
+            with EntityLibraryRepository(catalog).transaction() as connection:
+                connection.execute(
+                    "UPDATE assets SET lock_path=? || substr(lock_path,length(?)+1) "
+                    "WHERE lock_owner LIKE ? AND substr(lock_path,1,length(?))=?",
+                    (new_prefix, old_prefix, '%costume-pose%', old_prefix, old_prefix),
+                )
         for pose_path in new_path.rglob("poses.json"):
             record = loads(pose_path.read_text(encoding="utf-8"))
             if old_costume != new_costume:

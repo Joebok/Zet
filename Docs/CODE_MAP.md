@@ -55,10 +55,15 @@ own reviewed current-master report/apply/resume/restore. See
 Head-turn Poses (issue #335): [`CostumePoseService`](../zet/services/costume_pose_service.py)
 and [`CostumePoseRepository`](../zet/repositories/costume_pose_repository.py) own
 pair state, current Dressing/Head lock summaries, render admission, source-change
-advice, retry, review and Inventory publication. `AIJobCoordinator` collects and
-resumes Pose-owned render attempts. `costume_pose_router.py` is the universe-guarded
+advice, retry, review and Inventory publication. Pair boards adapt the shared
+Candidate Board with four slots and scoped original/captured-image routes. The Pose
+service owns accepted batch preparation, candidate deletion and replacement cleanup.
+`RecentRenderStore` removes previews for discarded candidates. `AIJobCoordinator`
+collects and resumes Pose-owned render attempts. `costume_pose_router.py` is the universe-guarded
 transport, `costume_poses.js` owns the Poses page, and the shared Inventory lock
-service owns catalog receipts. `CostumePoseTemplateService` owns scoped guidance,
+service owns catalog receipts. `TodoService` records selected completed Pose pairs,
+links back to the exact board and clears the reminder on lock or regeneration.
+`CostumePoseTemplateService` owns scoped guidance,
 optimistic edits and deterministic prompt compilation from
 `Config/Prompt_Templates/costume_pose_v1.md`. `AIWorkflowService` owns durable
 Pose guidance-review continuation. See [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md#head-turn-poses-issue-335)
@@ -1062,3 +1067,7 @@ Issue 288: `view_conditioning_service._expand` owns canonical/short view tokens.
 `CharacterContainerTemplateService` owns bounded prose-bullet replacements and
 rejected evidence. Container and Fitting Room controllers display the same review
 notes; private-source ownership and separate promotion remain in Fitting Room.
+
+## Pose workspace changes (issue #339)
+
+`CostumePoseService.run_preview` and `run_views` own body-view admission, protected effect IDs and batch replacement. `costume_pose_router.py` exposes preview and submit. `costume_poses.js` owns the locked-image overview, run dialog and pair routes. The shared `record_harvests` publishes committed Pose attempts to Recent Renders. Repository locks serialize preparation, collection and explicit candidate mutations with journal recovery.

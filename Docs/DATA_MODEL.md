@@ -20,6 +20,11 @@ removal clear that board's reminders. Named Image Generation harvests and
 selection/removal use the saved slot assignments. Rows are advisory. They do not
 alter candidate eligibility, lock protection, or publication state.
 
+Pose completion records one `pose-selected` reminder for a settled pair with a
+selected, completed, unlocked candidate. Its route returns to the exact body/head
+pair. Replacing or retrying renders, unselecting, deleting the selected candidate,
+or locking it clears the reminder. Event receipts make repeated pair reads safe.
+
 Opening the page reads the ledger oldest first and projects captions from saved owner/route
 fields. Narrative reminders resolve the saved story, scene, and target IDs through
 the repository's read-only revision projection, with per-list caching and saved
@@ -864,7 +869,7 @@ copies retain the canonical template only.
 
 ## Head-turn Poses (issue #335)
 
-Each outfit's `poses.json` is stored under `_state/CostumePoses/<character>/<phase>/<costume>/<outerwear-or-_>/` and carries schema version 1, universe/outfit scope and a revision. Its pair map is keyed by body and head view. Each pair retains the current four-slot run, captured source identities, compiled prompt and request evidence, guidance scope revisions, one selected pose, older completed candidates and optional locked Inventory asset identity. Candidate inputs and renders live under sibling `runs/` and `renders/` directories. Render attempts are owned by the shared AI job records; review state is local to the pair and selection revisions fence automatic winner application. Lock and Unlock stage the desired local record beside `poses.json` in its `.inventory-journal` and complete recovery against the catalog publication receipt. Unlocked pose images are retained as archived Inventory assets so existing Narrative asset IDs continue to resolve while new approved-pick queries omit them. See [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md#head-turn-poses-issue-335).
+Each outfit's `poses.json` is stored under `_state/CostumePoses/<character>/<phase>/<costume>/<outerwear-or-_>/` and carries schema version 1, universe/outfit scope and a revision. Its pair map is keyed by body and head view. Each pair retains the current four-slot run, captured source identities, compiled prompt and request evidence, guidance scope revisions, one selected pose and optional locked Inventory asset identity. A completed replacement removes the displaced candidate records and their `renders/<candidate-id>` trees after the new slot set commits. A successful individual delete uses the same cleanup path. `cleanup_pending` records committed deletions that recovery must finish. Published Inventory copies remain available by their stable asset IDs. Candidate inputs and renders live under sibling `runs/` and `renders/` directories. Render attempts are owned by the shared AI job records; review state is local to the pair and selection revisions fence automatic winner application. Lock and Unlock stage the desired local record beside `poses.json` in its `.inventory-journal` and complete recovery against the catalog publication receipt. Unlocked pose images are retained as archived Inventory assets so existing Narrative asset IDs continue to resolve while new approved-pick queries omit them. See [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md#head-turn-poses-issue-335).
 
 Pose prompt guidance is independently stored as revisioned text under
 `_state/CostumePoseTemplates/<scope>/.../rules.json`. The universal default,
@@ -896,3 +901,7 @@ so it is recalculated when the restored workspace is opened.
 ## Narrative study assistance
 
 Universe `NarrativeStudies/<id>/study.json` remains version 1. Optional versioned `assistance` state records the current session and review lifecycle; records without it remain valid manual studies. Immutable provider request/result artifacts and replaced session archives are stored beneath the study's assistance directory. Established prose remains governed by the existing study field and total limits. Apply atomically updates selected established values, the study revision when content changes, proposal dispositions and the operation receipt. Session revision is independent from study revision. See [Narrative](COMPONENTS/NARRATIVE.md#study-assistance-issue-181).
+
+## Pose replacement (issue #339)
+
+Schema version 1 and existing pair keys remain current. A body-view run replaces four working slots, clears the working selection and increments selection fencing, while retaining older candidate evidence. Approved lock removal stages the new pair record through the existing Inventory journal. Concrete archived asset IDs remain available to saved bindings. Recent Renders keys completed attempts by Pose workspace, pair, candidate and attempt.

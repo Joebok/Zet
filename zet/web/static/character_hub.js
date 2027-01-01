@@ -30,6 +30,12 @@
       fitting.textContent = "Fitting Room";
       fitting.href = window.ZetFittingRoom.route({...state.context, costume: group.costume, outerwear: group.outerwear || ""});
       heading.append(fitting);
+      const poses = document.createElement("a");
+      poses.className = "button-link fitting-room-navigation";
+      poses.textContent = "Pose";
+      poses.href = window.ZetCostumePoses.route({...state.context, costume: group.costume,
+        outerwear: group.outerwear || ""});
+      heading.append(poses);
     }
     if(group.pipeline==="costume-dressing"&&group.template_path) { const edit=document.createElement("button"); edit.textContent=group.template_label||"Edit costume template"; edit.setAttribute("aria-label",`${edit.textContent}: ${group.label}`); edit.onclick=()=>window.ZetSourceEditor?.open({source_path:group.template_path,source_label:group.template_label||group.label,editable:true,ask_origin:{pipeline:group.pipeline,costume:group.costume||"",outerwear:group.outerwear||""}},()=>{}); heading.append(edit); }
     title.append(heading);

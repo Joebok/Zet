@@ -2950,3 +2950,25 @@ Room promotion and artistic image quality were not exercised. See the
 ## Dashboard issue capture removal (issue #298)
 
 The approved 20-scenario E2E baseline passed after removing dashboard task capture and issue attention polling. The baseline still exercises Narrative, character review, Image Generation and Zines. It does not cover the retained loopback worker protocol or production release recovery. Browser scripts passed Node syntax checks. Python compile checks passed for active changed modules. The archived Scene Builder integration excerpts are historical snippets and are not standalone runnable modules.
+
+## Pose workspace changes (issue #339)
+
+The approved E2E baseline passed all 20 scenarios in 2.0 minutes. The run logged a non-fatal storage-maintenance lock contention warning at startup. JavaScript syntax, Python compilation and git diff --check passed. Disposable isolated checks passed body-view planner skips and stale approvals, four-candidate preparation and ordered inputs, approved lock-clear journal/receipt recovery, interrupted prepared-slot recovery, Recent Renders grouping/replay/destination, and browser overview/dialog defaults/empty four-slot board. Wide and narrow board screenshots were inspected. These checks use prepared data and stubbed provider boundaries. Live rendering quality, Test acceptance and Production deployment remain unverified. No permanent test scenarios were added.
+
+The approved Test release for Pose workspace issue #339 staged commit `900554e56c57f3f811f6c3ebd4d5eef9acb8731e`. Its independent 20-scenario E2E suite passed (2.2 minutes), release diff check passed, and `/api/health` reported the selected revision. Test is serving at `127.0.0.1:8082`. No live Pose render was submitted.
+
+## Standard Pose candidate board alignment (issue #339, revised plan)
+
+The maintained `npm.cmd run test:e2e` baseline passed all 20 scenarios in 2.1 minutes on the completed source. Python compilation for the changed Pose and Recent Renders services and router, JavaScript syntax checks for the Pose adapter and shared candidate board, and `git diff --check` passed. Disposable checks passed the accepted-run lifecycle and skip reporting, dispatch of prepared candidates, four-slot review and candidate-specific Luna details, original-image review and navigation, captured-input comparisons, selected-candidate confirmation, deletion, render cleanup and Recent Renders invalidation. No permanent test scenarios were added. Test release `636aed80ed88ff08f64c968819d5ead5f13b8ffd` passed its independent 20-scenario E2E validation and is serving at `127.0.0.1:8082`. After deployment, the one-time Test cleanup removed four displaced completed candidates from Fashion Test / Foxy / Adult / Crop_Top_and_Skirt / FRONT:LEFT_PROFILE. The current four slots and selection were preserved. No historical candidate records, render trees, or Recent Renders entries remain. Live rendering quality and user acceptance remain unverified.
+
+## Pose follow-up verification (issue #339)
+
+The follow-up maintained E2E baseline passed 20/20 in 2.3 minutes. Test release `c591d2bd9482509dec0fcc4d25a607ea6f82660c` passed independent release validation 20/20 and is serving at `127.0.0.1:8082`. The saved run-input comparison endpoints returned both captured images with HTTP 200 and Playwright loaded each comparison image. The Body and supported Head selectors navigated directly between pair pages. The To-do UI showed an unlocked selected Pose reminder with an Open workspace URL to its exact pair. Disposable service checks passed input digest validation, reminder idempotency, board route projection, and clearing. No permanent test scenario was added. No new image render was submitted.
+
+## Pose bulk deletion and admission feedback (issue #339)
+
+The maintained `npm.cmd run test:e2e` baseline passed all 20 scenarios in 2.5 minutes. Python compilation, JavaScript syntax validation and `git diff --check` passed. Disposable service checks passed selected and locked Draft deletion approval, Inventory archive/unbind, Delete Non-Selected keeper preservation, and stale-revision rejection. No permanent test scenario or live render was added.
+
+## Pose partial run confirmation (issue #339)
+
+Disposable service checks passed mixed selected-pose skip and unselected-pose admission, and rejected unknown protected-effect approvals. A disposable Playwright check confirmed Run Poses stays enabled for partial approval and the run list updates when a pose checkbox changes. The maintained E2E suite passed all 20 scenarios in 2.6 minutes. No permanent test was added.
