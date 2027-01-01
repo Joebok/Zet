@@ -61,7 +61,9 @@ service owns accepted batch preparation, candidate deletion and replacement clea
 `RecentRenderStore` removes previews for discarded candidates. `AIJobCoordinator`
 collects and resumes Pose-owned render attempts. `costume_pose_router.py` is the universe-guarded
 transport, `costume_poses.js` owns the Poses page, and the shared Inventory lock
-service owns catalog receipts. `CostumePoseTemplateService` owns scoped guidance,
+service owns catalog receipts. `TodoService` records selected completed Pose pairs,
+links back to the exact board and clears the reminder on lock or regeneration.
+`CostumePoseTemplateService` owns scoped guidance,
 optimistic edits and deterministic prompt compilation from
 `Config/Prompt_Templates/costume_pose_v1.md`. `AIWorkflowService` owns durable
 Pose guidance-review continuation. See [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md#head-turn-poses-issue-335)

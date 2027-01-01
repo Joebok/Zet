@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon_io/favicon-16x16.png">
   <link rel="manifest" href="/img/favicon_io/site.webmanifest">
   <link rel="shortcut icon" href="/img/favicon_io/favicon.ico">
-  <link rel="stylesheet" href="/static/zet.css?v=issue339-poses">
+  <link rel="stylesheet" href="/static/zet.css?v=339-pose-pair-navigation">
   <link rel="stylesheet" href="/static/template_update.css?v=20261020-template-publication">
   <link rel="stylesheet" href="/static/narrative.css?v=issue177-authoring">
   <link rel="stylesheet" href="/static/image_editor.css?v=20261211-editor-1">
@@ -518,7 +518,13 @@
       </dialog>
     </section>
     <section id="costume-poses-page" class="page" hidden>
-      <div class="page-title-row"><h1>Poses</h1><button id="costume-poses-refresh" type="button">Refresh</button></div>
+      <div class="page-title-row"><h1 id="costume-poses-page-title">Poses</h1>
+        <nav id="costume-poses-pair-navigation" class="costume-pose-pair-navigation" aria-label="Pose pair navigation" hidden>
+          <label>Body <select id="costume-poses-body-view"></select></label>
+          <label>Head <select id="costume-poses-head-view"></select></label>
+          <a id="costume-poses-return" class="button-link" href="/?page=costume-poses">Poses overview</a>
+        </nav>
+        <button id="costume-poses-refresh" type="button">Refresh</button></div>
       <p id="costume-poses-context" class="status-text"></p>
       <details class="costume-pose-guidance"><summary>Pose prompt guidance</summary>
         <label>Guidance scope<select id="costume-poses-guidance-scope"><option value="shared">Universal default</option><option value="type">Character type</option><option value="character">Character</option><option value="phase">Phase</option><option value="outfit">Costume and outerwear</option><option value="pair">Exact pose pair</option></select></label>

@@ -20,6 +20,11 @@ removal clear that board's reminders. Named Image Generation harvests and
 selection/removal use the saved slot assignments. Rows are advisory. They do not
 alter candidate eligibility, lock protection, or publication state.
 
+Pose completion records one `pose-selected` reminder for a settled pair with a
+selected, completed, unlocked candidate. Its route returns to the exact body/head
+pair. Replacing or retrying renders, unselecting, deleting the selected candidate,
+or locking it clears the reminder. Event receipts make repeated pair reads safe.
+
 Opening the page reads the ledger oldest first and projects captions from saved owner/route
 fields. Narrative reminders resolve the saved story, scene, and target IDs through
 the repository's read-only revision projection, with per-list caching and saved

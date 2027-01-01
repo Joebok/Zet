@@ -169,7 +169,7 @@ class CostumePoseService:
                 "groups": groups}
 
     @locked_pose
-    def pair_detail(self, character, phase, costume, outerwear, body_view, head_view):
+    def pair_detail(self, character, phase, costume, outerwear, body_view, head_view, *, sync_todo=True):
         if head_view not in {pair["head_view"] for pair in self.pairs(body_view)}:
             raise CostumePoseError("Choose one of the supported turns for this body view.")
         overview = self.overview(character, phase, costume, outerwear, body_views=[body_view])
@@ -193,7 +193,47 @@ class CostumePoseService:
                 "view": binding.get("view", binding.get("source_view", "")),
                 "quality": binding.get("render_mode", binding.get("quality", "")),
             } for index, binding in enumerate(bindings, start=1)]
+        if sync_todo:
+            self._sync_selected_todo(character, phase, costume, outerwear, pair)
         return pair
+
+    @staticmethod
+    def _todo_parent(record, key):
+        return f"{record['pose_id']}:{key}"
+
+    def _clear_todo(self, record, key, event):
+        from zet.services.todo_service import TodoService
+        TodoService(self.app).apply(
+            f"pose-{event}:{record['pose_id']}:{key}:{record['revision']}",
+            owner_prefix=("pose-selected", self._todo_parent(record, key)))
+
+    def _sync_selected_todo(self, character, phase, costume, outerwear, pair):
+        key = pair["key"]
+        record = self._read(character, phase, costume, outerwear)
+        board = record.get("pairs", {}).get(key) or {}
+        if board.get("run_status") != "FINISHED":
+            return
+        candidate_id = board.get("selected_id")
+        if not candidate_id or candidate_id not in (board.get("slots") or []):
+            return
+        candidate = (board.get("candidates") or {}).get(candidate_id) or {}
+        image_path = Path(candidate.get("locked_image_path") or candidate.get("image_path") or "")
+        if candidate.get("locked") or candidate.get("status") != "COMPLETE" or not image_path.is_file():
+            return
+        from zet.services.todo_service import TodoService
+        owner = {"parent": self._todo_parent(record, key), "pose_id": record["pose_id"],
+                 "candidate_id": candidate_id, "character": character, "phase": phase,
+                 "costume": costume, "outerwear": outerwear, "body_view": pair["body_view"],
+                 "head_view": pair["head_view"]}
+        route = {"page": "costume-poses-board", "character": character, "phase": phase,
+                 "costume": costume, "outerwear": outerwear or "", "body_view": pair["body_view"],
+                 "head_view": pair["head_view"]}
+        event_id = (f"pose-selected:{record['pose_id']}:{key}:{board.get('run_id', '')}:"
+                    f"{record['revision']}:{candidate_id}")
+        label = f"Pose ready · {character} / {phase} / {costume} / Body {pair['body_view']} / Head {pair['head_view']}"
+        TodoService(self.app).apply(event_id,
+            add=[("pose-selected", owner, route, label)],
+            owner_prefix=("pose-selected", self._todo_parent(record, key)))
 
     def candidate_input(self, character, phase, costume, outerwear, body_view, head_view, candidate_id, index):
         from zet.services.render_slot_service import verify_input
@@ -206,10 +246,11 @@ class CostumePoseService:
         inputs = (candidate.get("request") or {}).get("inputs") or []
         if not 1 <= index <= len(inputs):
             raise CostumePoseError("Captured input is unavailable.")
-        root = (self.repository.path(character, phase, costume, outerwear).parent /
-                "renders" / candidate_id / "inputs").resolve()
+        workspace = self.repository.path(character, phase, costume, outerwear).parent.resolve()
+        runs_root = (workspace / "runs").resolve()
+        root = (runs_root / str(candidate.get("run_id") or "") / "inputs").resolve()
         path = Path(inputs[index - 1].get("path", "")).resolve()
-        if not path.is_relative_to(root) or not path.is_file():
+        if not root.is_relative_to(runs_root) or not path.is_relative_to(root) or not path.is_file():
             raise CostumePoseError("Captured input is unavailable.")
         try:
             verify_input({"references": [inputs[index - 1]]})
@@ -350,6 +391,7 @@ class CostumePoseService:
             for old_id in displaced:
                 recent.remove_candidate(old_id, f"pose:{record['pose_id']}:{key}")
             self._finish_candidate_cleanup(character, phase, costume, outerwear, displaced)
+        self._clear_todo(record, key, "regenerated")
         if dispatch:
             for candidate in candidates.values():
                 self._dispatch(record, key, candidate)
@@ -584,6 +626,8 @@ class CostumePoseService:
                     # Keep settled render results usable when Review cannot be admitted.
                     pass
             board = self._read(character, phase, costume, outerwear)["pairs"][key]
+        self._sync_selected_todo(character, phase, costume, outerwear,
+                                 {**board, "key": key, "body_view": body_view, "head_view": head_view})
         return {"status": board.get("run_status", "RUNNING"), "review": board.get("review", {}), "candidates": [
             {field: board["candidates"][item].get(field) for field in
              ("id", "status", "quality", "slot", "error")}
@@ -728,6 +772,7 @@ class CostumePoseService:
         board["run_status"] = "RUNNING"
         board["review"] = {"status": "READY"}
         self.repository.save(record, expected_revision)
+        self._clear_todo(record, key, "retried")
         latest = self._read(character, phase, costume, outerwear)
         for candidate_id in board.get("slots", []):
             candidate = latest["pairs"][key]["candidates"].get(candidate_id or "")
@@ -869,6 +914,7 @@ class CostumePoseService:
             board.pop("previous_selection_id", None)
             board["selection_revision"] = board.get("selection_revision", 0) + 1
             self.repository.save(record, expected_revision)
+            self._clear_todo(record, key, "unselected")
         elif action == "unselect":
             if board.get("selected_id") != candidate_id:
                 raise CostumePoseError("Choose the selected Pose candidate to unselect it.")
@@ -915,6 +961,8 @@ class CostumePoseService:
             except Exception as exc:
                 raise CostumePoseError(str(exc)) from exc
             self.app.request_library_index_refresh()
+            record = self._read(character, phase, costume, outerwear)
+            self._clear_todo(record, key, f"locked:{candidate_id}")
         elif action == "unlock":
             if not candidate.get("locked") or not candidate.get("asset_id"):
                 raise CostumePoseError("Choose the locked pose to unlock.")
@@ -943,10 +991,11 @@ class CostumePoseService:
                 raise CostumePoseError("Unlock the Pose before deleting it.")
             if board.get("selected_id") == candidate_id and not confirm_selected:
                 raise CostumePoseError("Confirm deleting the selected Pose candidate.")
+            was_selected = board.get("selected_id") == candidate_id
             slot_index = board["slots"].index(candidate_id)
             board["slots"][slot_index] = None
             del board["candidates"][candidate_id]
-            if board.get("selected_id") == candidate_id:
+            if was_selected:
                 board["selected_id"] = ""
                 board.pop("previous_selection_id", None)
             board["selection_revision"] = board.get("selection_revision", 0) + 1
@@ -956,6 +1005,8 @@ class CostumePoseService:
             if relative not in pending:
                 pending.append(relative)
             self.repository.save(record, expected_revision)
+            if was_selected:
+                self._clear_todo(record, key, f"deleted:{candidate_id}")
             from zet.services.recent_render_service import RecentRenderStore
             RecentRenderStore(self.app).remove_candidate(candidate_id, f"pose:{record['pose_id']}:{key}")
             try:
@@ -968,7 +1019,8 @@ class CostumePoseService:
                 pass
         else:
             raise CostumePoseError("Choose select, unselect, lock, unlock, or clear.")
-        return self.pair_detail(character, phase, costume, outerwear, body_view, head_view)
+        return self.pair_detail(character, phase, costume, outerwear, body_view, head_view,
+                                sync_todo=action not in {"lock", "unlock"})
 
     @staticmethod
     def _identity(source):

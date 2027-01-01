@@ -310,6 +310,9 @@ Clear, and eligible Luna Review actions. The table scrolls within its own region
 on narrow screens. Loading occurs on page entry, explicit Refresh, or after
 dismissal and accepted Luna Review requests without periodic requests. Reminders are ordered oldest first. A review action stays pending across list redraws and removes its row after the server accepts the request. Failed submissions retain the row for retry. The [data model](../DATA_MODEL.md#to-do-reminders-issue-264)
 owns reminder storage and projection behavior.
+Completed selected Poses add an advisory row whose Open workspace action returns
+to the exact body/head pair. Regeneration, retry, unselection, selected-candidate
+deletion, and locking clear that pair's reminder.
 
 ## Recent Renders
 

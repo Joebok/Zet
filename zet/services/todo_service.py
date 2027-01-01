@@ -66,9 +66,9 @@ class TodoService:
                         db.execute("DELETE FROM reminders WHERE id=?", (row["id"],))
             for item in add:
                 kind, owner, route, label = item
-                if kind not in {"try-on-finished", "fitting-room-template-promoted", "board-filled", "luna-review-completed"}:
+                if kind not in {"try-on-finished", "fitting-room-template-promoted", "board-filled", "luna-review-completed", "pose-selected"}:
                     raise ValueError("Unsupported reminder kind.")
-                if route.get("page") not in {"fitting-room", "fitting-room-board", "character-asset-container", "minor-characters", "narrative", "image-generation"}:
+                if route.get("page") not in {"fitting-room", "fitting-room-board", "character-asset-container", "costume-poses-board", "minor-characters", "narrative", "image-generation"}:
                     raise ValueError("Unsupported reminder destination.")
                 owner_text = self._json(owner)
                 db.execute("DELETE FROM reminders WHERE kind=? AND owner=?", (kind, owner_text))
@@ -106,9 +106,14 @@ class TodoService:
             "luna-review-completed": "Luna review completed",
             "try-on-finished": "Fit finished",
             "fitting-room-template-promoted": "Template promoted",
+            "pose-selected": "Pose ready",
         }.get(kind, "Reminder")
 
-        if kind == "try-on-finished":
+        if kind == "pose-selected":
+            job = "Pose"
+            workspace.extend(owner.get(key, "") for key in ("character", "phase", "costume", "outerwear"))
+            workspace.extend((f"Body {owner.get('body_view', '')}", f"Head {owner.get('head_view', '')}"))
+        elif kind == "try-on-finished":
             job = "Fit"
             workspace.extend(owner.get(key, "") for key in ("character", "phase"))
             workspace.extend(self._outfit_names(owner))

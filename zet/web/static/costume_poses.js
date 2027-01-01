@@ -4,11 +4,17 @@ import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mir
 
 (() => {
   const BODY_VIEWS = ["FRONT", "FRONT_LEFT_3_4", "FRONT_RIGHT_3_4", "LEFT_PROFILE", "RIGHT_PROFILE", "BACK_LEFT_3_4", "BACK_RIGHT_3_4", "BACK"];
+  const PAIR_VIEW_ORDER = ["FRONT", "FRONT_LEFT_3_4", "LEFT_PROFILE", "BACK_LEFT_3_4", "BACK", "BACK_RIGHT_3_4", "RIGHT_PROFILE", "FRONT_RIGHT_3_4"];
+  const HEAD_OFFSETS = [2, 1, -1, -2];
   let state;
   let sharedBoard;
   const boardHost = document.querySelector("#costume-poses-board-host");
   const dialogHost = document.querySelector("#costume-poses-dialog-host");
   const title = view => view.replaceAll("_", " ");
+  const headViewsFor = bodyView => {
+    const index = PAIR_VIEW_ORDER.indexOf(bodyView);
+    return index < 0 ? [] : HEAD_OFFSETS.map(offset => PAIR_VIEW_ORDER[(index + offset + PAIR_VIEW_ORDER.length) % PAIR_VIEW_ORDER.length]);
+  };
   function route(options, board = null) {
     const params = new URLSearchParams({page:board ? "costume-poses-board" : "costume-poses",
       character:options.character, phase:options.phase, costume:options.costume,
@@ -155,22 +161,9 @@ import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mir
     state.revision = data.revision;
     document.querySelector("#costume-poses-context").textContent =
       `${data.scope.character} · ${data.scope.phase} · ${data.scope.costume}${data.scope.outerwear ? ` + ${data.scope.outerwear}` : ""}`;
-    const pageHeading = document.querySelector("#costume-poses-page h1");
-    if (state.board) {
-      pageHeading.textContent = `Body ${title(state.board.body_view)} / Head ${title(state.board.head_view)}`;
-      let back = document.querySelector("#costume-poses-return");
-      if (!back) {
-        back = document.createElement("a");
-        back.id = "costume-poses-return";
-        back.className = "button-link";
-        back.textContent = "Poses overview";
-        pageHeading.parentElement.append(back);
-      }
-      back.href = route(state.options);
-    } else {
-      pageHeading.textContent = "Poses";
-      document.querySelector("#costume-poses-return")?.remove();
-    }
+    document.querySelector("#costume-poses-page-title").textContent = "Poses";
+    document.querySelector("#costume-poses-pair-navigation").hidden = !state.board;
+    document.querySelector("#costume-poses-return").href = route(state.options);
     document.querySelector("#costume-poses-groups").hidden = Boolean(state.board);
     boardHost.hidden = true;
     sharedBoard?.dispose(); sharedBoard = null;
@@ -252,17 +245,18 @@ import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mir
     state.data = {scope:{...state.options}, groups:[]};
     document.querySelector("#costume-poses-context").textContent =
       `${state.options.character} · ${state.options.phase} · ${state.options.costume}${state.options.outerwear ? ` + ${state.options.outerwear}` : ""}`;
-    const pageHeading = document.querySelector("#costume-poses-page h1");
-    pageHeading.textContent = `Body ${title(pair.body_view)} / Head ${title(pair.head_view)}`;
-    let back = document.querySelector("#costume-poses-return");
-    if (!back) {
-      back = document.createElement("a");
-      back.id = "costume-poses-return";
-      back.className = "button-link";
-      back.textContent = "Poses overview";
-      pageHeading.parentElement.append(back);
-    }
-    back.href = route(state.options);
+    document.querySelector("#costume-poses-page-title").textContent =
+      `Body ${title(pair.body_view)} / Head ${title(pair.head_view)}`;
+    const pairNavigation = document.querySelector("#costume-poses-pair-navigation");
+    const bodySelect = document.querySelector("#costume-poses-body-view");
+    const headSelect = document.querySelector("#costume-poses-head-view");
+    pairNavigation.hidden = false;
+    bodySelect.innerHTML = BODY_VIEWS.map(view => `<option value="${view}">${view}</option>`).join("");
+    bodySelect.value = pair.body_view;
+    headSelect.innerHTML = headViewsFor(pair.body_view)
+      .map(view => `<option value="${view}">${title(view)}</option>`).join("");
+    headSelect.value = pair.head_view;
+    document.querySelector("#costume-poses-return").href = route(state.options);
     document.querySelector("#costume-poses-groups").hidden = true;
     boardHost.hidden = false;
     document.querySelector("#costume-poses-guidance-pair").innerHTML =
@@ -276,8 +270,6 @@ import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mir
     const bySlot = new Map(pair.candidates.map(candidate => [Number(candidate.slot), candidate]));
     const lunaEntries = Object.fromEntries((pair.review?.entries || []).map((entry, index) =>
       [entry.candidate_id, {rank:index + 1, assessment:entry.review}]));
-    const selected = bySlot.get(Number((pair.candidates.find(item => item.id === pair.selected_id) || {}).slot)) ||
-      pair.candidates.find(item => item.id === pair.selected_id);
     const makeModel = reviewId => {
       const slots = Array.from({length:4}, (_, index) => {
         const candidate = bySlot.get(index + 1);
@@ -386,6 +378,14 @@ import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mir
   }
 
   document.querySelector("#costume-poses-refresh").addEventListener("click", () => void refresh());
+  document.querySelector("#costume-poses-pair-navigation").addEventListener("change", event => {
+    if (!state?.board || !["costume-poses-body-view", "costume-poses-head-view"].includes(event.target.id)) return;
+    const body_view = document.querySelector("#costume-poses-body-view").value;
+    const supportedHeads = headViewsFor(body_view);
+    const requestedHead = document.querySelector("#costume-poses-head-view").value;
+    const head_view = supportedHeads.includes(requestedHead) ? requestedHead : supportedHeads[0];
+    window.location.assign(route(state.options, {body_view, head_view}));
+  });
   document.querySelector("#costume-poses-guidance-scope").addEventListener("change", () => {
     void loadGuidance().catch(error => { document.querySelector("#costume-poses-status").textContent = error.message; });
   });
