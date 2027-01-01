@@ -1,4 +1,4 @@
-import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mirror-lock-style";
+import {mountCandidateBoard, confirmCandidateDeletion} from "./candidate_board_component.js?v=20261218-mirror-lock-style";
 
 "use strict";
 
@@ -328,7 +328,10 @@ import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mir
         },
         onAction:async intent => {
           const current = state;
-          if (!current || intent.revision !== current.revision) return {status:"error",message:"Poses changed. Refresh the board."};
+          if (!current) return {status:"cancelled"};
+          if (!intent.key.startsWith("delete-") && intent.revision !== current.revision) {
+            return {status:"error",message:"Poses changed. Refresh the board."};
+          }
           if (intent.key === "luna-review") {
             const response = await fetch(`/api/costume-poses/pair/review?${query}`, {method:"POST",
               headers:{"Content-Type":"application/json"}, body:JSON.stringify({expected_revision:intent.revision})});
@@ -336,6 +339,25 @@ import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mir
             if (!response.ok) return {status:"error",message:value.detail || "Could not start Luna Review."};
             await refresh();
             return {status:"success",message:"Luna Review started."};
+          }
+          if (intent.key === "delete-drafts" || intent.key === "delete-non-selected") {
+            const previewResponse = await fetch(`/api/costume-poses/pair/bulk-candidates/${encodeURIComponent(intent.key)}/preview?${query}`, {method:"POST"});
+            const preview = await previewResponse.json();
+            if (!previewResponse.ok) return {status:"error",message:preview.detail || "Could not prepare Pose deletion."};
+            if (state !== current) return {status:"cancelled"};
+            const effects = preview.protected_effects.map(effect => ({...effect,
+              preview_url:`${candidateUrl({id:effect.candidate_id})}&preview=card`}));
+            const approved = await confirmCandidateDeletion(intent.key,
+              `Body ${title(pair.body_view)} / Head ${title(pair.head_view)}`,
+              preview.targets.map(item => item.slot), preview.active_slots, effects);
+            if (approved === null || approved === false || state !== current) return {status:"cancelled"};
+            const response = await fetch(`/api/costume-poses/pair/bulk-candidates/${encodeURIComponent(intent.key)}?${query}`, {
+              method:"POST",headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({expected_revision:preview.revision,approved_effects:approved})});
+            const result = await response.json();
+            if (!response.ok) return {status:"error",message:result.detail || "Pose deletion failed."};
+            await refresh();
+            return {status:"success",message:`Deleted ${preview.targets.length} Pose candidate${preview.targets.length === 1 ? "" : "s"}.`};
           }
           if (!intent.candidateId || intent.expectedOccupant !== intent.candidateId) return {status:"error",message:"This slot changed. Refresh the board."};
           if (intent.key === "clear" && intent.candidateId === current.pair.selected_id) {
@@ -449,6 +471,8 @@ import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mir
         quality:dialog.querySelector('[name="quality"]').value, clear_locked:dialog.querySelector('[name="clear_locked"]').checked};
       if (!body.body_views.length) return;
       button.disabled = true;
+      button.textContent = "Queueing…";
+      dialog.querySelector('[role="status"]').textContent = "Preparing selected Pose pairs for the queue…";
       const query = new URLSearchParams({...current.options, universe_id:current.options.universeId});
       const post = async (suffix, payload) => {
         const response = await fetch(`/api/costume-poses/run${suffix}?${query}`, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
@@ -458,6 +482,9 @@ import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mir
       };
       try {
         const plan = await post("/preview", body);
+        dialog.querySelector('[role="status"]').textContent = plan.effects.length
+          ? "Review the images that will be cleared before queueing."
+          : "Queueing selected Pose pairs…";
         const effects = plan.effects.map(effect => ({id:effect.id,
           label:`Clear ${effect.kind === "lock" ? "locked" : "selected"} Body ${title(effect.body_view)} / Head ${title(effect.head_view)}`,
           preview_url:`/api/costume-poses/pair/image/${encodeURIComponent(effect.candidate_id)}?${query}&body_view=${encodeURIComponent(effect.body_view)}&head_view=${encodeURIComponent(effect.head_view)}&preview=card`}));
@@ -466,6 +493,7 @@ import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mir
         })));
         const approved = effects.length ? await current.confirmProtectedEffects("Clear Pose images", "Approve every image affected by this run.", effects, "Run Poses", {individual:true}) : [];
         if (approved === null || state !== current || !dialog.open) return;
+        dialog.querySelector('[role="status"]').textContent = "Queueing selected Pose pairs…";
         const result = await post("", {...body, expected_revision:plan.revision, approved_effects:approved});
         dialog.close();
         await refresh();
@@ -478,7 +506,7 @@ import {mountCandidateBoard} from "./candidate_board_component.js?v=20261218-mir
           failed.length ? `Failed ${failed.map(item => `${item.key} (${item.error})`).join(", ")}.` : "",
         ].filter(Boolean).join(" ");
       } catch (error) { if (state === current) dialog.querySelector('[role="status"]').textContent = error.message; }
-      finally { button.disabled = false; }
+      finally { button.disabled = false; button.textContent = "Run Poses"; }
     };
     dialog.showModal();
   });

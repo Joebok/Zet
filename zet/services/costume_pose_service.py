@@ -1022,6 +1022,95 @@ class CostumePoseService:
         return self.pair_detail(character, phase, costume, outerwear, body_view, head_view,
                                 sync_todo=action not in {"lock", "unlock"})
 
+    def bulk_delete_preview(self, character, phase, costume, outerwear, body_view, head_view, mode):
+        if mode not in {"delete-drafts", "delete-non-selected"}:
+            raise CostumePoseError("Choose Delete Drafts or Delete Non-Selected.")
+        record = self._read(character, phase, costume, outerwear)
+        key = f"{body_view}:{head_view}"
+        board = record.get("pairs", {}).get(key) or {}
+        candidates = board.get("candidates", {})
+        slots = board.get("slots", [])
+        keep = set() if mode == "delete-drafts" else ({board.get("selected_id")} |
+            {candidate_id for candidate_id, item in candidates.items() if item.get("locked")})
+        if mode == "delete-non-selected" and not any(candidate_id and candidate_id in keep for candidate_id in slots):
+            raise CostumePoseError("Select or lock an image to keep first.")
+        targets = [{"candidate_id": candidate_id, "slot": index + 1}
+                   for index, candidate_id in enumerate(slots) if candidate_id and candidate_id in candidates
+                   and candidate_id not in keep
+                   and (mode != "delete-drafts" or candidates[candidate_id].get("quality", "draft") == "draft")]
+        active_statuses = {"PREPARED", "SUBMITTING", "QUEUED", "RUNNING"}
+        active_slots = [item["slot"] for item in targets
+                        if candidates[item["candidate_id"]].get("status") in active_statuses]
+        if active_slots:
+            raise CostumePoseError("Wait for active Pose renders to settle before deleting these candidates.")
+        effects = []
+        for target in targets:
+            candidate_id = target["candidate_id"]
+            if board.get("selected_id") == candidate_id:
+                effects.append({"id": f"select:{candidate_id}", "candidate_id": candidate_id,
+                                "label": f"Clear selected Pose in slot {target['slot']}"})
+            if candidates[candidate_id].get("locked"):
+                effects.append({"id": f"lock:{candidate_id}", "candidate_id": candidate_id,
+                                "label": f"Archive locked Pose in slot {target['slot']}"})
+        return {"targets": targets, "active_slots": active_slots, "protected_effects": effects,
+                "revision": record["revision"]}
+
+    def bulk_delete(self, character, phase, costume, outerwear, body_view, head_view, mode,
+                    expected_revision, approved_effects):
+        from zet.services.workflow_storage import file_lock
+        path = self.repository.path(character, phase, costume, outerwear)
+        with file_lock(path.with_suffix(".lock")):
+            preview = self.bulk_delete_preview(character, phase, costume, outerwear, body_view, head_view, mode)
+            if preview["revision"] != expected_revision:
+                raise CostumePoseError("Poses changed. Refresh the board and review the deletion again.")
+            required = {effect["id"] for effect in preview["protected_effects"]}
+            if not isinstance(approved_effects, list) or set(approved_effects) != required:
+                raise CostumePoseError("Approve each selected or locked Pose affected by deletion.")
+            if not preview["targets"]:
+                return self.pair_detail(character, phase, costume, outerwear, body_view, head_view)
+            record = self._read(character, phase, costume, outerwear)
+            key = f"{body_view}:{head_view}"
+            board = record["pairs"][key]
+            targets = [item["candidate_id"] for item in preview["targets"]]
+            locked = [candidate_id for candidate_id in targets if board["candidates"][candidate_id].get("locked")]
+            workspace = path.parent
+            relative = [f"renders/{candidate_id}" for candidate_id in targets]
+            was_selected = board.get("selected_id") in targets
+            for candidate_id in targets:
+                board["slots"][board["slots"].index(candidate_id)] = None
+                del board["candidates"][candidate_id]
+            if was_selected:
+                board["selected_id"] = ""
+                board.pop("previous_selection_id", None)
+            board["selection_revision"] = board.get("selection_revision", 0) + 1
+            record.setdefault("cleanup_pending", []).extend(item for item in relative
+                                                              if item not in record.get("cleanup_pending", []))
+            record["revision"] += 1
+            if locked:
+                from zet.services.workflow_lock_journal import commit
+                owner = self.app.entity_library_service.lock_owner("costume-pose", record["pose_id"], key)
+                def change(operation_id, stage):
+                    self.app.entity_library_service.preserve_and_unbind_workflow_locks(
+                        [owner], operation_id=operation_id, archive=True, before_commit=stage)
+                commit(path, self.app.entity_library_service, record, self._write_journal_record, change)
+            else:
+                self.repository.save(record, expected_revision)
+            from zet.services.recent_render_service import RecentRenderStore
+            recent = RecentRenderStore(self.app)
+            for candidate_id in targets:
+                recent.remove_candidate(candidate_id, f"pose:{record['pose_id']}:{key}")
+            if was_selected:
+                self._clear_todo(record, key, "bulk-deleted")
+            try:
+                from zet.services.image_candidate_board_service import cleanup
+                cleanup(workspace, relative)
+                latest = self._read(character, phase, costume, outerwear)
+                latest["cleanup_pending"] = [item for item in latest.get("cleanup_pending", []) if item not in relative]
+                self.repository.save(latest, latest["revision"])
+            except (OSError, ValueError):
+                pass
+            return self.pair_detail(character, phase, costume, outerwear, body_view, head_view)
+
     @staticmethod
     def _identity(source):
         return {key: source.get(key, "") for key in

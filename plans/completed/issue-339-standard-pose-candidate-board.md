@@ -46,9 +46,10 @@ Make each Pose body/head pair use Zet's standard production candidate review wit
 - **Files and interfaces** `CostumePoseService`, `RecentRenderStore`, Pose router and board adapter.
 - **Dependencies** WP2's four-slot pair model.
 - **Work** Add revision-checked unselect and individual delete actions. Remove all displaced records and render/input trees after replacement commits. Persist recoverable cleanup paths, remove matching Recent Renders rows, and retry cleanup during recovery. Never clean active work. Keep published Inventory data independent from deleted working renders.
-- **Acceptance** Deletion frees one slot and removes the candidate's review and feed preview. Replacement removes the previous candidate cohort. Interrupted cleanup finishes on recovery. Locked deletion is rejected until unlock, and saved Inventory bindings still resolve.
+- **Acceptance** Individual deletion frees one slot and removes the candidate's review and feed preview. Replacement removes the previous candidate cohort. Interrupted cleanup finishes on recovery. Individual locked deletion is rejected until unlock. Approved bulk deletion archives and unbinds affected Inventory locks.
 - **Validation** Disposable delete, cleanup and Recent Renders checks; approved Character Board safety scenario.
 - **Status** Complete.
+
 
 ### WP4 - Update owning docs and complete verification
 
@@ -68,6 +69,15 @@ Make each Pose body/head pair use Zet's standard production candidate review wit
 - **Validation** Disposable service and browser checks, maintained 20-scenario E2E baseline, syntax checks and `git diff --check`. Do not add permanent scenarios.
 - **Status** Complete.
 
+### WP6 - Reliable Pose bulk deletion and run admission feedback
+
+- **Files and interfaces** `CostumePoseService`, Pose router and browser adapter, candidate board component integration, owning docs.
+- **Dependencies** WP2 candidate board adapter and WP3 Pose-owned candidate cleanup and Inventory lock lifecycle.
+- **Work** Implement preview and revision-fenced commit for Delete Drafts and Delete Non-Selected, including explicit approval for selected or locked candidates, safe lock unbinding, and candidate render/Recent Renders cleanup. Give immediate progress feedback in Run Poses while preview and queue admission are pending.
+- **Acceptance** Both bulk actions work for eligible candidates after confirmation, reject stale board state with a useful response, and preserve Inventory and cleanup invariants. Clicking Run Poses immediately displays a queueing state and dismisses after durable acceptance.
+- **Validation** Disposable service and browser checks for both bulk modes and run-dialog feedback, maintained E2E baseline, Python and JavaScript checks, and `git diff --check`. Do not add permanent scenarios.
+- **Status** Complete.
+
 ## Validation
 
 - `npm.cmd run test:e2e`
@@ -75,6 +85,7 @@ Make each Pose body/head pair use Zet's standard production candidate review wit
 - `node --check` for changed JavaScript files
 - `git diff --check`
 - Disposable service and Playwright checks for accepted run response, four-slot review, selection confirmation, candidate deletion, cleanup and feed invalidation.
+- Disposable bulk-deletion checks cover selected Draft approval, non-selected keeper preservation, stale revision rejection, and locked Draft archival/unbinding. Run Poses admission feedback is visible while preview and queue requests are pending.
 
 ## Progress and decisions
 
@@ -83,6 +94,7 @@ Make each Pose body/head pair use Zet's standard production candidate review wit
 - A focused disposable review test passed with synthetic candidate records. A prepared-service check passed acceptance, skip reporting and eight-candidate dispatch. A selected-delete check passed confirmation, slot removal, file cleanup and Recent Renders invalidation.
 - Final maintained E2E baseline passed all 20 scenarios in 2.1 minutes after implementation. Python compilation, changed JavaScript syntax checks, and `git diff --check` passed. Disposable Pose review, accepted-run, deletion, cleanup, and Recent Renders checks passed.
 - Follow-up Test feedback identified that captured references are stored under each pair run directory. The route now authorizes those input paths against the candidate run ID and verifies their saved digest. Test verified both captured comparison images load, the Body and Head selectors navigate directly between pairs, and To-do links back to an unlocked selected pair. A disposable service check verified reminder creation, idempotency, and clearing.
+- Pose bulk controls now use preview and revision-fenced commit routes. Selected or locked Drafts require individual image approval. Approved locked Draft deletion archives and unbinds its Inventory image through the publication journal. The dialog shows preparation and queueing feedback before closing after accepted pair work.
 
 ## Final results
 

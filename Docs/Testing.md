@@ -2964,3 +2964,7 @@ The maintained `npm.cmd run test:e2e` baseline passed all 20 scenarios in 2.1 mi
 ## Pose follow-up verification (issue #339)
 
 The follow-up maintained E2E baseline passed 20/20 in 2.3 minutes. Test release `c591d2bd9482509dec0fcc4d25a607ea6f82660c` passed independent release validation 20/20 and is serving at `127.0.0.1:8082`. The saved run-input comparison endpoints returned both captured images with HTTP 200 and Playwright loaded each comparison image. The Body and supported Head selectors navigated directly between pair pages. The To-do UI showed an unlocked selected Pose reminder with an Open workspace URL to its exact pair. Disposable service checks passed input digest validation, reminder idempotency, board route projection, and clearing. No permanent test scenario was added. No new image render was submitted.
+
+## Pose bulk deletion and admission feedback (issue #339)
+
+The maintained `npm.cmd run test:e2e` baseline passed all 20 scenarios in 2.5 minutes. Python compilation, JavaScript syntax validation and `git diff --check` passed. Disposable service checks passed selected and locked Draft deletion approval, Inventory archive/unbind, Delete Non-Selected keeper preservation, and stale-revision rejection. No permanent test scenario or live render was added.

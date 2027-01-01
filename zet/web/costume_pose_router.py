@@ -223,6 +223,33 @@ def create_costume_pose_router(resolve_app):
         except (CostumePoseError, ValueError, OSError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
+    @router.post("/api/costume-poses/pair/bulk-candidates/{mode}/preview")
+    def preview_bulk_candidates(mode: str, character: str = Query(...), phase: str = Query(...),
+                                costume: str = Query(...), body_view: str = Query(...), head_view: str = Query(...),
+                                outerwear: str = Query(""), universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            return CostumePoseService(app).bulk_delete_preview(
+                character, phase, costume, outerwear, body_view, head_view, mode)
+        except (CostumePoseError, ValueError, OSError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @router.post("/api/costume-poses/pair/bulk-candidates/{mode}")
+    def bulk_candidates(mode: str, payload: dict = Body(...), character: str = Query(...), phase: str = Query(...),
+                        costume: str = Query(...), body_view: str = Query(...), head_view: str = Query(...),
+                        outerwear: str = Query(""), universe_id: str = Query("")):
+        app = resolve_app()
+        if universe_id and universe_id != app.universe_id:
+            raise HTTPException(status_code=404, detail="The requested universe is not active.")
+        try:
+            return CostumePoseService(app).bulk_delete(
+                character, phase, costume, outerwear, body_view, head_view, mode,
+                payload.get("expected_revision"), payload.get("approved_effects", []))
+        except (CostumePoseError, ValueError, OSError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
     @router.post("/api/costume-poses/pair/review")
     def start_review(payload: dict = Body(...), character: str = Query(...), phase: str = Query(...),
                      costume: str = Query(...), body_view: str = Query(...), head_view: str = Query(...),
