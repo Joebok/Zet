@@ -11,6 +11,7 @@ from zet.services.view_conditioning_service import VIEW_ORDER, VIEW_SHORT
 KINDS = {"character", "costume", "outerwear"}
 WORKSPACES = {"body-reference", "head-edit", "assembly", "dressing", "outerwear",
               "expression", "pose", "scene"}
+MODES = {"doll-dressing-ref", "doll-dressing-no-ref", "rotate"}
 ROLES = {"fact", "view", "preserve", "require", "avoid", "reference", "change",
          "review", "note"}
 HEADINGS = {
@@ -143,6 +144,16 @@ def read_shared_template(path: str | Path, text: str, expected_kind: str | None 
             raise SharedTemplateError("INVALID_NOTE", "Editorial notes cannot use selection tags.", number)
         if role == "change" and (kind != "character" or heading != "Head"):
             raise SharedTemplateError("INVALID_ROLE", "Change guidance is only valid under Character Head.", number)
+        if role == "reference" and (kind != "character" or heading != "Head"):
+            raise SharedTemplateError("INVALID_ROLE", "Reference guidance is only valid under Character Head.", number)
+        if role == "require" and (kind != "character" or heading != "Guidance"):
+            raise SharedTemplateError("INVALID_ROLE", "Require guidance is only valid under Character Guidance.", number)
+        if "mode" in selectors and (kind == "character" or any(value not in MODES for value in selectors["mode"])):
+            raise SharedTemplateError("INVALID_MODE", "Mode selectors require a supported dressing or outerwear mode.", number)
+        if "costume" in selectors and kind != "character":
+            raise SharedTemplateError("INVALID_WARDROBE_SELECTOR", "Costume selectors are only valid in Character templates.", number)
+        if "outerwear" in selectors and kind != "character":
+            raise SharedTemplateError("INVALID_WARDROBE_SELECTOR", "Outerwear selectors are only valid in Character templates.", number)
         if "scene" in destinations and "LIB:REF:" in content:
             raise SharedTemplateError("SCENE_REFERENCE", "Scene guidance cannot bind template image references.", number)
         sections[heading].append(TemplateLine(str(path), number, heading, content, tuple(destinations), role, selectors))
