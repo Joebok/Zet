@@ -17,7 +17,7 @@ Make Costume Pose quarter-turns look natural by letting the shoulders and upper 
 
 ## Desired behavior
 
-- For a nominal 90-degree pair, use image 1 as the anchor for camera, framing, the overall body direction, lower body, stance, outfit, lighting and style. Allow a small rotation through the shoulders and upper torso toward the requested head direction when it helps the neck and clothing transition. Keep the body readable as its requested view. Use image 2 to hold the head angle and identity even when the upper body moves.
+- For a nominal 90-degree pair, anchor the feet, legs, hips, and stance to image 1. Confine any small follow-through toward the requested head direction to the shoulders and upper torso above the waist. Keep the body readable as its requested view and use image 2 to hold the head angle and identity.
 - For 45-degree pairs, retain the existing strict body-pose instruction. Apply rear head guidance independently of turn size.
 - For Head BACK, the skull, hair and nape face the camera and the face points directly away. Facial features are out of view. For Head BACK_LEFT_3_4 and BACK_RIGHT_3_4, emphasize the rear silhouette and the requested side, with any facial contour limited to what image 2 shows and the character's hair or anatomy allows. A rear view can hide the face entirely. Keep the profile and front-facing instructions free of rear-only cues.
 - Judge results pair by pair for natural neck and shoulders, correct head view, readable body view, costume and identity, and stable stance and framing. In particular, Body RIGHT_PROFILE / Head BACK should produce a clearly rear-facing head with the body still in profile. Record mixed results and source problems separately from prompt behavior.

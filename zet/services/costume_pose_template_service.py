@@ -355,9 +355,10 @@ class CostumePoseTemplateService:
         direction = "left" if steps > 0 else "right"
         if abs(steps) == 2:
             body_instruction = (
-                f"For this 90-degree head turn toward screen-{direction}, allow only a small, natural follow-through "
-                "through the shoulders and upper torso if needed to support the neck and clothing transition. "
-                "Keep the lower body, stance, camera, framing, outfit, lighting, and overall pose anchored to Image 1. "
+                f"For this 90-degree head turn toward screen-{direction}, keep the feet, legs, hips, and stance fixed "
+                "to Image 1. Confine any follow-through to a small, natural rotation above the waist through the "
+                "shoulders and upper torso, only as needed to support the neck and clothing transition. Keep the "
+                "camera, framing, outfit, lighting, and overall pose anchored to Image 1. "
                 f"The body must remain readable as {body.replace('_', ' ')}. Do not rotate the whole figure."
             )
         else:
