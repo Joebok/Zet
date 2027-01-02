@@ -28,6 +28,7 @@ from zet.repositories.costume_pose_repository import CostumePoseRepository
 from zet.services.character_asset_container_service import CharacterAssetContainerService
 from zet.services.image_production_service import ImageProductionService, RenderAlreadyStarted
 from zet.services.view_conditioning_service import DISPLAY_VIEW_ORDER, VIEW_ORDER
+from zet.services.costume_pose_view_service import SUPPORTED_TURN_STEPS
 from zet.services.costume_pose_template_service import CostumePoseTemplateService
 
 
@@ -36,7 +37,7 @@ class CostumePoseError(ValueError):
 
 
 class CostumePoseService:
-    TURN_OFFSETS = (2, 1, -1, -2)
+    TURN_OFFSETS = SUPPORTED_TURN_STEPS
 
     def __init__(self, app):
         self.app = app

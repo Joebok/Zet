@@ -65,7 +65,11 @@ service owns catalog receipts. `TodoService` records selected completed Pose pai
 links back to the exact board and clears the reminder on lock or regeneration.
 `CostumePoseTemplateService` owns scoped guidance,
 optimistic edits and deterministic prompt compilation from
-`Config/Prompt_Templates/costume_pose_v1.md`. `AIWorkflowService` owns durable
+`Config/Prompt_Templates/costume_pose_v2.md`. The Pose view service owns supported
+turn offsets and signed body-to-head turn steps. Quarter-turn prompts allow a
+small shoulder and upper-torso follow-through while anchoring the overall body
+pose. The master adds dedicated rear and rear three-quarter head guidance.
+`AIWorkflowService` owns durable
 Pose guidance-review continuation. See [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md#head-turn-poses-issue-335)
 and [Dashboard UI](COMPONENTS/DASHBOARD_UI.md#head-turn-poses-issue-335).
 

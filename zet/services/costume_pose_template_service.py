@@ -85,12 +85,12 @@ def _split_feature_rules(text, scope, body_view, head_view):
 
 class CostumePoseTemplateService:
     SCOPE_TYPES = ("shared", "type", "character", "phase", "outfit", "pair")
-    MASTER_VERSION = "v1"
+    MASTER_VERSION = "v2"
 
     def __init__(self, app):
         self.app = app
         self.root = Path(app.config.base_library_path).resolve() / "_state" / "CostumePoseTemplates"
-        self.master = Path(__file__).resolve().parents[2] / "Config" / "Prompt_Templates" / "costume_pose_v1.md"
+        self.master = Path(__file__).resolve().parents[2] / "Config" / "Prompt_Templates" / "costume_pose_v2.md"
 
     def _path(self, scope, character, phase, costume, outerwear, body_view="", head_view="", species_id=""):
         pieces = [scope]
@@ -123,13 +123,9 @@ class CostumePoseTemplateService:
         if scope in {"outfit", "pair"} and not costume:
             raise CostumePoseTemplateError("Choose a costume for outfit guidance.")
         if scope == "pair":
-            from zet.services.view_conditioning_service import VIEW_ORDER
-            if body_view not in VIEW_ORDER or head_view not in VIEW_ORDER:
+            from zet.services.costume_pose_view_service import turn_steps
+            if turn_steps(body_view, head_view) is None:
                 raise CostumePoseTemplateError("Choose valid body and head views for pair guidance.")
-            body_index, head_index = VIEW_ORDER.index(body_view), VIEW_ORDER.index(head_view)
-            offset = (head_index - body_index) % len(VIEW_ORDER)
-            if offset not in {1, 2, len(VIEW_ORDER) - 1, len(VIEW_ORDER) - 2}:
-                raise CostumePoseTemplateError("Pair guidance must target a supported head turn.")
         species_id = self._species_id(character, phase) if scope == "type" else ""
         return self._path(scope, character, phase, costume, outerwear, body_view, head_view, species_id)
 
@@ -352,10 +348,41 @@ class CostumePoseTemplateService:
     def compile(self, character, phase, costume, outerwear, body, head, *, override=None):
         if not self.master.is_file():
             raise CostumePoseTemplateError("The Pose prompt template is unavailable.")
+        from zet.services.costume_pose_view_service import turn_steps
+        steps = turn_steps(body, head)
+        if steps is None:
+            raise CostumePoseTemplateError("Choose a supported body and head turn.")
+        direction = "left" if steps > 0 else "right"
+        if abs(steps) == 2:
+            body_instruction = (
+                f"For this 90-degree head turn toward screen-{direction}, keep the feet, legs, hips, and stance fixed "
+                "to Image 1. Confine any follow-through to a small, natural rotation above the waist through the "
+                "shoulders and upper torso, only as needed to support the neck and clothing transition. Keep the "
+                "camera, framing, outfit, lighting, and overall pose anchored to Image 1. "
+                f"The body must remain readable as {body.replace('_', ' ')}. Do not rotate the whole figure."
+            )
+        else:
+            body_instruction = (
+                f"Preserve the exact body pose and torso orientation of {body.replace('_', ' ')} in Image 1. "
+                "Do not rotate the torso or change the stance."
+            )
+        rear_instruction = ""
+        if head == "BACK":
+            rear_instruction = (
+                " The back of the skull, hair, and nape face the camera squarely. The face points directly away, "
+                "with no facial features visible."
+            )
+        elif head in {"BACK_LEFT_3_4", "BACK_RIGHT_3_4"}:
+            side = "left" if head == "BACK_LEFT_3_4" else "right"
+            rear_instruction = (
+                f" Show a rear three-quarter head with the back of the skull dominant and the near {side} side "
+                "visible as in Image 2. Keep facial contour limited to what Image 2 shows. The face may be fully hidden."
+            )
         base = self.master.read_text(encoding="utf-8").strip().format(
             character=character, phase=phase, outfit=costume.replace("_", " ") +
             (" layered with " + outerwear.replace("_", " ") if outerwear else ""),
-            body_view=body.replace("_", " "), head_view=head.replace("_", " "))
+            body_view=body.replace("_", " "), head_view=head.replace("_", " "),
+            body_instruction=body_instruction, rear_instruction=rear_instruction)
         scopes = [("shared", "", "", "", ""),
                   ("type", character, phase, "", ""),
                   ("character", character, "", "", ""),
