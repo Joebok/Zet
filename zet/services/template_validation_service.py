@@ -20,6 +20,8 @@ class TemplateValidationService:
         self.app = app
 
     def analyze(self, path: Path, text: str, kind: str) -> dict:
+        if "ZET:TEMPLATE" in text.upper():
+            return self._analyze_shared(path, text, kind)
         diagnostics = []
         lines = text.splitlines()
         # None means structurally neutral/unknown; arrays identify applicable views.
@@ -132,4 +134,36 @@ class TemplateValidationService:
                 self.app.costume_service.validate_template_text(text)
         except Exception as exc:
             error(exc, getattr(exc, "code", "INVALID_TEMPLATE"))
+        return {"diagnostics": diagnostics, "line_views": applicability, "views": VIEW_ORDER}
+
+    def _analyze_shared(self, path: Path, text: str, kind: str) -> dict:
+        from zet.services.shared_template_service import SharedTemplateError, read_shared_template
+
+        diagnostics = []
+        applicability = [None] * len(text.splitlines())
+        try:
+            template = read_shared_template(path, text, kind)
+            for heading, bullets in template["sections"].items():
+                for bullet in bullets:
+                    if bullet.role == "note":
+                        continue
+                    if "use" in bullet.selectors and not bullet.workspaces:
+                        raise SharedTemplateError("MISSING_WORKSPACE", "At least one destination is required.", bullet.line)
+                    applicable = []
+                    axis = "head" if heading in {"Head", "Expression"} else "body"
+                    for view in VIEW_ORDER:
+                        values = bullet.selectors.get(axis)
+                        if values is None:
+                            applicable.append(view)
+                            continue
+                        positives = {item for item in values if not item.startswith("!")}
+                        negatives = {item[1:] for item in values if item.startswith("!")}
+                        if (not positives or view in positives) and view not in negatives:
+                            applicable.append(view)
+                    applicability[bullet.line - 1] = applicable
+        except SharedTemplateError as exc:
+            diagnostics.append({"code": exc.code, "message": str(exc), "line": exc.line, "section": None})
+        except (OSError, ValueError) as exc:
+            diagnostics.append({"code": getattr(exc, "code", "INVALID_TEMPLATE"),
+                                "message": str(exc), "line": getattr(exc, "line", None), "section": None})
         return {"diagnostics": diagnostics, "line_views": applicability, "views": VIEW_ORDER}

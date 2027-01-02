@@ -294,8 +294,16 @@ class CharacterOnboardingService:
         """Validate Character.md against active compiler requirements."""
         if not template_path.exists():
             return [f"Template file not found: {template_path}"]
+        contents = template_path.read_text(encoding="utf-8")
+        if "ZET:TEMPLATE" in contents.upper():
+            from zet.services.shared_template_service import SharedTemplateError, read_shared_template
+            try:
+                read_shared_template(template_path, contents, "character")
+                return []
+            except SharedTemplateError as exc:
+                return [f"{template_path}:{exc.line or 1}: {exc}"]
         errors: list[str] = []
-        if self._looks_placeholder(species_value(template_path.read_text(encoding="utf-8"))):
+        if self._looks_placeholder(species_value(contents)):
             errors.append("Species must be filled in.")
         for label in ["Character Name", "Character Phase", "Gender Presentation"]:
             value = extract_template_field(template_path, [label])

@@ -50,6 +50,15 @@ and [`migrate_character_templates.py`](../zet/scripts/migrate_character_template
 own reviewed current-master report/apply/resume/restore. See
 [Prompts](COMPONENTS/PROMPTS.md#grouped-character-and-costume-authoring-2026-12-02).
 
+Versioned shared templates (issue #350):
+[`shared_template_service.py`](../zet/services/shared_template_service.py) owns
+version 1 marker, heading, metadata, bullet and selector parsing, source lines,
+and context-based selection. `TemplateValidationService` routes marked sources
+through that reader. `CharacterOnboardingService` and `CostumeService` accept
+the marked structure without requiring legacy section markers. The legacy
+compiler section reader rejects marked input until its workflow adopts shared
+selection. See [Prompts](COMPONENTS/PROMPTS.md#versioned-shared-templates-issue-350).
+
 ## Current maintenance routes
 
 Head-turn Poses (issue #335): [`CostumePoseService`](../zet/services/costume_pose_service.py)

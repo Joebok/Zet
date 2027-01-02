@@ -13,6 +13,16 @@ Old marked sections remain readable. Brief editing guides are outside emitted se
 The full shared authoring manuals own detailed tag syntax. Generic view JSON, shared
 helpers, Head operation Markdown and the final Body wrapper keep their shared ownership.
 
+## Versioned shared templates (issue #350)
+
+`shared_template_service.py` reads the version 1 Character, Costume, and Outerwear
+Markdown marker and retains bullet source locations, roles, and selectors. It
+provides context-based selection for consumers as they adopt the format. The
+existing compiler section reader rejects versioned sources so a v1 master cannot
+silently compile as an empty legacy section map. Unmarked and grouped templates
+keep their current reader and compiler behavior. Workflow prompt insertion and
+review routing are owned by their downstream milestones.
+
 ## Body-Reference Fitment Override (issue #322)
 
 The optional `BODY_REFERENCE_FITMENT_OVERRIDE` section in a character phase

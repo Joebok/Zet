@@ -557,6 +557,9 @@ class CostumeService:
         return text
 
     def costume_type(self, markdown: str) -> str:
+        marker = re.search(r"(?im)^\s*<!--\s*ZET:TEMPLATE\s+\d+\s+(costume|outerwear)\s*-->\s*$", markdown)
+        if marker:
+            return marker.group(1).casefold()
         value = self._extract_template_field(markdown, ["Costume Type"]).strip().lower() or "costume"
         if value not in {"costume", "outerwear"}:
             raise CostumeServiceError("Costume Type must be costume or outerwear.")
@@ -564,6 +567,14 @@ class CostumeService:
 
     def _validate_costume_markdown(self, markdown: str) -> None:
         """Require uploaded costume markdown to follow the shared template structure."""
+        if "ZET:TEMPLATE" in markdown.upper():
+            from zet.services.shared_template_service import SharedTemplateError, read_shared_template
+            marker = re.search(r"(?im)^\s*<!--\s*ZET:TEMPLATE\s+\d+\s+(costume|outerwear)\s*-->\s*$", markdown)
+            try:
+                read_shared_template("Costume.md", markdown, marker.group(1).casefold() if marker else None)
+                return
+            except SharedTemplateError as exc:
+                raise CostumeServiceError(f"Costume.md:{exc.line or 1}: {exc}") from exc
         template_path = self.path_service.shared_costume_template_path()
         try:
             shared_sections = load_template_sections(template_path)

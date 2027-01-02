@@ -70,6 +70,11 @@ def parse_template_sections_with_sources(
 ) -> tuple[dict[str, str], dict[str, dict]]:
     """Parse unsaved source with the same section contract as file compilation."""
     path = Path(template_path)
+    if "ZET:TEMPLATE" in text.upper():
+        raise TemplateCompileError(
+            "VERSIONED_TEMPLATE_REQUIRES_SHARED_READER",
+            f"Versioned template requires shared selection before legacy compilation: {path}",
+        )
     markers = list(MARKER_RE.finditer(text))
     sections: dict[str, str] = {}
     sources: dict[str, dict] = {}
