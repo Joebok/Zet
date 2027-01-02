@@ -78,4 +78,4 @@ Allowing torso follow-through caused visible full-body rotation in the Test exam
 
 ## Final results
 
-This prompt iteration simplifies the shared master to lower-body pose/facing, target head view, natural integration, and proportionate scale. The compiler and approved E2E checks pass. It still needs Joe's visual review in Test after deployment. No saved Test candidates were changed.
+This prompt iteration simplifies the shared master to lower-body pose/facing, target head view, natural integration, and proportionate scale. The 40-pair compiler check and local approved E2E suite pass. Test release `d2feedc978ba7ee1cba4b53cf59df26690e868c0` passed release validation 20/20 and is serving the prompt. Saved Test candidates remain unchanged. Visual acceptance is pending Joe's review because the existing asset's occupied slots were left intact.
