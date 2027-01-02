@@ -66,9 +66,10 @@ links back to the exact board and clears the reminder on lock or regeneration.
 `CostumePoseTemplateService` owns scoped guidance,
 optimistic edits and deterministic prompt compilation from
 `Config/Prompt_Templates/costume_pose_v2.md`. The Pose view service owns supported
-turn offsets and signed body-to-head turn steps. Quarter-turn prompts allow a
-small shoulder and upper-torso follow-through while anchoring the overall body
-pose. The master adds dedicated rear and rear three-quarter head guidance.
+turn offsets and signed body-to-head turn steps. The master emphasizes the
+lower-body pose and facing from the Dressing image, the target head view and
+appearance from the Head image, and a natural transition with proportionate
+head scale. It avoids rigid body-part lists and extra rear-view clauses.
 `AIWorkflowService` owns durable
 Pose guidance-review continuation. See [Local Characters](COMPONENTS/LOCAL_CHARACTERS.md#head-turn-poses-issue-335)
 and [Dashboard UI](COMPONENTS/DASHBOARD_UI.md#head-turn-poses-issue-335).

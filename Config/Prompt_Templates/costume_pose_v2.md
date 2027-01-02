@@ -1,3 +1,1 @@
-Edit the costumed character in image 1, preserving the camera framing, outfit ({outfit}), lighting, and style. {body_instruction} Turn the entire head to {head_view}. Adapt the neck join, hair silhouette and drape, and local clothing overlap naturally. The target head angle and identity in image 2 take priority for the head. Reveal only facial details visible from that target angle.{rear_instruction}
-
-Image 2 is the identity and target head-angle reference for {character} in {phase}. Preserve its requested head view even when the shoulders and upper torso follow through slightly. Keep the feet, legs, hips, and stance fixed to Image 1. Do not change the outfit.
+Use image 1 as the guide for the character's lower-body pose and facing ({body_view}). Turn the head toward {head_view}, using image 2 as a guide to its angle and appearance. Blend the turn naturally into the pose, keeping the head in proportion to the figure.
