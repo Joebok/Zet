@@ -59,7 +59,59 @@
     }
   ],
   "prompt_capture": {
-    "legacy_compiled_prompts": "not captured",
-    "reason": "No image-generation jobs were submitted for fixture staging. End-to-end prompt and review comparisons belong to #351 and #353."
+    "test_revision": "7a6c8207965a690350f1cfba69d00982c828872f",
+    "text_previews": [
+      {
+        "character": "Tsaeytte",
+        "phase": "Adult",
+        "pipeline": "body-reference",
+        "view": "FRONT",
+        "render_mode": "draft",
+        "reference_inputs": 0,
+        "prompt_characters": 5581,
+        "prompt_sha256": "e060216cc8030d75f36d50f2509f80a5cd0bf103f5b7288d51df60dfd888edcb",
+        "template_sha256": "e56acb1dd24f5aa9c8ccc3a0dd728bc929b00a0af50797da6399937facc473d3"
+      },
+      {
+        "character": "Syn",
+        "phase": "Adult",
+        "pipeline": "body-reference",
+        "view": "FRONT",
+        "render_mode": "draft",
+        "reference_inputs": 0,
+        "prompt_characters": 4890,
+        "prompt_sha256": "1fcfaf4c3e63539887ae7b940453f01f9d5cff8055e6c2d1604cdf0749d8a415",
+        "template_sha256": "481cbd52947a5f6b6a6997179808e96a688e7d2919181af914ebbb4341cf997e"
+      },
+      {
+        "character": "Tsaeytte",
+        "phase": "Adult",
+        "pipeline": "head-image-edit",
+        "view": "FRONT",
+        "render_mode": "draft",
+        "phase_change": false,
+        "reference_inputs": 0,
+        "prompt_characters": 3808,
+        "prompt_sha256": "6ed2805f119c4766f64b876904b7e2f8d1fcfc497e6538acbf3a3420846db78d",
+        "template_sha256": "e56acb1dd24f5aa9c8ccc3a0dd728bc929b00a0af50797da6399937facc473d3"
+      },
+      {
+        "character": "Syn",
+        "phase": "Adult",
+        "pipeline": "head-image-edit",
+        "view": "FRONT",
+        "render_mode": "draft",
+        "phase_change": false,
+        "reference_inputs": 0,
+        "prompt_characters": 2953,
+        "prompt_sha256": "a44484514349b7fc1cb80228094507cd99f61e55e45989b7b322c9288ce2abb6",
+        "template_sha256": "481cbd52947a5f6b6a6997179808e96a688e7d2919181af914ebbb4341cf997e"
+      }
+    ],
+    "limitations": [
+      "These are no-reference FRONT text previews, not submitted image-generation jobs. No Draft job IDs exist.",
+      "Head Edit FRONT phase change requires a selected or uploaded FRONT source, which the staged fixture does not yet have.",
+      "Assembly, Costume Dressing, Expression and Pose prompt captures remain pending their workflow prerequisites and downstream milestones #351 and #353."
+    ]
   }
 }
