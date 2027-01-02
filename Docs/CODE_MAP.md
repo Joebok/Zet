@@ -50,6 +50,22 @@ and [`migrate_character_templates.py`](../zet/scripts/migrate_character_template
 own reviewed current-master report/apply/resume/restore. See
 [Prompts](COMPONENTS/PROMPTS.md#grouped-character-and-costume-authoring-2026-12-02).
 
+Versioned shared templates (issue #350):
+[`shared_template_service.py`](../zet/services/shared_template_service.py) owns
+version 1 marker, heading, metadata, bullet and selector parsing, source lines,
+and context-based selection with explicit workspace, independent view axes,
+wardrobe state, review-only roles and Expression slots. `TemplateValidationService` routes marked sources
+through that reader. `CharacterOnboardingService` and `CostumeService` accept
+the marked structure without requiring legacy section markers. The legacy
+compiler section reader rejects marked input until its workflow adopts shared
+selection. [`seed_template_exercise.py`](../zet/scripts/seed_template_exercise.py)
+uses the running Test app's universe and Inventory APIs with a hash manifest to
+seed selected source masters, reference images, mapped Inventory entity roles
+and reference-set memberships, the checked-in synthetic Mira case, and an
+unlinked-subject Narrative reference-order fixture with proposed contexts for
+#353. Test IDs are local to its catalog. See [Prompts](COMPONENTS/PROMPTS.md#versioned-shared-templates-issue-350)
+and [Test fixture staging](DEVELOPMENT.md#issue-350-template-exercise-fixture).
+
 ## Current maintenance routes
 
 Head-turn Poses (issue #335): [`CostumePoseService`](../zet/services/costume_pose_service.py)

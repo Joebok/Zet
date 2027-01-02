@@ -24,6 +24,36 @@ harvesting separate from production. The private AI_Proxy runtime journal is on 
 not depend on the D: queue volume. Both proxy instances share Ollama and
 ComfyUI, so schedule Test inference while production inference is idle.
 
+### Issue #350 Template Exercise fixture
+
+With the Test dashboard running at `http://127.0.0.1:8082`, the issue branch's
+`python3 -B -m zet.scripts.seed_template_exercise --dry-run` previews the staged
+masters and seven source reference keys. Run the same command without
+`--dry-run` to publish to the dedicated `Template Exercise` universe. It uses
+the Test app's universe and Inventory APIs, reads source catalogs without
+mutation, and refuses a universe without its ownership marker or a template
+whose bytes changed after the last recorded seed. The checked-in Mira case uses
+a legacy Character template with two base costumes, a Travel Cloak layer,
+asymmetric and split-view guidance, and review-only checks. Source Moonsea
+Tsaeytte and Space Syn masters are staged under the Test names Elphy and Pinky.
+It stages seven referenced image bytes and tags plus the relevant source entity
+roles and reference-set membership, recreating entities and sets with Test-local
+IDs. [`universe-settings.json`](../fixtures/template-exercise/universe-settings.json)
+records the accepted canonical and environmental styles. Every seed reapplies
+those styles and assigns `codex:gpt-6-luna` to all managed universe LLM roles
+reported by the Test API. The seed is non-destructive and does not clear
+workflow state, jobs, or generated images. Disposable checks cover fresh-root
+manifest creation, repeated seeds, and refusals for unowned universes and edited
+masters. It also seeds one ordinary Narrative story with unlinked subjects for
+the staged characters, seven Inventory-reference elements, and six assigned subscenes.
+Proposed subject links and per-target body/head/wardrobe contexts are kept in a
+separate Test-side manifest for #353. No image generation is needed for this
+seed. If Codex later
+submits image-generation jobs to stage this exercise, it selects Draft for each
+job in Zet's existing quality control and records the selected quality with the
+job ID. This is an operator staging instruction and does not change Zet's
+defaults or other jobs.
+
 Zet's Config page stores `[AIProxy].HttpBaseURL` as the HTTP address for this
 listener. Test release updates retain the saved address and the dashboard's
 downtime fill enabled, quality, and idle-wait settings from the prior Test
