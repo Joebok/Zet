@@ -21,6 +21,17 @@ HEADINGS = {
     "outerwear": {"Garments": "outerwear", "Equipment": "outerwear", "Layer Fit": "outerwear",
                   "Inventory Identity": "inventory"},
 }
+DESTINATIONS = {
+    ("character", "Body"): {"body-reference", "assembly", "dressing", "outerwear", "expression", "pose", "scene"},
+    ("character", "Head"): {"head-edit", "assembly", "dressing", "outerwear", "expression", "pose", "scene"},
+    ("character", "Expression"): {"head-edit", "expression", "pose", "scene"},
+    ("character", "Guidance"): WORKSPACES,
+    ("costume", "Garments"): {"dressing", "scene"},
+    ("costume", "Equipment"): {"dressing", "scene"},
+    ("outerwear", "Garments"): {"outerwear", "scene"},
+    ("outerwear", "Equipment"): {"outerwear", "scene"},
+    ("outerwear", "Layer Fit"): {"outerwear", "scene"},
+}
 _MARKER = re.compile(r"^\s*<!--\s*ZET:TEMPLATE\s+(\d+)\s+(character|costume|outerwear)\s*-->\s*$", re.I)
 _TAG = re.compile(r"^\s*[-*+]\s+(.*)$")
 _SELECTOR = re.compile(r"\[([a-z][a-z-]*):([^]]*)\]", re.I)
@@ -173,6 +184,9 @@ def read_shared_template(path: str | Path, text: str, expected_kind: str | None 
         destinations = selectors.get("use", (default,) if default else ())
         if any(value not in WORKSPACES for value in destinations):
             raise SharedTemplateError("UNKNOWN_WORKSPACE", "Unknown workspace destination.", number)
+        allowed_destinations = DESTINATIONS[(kind, heading)]
+        if any(value not in allowed_destinations for value in destinations):
+            raise SharedTemplateError("INVALID_WORKSPACE", f"{kind.title()} {heading} cannot target that workspace.", number)
         if role == "note" and selectors.keys() - {"as"}:
             raise SharedTemplateError("INVALID_NOTE", "Editorial notes cannot use selection tags.", number)
         if role == "change" and (kind != "character" or heading != "Head"):
@@ -181,6 +195,8 @@ def read_shared_template(path: str | Path, text: str, expected_kind: str | None 
             raise SharedTemplateError("INVALID_ROLE", "Reference guidance is only valid under Character Head.", number)
         if role == "change" and selectors.get("use", destinations) != ("head-edit",):
             raise SharedTemplateError("INVALID_ROLE", "Change guidance must target Head Edit only.", number)
+        if role == "change" and selectors.get("head") != ("FRONT",):
+            raise SharedTemplateError("INVALID_ROLE", "Change guidance requires an explicit FRONT head view.", number)
         if role == "reference" and any(value not in {"head-edit"} for value in destinations):
             raise SharedTemplateError("INVALID_ROLE", "Reference guidance must target Head Edit only.", number)
         if "slot" in selectors and (kind != "character" or role != "preserve"
@@ -190,6 +206,10 @@ def read_shared_template(path: str | Path, text: str, expected_kind: str | None 
             raise SharedTemplateError("INVALID_ROLE", "Require guidance is only valid under Character Guidance.", number)
         if "mode" in selectors and (kind == "character" or any(value not in MODES for value in selectors["mode"])):
             raise SharedTemplateError("INVALID_MODE", "Mode selectors require a supported dressing or outerwear mode.", number)
+        if "mode" in selectors and any(value not in {"dressing" if kind == "costume" else "outerwear"} for value in destinations):
+            raise SharedTemplateError("INVALID_MODE", "Mode selectors must target their wardrobe workspace.", number)
+        if role == "require" and any(value != "assembly" for value in destinations):
+            raise SharedTemplateError("INVALID_ROLE", "Require guidance must target Assembly.", number)
         if "costume" in selectors and kind != "character":
             raise SharedTemplateError("INVALID_WARDROBE_SELECTOR", "Costume selectors are only valid in Character templates.", number)
         if "outerwear" in selectors and kind != "character":
