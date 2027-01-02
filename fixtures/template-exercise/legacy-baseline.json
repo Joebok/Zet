@@ -82,7 +82,7 @@
     }
   ],
   "prompt_capture": {
-    "test_revision": "7a6c8207965a690350f1cfba69d00982c828872f",
+    "test_revision": "4054f3dfc1e42cd5f3089103adf17aae77711cf6",
     "text_previews": [
       {
         "character": "Mira",
@@ -93,7 +93,7 @@
         "reference_inputs": 0,
         "prompt_characters": 5273,
         "prompt_sha256": "2af52d0ad684a9cc8e9744fcc31da8a250d3b0a0b31d2ba6073c029215289cd4",
-        "template_sha256": "3f82a23c56c3aa4b4b312d780da17a8052ae493c25a2ecc083ec9df0f33f6aa6"
+        "template_sha256": "602fbb8b61fd9fb6c227d937f4f5258c99924dfb3dae1fdaba93852c6b2b99bd"
       },
       {
         "character": "Mira",
@@ -104,7 +104,7 @@
         "reference_inputs": 0,
         "prompt_characters": 6038,
         "prompt_sha256": "b80cd28a869d5e4280579d8bdcedd9859499462f4e82cd996ee6878b37cb413d",
-        "template_sha256": "3f82a23c56c3aa4b4b312d780da17a8052ae493c25a2ecc083ec9df0f33f6aa6"
+        "template_sha256": "602fbb8b61fd9fb6c227d937f4f5258c99924dfb3dae1fdaba93852c6b2b99bd"
       },
       {
         "character": "Mira",
@@ -115,7 +115,7 @@
         "reference_inputs": 0,
         "prompt_characters": 6046,
         "prompt_sha256": "ba87a8cd358d6172979c4df54ad8cf8a8be0e306babd5b4ff963efc6dd47dba5",
-        "template_sha256": "3f82a23c56c3aa4b4b312d780da17a8052ae493c25a2ecc083ec9df0f33f6aa6"
+        "template_sha256": "602fbb8b61fd9fb6c227d937f4f5258c99924dfb3dae1fdaba93852c6b2b99bd"
       },
       {
         "character": "Mira",
@@ -126,7 +126,7 @@
         "reference_inputs": 0,
         "prompt_characters": 5446,
         "prompt_sha256": "7c302c7137526f730aabb2bda640d373c2ec71b5a04c6e99db7b6193674694a2",
-        "template_sha256": "3f82a23c56c3aa4b4b312d780da17a8052ae493c25a2ecc083ec9df0f33f6aa6"
+        "template_sha256": "602fbb8b61fd9fb6c227d937f4f5258c99924dfb3dae1fdaba93852c6b2b99bd"
       },
       {
         "character": "Mira",
@@ -137,7 +137,7 @@
         "reference_inputs": 0,
         "prompt_characters": 5453,
         "prompt_sha256": "a501d1651a75637234f329aab38b6c2ac72e4ad24d6f8a9840c54de78014797a",
-        "template_sha256": "3f82a23c56c3aa4b4b312d780da17a8052ae493c25a2ecc083ec9df0f33f6aa6"
+        "template_sha256": "602fbb8b61fd9fb6c227d937f4f5258c99924dfb3dae1fdaba93852c6b2b99bd"
       },
       {
         "character": "Mira",
@@ -148,7 +148,7 @@
         "reference_inputs": 0,
         "prompt_characters": 5979,
         "prompt_sha256": "cd47d2aa153f1eec16fd0827850e47116abaef1f916a955e940a1a6f0b26317d",
-        "template_sha256": "3f82a23c56c3aa4b4b312d780da17a8052ae493c25a2ecc083ec9df0f33f6aa6"
+        "template_sha256": "602fbb8b61fd9fb6c227d937f4f5258c99924dfb3dae1fdaba93852c6b2b99bd"
       },
       {
         "character": "Mira",
@@ -159,7 +159,7 @@
         "reference_inputs": 0,
         "prompt_characters": 5987,
         "prompt_sha256": "d27aca7c96fd36a405697a71e41c5893761f9c920a768a1e114907d40d4ff29c",
-        "template_sha256": "3f82a23c56c3aa4b4b312d780da17a8052ae493c25a2ecc083ec9df0f33f6aa6"
+        "template_sha256": "602fbb8b61fd9fb6c227d937f4f5258c99924dfb3dae1fdaba93852c6b2b99bd"
       },
       {
         "character": "Mira",
@@ -170,7 +170,7 @@
         "reference_inputs": 0,
         "prompt_characters": 5224,
         "prompt_sha256": "fb016c490001b1b375d678da19817dfa3a993ccb3b215e12891438f87d63df5c",
-        "template_sha256": "3f82a23c56c3aa4b4b312d780da17a8052ae493c25a2ecc083ec9df0f33f6aa6"
+        "template_sha256": "602fbb8b61fd9fb6c227d937f4f5258c99924dfb3dae1fdaba93852c6b2b99bd"
       },
       {
         "character": "Mira",
@@ -181,7 +181,7 @@
         "reference_inputs": 0,
         "prompt_characters": 3299,
         "prompt_sha256": "6c019cafc480a9780de13d17a747eebcb65fc2b3a037cacd1e5de9bf661a127f",
-        "template_sha256": "3f82a23c56c3aa4b4b312d780da17a8052ae493c25a2ecc083ec9df0f33f6aa6"
+        "template_sha256": "602fbb8b61fd9fb6c227d937f4f5258c99924dfb3dae1fdaba93852c6b2b99bd"
       },
       {
         "character": "Elphy",
@@ -395,7 +395,7 @@
         "candidate_id": "dba7f856087c4580a33c6a9f252f2780",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "2af52d0ad684a9cc8e9744fcc31da8a250d3b0a0b31d2ba6073c029215289cd4"
       },
       {
         "character": "Mira",
@@ -404,7 +404,7 @@
         "candidate_id": "93e4b634396643b1960a4c35d6d36d41",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "b80cd28a869d5e4280579d8bdcedd9859499462f4e82cd996ee6878b37cb413d"
       },
       {
         "character": "Mira",
@@ -413,7 +413,7 @@
         "candidate_id": "6d70ac3e60444d07a6bc65e4adf307d5",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "ba87a8cd358d6172979c4df54ad8cf8a8be0e306babd5b4ff963efc6dd47dba5"
       },
       {
         "character": "Mira",
@@ -422,7 +422,7 @@
         "candidate_id": "9b01483c317d4546bb072936d467f136",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "7c302c7137526f730aabb2bda640d373c2ec71b5a04c6e99db7b6193674694a2"
       },
       {
         "character": "Mira",
@@ -431,7 +431,7 @@
         "candidate_id": "0285191d44e44a2daa2b61b285f449cb",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "a501d1651a75637234f329aab38b6c2ac72e4ad24d6f8a9840c54de78014797a"
       },
       {
         "character": "Mira",
@@ -440,7 +440,7 @@
         "candidate_id": "336820b5b56f4aac98f75d36c3bf8f16",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "cd47d2aa153f1eec16fd0827850e47116abaef1f916a955e940a1a6f0b26317d"
       },
       {
         "character": "Mira",
@@ -449,7 +449,7 @@
         "candidate_id": "af195a18aab4457691194fd7ba3372ea",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "d27aca7c96fd36a405697a71e41c5893761f9c920a768a1e114907d40d4ff29c"
       },
       {
         "character": "Mira",
@@ -458,7 +458,7 @@
         "candidate_id": "33702b41ef6942d098c831533a07f781",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "fb016c490001b1b375d678da19817dfa3a993ccb3b215e12891438f87d63df5c"
       },
       {
         "character": "Mira",
@@ -467,7 +467,7 @@
         "candidate_id": "523bfdb39601459a8c210281cf111084",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "6c019cafc480a9780de13d17a747eebcb65fc2b3a037cacd1e5de9bf661a127f"
       },
       {
         "character": "Elphy",
@@ -476,7 +476,7 @@
         "candidate_id": "c8fca7562a4d4d78bf0b15f94e860948",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "7a098df4b4b28a2e07e33a6b8b623d0caa85c8d778a13392b0dd7ac244e4ff8e"
       },
       {
         "character": "Elphy",
@@ -485,7 +485,7 @@
         "candidate_id": "eff93ded7150481a943c221200242055",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "cc5522f4c2ae099b8726930cdd9956a46f02f02cd6e8d5143257bea7eec8f907"
       },
       {
         "character": "Elphy",
@@ -494,7 +494,7 @@
         "candidate_id": "2b8adaa1ba41412bbf7eb92c1c67f48a",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "6bf1d4a205a2fb8530eb34b31184cd879814ca2a69415d78ff69f50922cd349f"
       },
       {
         "character": "Elphy",
@@ -503,7 +503,7 @@
         "candidate_id": "fcf56761f31142fb9dc79b6eccfa14d7",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "83348af582848810782d561d8dae6c38153710c893bb2b103a91b32590a7ca4a"
       },
       {
         "character": "Elphy",
@@ -512,7 +512,7 @@
         "candidate_id": "9db6b7571d504818aa9066d766b4ca5d",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "8b85b62685c89cee436afee6b46d06b20323d6d18225d77d30d7c2f6bcb7fbaf"
       },
       {
         "character": "Elphy",
@@ -521,7 +521,7 @@
         "candidate_id": "b0a93fa990944f7c9dcf5b3a0be5457d",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "71ccb3f379af0cdaf0287d721a2c6066c0919421823da619fc68659ad8432b98"
       },
       {
         "character": "Elphy",
@@ -530,7 +530,7 @@
         "candidate_id": "be5fce94670448d3b49f1c6ffe20a8e1",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "170cd2dabd886e80cd0929dfa79f37586d13e2090e8c70eedb49febda229b42a"
       },
       {
         "character": "Elphy",
@@ -539,7 +539,7 @@
         "candidate_id": "cdc28ddab2a5442582f942b6c170de21",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "408765ba023b6d765af7a0de9659f4acad029e7472284bf5e7eb11b7842e8681"
       },
       {
         "character": "Elphy",
@@ -548,7 +548,7 @@
         "candidate_id": "daf5b12ccbc3444ba466e8dbf77052c3",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "16f0f68d647b4a9460dfdc5c31aa9874b243316c34808ea5210c1af62e6ac99f"
       },
       {
         "character": "Pinky",
@@ -557,7 +557,7 @@
         "candidate_id": "e8abdf966a87476bb28475770e36993d",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "5df61156636204cd7c314294150401ab41e4e9d216844fe1517f4150a76fe587"
       },
       {
         "character": "Pinky",
@@ -566,7 +566,7 @@
         "candidate_id": "1b08ba9fd1bc4e1ea10f9ab5047adb14",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "9147e7795aba2b6cc741ce684de3041aa250748b924cb53c1eadc8b3d7a7de4f"
       },
       {
         "character": "Pinky",
@@ -575,7 +575,7 @@
         "candidate_id": "5ef5a51c6d4f446fb07a1b3c8149300e",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "1444a723c69bed478002d01392bf91048594d776aa25a970b103a9e35752c4f2"
       },
       {
         "character": "Pinky",
@@ -584,7 +584,7 @@
         "candidate_id": "3ce13a0cef824961b45622483e08abc3",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "80cc44565dcba547b66ed24f9e096407bc9ebe3b56433f4c3582aceedbe26a36"
       },
       {
         "character": "Pinky",
@@ -593,7 +593,7 @@
         "candidate_id": "882ab6447be04152991dadc9e3744c3e",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "cc5352610de8b54bd4404ca7f57e3542b9fbf819c8791ea3d6663b3d8e532467"
       },
       {
         "character": "Pinky",
@@ -602,7 +602,7 @@
         "candidate_id": "64f300c475f048d18bc25424bd6a738f",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "ce7c3f55507ffd568b6558a5df7205214eccd73c729fa4f65552bd088884eaca"
       },
       {
         "character": "Pinky",
@@ -611,7 +611,7 @@
         "candidate_id": "48984c6bcfb74254901dd9e35fb8d0a6",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "77cea189fd2e9b2cdc0d7a19538d919f888f1f3f6cdd70d038be8b119cd15388"
       },
       {
         "character": "Pinky",
@@ -620,7 +620,7 @@
         "candidate_id": "ff944c8870944541951cb357326bcf7b",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "73852d044341d6e7ee8f0654aaaa843e179300a648314919d824f6eb344bfde6"
       },
       {
         "character": "Pinky",
@@ -629,7 +629,7 @@
         "candidate_id": "f0f4afe66f9d43cc803b60ba3db4c437",
         "status": "PREPARED",
         "render_mode": "draft",
-        "attempt_number": 0
+        "prompt_sha256": "74455ca032c6165ff0c1e25e046fde9446ae6bfe401170c015b890441810a113"
       }
     ]
   }
