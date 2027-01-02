@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "nsfw": false,
+  "canonical_art_style": "Semi-realistic painterly rendering with visible oil-paint-like brushwork, blended tonal transitions, and a polished, slightly illustrative finish. Use controlled color handling and retain a painted surface quality. Avoid anime-style simplification of forms, colors, and texture.",
+  "environmental_art_style": "Use the same semi-realistic painterly finish for environmental forms, with subtle visible brushwork, layered color, and controlled transitions between light and shadow. Suggest surface character through broader tonal variation and selective detail rather than photographic microtexture. When image direction establishes depth, keep nearer forms more defined and soften distant forms through reduced contrast and atmospheric perspective rather than optical blur. Let specified materials and lighting shape the finish without selecting them here.",
+  "managed_llm_role_model": "codex:gpt-6-luna"
+}

@@ -1,22 +1,104 @@
-<!-- ZET:TEMPLATE 1 costume -->
-# Teal Vest
-Costume Name: Teal Vest
-Costume Type: costume
-Costume Role: base
-Footwear: boots
-Contact: grounded
+# Costume Template
 
-## Garments
-- [body:f,fl,fr] [use:dressing] Three brass clasps run down the front of the teal vest.
-- [body:bl,br] [use:dressing] A broad embroidered teal panel covers the back of the vest.
-- [body:bl,!br] [use:dressing] A narrow gold stripe follows the outer seam of the left sleeve only.
-- [mode:doll-dressing-ref] [use:dressing] Match the approved garment reference closely.
-- [mode:doll-dressing-no-ref] [use:dressing] Keep the vest design consistent with its written details.
-- [mode:rotate] [use:dressing] Preserve the clasp spacing during rotation.
-- [body:f,fl,fr] [as:review] [use:dressing] The three front clasps are visible and evenly spaced.
+Costume Type: `[costume]`
+Costume Name: `[Teal Vest]`
+Character Name: `[Mira]`
+Character Phase: `[Adult]`
+Costume Role: `[base]`
+Footwear: `[boots]`
+Footwear Contact: `[Both boots remain fully planted in a stable neutral stance.]`
 
-## Equipment
-- [use:dressing] A narrow belt sits over the vest hem.
+---
 
-## Inventory Identity
-- The Inventory image is clothing evidence and does not change the character identity reference.
+
+## Editing this template
+
+Keep section boundary comments and role subheadings unchanged. Inside a grouped
+section, General contains stable facts, View notes contains visibility or overlap
+details, and Avoid contains prohibitions. Each role has independent view defaults.
+Write one visual fact or instruction per bullet. Untagged bullets use that role's
+default; a leading tag such as [f], [rearish], or [all] limits or restores views.
+Use head/body domains for the intended orientation, and anatomical-left/right for
+side-dependent facts. Preserve spatial annotations, image references, and costume
+render-mode annotations. Leave unsupported details empty. Camera, alignment, pose,
+and reference-binding rules come from shared configuration and compiler services.
+For Outerwear, put the garments and layer fit in Outerwear and added items and
+their design image tags in Equipment, Jewelry, and Props.
+See the full Character Template Instructions and Costume Template Instructions in
+Shared_Library/Characters/_Shared for tag groups, domains, spatial syntax and modes.
+
+
+# Costume Description
+
+<!-- ZET:BEGIN COSTUME_DESCRIPTION -->
+### General
+
+* Three brass clasps run down the front of the teal vest.
+* A broad embroidered teal panel covers the back of the vest.
+* A narrow gold stripe follows the outer seam of the left sleeve only.
+* Preserve the vest's teal fabric, brass closures, and tailored fit over Mira's torso.
+
+### View notes
+
+<!-- ZET:VIEW_DOMAIN body -->
+
+* [f,fl,fr] Show all three front clasps in order.
+* [bl,!br] Show the narrow gold stripe on the anatomical left sleeve only.
+* [bl,br] Show the broad embroidered teal back panel.
+
+### Avoid
+
+<!-- ZET:VIEW_DOMAIN body -->
+<!-- ZET:END COSTUME_DESCRIPTION -->
+
+---
+
+# Equipment, Jewelry, and Props
+
+<!-- ZET:BEGIN EQUIPMENT_JEWELRY_PROPS -->
+### General
+
+* A narrow belt sits over the vest hem.
+
+### View notes
+
+<!-- ZET:VIEW_DOMAIN body -->
+<!-- ZET:END EQUIPMENT_JEWELRY_PROPS -->
+
+---
+
+# Costume Identity
+
+## Costume Identity Rules
+
+<!-- ZET:BEGIN COSTUME_IDENTITY_RULES -->
+Preserve the teal vest, three brass front clasps, broad teal back embroidery, anatomical-left gold sleeve stripe, and narrow belt.
+<!-- ZET:END COSTUME_IDENTITY_RULES -->
+
+## Scene Costume Identity
+
+<!-- ZET:BEGIN SCENE_COSTUME_IDENTITY -->
+
+
+
+<!-- ZET:END SCENE_COSTUME_IDENTITY -->
+
+## Scene Costume Anchors
+
+<!-- ZET:BEGIN SCENE_COSTUME_ANCHORS -->
+
+
+
+<!-- ZET:END SCENE_COSTUME_ANCHORS -->
+
+# Outerwear
+
+<!-- ZET:BEGIN COSTUME_OUTERWEAR -->
+
+<!-- ZET:END COSTUME_OUTERWEAR -->
+
+## Outerwear Fitment
+
+<!-- ZET:BEGIN COSTUME_OUTERWEAR_FITMENT -->
+
+<!-- ZET:END COSTUME_OUTERWEAR_FITMENT -->

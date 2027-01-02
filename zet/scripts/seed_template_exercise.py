@@ -6,10 +6,9 @@ import hashlib
 import json
 import mimetypes
 from pathlib import Path
-import shutil
 import sqlite3
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 
@@ -17,8 +16,8 @@ UNIVERSE_ID = "Template Exercise"
 OWNER = {"seed_owner": "zet-350-template-exercise", "seed_version": 1}
 NARRATIVE_OWNER = "zet-350-narrative-reference-control-v1"
 CASES = (
-    ("Moonsea", "Tsaeytte", ("Character.md", "Costume_Canonical_Adventure_Gear.md")),
-    ("Space", "Syn", ("Character.md", "Costume_Crop_Top_and_Skirt.md", "Costume_Space_Coat.md")),
+    ("Moonsea", "Tsaeytte", "Elphy", ("Character.md", "Costume_Canonical_Adventure_Gear.md")),
+    ("Space", "Syn", "Pinky", ("Character.md", "Costume_Crop_Top_and_Skirt.md", "Costume_Space_Coat.md")),
 )
 REFERENCE_KEYS = {
     "Moonsea": (
@@ -29,6 +28,7 @@ REFERENCE_KEYS = {
     ),
     "Space": ("boots.syn", "syn.symbol"),
 }
+ENTITY_NAME_REWRITES = {"Tsaeytte": "Elphy", "Syn": "Pinky"}
 
 
 def api_json(base_url: str, route: str, method: str = "GET", data: dict | None = None) -> dict:
@@ -103,30 +103,34 @@ def stage_templates(source_library: Path, target_root: Path, fixture_root: Path)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {"files": {}}
     owned = manifest.get("files", {})
 
-    def publish(source: Path, target: Path) -> None:
+    def publish(source: Path, target: Path, content: bytes | None = None) -> None:
         relative = target.relative_to(target_root).as_posix()
-        source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+        original = source.read_bytes()
+        content = original if content is None else content
+        source_hash = hashlib.sha256(original).hexdigest()
+        content_hash = hashlib.sha256(content).hexdigest()
         if target.exists():
             current_hash = hashlib.sha256(target.read_bytes()).hexdigest()
-            if current_hash != source_hash and owned.get(relative) != current_hash:
+            if current_hash != content_hash and current_hash != source_hash and owned.get(relative) != current_hash:
                 raise ValueError(f"Refusing to overwrite changed Test master: {target}")
-            if current_hash == source_hash:
+            if current_hash == content_hash:
                 owned[relative] = current_hash
                 return
-        shutil.copy2(source, target)
-        owned[relative] = source_hash
+        target.write_bytes(content)
+        owned[relative] = content_hash
         changed.append(str(target))
 
-    for universe, character, filenames in CASES:
-        source_dir = source_library / universe / "Characters" / character / "Adult"
-        target_dir = target_root / "Characters" / character / "Adult"
+    for universe, source_character, target_character, filenames in CASES:
+        source_dir = source_library / universe / "Characters" / source_character / "Adult"
+        target_dir = target_root / "Characters" / target_character / "Adult"
         target_dir.mkdir(parents=True, exist_ok=True)
         for filename in filenames:
             source = source_dir / filename
             target = target_dir / filename
             if not source.is_file():
                 raise ValueError(f"Source master is missing: {source}")
-            publish(source, target)
+            content = source.read_bytes().replace(source_character.encode(), target_character.encode())
+            publish(source, target, content)
     fixture_characters = fixture_root / "Characters"
     for source in sorted(fixture_characters.rglob("*.md")):
         target = target_root / "Characters" / source.relative_to(fixture_root / "Characters")
@@ -187,10 +191,10 @@ def stage_narrative(base_url: str, target_root: Path) -> dict:
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
 
     element_specs = {
-        "tsaeytte": {"name": "Zet 350 unlinked Tsaeytte", "kind": "subject",
-                     "appearance": "Adult Tsaeytte as described by her staged Character master."},
-        "syn": {"name": "Zet 350 unlinked Syn", "kind": "subject",
-                "appearance": "Adult Syn as described by his staged Character master."},
+        "tsaeytte": {"name": "Zet 350 unlinked Elphy", "kind": "subject",
+                     "appearance": "Adult Elphy as described by her staged Character master."},
+        "syn": {"name": "Zet 350 unlinked Pinky", "kind": "subject",
+                "appearance": "Adult Pinky as described by her staged Character master."},
         "tsaeytte_overskirt": {"name": "Zet 350 Tsaeytte overskirt reference", "kind": "prop",
                                 "reference_key": "tsaeytte.overskirt", "reference_role": "prop"},
         "tsaeytte_jewelry_front": {"name": "Zet 350 Tsaeytte front jewelry reference", "kind": "prop",
@@ -209,6 +213,12 @@ def stage_narrative(base_url: str, target_root: Path) -> dict:
         "syn_symbol": {"name": "Zet 350 Space Coat symbol reference", "kind": "prop",
                        "reference_key": "syn.symbol", "reference_role": "prop"},
     }
+    previous_subjects = {
+        "tsaeytte": {"name": "Zet 350 unlinked Tsaeytte", "kind": "subject",
+                     "appearance": "Adult Tsaeytte as described by her staged Character master."},
+        "syn": {"name": "Zet 350 unlinked Syn", "kind": "subject",
+                "appearance": "Adult Syn as described by his staged Character master."},
+    }
     element_ids = {}
     for key, spec in element_specs.items():
         matches = [item for item in scene.get("elements", []) if item.get("name") == spec["name"]]
@@ -224,8 +234,21 @@ def stage_narrative(base_url: str, target_root: Path) -> dict:
             if key in {"tsaeytte", "syn"} and (element.get("asset_id") or element.get("reference_key")):
                 raise ValueError(f"Narrative subject must remain unlinked: {spec['name']}")
         else:
-            element = api_json(base_url, f"/api/narrative/stories/{story['id']}/scenes/{scene['id']}/elements?{query}", "POST", spec)
-            scene.setdefault("elements", []).append(element)
+            previous_id = state.get("element_ids", {}).get(key)
+            previous = next((item for item in scene.get("elements", []) if item.get("id") == previous_id), None)
+            if previous and key in previous_subjects and all(
+                    previous.get(field, "") == value for field, value in previous_subjects[key].items()):
+                if previous.get("asset_id") or previous.get("reference_key"):
+                    raise ValueError(f"Narrative subject must remain unlinked before rename: {previous['name']}")
+                element = api_json(base_url,
+                    f"/api/narrative/stories/{story['id']}/scenes/{scene['id']}/elements/{previous_id}?{query}",
+                    "PATCH", spec)
+                scene.setdefault("elements", []).append(element)
+            elif previous:
+                raise ValueError(f"Narrative seed element was edited: {previous.get('name', key)}")
+            else:
+                element = api_json(base_url, f"/api/narrative/stories/{story['id']}/scenes/{scene['id']}/elements?{query}", "POST", spec)
+                scene.setdefault("elements", []).append(element)
         element_ids[key] = element["id"]
     state["element_ids"] = element_ids
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
@@ -283,7 +306,17 @@ def stage_narrative(base_url: str, target_root: Path) -> dict:
 def seed(source_library: Path, test_library: Path, base_url: str, dry_run: bool = False) -> dict:
     source_library = source_library.resolve(strict=True)
     test_library = test_library.resolve(strict=True)
+    fixture_root = Path(__file__).resolve().parents[2] / "fixtures" / "template-exercise"
+    settings = json.loads((fixture_root / "universe-settings.json").read_text(encoding="utf-8"))
     records = read_sources(source_library)
+    for item in records:
+        for link in item["entity_links"]:
+            link["name"] = ENTITY_NAME_REWRITES.get(link["name"], link["name"])
+        for membership in item["memberships"]:
+            if membership.get("entity_name"):
+                membership["entity_name"] = ENTITY_NAME_REWRITES.get(
+                    membership["entity_name"], membership["entity_name"]
+                )
     listing = api_json(base_url, "/api/universes?show_nsfw=true")
     universes = {item["universe_id"]: item for item in listing["universes"]}
     existing = universes.get(UNIVERSE_ID)
@@ -298,8 +331,8 @@ def seed(source_library: Path, test_library: Path, base_url: str, dry_run: bool 
         root = test_library / UNIVERSE_ID
     else:
         result = api_json(base_url, "/api/universes", "POST", {
-            "name": UNIVERSE_ID, "canonical_art_style": "Graphic novel illustration",
-            "environmental_art_style": "", "nsfw": False,
+            "name": UNIVERSE_ID, "canonical_art_style": settings["canonical_art_style"],
+            "environmental_art_style": settings["environmental_art_style"], "nsfw": settings.get("nsfw", False),
         })
         root = Path(result["universe"]["storage_path"]).resolve()
         if not root.is_relative_to(test_library):
@@ -448,10 +481,27 @@ def seed(source_library: Path, test_library: Path, base_url: str, dry_run: bool 
         return {"universe_id": UNIVERSE_ID, "dry_run": True, "masters": 5,
                 "references": [item["reference_key"] for item in records],
                 "narrative_targets": 4}
-    fixture_root = Path(__file__).resolve().parents[2] / "fixtures" / "template-exercise"
     changed = stage_templates(source_library, root, fixture_root)
     narrative = stage_narrative(base_url, root)
+    universe_route = f"/api/universes/{quote(UNIVERSE_ID, safe='')}"
+    universe_detail = api_json(base_url, universe_route)
+    role_keys = [str(item.get("key") or "") for item in universe_detail.get("managed_llm_roles", [])]
+    role_keys = [key for key in role_keys if key]
+    if not role_keys:
+        raise ValueError("Test API returned no managed LLM roles for Template Exercise.")
+    role_model = str(settings["managed_llm_role_model"])
+    api_json(base_url, universe_route, "PATCH", {
+        "canonical_art_style": settings["canonical_art_style"],
+        "environmental_art_style": settings["environmental_art_style"],
+        "nsfw": settings.get("nsfw", False),
+        "llm_role_models": {key: role_model for key in role_keys},
+    })
+    managed_role_count = len(role_keys)
     return {"universe_id": UNIVERSE_ID, "root": str(root), "new_masters": changed,
+            "settings": {"canonical_art_style": settings["canonical_art_style"],
+                         "environmental_art_style": settings["environmental_art_style"],
+                         "managed_llm_role_model": settings["managed_llm_role_model"],
+                         "managed_llm_role_count": managed_role_count},
             "references": [item["reference_key"] for item in records], "narrative": narrative}
 
 

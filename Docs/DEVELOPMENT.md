@@ -32,15 +32,20 @@ masters and seven source reference keys. Run the same command without
 `--dry-run` to publish to the dedicated `Template Exercise` universe. It uses
 the Test app's universe and Inventory APIs, reads source catalogs without
 mutation, and refuses a universe without its ownership marker or a template
-whose bytes changed after the last recorded seed. The checked-in Mira case adds
-two base costumes, a Travel Cloak layer, asymmetric and split-view guidance, and
-review-only checks. It stages the seven referenced image bytes and tags plus the
-relevant source entity roles and reference-set membership, recreating entities
-and sets with Test-local IDs. The seed is non-destructive and does not clear
+whose bytes changed after the last recorded seed. The checked-in Mira case uses
+a legacy Character template with two base costumes, a Travel Cloak layer,
+asymmetric and split-view guidance, and review-only checks. Source Moonsea
+Tsaeytte and Space Syn masters are staged under the Test names Elphy and Pinky.
+It stages seven referenced image bytes and tags plus the relevant source entity
+roles and reference-set membership, recreating entities and sets with Test-local
+IDs. [`universe-settings.json`](../fixtures/template-exercise/universe-settings.json)
+records the accepted canonical and environmental styles. Every seed reapplies
+those styles and assigns `codex:gpt-6-luna` to all managed universe LLM roles
+reported by the Test API. The seed is non-destructive and does not clear
 workflow state, jobs, or generated images. Disposable checks cover fresh-root
 manifest creation, repeated seeds, and refusals for unowned universes and edited
-masters. It also seeds one ordinary Narrative story with unlinked Tsaeytte and
-Syn subjects, seven Inventory-reference elements, and six assigned subscenes.
+masters. It also seeds one ordinary Narrative story with unlinked subjects for
+the staged characters, seven Inventory-reference elements, and six assigned subscenes.
 Proposed subject links and per-target body/head/wardrobe contexts are kept in a
 separate Test-side manifest for #353. No image generation is needed for this
 seed. If Codex later

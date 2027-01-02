@@ -57,8 +57,13 @@ Issue #350's disposable fixture is staged with
 requires the Zet Test app on port 8082, reads the source catalogs in read-only
 mode, and writes only the dedicated `Template Exercise` universe through the
 Test app API. It recreates relevant entity roles and reference-set membership
-with Test-local IDs, seeds an unlinked-subject Narrative control with proposed
-contexts held for #353, and protects locally edited masters. The
+with Test-local IDs, stages the source Moonsea Tsaeytte and Space Syn cases as
+Test characters Elphy and Pinky, seeds an unlinked-subject Narrative control
+with proposed contexts held for #353, and protects locally edited masters. Mira
+and the three synthetic wardrobe templates use the active legacy format so the
+resettable exercise remains runnable before migration and downstream v1 prompt
+consumers are defined. The seed reapplies the accepted styles and assigns
+`codex:gpt-6-luna` to every managed Test-universe LLM role. The
 [legacy source hash and reference-order baseline](../../fixtures/template-exercise/legacy-baseline.json)
 records the staged masters without copying their full prose. Codex selects Draft
 for each generation job it submits while preparing this fixture. This operator
