@@ -37,7 +37,7 @@ Keep request, API and saved-record shapes stable. New requests carry the new mas
 - **Work** Use one turn calculation for pair admission and prompt branching. Make quarter-turn body instructions mutually exclusive with the strict-body instructions and keep the head target explicit in both cases. Add BACK and rear three-quarter silhouette guidance as a separate condition. Update the master path and provenance revision together when moving the v1 master to v2. Keep scoped rule matching, feature precedence, and exact-pair validation intact.
 - **Acceptance** Preview and render compilation agree for supported pairs. Allow upper-body rotation only on the 16 quarter-turn pairs, in the correct direction across the circular boundary and for both mirrors. Use the appropriate rear-head cues for all 12 rear-facing targets. Preserve pair ordering, input roles and error handling for invalid pairs.
 - **Validation** Run a disposable compiler matrix over all 32 pairs plus unsupported inputs. Include mirrored and wraparound turns, scoped guidance and feature precedence, and a proposal override. Compare an ordinary 45-degree nonrear prompt against the current policy. Compile changed Python modules and run `git diff --check`.
-- **Status** Pending.
+- **Status** Complete.
 
 ### WP2 - Compare prompt variants with isolated renders
 
@@ -46,7 +46,7 @@ Keep request, API and saved-record shapes stable. New requests carry the new mas
 - **Work** Use the existing Test Fashion Test universe for Tsaeytte / Adult / Iris. Do not copy the universe. Read the current published source locks and capture candidate inputs through the Pose routes. Keep trial renders scoped to Test. Read the reported candidates and their captured inputs if available to identify whether the failure came from the prompt or was already visible in the head reference. Confirm the locked BACK and rear three-quarter head references show their requested views before scoring a prompt. For each matched comparison, compile v1 and v2 with the same applicable authored guidance. Use identical ordered images, seeds, Qwen Pose profile, dimensions and quality across the two prompts. Disable automatic reference label appending for this comparison and verify the queued prompt text and attachment order. Use a small Draft sample, initially two matched seeds per pair. If needed, isolate the torso and rear-head clauses in a second trial so their effects can be judged separately.
 - **Acceptance** Compare all four reported quarter-turn pairs plus a 45-degree rear three-quarter pair and a 45-degree nonrear control. Record baseline and revised outcome per seed for angle, shoulders and neck, body view, and visual preservation. Keep edits that improve the target cases without a clear regression in the controls. If the true rear angle remains unreliable, include the examples and limits in the review handoff.
 - **Validation** Deploy the candidate revision to Test using the documented authorized wrapper from the primary Zet checkout. Run controlled renders against the existing Test Fashion Test universe through the Test app and queue. Do not copy the universe or point Dev at Test storage. Keep the run small and pair-scoped. If Test references or the provider are unavailable, report the blocked comparisons and complete WP3's prepared-request checks.
-- **Status** Pending.
+- **Status** Partial. Test prompt previews pass for all six pairs. Image comparison remains pending because the public Test Image Generation route does not accept fixed seeds and a Pose render replaces its working slots. No test candidate was replaced.
 
 | Body view | Head view | What to check |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ Keep request, API and saved-record shapes stable. New requests carry the new mas
 - **Work** Use a disposable prepared-response fixture to compare preview text and master provenance against one new Pose request and its captured inputs. Check that a same-lock retry from a v1 request keeps the saved prompt and references, and that a finished v1 candidate can still be selected and locked through the normal rules. Check that the grouped path continues through the same compiler. Document the final angle policy, updated master path, quality results and any cases still needing review.
 - **Acceptance** The shipping prompt is the measured revision. A representative new request reaches the Pose transport with the correct v2 text and ordered Dressing/Head references. Prior candidate production records remain usable. The final diff is scoped to prompt policy, its owner and supporting documentation.
 - **Validation** Run the disposable Pose checks, `npm.cmd run test:e2e` and `git diff --check`. The maintained suite covers shared Character and Candidate Board behavior. The disposable checks cover the Pose-specific transport and saved-candidate gap recorded in [issue #343 validation](../../Docs/Testing.md#pose-draft-and-final-slot-alignment-issue-343). Record the actual results before archiving the plan.
-- **Status** Pending.
+- **Status** Partial. The preview route and 32-pair compiler checks pass. The live prepared-request, saved-v1 retry, and v1 selection/lock checks remain pending.
 
 ## Risks and alternatives
 
@@ -74,7 +74,7 @@ Generic wording that allows body motion can make Qwen rotate the whole costume o
 
 - Planning inspected the Pose compiler, preview and proposal callers, render preparation, retry, canonical view order, Test deployment workflow, and the maintained test inventory at base `4004af0c`. Joe directed controlled render validation against Test Fashion Test without copying the universe.
 - Used the 90-degree rule for all supported quarter-turn pairs and scoped rear cues to BACK plus both rear three-quarter targets. The visual sample prioritizes the four pairs in #341.
-- Validation during planning is limited to source inspection and plan diff review. Code checks and controlled renders are implementation work.
+- The Test deployment passed its independent 20-scenario release suite and serves revision `823ff98d89f498bdc2dac47abb16db7f60166ac7`. The live Test prompt preview returned master revision v2 and the expected 90-degree and rear-target clauses for all six planned pairs. The 32-pair disposable compiler matrix, changed-module Python compilation, and diff check pass. The matched-seed visual comparison and saved-v1 compatibility checks remain unperformed. Joe directed testing against the existing Test Fashion universe without copying it. Pose regeneration changes existing working candidate slots, so no render was submitted without a non-destructive comparison path.
 
 ## Final results
 
