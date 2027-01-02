@@ -53,11 +53,16 @@ own reviewed current-master report/apply/resume/restore. See
 Versioned shared templates (issue #350):
 [`shared_template_service.py`](../zet/services/shared_template_service.py) owns
 version 1 marker, heading, metadata, bullet and selector parsing, source lines,
-and context-based selection. `TemplateValidationService` routes marked sources
+and context-based selection with explicit workspace, independent view axes,
+wardrobe state, review-only roles and Expression slots. `TemplateValidationService` routes marked sources
 through that reader. `CharacterOnboardingService` and `CostumeService` accept
 the marked structure without requiring legacy section markers. The legacy
 compiler section reader rejects marked input until its workflow adopts shared
-selection. See [Prompts](COMPONENTS/PROMPTS.md#versioned-shared-templates-issue-350).
+selection. [`seed_template_exercise.py`](../zet/scripts/seed_template_exercise.py)
+uses the running Test app's universe and Inventory APIs with a hash manifest to
+seed selected source masters, reference images and the checked-in synthetic Mira
+case. See [Prompts](COMPONENTS/PROMPTS.md#versioned-shared-templates-issue-350)
+and [Test fixture staging](DEVELOPMENT.md#issue-350-template-exercise-fixture).
 
 ## Current maintenance routes
 

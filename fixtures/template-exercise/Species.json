@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "species": {
+    "human": {
+      "label": "Human",
+      "aliases": [],
+      "body_reference": {
+        "positive": [
+          "Human ears rendered as neutral mannequin geometry."
+        ],
+        "negative": []
+      }
+    },
+    "high-elf": {
+      "label": "High Elf",
+      "aliases": [],
+      "body_reference": {
+        "positive": [
+          "Long pointed elf ears rendered as neutral mannequin geometry."
+        ],
+        "negative": [
+          "Missing, hidden, rounded, or human ears."
+        ],
+        "view_instructions": {
+          "FRONT_LEFT_3_4": [
+            "The anatomical right ear is the far ear. Show at least its pointed tip projecting slightly beyond the far-side skull silhouette."
+          ],
+          "FRONT_RIGHT_3_4": [
+            "The anatomical left ear is the near ear. Show at least its pointed tip projecting slightly beyond the near-side skull silhouette."
+          ]
+        }
+      }
+    }
+  }
+}

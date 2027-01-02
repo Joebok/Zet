@@ -25,6 +25,27 @@ _MARKER = re.compile(r"^\s*<!--\s*ZET:TEMPLATE\s+(\d+)\s+(character|costume|oute
 _TAG = re.compile(r"^\s*[-*+]\s+(.*)$")
 _SELECTOR = re.compile(r"\[([a-z][a-z-]*):([^]]*)\]", re.I)
 _FIELD = re.compile(r"^\s*([^:#]+?)\s*:\s*(.*?)\s*$")
+_FIELD_ALIASES = {
+    "character name": ("character_name", "text"),
+    "phase": ("phase", "text"),
+    "species": ("species", "text"),
+    "presentation": ("presentation", "text"),
+    "height": ("height", "text"),
+    "weight": ("weight", "text"),
+    "dimensions": ("dimensions", "text"),
+    "fitment": ("fitment", "fitment"),
+    "body reference fitment": ("fitment", "fitment"),
+    "hair crop": ("head_edit_hair_crop", "boolean"),
+    "head hair crop": ("head_edit_hair_crop", "boolean"),
+    "long hair crop": ("head_edit_hair_crop", "boolean"),
+    "costume name": ("costume_name", "text"),
+    "costume type": ("costume_type", "enum"),
+    "costume role": ("costume_role", "text"),
+    "footwear": ("footwear", "text"),
+    "footwear contact": ("footwear_contact", "text"),
+    "footwear grounding": ("footwear_grounding", "text"),
+    "contact": ("contact", "text"),
+}
 
 
 class SharedTemplateError(ValueError):
@@ -40,6 +61,7 @@ class TemplateLine:
     line: int
     heading: str
     prose: str
+    source_text: str
     workspaces: tuple[str, ...]
     role: str
     selectors: dict[str, tuple[str, ...]]
@@ -82,6 +104,7 @@ def read_shared_template(path: str | Path, text: str, expected_kind: str | None 
         raise SharedTemplateError("KIND_MISMATCH", f"Expected {expected_kind}, found {kind}.", marker_line)
 
     fields = {}
+    title = ""
     sections = {}
     section_lines = {}
     heading = ""
@@ -91,6 +114,7 @@ def read_shared_template(path: str | Path, text: str, expected_kind: str | None 
         matched_heading = re.fullmatch(r"\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*", raw)
         if matched_heading:
             if not heading and len(matched_heading.group(1)) == 1:
+                title = matched_heading.group(2).strip()
                 continue
             if len(matched_heading.group(1)) != 2:
                 raise SharedTemplateError("INVALID_HEADING", "Template content uses level-two headings.", number)
@@ -117,12 +141,17 @@ def read_shared_template(path: str | Path, text: str, expected_kind: str | None 
         if not bullet:
             raise SharedTemplateError("INVALID_CONTENT", "Template headings contain flat bullets and comments.", number)
         prose = bullet.group(1)
+        if heading == "Inventory Identity":
+            if _SELECTOR.search(prose):
+                raise SharedTemplateError("INVALID_INVENTORY_IDENTITY", "Inventory Identity prose does not use routing or selector tags.", number)
+            sections[heading].append(TemplateLine(str(path), number, heading, prose, raw, (), "inventory", {}))
+            continue
         selectors = {}
         role = "fact"
         matches = list(_SELECTOR.finditer(prose))
         for match in matches:
             axis = match.group(1).casefold()
-            if axis not in {"body", "head", "use", "as", "costume", "outerwear", "mode"}:
+            if axis not in {"body", "head", "use", "as", "costume", "outerwear", "mode", "slot"}:
                 raise SharedTemplateError("UNKNOWN_SELECTOR", f"Unknown selector axis {axis!r}.", number)
             if axis in selectors:
                 raise SharedTemplateError("DUPLICATE_SELECTOR", f"Selector axis {axis!r} appears more than once.", number)
@@ -131,6 +160,10 @@ def read_shared_template(path: str | Path, text: str, expected_kind: str | None 
                 if len(values) != 1 or values[0] not in ROLES:
                     raise SharedTemplateError("INVALID_ROLE", f"Unsupported role {match.group(2)!r}.", number)
                 role = values[0]
+            elif axis == "slot":
+                if len(values) != 1 or not re.fullmatch(r"expression/[a-z][a-z0-9_]*", values[0]):
+                    raise SharedTemplateError("INVALID_SLOT", "Expression slots use expression/IDENTITY_NAME.", number)
+                selectors[axis] = values
             else:
                 selectors[axis] = values
         content = _SELECTOR.sub("", prose).strip()
@@ -146,6 +179,13 @@ def read_shared_template(path: str | Path, text: str, expected_kind: str | None 
             raise SharedTemplateError("INVALID_ROLE", "Change guidance is only valid under Character Head.", number)
         if role == "reference" and (kind != "character" or heading != "Head"):
             raise SharedTemplateError("INVALID_ROLE", "Reference guidance is only valid under Character Head.", number)
+        if role == "change" and selectors.get("use", destinations) != ("head-edit",):
+            raise SharedTemplateError("INVALID_ROLE", "Change guidance must target Head Edit only.", number)
+        if role == "reference" and any(value not in {"head-edit"} for value in destinations):
+            raise SharedTemplateError("INVALID_ROLE", "Reference guidance must target Head Edit only.", number)
+        if "slot" in selectors and (kind != "character" or role != "preserve"
+                                      or "expression" not in destinations):
+            raise SharedTemplateError("INVALID_SLOT", "Expression slots require Character preserve guidance routed to Expression.", number)
         if role == "require" and (kind != "character" or heading != "Guidance"):
             raise SharedTemplateError("INVALID_ROLE", "Require guidance is only valid under Character Guidance.", number)
         if "mode" in selectors and (kind == "character" or any(value not in MODES for value in selectors["mode"])):
@@ -156,46 +196,80 @@ def read_shared_template(path: str | Path, text: str, expected_kind: str | None 
             raise SharedTemplateError("INVALID_WARDROBE_SELECTOR", "Outerwear selectors are only valid in Character templates.", number)
         if "scene" in destinations and "LIB:REF:" in content:
             raise SharedTemplateError("SCENE_REFERENCE", "Scene guidance cannot bind template image references.", number)
-        sections[heading].append(TemplateLine(str(path), number, heading, content, tuple(destinations), role, selectors))
+        sections[heading].append(TemplateLine(str(path), number, heading, content, raw, tuple(destinations), role, selectors))
 
     settings = {key.replace(" ", "_"): value for key, value in fields.items()}
+    typed_settings = {}
+    for key, record in fields.items():
+        setting_name, value_type = _FIELD_ALIASES.get(key, (key.replace(" ", "_"), "text"))
+        if setting_name in typed_settings:
+            raise SharedTemplateError("DUPLICATE_FIELD", f"Metadata aliases map to duplicate setting {setting_name!r}.", record["line"])
+        value = record["value"]
+        if value_type == "fitment":
+            normalized = value.strip().strip("[]").strip()
+            value = {"state": "none", "text": ""} if normalized.casefold() == "none" else {
+                "state": "text" if normalized else "unset", "text": normalized,
+            }
+        elif value_type == "boolean":
+            normalized = value.strip().strip("[]").strip().casefold()
+            if normalized not in {"yes", "no"}:
+                raise SharedTemplateError("INVALID_SETTING", f"{key} must be yes or no.", record["line"])
+            value = normalized == "yes"
+        elif value_type == "enum":
+            value = value.strip().strip("[]").strip().casefold()
+        typed_settings[setting_name] = {"value": value, "type": value_type, "line": record["line"]}
     if "costume_type" in settings and settings["costume_type"]["value"].strip("[]").casefold() != kind:
         raise SharedTemplateError("KIND_MISMATCH", "Costume Type must match the template marker.", settings["costume_type"]["line"])
-    return {"kind": kind, "path": str(path), "fields": settings, "sections": sections,
+    return {"kind": kind, "path": str(path), "title": title, "fields": settings,
+            "typed_settings": typed_settings, "sections": sections,
             "heading_lines": section_lines}
+
+
+def explain_shared_lines(template: dict, context: dict, *, include_review: bool = False) -> list[dict]:
+    """Return source-ordered inclusion decisions for one workspace context."""
+    decisions = []
+    for heading, bullets in template["sections"].items():
+        for bullet in bullets:
+            selectors = bullet.selectors
+            workspace = context.get("workspace")
+            reason = "matched"
+            if bullet.role in {"note", "inventory"}:
+                reason = f"{bullet.role} material is not routed to generation or review"
+            elif (bullet.role == "review") != include_review:
+                reason = "review-only role" if bullet.role == "review" else "generation role"
+            elif not bullet.workspaces:
+                reason = "no workspace destination"
+            elif workspace not in bullet.workspaces:
+                reason = "workspace does not match"
+            else:
+                for axis in ("body", "head", "costume", "outerwear", "mode"):
+                    allowed = selectors.get(axis)
+                    if allowed is None:
+                        continue
+                    if axis not in context:
+                        reason = f"{axis} context is unavailable"
+                        break
+                    actual = context[axis]
+                    normalized = ("@none" if actual is None and axis in {"costume", "outerwear"}
+                                  else str(actual).upper() if axis in {"body", "head"}
+                                  else str(actual).casefold())
+                    positives = {item for item in allowed if not item.startswith("!")}
+                    negatives = {item[1:] for item in allowed if item.startswith("!")}
+                    accepted = positives or set(context.get(f"known_{axis}", VIEW_ORDER if axis in {"body", "head"} else ()))
+                    if normalized not in accepted:
+                        reason = f"{axis} value is not included"
+                        break
+                    if normalized in negatives:
+                        reason = f"{axis} value is excluded"
+                        break
+            decisions.append({"path": bullet.path, "line": bullet.line, "heading": heading,
+                              "text": bullet.prose, "workspace": workspace,
+                              "source_text": bullet.source_text, "selectors": bullet.selectors,
+                              "role": bullet.role, "included": reason == "matched", "reason": reason})
+    return decisions
 
 
 def select_shared_lines(template: dict, context: dict, *, include_review: bool = False) -> list[dict]:
     """Select v1 bullets for one explicit workspace and render context."""
-    selected = []
-    for heading, bullets in template["sections"].items():
-        for bullet in bullets:
-            selectors = bullet.selectors
-            if bullet.role == "note" or (bullet.role == "review") != include_review:
-                continue
-            workspace = context.get("workspace")
-            if bullet.workspaces and workspace not in bullet.workspaces:
-                continue
-            if not bullet.workspaces and workspace not in WORKSPACES:
-                continue
-            matched = True
-            for axis in ("body", "head", "costume", "outerwear", "mode"):
-                allowed = selectors.get(axis)
-                if allowed is None:
-                    continue
-                actual = context.get(axis)
-                if actual is None:
-                    matched = False
-                    break
-                normalized = str(actual).upper() if axis in {"body", "head"} else str(actual).casefold()
-                positives = {item for item in allowed if not item.startswith("!")}
-                negatives = {item[1:] for item in allowed if item.startswith("!")}
-                accepted = positives or set(context.get(f"known_{axis}", VIEW_ORDER if axis in {"body", "head"} else ()))
-                if normalized not in accepted or normalized in negatives:
-                    matched = False
-                    break
-            if matched:
-                selected.append({"path": bullet.path, "line": bullet.line, "heading": heading,
-                                 "text": bullet.prose, "workspace": workspace,
-                                 "role": bullet.role})
-    return selected
+    return [item for item in explain_shared_lines(template, context, include_review=include_review)
+            if item["included"]]

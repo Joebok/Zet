@@ -18,10 +18,26 @@ helpers, Head operation Markdown and the final Body wrapper keep their shared ow
 `shared_template_service.py` reads the version 1 Character, Costume, and Outerwear
 Markdown marker and retains bullet source locations, roles, and selectors. It
 provides context-based selection for consumers as they adopt the format. The
+context distinguishes a missing wardrobe value from an explicit `@none`,
+evaluates body and head orientations independently, and separates review and
+Inventory Identity material from generation lines. Expression slot selectors
+are restricted to Character `preserve` lines routed to Expression. The
+reader retains exact source lines and returns inclusion or exclusion reasons.
+Header fields keep physical locations and provide typed fitment (unset, none,
+or text), hair-crop boolean, and named text/enum values for later compiler
+adapters. The
 existing compiler section reader rejects versioned sources so a v1 master cannot
 silently compile as an empty legacy section map. Unmarked and grouped templates
 keep their current reader and compiler behavior. Workflow prompt insertion and
 review routing are owned by their downstream milestones.
+
+Issue #350's disposable fixture is staged with
+[`seed_template_exercise.py`](../../zet/scripts/seed_template_exercise.py). It
+requires the Zet Test app on port 8082, reads the source catalogs in read-only
+mode, and writes only the dedicated `Template Exercise` universe through the
+Test app API. Its manifest protects locally edited masters. Codex selects Draft
+for each generation job it submits while preparing this fixture. This operator
+choice does not alter Zet render behavior or defaults.
 
 ## Body-Reference Fitment Override (issue #322)
 

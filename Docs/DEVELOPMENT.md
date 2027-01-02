@@ -24,6 +24,22 @@ harvesting separate from production. The private AI_Proxy runtime journal is on 
 not depend on the D: queue volume. Both proxy instances share Ollama and
 ComfyUI, so schedule Test inference while production inference is idle.
 
+### Issue #350 Template Exercise fixture
+
+With the Test dashboard running at `http://127.0.0.1:8082`, the issue branch's
+`python3 -B -m zet.scripts.seed_template_exercise --dry-run` previews the staged
+masters and seven source reference keys. Run the same command without
+`--dry-run` to publish to the dedicated `Template Exercise` universe. It uses
+the Test app's universe and Inventory APIs, reads source catalogs without
+mutation, and refuses a universe without its ownership marker or a template
+whose bytes changed after the last recorded seed. The checked-in Mira case adds
+two base costumes, a Travel Cloak layer, asymmetric and split-view guidance, and
+review-only checks. No image generation is needed for this seed. If Codex later
+submits image-generation jobs to stage this exercise, it selects Draft for each
+job in Zet's existing quality control and records the selected quality with the
+job ID. This is an operator staging instruction and does not change Zet's
+defaults or other jobs.
+
 Zet's Config page stores `[AIProxy].HttpBaseURL` as the HTTP address for this
 listener. Test release updates retain the saved address and the dashboard's
 downtime fill enabled, quality, and idle-wait settings from the prior Test
