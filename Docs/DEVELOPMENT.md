@@ -34,7 +34,16 @@ the Test app's universe and Inventory APIs, reads source catalogs without
 mutation, and refuses a universe without its ownership marker or a template
 whose bytes changed after the last recorded seed. The checked-in Mira case adds
 two base costumes, a Travel Cloak layer, asymmetric and split-view guidance, and
-review-only checks. No image generation is needed for this seed. If Codex later
+review-only checks. It stages the seven referenced image bytes and tags plus the
+relevant source entity roles and reference-set membership, recreating entities
+and sets with Test-local IDs. The seed is non-destructive and does not clear
+workflow state, jobs, or generated images. Disposable checks cover fresh-root
+manifest creation, repeated seeds, and refusals for unowned universes and edited
+masters. It also seeds one ordinary Narrative story with unlinked Tsaeytte and
+Syn subjects, seven Inventory-reference elements, and six assigned subscenes.
+Proposed subject links and per-target body/head/wardrobe contexts are kept in a
+separate Test-side manifest for #353. No image generation is needed for this
+seed. If Codex later
 submits image-generation jobs to stage this exercise, it selects Draft for each
 job in Zet's existing quality control and records the selected quality with the
 job ID. This is an operator staging instruction and does not change Zet's

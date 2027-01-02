@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "purpose": "Source and Inventory ownership baseline for the staged legacy cases",
+  "test_universe": {
+    "name": "Template Exercise",
+    "canonical_art_style": "Graphic novel illustration",
+    "nsfw": false
+  },
+  "sources": [
+    {
+      "universe": "Moonsea",
+      "character": "Tsaeytte",
+      "phase": "Adult",
+      "files": [
+        {
+          "name": "Character.md",
+          "sha256": "e56acb1dd24f5aa9c8ccc3a0dd728bc929b00a0af50797da6399937facc473d3",
+          "references_in_first_mention_order": [
+            { "line": 125, "key": "elf-ears-back" }
+          ]
+        },
+        {
+          "name": "Costume_Canonical_Adventure_Gear.md",
+          "sha256": "40c7bb6a794c512e44a15807be16a1573dec6708af0a98164e12037bd185825e",
+          "references_in_first_mention_order": [
+            { "line": 72, "key": "tsaeytte.overskirt" },
+            { "line": 125, "key": "tsaeytte.canonical_adventure_gear.jewelry.front_side" },
+            { "line": 126, "key": "tsaeytte.canonical_adventure_gear.jewelry.rear" },
+            { "line": 127, "key": "tsaeytte.canonical_adventure_gear.jewelry.rear.necklace-only" }
+          ]
+        }
+      ]
+    },
+    {
+      "universe": "Space",
+      "character": "Syn",
+      "phase": "Adult",
+      "files": [
+        {
+          "name": "Character.md",
+          "sha256": "481cbd52947a5f6b6a6997179808e96a688e7d2919181af914ebbb4341cf997e",
+          "references_in_first_mention_order": []
+        },
+        {
+          "name": "Costume_Crop_Top_and_Skirt.md",
+          "sha256": "3d7dab08cc03149fac92bd101ce41e05fad5219bf683621e2368edc6ca1d7efc",
+          "references_in_first_mention_order": [
+            { "line": 52, "key": "boots.syn" }
+          ]
+        },
+        {
+          "name": "Costume_Space_Coat.md",
+          "sha256": "9ef43d34f09cb8f0ba4eb2449d541e1cd447fa09a3bab768fd3231c7d49e3662",
+          "references_in_first_mention_order": [
+            { "line": 117, "key": "syn.symbol" }
+          ]
+        }
+      ]
+    }
+  ],
+  "prompt_capture": {
+    "legacy_compiled_prompts": "not captured",
+    "reason": "No image-generation jobs were submitted for fixture staging. End-to-end prompt and review comparisons belong to #351 and #353."
+  }
+}

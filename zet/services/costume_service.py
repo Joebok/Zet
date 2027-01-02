@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from contextlib import ExitStack
 import re
@@ -748,7 +749,20 @@ class CostumeService:
 
         config = self.path_service.config
         downtime = DowntimeRenderRepository.for_library(config.universe_id, config.base_library_path)
-        with downtime.locked():
+        promotion_lock = Path(config.base_ai_queue_path) / "template_promotion.lock"
+        with file_lock(promotion_lock), downtime.locked():
+            character_template = self.path_service.character_path(character, phase) / "Character.md"
+            original_character_text = character_template.read_text(encoding="utf-8") if character_template.is_file() else ""
+            updated_character_text = original_character_text
+            if "ZET:TEMPLATE" in original_character_text.upper():
+                from zet.services.shared_template_service import rename_wardrobe_selector_keys
+                axis = "outerwear" if str(existing.costume_type or "").casefold() == "outerwear" else "costume"
+                try:
+                    updated_character_text = rename_wardrobe_selector_keys(
+                        original_character_text, axis, existing.slug, new_slug)
+                except ValueError as exc:
+                    raise CostumeServiceError(f"Cannot rename v1 Character wardrobe selectors: {exc}") from exc
+            original_character_hash = hashlib.sha256(original_character_text.encode("utf-8")).hexdigest()
             boards = downtime.read()
             try:
                 updated_boards = downtime.renamed_template_identities(
@@ -785,6 +799,12 @@ class CostumeService:
                 self._rename_local_costume_data(character, phase, existing.name, display_name)
                 self._rename_character_container(character, phase, existing.slug, new_slug, existing.costume_type)
                 self._rename_turnaround_data(character, phase, existing.name, display_name)
+                if updated_character_text != original_character_text:
+                    current_character_text = character_template.read_text(encoding="utf-8")
+                    current_character_hash = hashlib.sha256(current_character_text.encode("utf-8")).hexdigest()
+                    if current_character_hash != original_character_hash:
+                        raise CostumeServiceError("Character template changed during wardrobe rename; review it before retrying.")
+                    self._write_text_atomic(character_template, updated_character_text)
 
             if updated_boards != boards:
                 downtime.write(updated_boards)

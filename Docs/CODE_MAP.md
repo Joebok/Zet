@@ -60,8 +60,10 @@ the marked structure without requiring legacy section markers. The legacy
 compiler section reader rejects marked input until its workflow adopts shared
 selection. [`seed_template_exercise.py`](../zet/scripts/seed_template_exercise.py)
 uses the running Test app's universe and Inventory APIs with a hash manifest to
-seed selected source masters, reference images and the checked-in synthetic Mira
-case. See [Prompts](COMPONENTS/PROMPTS.md#versioned-shared-templates-issue-350)
+seed selected source masters, reference images, mapped Inventory entity roles
+and reference-set memberships, the checked-in synthetic Mira case, and an
+unlinked-subject Narrative reference-order fixture with proposed contexts for
+#353. Test IDs are local to its catalog. See [Prompts](COMPONENTS/PROMPTS.md#versioned-shared-templates-issue-350)
 and [Test fixture staging](DEVELOPMENT.md#issue-350-template-exercise-fixture).
 
 ## Current maintenance routes

@@ -25,7 +25,28 @@ are restricted to Character `preserve` lines routed to Expression. The
 reader retains exact source lines and returns inclusion or exclusion reasons.
 Header fields keep physical locations and provide typed fitment (unset, none,
 or text), hair-crop boolean, and named text/enum values for later compiler
-adapters. The
+adapters. Legacy field spellings resolve to these v1 settings:
+
+| v1 setting | Accepted header names | Compatibility owner / behavior |
+| --- | --- | --- |
+| `character_name` | `Character Name` | Character identity; file title remains the display fallback. |
+| `phase` | `Character Phase`, `Phase` | Phase-local Character and wardrobe ownership. |
+| `species` | `Character Species`, `Species` | Character and species-rule resolution. |
+| `presentation` | `Character Gender`, `Gender Presentation`, `Gender`, `Presentation` | Body Reference modesty default and gender-sensitive prompt settings. |
+| `canonical_art_style` | `Canonical Art Style` | Character-wide render style when the consumer reads it. |
+| `standing_barefoot_height`, `eye_height`, `shoulder_width`, `body_depth` | Same-named legacy labels | Body and Assembly geometry metadata. Values stay authored text with units. |
+| `fitment` | `Fitment`, `Body Reference Fitment`, `Body Reference Fitment Override` | Missing/blank means the existing phase and presentation default, `none` omits fitment prose, and other text overrides it. |
+| `head_edit_hair_crop` | `Hair Crop`, `Head Hair Crop`, `Long Hair Crop` | Optional Head Edit crop boolean. Only `yes` and `no` are valid. |
+| `costume_name`, `costume_type`, `costume_role` | Same-named legacy labels | Wardrobe identity; a present Costume Type must agree with the Character/Costume/Outerwear marker. |
+| `footwear`, `footwear_contact`, `footwear_grounding` | `Footwear`, `Footwear Contact` / `Footwear Contact Rule`, `Footwear Grounding` / `Footwear Grounding Rule` | Dressing contact and grounding inputs, retained as text. |
+
+`Height`, `Weight`, `Dimensions`, and `Contact` remain typed text settings for
+compatibility but have no new universal interpretation. Inventory Identity is a
+separate heading, not header metadata. Downstream milestones own prompt insertion
+and inherited identity projection. `CostumeService` updates exact Character v1
+`costume` or `outerwear` selector keys when its existing wardrobe rename succeeds,
+under the shared template-promotion lock. It leaves unrelated selectors and
+legacy templates unchanged. The
 existing compiler section reader rejects versioned sources so a v1 master cannot
 silently compile as an empty legacy section map. Unmarked and grouped templates
 keep their current reader and compiler behavior. Workflow prompt insertion and
@@ -35,7 +56,11 @@ Issue #350's disposable fixture is staged with
 [`seed_template_exercise.py`](../../zet/scripts/seed_template_exercise.py). It
 requires the Zet Test app on port 8082, reads the source catalogs in read-only
 mode, and writes only the dedicated `Template Exercise` universe through the
-Test app API. Its manifest protects locally edited masters. Codex selects Draft
+Test app API. It recreates relevant entity roles and reference-set membership
+with Test-local IDs, seeds an unlinked-subject Narrative control with proposed
+contexts held for #353, and protects locally edited masters. The
+[legacy source hash and reference-order baseline](../../fixtures/template-exercise/legacy-baseline.json)
+records the staged masters without copying their full prose. Codex selects Draft
 for each generation job it submits while preparing this fixture. This operator
 choice does not alter Zet render behavior or defaults.
 

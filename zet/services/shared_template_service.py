@@ -39,22 +39,35 @@ _FIELD = re.compile(r"^\s*([^:#]+?)\s*:\s*(.*?)\s*$")
 _FIELD_ALIASES = {
     "character name": ("character_name", "text"),
     "phase": ("phase", "text"),
+    "character phase": ("phase", "text"),
     "species": ("species", "text"),
+    "character species": ("species", "text"),
     "presentation": ("presentation", "text"),
+    "character gender": ("presentation", "text"),
+    "gender presentation": ("presentation", "text"),
+    "gender": ("presentation", "text"),
+    "canonical art style": ("canonical_art_style", "text"),
     "height": ("height", "text"),
     "weight": ("weight", "text"),
     "dimensions": ("dimensions", "text"),
     "fitment": ("fitment", "fitment"),
     "body reference fitment": ("fitment", "fitment"),
+    "body reference fitment override": ("fitment", "fitment"),
     "hair crop": ("head_edit_hair_crop", "boolean"),
     "head hair crop": ("head_edit_hair_crop", "boolean"),
     "long hair crop": ("head_edit_hair_crop", "boolean"),
+    "standing barefoot height": ("standing_barefoot_height", "text"),
+    "eye height": ("eye_height", "text"),
+    "shoulder width": ("shoulder_width", "text"),
+    "body depth": ("body_depth", "text"),
     "costume name": ("costume_name", "text"),
     "costume type": ("costume_type", "enum"),
     "costume role": ("costume_role", "text"),
     "footwear": ("footwear", "text"),
     "footwear contact": ("footwear_contact", "text"),
+    "footwear contact rule": ("footwear_contact", "text"),
     "footwear grounding": ("footwear_grounding", "text"),
+    "footwear grounding rule": ("footwear_grounding", "text"),
     "contact": ("contact", "text"),
 }
 
@@ -293,3 +306,44 @@ def select_shared_lines(template: dict, context: dict, *, include_review: bool =
     """Select v1 bullets for one explicit workspace and render context."""
     return [item for item in explain_shared_lines(template, context, include_review=include_review)
             if item["included"]]
+
+
+def rename_wardrobe_selector_keys(text: str, axis: str, old_key: str, new_key: str) -> str:
+    """Rename exact Character wardrobe selector values while preserving other source text."""
+    axis = str(axis or "").casefold()
+    old_key = str(old_key or "").strip()
+    new_key = str(new_key or "").strip()
+    if axis not in {"costume", "outerwear"} or not old_key or not new_key:
+        raise SharedTemplateError("INVALID_WARDROBE_RENAME", "A Character wardrobe axis and both keys are required.")
+    if any(char in new_key for char in ",[]"):
+        raise SharedTemplateError("INVALID_WARDROBE_RENAME", "A wardrobe selector key cannot contain commas or brackets.")
+    template = read_shared_template("Character.md", text, "character")
+    affected_lines = set()
+    for bullets in template["sections"].values():
+        for bullet in bullets:
+            values = bullet.selectors.get(axis, ())
+            if any(value.lstrip("!").casefold() == old_key.casefold() for value in values):
+                affected_lines.add(bullet.line)
+    if not affected_lines:
+        return text
+    lines = text.splitlines(keepends=True)
+    for line_number in affected_lines:
+        line = lines[line_number - 1]
+
+        def replace_selector(match: re.Match) -> str:
+            if match.group(1).casefold() != axis:
+                return match.group(0)
+            replaced = []
+            for raw_value in match.group(2).split(","):
+                leading = re.match(r"\s*", raw_value).group(0)
+                trailing = re.search(r"\s*$", raw_value).group(0)
+                value = raw_value[len(leading):len(raw_value) - len(trailing) if trailing else None]
+                exclusion = value.startswith("!")
+                key = value[1:] if exclusion else value
+                if key.casefold() == old_key.casefold():
+                    value = ("!" if exclusion else "") + new_key
+                replaced.append(leading + value + trailing)
+            return f"[{match.group(1)}:{','.join(replaced)}]"
+
+        lines[line_number - 1] = _SELECTOR.sub(replace_selector, line)
+    return "".join(lines)
