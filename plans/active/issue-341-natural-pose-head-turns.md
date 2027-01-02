@@ -78,4 +78,4 @@ Allowing torso follow-through caused visible full-body rotation in the Test exam
 
 ## Final results
 
-The original implementation is merged and deployed. Follow-up work now holds the full body fixed and anchors head proportions to the full-body input. The follow-up compiler matrix and approved E2E baseline pass. Test deployment and visual acceptance of the revised prompt remain pending.
+The original implementation is merged and deployed. Follow-up work now holds the full body fixed and anchors head proportions to the full-body input. The follow-up compiler matrix and approved E2E baseline pass. Test release validation passed 20/20 after one retry. The live Test preview verifies the updated prompt. Visual acceptance of newly generated results remains pending.
