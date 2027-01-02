@@ -6,7 +6,7 @@
 
 ## Goal
 
-Make Costume Pose quarter-turns look natural by letting the shoulders and upper torso follow the head slightly. Keep the head at the requested camera-relative angle and preserve the overall Dressing pose. Improve rear-facing head fidelity, especially when the Dressing canvas shows the face in profile.
+Improve Costume Pose head turns and keep generated heads proportionate to their full-body source. Preserve the complete Dressing body pose and orientation while turning only the head at the neck. Improve rear-facing head fidelity, especially when the Dressing canvas shows the face in profile.
 
 ## Current behavior
 
@@ -17,7 +17,7 @@ Make Costume Pose quarter-turns look natural by letting the shoulders and upper 
 
 ## Desired behavior
 
-- For a nominal 90-degree pair, anchor the feet, legs, hips, and stance to image 1. Confine any small follow-through toward the requested head direction to the shoulders and upper torso above the waist. Keep the body readable as its requested view and use image 2 to hold the head angle and identity.
+- For every supported pair, keep the shoulders, torso, hips, legs, and feet in the pose and orientation shown in image 1. Rotate only the head at the neck. Image 2 supplies head identity, hairstyle and target view. Keep the head scale and neck position in proportion to image 1, and ignore the close-up crop as a size cue.
 - For 45-degree pairs, retain the existing strict body-pose instruction. Apply rear head guidance independently of turn size.
 - For Head BACK, the skull, hair and nape face the camera and the face points directly away. Facial features are out of view. For Head BACK_LEFT_3_4 and BACK_RIGHT_3_4, emphasize the rear silhouette and the requested side, with any facial contour limited to what image 2 shows and the character's hair or anatomy allows. A rear view can hide the face entirely. Keep the profile and front-facing instructions free of rear-only cues.
 - Judge results pair by pair for natural neck and shoulders, correct head view, readable body view, costume and identity, and stable stance and framing. In particular, Body RIGHT_PROFILE / Head BACK should produce a clearly rear-facing head with the body still in profile. Record mixed results and source problems separately from prompt behavior.
@@ -35,7 +35,7 @@ Keep request, API and saved-record shapes stable. New requests carry the new mas
 - **Dependencies** None.
 - **Files and interfaces** [Pose template service](../../zet/services/costume_pose_template_service.py), the repo-owned Pose master, and [Pose service](../../zet/services/costume_pose_service.py) pair enumeration. Put the supported offsets and signed turn-step calculation in a small shared Pose view module, reusing [VIEW_ORDER](../../zet/services/view_conditioning_service.py).
 - **Work** Use one turn calculation for pair admission and prompt branching. Make quarter-turn body instructions mutually exclusive with the strict-body instructions and keep the head target explicit in both cases. Add BACK and rear three-quarter silhouette guidance as a separate condition. Update the master path and provenance revision together when moving the v1 master to v2. Keep scoped rule matching, feature precedence, and exact-pair validation intact.
-- **Acceptance** Preview and render compilation agree for supported pairs. Allow upper-body rotation only on the 16 quarter-turn pairs, in the correct direction across the circular boundary and for both mirrors. Use the appropriate rear-head cues for all 12 rear-facing targets. Preserve pair ordering, input roles and error handling for invalid pairs.
+- **Acceptance** Preview and render compilation agree for supported pairs. Keep the complete body fixed for all 32 pairs. Avoid screen-direction wording derived from the circular view index. Use the appropriate rear-head cues for all 12 rear-facing targets. Preserve pair ordering, input roles and error handling for invalid pairs.
 - **Validation** Run a disposable compiler matrix over all 32 pairs plus unsupported inputs. Include mirrored and wraparound turns, scoped guidance and feature precedence, and a proposal override. Compare an ordinary 45-degree nonrear prompt against the current policy. Compile changed Python modules and run `git diff --check`.
 - **Status** Complete.
 
@@ -68,7 +68,7 @@ Keep request, API and saved-record shapes stable. New requests carry the new mas
 
 ## Risks and alternatives
 
-Generic wording that allows body motion can make Qwen rotate the whole costume or change the stance. Bound the motion to the upper body and compare against the source composition. Rear guidance that hides the entire face on every rear three-quarter view can erase useful contour cues. Use the individual head reference as the visibility authority. Adding exact-pair guidance alone would leave the conflicting master language in place and require the same fix for other outfits. If controlled trials reveal a defective published Head lock, report that input finding and keep source replacement out of this prompt change.
+Allowing torso follow-through caused visible full-body rotation in the Test example. Remove body-motion permission entirely and anchor the full figure to image 1. Image 2 is a close-up head portrait, so state that it supplies angle and identity while image 1 supplies head scale and placement. Rear guidance that hides the entire face on every rear three-quarter view can erase useful contour cues. Use the individual head reference as the visibility authority. Adding exact-pair guidance alone would leave the conflicting master language in place and require the same fix for other outfits. If controlled trials reveal a defective published Head lock, report that input finding and keep source replacement out of this prompt change.
 
 ## Progress and decisions
 
@@ -78,4 +78,4 @@ Generic wording that allows body motion can make Qwen rotate the whole costume o
 
 ## Final results
 
-The prompt compiler, v2 master, owning documentation, approved E2E baseline, Test deployment and live preview checks are complete. Test retains its existing Pose candidates. Render quality and saved-v1 retry/selection behavior remain unverified pending a comparison path that preserves current working slots.
+The original implementation is merged and deployed. Follow-up work now holds the full body fixed and anchors head proportions to the full-body input. The follow-up compiler matrix and approved E2E baseline pass. Test deployment and visual acceptance of the revised prompt remain pending.

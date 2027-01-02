@@ -349,23 +349,8 @@ class CostumePoseTemplateService:
         if not self.master.is_file():
             raise CostumePoseTemplateError("The Pose prompt template is unavailable.")
         from zet.services.costume_pose_view_service import turn_steps
-        steps = turn_steps(body, head)
-        if steps is None:
+        if turn_steps(body, head) is None:
             raise CostumePoseTemplateError("Choose a supported body and head turn.")
-        direction = "left" if steps > 0 else "right"
-        if abs(steps) == 2:
-            body_instruction = (
-                f"For this 90-degree head turn toward screen-{direction}, keep the feet, legs, hips, and stance fixed "
-                "to Image 1. Confine any follow-through to a small, natural rotation above the waist through the "
-                "shoulders and upper torso, only as needed to support the neck and clothing transition. Keep the "
-                "camera, framing, outfit, lighting, and overall pose anchored to Image 1. "
-                f"The body must remain readable as {body.replace('_', ' ')}. Do not rotate the whole figure."
-            )
-        else:
-            body_instruction = (
-                f"Preserve the exact body pose and torso orientation of {body.replace('_', ' ')} in Image 1. "
-                "Do not rotate the torso or change the stance."
-            )
         rear_instruction = ""
         if head == "BACK":
             rear_instruction = (
@@ -382,7 +367,7 @@ class CostumePoseTemplateService:
             character=character, phase=phase, outfit=costume.replace("_", " ") +
             (" layered with " + outerwear.replace("_", " ") if outerwear else ""),
             body_view=body.replace("_", " "), head_view=head.replace("_", " "),
-            body_instruction=body_instruction, rear_instruction=rear_instruction)
+            rear_instruction=rear_instruction)
         scopes = [("shared", "", "", "", ""),
                   ("type", character, phase, "", ""),
                   ("character", character, "", "", ""),
