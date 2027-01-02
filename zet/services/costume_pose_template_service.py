@@ -351,23 +351,8 @@ class CostumePoseTemplateService:
         from zet.services.costume_pose_view_service import turn_steps
         if turn_steps(body, head) is None:
             raise CostumePoseTemplateError("Choose a supported body and head turn.")
-        rear_instruction = ""
-        if head == "BACK":
-            rear_instruction = (
-                " The back of the skull, hair, and nape face the camera squarely. The face points directly away, "
-                "with no facial features visible."
-            )
-        elif head in {"BACK_LEFT_3_4", "BACK_RIGHT_3_4"}:
-            side = "left" if head == "BACK_LEFT_3_4" else "right"
-            rear_instruction = (
-                f" Show a rear three-quarter head with the back of the skull dominant and the near {side} side "
-                "visible as in Image 2. Keep facial contour limited to what Image 2 shows. The face may be fully hidden."
-            )
         base = self.master.read_text(encoding="utf-8").strip().format(
-            character=character, phase=phase, outfit=costume.replace("_", " ") +
-            (" layered with " + outerwear.replace("_", " ") if outerwear else ""),
-            body_view=body.replace("_", " "), head_view=head.replace("_", " "),
-            rear_instruction=rear_instruction)
+            body_view=body.replace("_", " "), head_view=head.replace("_", " "))
         scopes = [("shared", "", "", "", ""),
                   ("type", character, phase, "", ""),
                   ("character", character, "", "", ""),

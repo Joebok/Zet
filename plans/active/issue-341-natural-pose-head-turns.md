@@ -1,12 +1,12 @@
 # More natural Costume Pose head turns
 
-**Status** Ready for review. Implementation awaits approval.
+**Status** Implementation complete. Simplified prompt is ready for Test review.
 
 **Issue** [Zet #341](https://github.com/Joebok/Zet/issues/341)
 
 ## Goal
 
-Improve Costume Pose head turns and keep generated heads proportionate to their full-body source. Preserve the complete Dressing body pose and orientation while turning only the head at the neck. Improve rear-facing head fidelity, especially when the Dressing canvas shows the face in profile.
+Improve Costume Pose head turns with a concise prompt that emphasizes the lower-body pose and facing, target head view, natural transitions, and proportionate head scale. Let the image model resolve the pose details.
 
 ## Current behavior
 
@@ -17,10 +17,10 @@ Improve Costume Pose head turns and keep generated heads proportionate to their 
 
 ## Desired behavior
 
-- For every supported pair, keep the shoulders, torso, hips, legs, and feet in the pose and orientation shown in image 1. Rotate only the head at the neck. Image 2 supplies head identity, hairstyle and target view. Keep the head scale and neck position in proportion to image 1, and ignore the close-up crop as a size cue.
-- For 45-degree pairs, retain the existing strict body-pose instruction. Apply rear head guidance independently of turn size.
-- For Head BACK, the skull, hair and nape face the camera and the face points directly away. Facial features are out of view. For Head BACK_LEFT_3_4 and BACK_RIGHT_3_4, emphasize the rear silhouette and the requested side, with any facial contour limited to what image 2 shows and the character's hair or anatomy allows. A rear view can hide the face entirely. Keep the profile and front-facing instructions free of rear-only cues.
-- Judge results pair by pair for natural neck and shoulders, correct head view, readable body view, costume and identity, and stable stance and framing. In particular, Body RIGHT_PROFILE / Head BACK should produce a clearly rear-facing head with the body still in profile. Record mixed results and source problems separately from prompt behavior.
+- Keep the Dressing image as the guide for the character's lower-body pose and facing.
+- Turn the head toward the selected view using the Head image as an angle and appearance guide.
+- Let the model blend the turn naturally into the pose while keeping the head proportionate to the figure.
+- Keep prompts short and avoid unnecessary outfit/character facts, rigid lists of fixed body parts, and negative instructions.
 
 ## Impact and constraints
 
@@ -30,13 +30,13 @@ Keep request, API and saved-record shapes stable. New requests carry the new mas
 
 ## Implementation packets
 
-### WP1 - Compile turn-specific guidance
+### WP1 - Simplify shared prompt compilation
 
 - **Dependencies** None.
 - **Files and interfaces** [Pose template service](../../zet/services/costume_pose_template_service.py), the repo-owned Pose master, and [Pose service](../../zet/services/costume_pose_service.py) pair enumeration. Put the supported offsets and signed turn-step calculation in a small shared Pose view module, reusing [VIEW_ORDER](../../zet/services/view_conditioning_service.py).
-- **Work** Use one turn calculation for pair admission and prompt branching. Make quarter-turn body instructions mutually exclusive with the strict-body instructions and keep the head target explicit in both cases. Add BACK and rear three-quarter silhouette guidance as a separate condition. Update the master path and provenance revision together when moving the v1 master to v2. Keep scoped rule matching, feature precedence, and exact-pair validation intact.
-- **Acceptance** Preview and render compilation agree for supported pairs. Keep the complete body fixed for all 32 pairs. Avoid screen-direction wording derived from the circular view index. Use the appropriate rear-head cues for all 12 rear-facing targets. Preserve pair ordering, input roles and error handling for invalid pairs.
-- **Validation** Run a disposable compiler matrix over all 32 pairs plus unsupported inputs. Include mirrored and wraparound turns, scoped guidance and feature precedence, and a proposal override. Compare an ordinary 45-degree nonrear prompt against the current policy. Compile changed Python modules and run `git diff --check`.
+- **Work** Replace detailed angle-specific direction with concise lower-body-facing, target-head-view, natural-transition, and proportionate-scale cues. Keep supported-pair validation, guidance precedence, and master provenance unchanged.
+- **Acceptance** All supported pairs compile with the same simple shared wording and the correct body/head view labels. No character or outfit names, hard fixed-body-part list, screen direction, or rear-specific clauses appear in the master prompt.
+- **Validation** Run a disposable compiler matrix across all 40 currently supported pairs plus unsupported input, compile changed Python modules, and run `git diff --check`. The canonical eight-view order admits five pairs per body, including the opposite view as the same two-step turn.
 - **Status** Complete.
 
 ### WP2 - Compare prompt variants with isolated renders
@@ -78,4 +78,4 @@ Allowing torso follow-through caused visible full-body rotation in the Test exam
 
 ## Final results
 
-The original implementation is merged and deployed. Follow-up work now holds the full body fixed and anchors head proportions to the full-body input. The follow-up compiler matrix and approved E2E baseline pass. Test release validation passed 20/20 after one retry. The live Test preview verifies the updated prompt. Visual acceptance of newly generated results remains pending.
+This prompt iteration simplifies the shared master to lower-body pose/facing, target head view, natural integration, and proportionate scale. The compiler and approved E2E checks pass. It still needs Joe's visual review in Test after deployment. No saved Test candidates were changed.
